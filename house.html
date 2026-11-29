@@ -3175,7 +3175,9 @@ const PLACE_FURNITURE = [
       { x: .3, y: .3, w: .4, d: .4, z: 0, h: 6, c: '#c9ccd0' },
       { x: .46, y: .46, w: .08, d: .08, z: 6, h: 110, c: '#e6e8eb' },
       { k: 'ball', x: .5, y: .5, z: 118, r: 2.5, c: '#ffd35c' },
-      { x: .54, y: .48, w: .55, d: .04, z: 86, h: 24, c: '#6bb6ff' }
+      { x: .54, y: .48, w: .55, d: .04, z: 86, h: 24, c: '#fe0000' },   // 國旗：紅底
+      { x: .54, y: .47, w: .275, d: .04, z: 98, h: 12, c: '#000095' },  // 左上藍色
+      { k: 'ball', x: .675, y: .46, z: 104, r: 2, c: '#ffffff' }        // 白日
     ] },
   /* 🧗 攀爬區（家長：學校跟公園都有溜滑梯，學校換成攀爬區，照照片：黃色斜斜的爬梯＋藍色單槓柱子＋彩色攀岩塊）
      左邊兩根藍柱子＋橫桿（單槓），中間黃色爬梯從地面斜上去，右邊黃色平台＋兩根藍柱子。 */
@@ -6184,6 +6186,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-11-29T09:00', title: '🏫 學校升國旗了', lines: [
+    ['🏳️', '學校的旗桿和升旗，預設升中華民國國旗（青天白日滿地紅）'],
+    ['🦉', '貓頭鷹校旗、自己畫的校旗都還在：點旗桿「選校旗／畫新的」就可以換']
+  ] },
   { id: '2026-11-25T09:00', title: '🔧 幾個小修正', lines: [
     ['⭐', '選難度的框，字看得到了（以前只看到星星）'],
     ['🔥', '滅火第 2、3 關變難了：火比較大、要噴久一點，第 3 關還會多燒出幾團'],
@@ -7559,6 +7565,7 @@ function normalizeSave(g) {
   out.schoolFlags = (Array.isArray(out.schoolFlags) ? out.schoolFlags : []).map(d => cleanDrawing(d, PAD_BIG)).filter(Boolean).slice(0, 6);
   if (out.schoolFlag != null) { const sf = cleanDrawing(out.schoolFlag); if (sf && !out.schoolFlags.length) { out.schoolFlags.push(sf); out.schoolFlagIdx = 0; } delete out.schoolFlag; }
   if (!(Number.isInteger(out.schoolFlagIdx) && out.schoolFlagIdx >= 0 && out.schoolFlagIdx < out.schoolFlags.length)) out.schoolFlagIdx = null;
+  if (out.flagOwl != null && out.flagOwl !== 1) delete out.flagOwl;   // 升旗選了貓頭鷹校旗（沒有＝升國旗）
   if (Array.isArray(out.guestbook)) out.guestbook.forEach((e, i) => { if (e && typeof e === 'object' && i >= GUESTBOOK_DRAW_MAX) delete e.d; });   // 畫只留最近幾張（從備份還原的也一樣）；空的那格跳過
   if (Array.isArray(out.animalBook)) out.animalBook.forEach((e, i) => { if (e && typeof e === 'object' && i >= ANIMAL_DRAW_MAX) delete e.d; });
   if (out.kidGrowDay != null && !(isObj(out.kidGrowDay) && typeof out.kidGrowDay.d === 'string' && num(out.kidGrowDay.n))) delete out.kidGrowDay;
@@ -24047,7 +24054,7 @@ RIDE_DRAW.climb = function (g, W, H, t, A, now) {
   filmKid(g, A, x, y, .8, now / 1000, { arms, rot });
   return { x, y: y - 70 };
 };
-/* 🏳️ 校旗（家長：國旗圖案換別的；預設的不要像任何國家的國旗）
+/* 🏳️ 校旗（家長 11/22：國旗圖案換別的；11/29 家長改成預設升中華民國國旗，下面的貓頭鷹校旗變成可以選的一面）
    預設：粉紅底、米白邊、角落兩顆小白心、中間貓頭鷹老師、下面一本打開的書——只屬於遊戲裡的學校（家長：底色改粉紅）。
    小朋友可以自己畫（G.schoolFlag，跟卡片畫畫一樣的格式），升旗升的就是她畫的。 */
 /* 校旗收藏（家長：畫新的不要把舊的蓋掉、要能自由選）：G.schoolFlags 最多 SCHOOL_FLAG_MAX 面，
@@ -24055,12 +24062,26 @@ RIDE_DRAW.climb = function (g, W, H, t, A, now) {
 const SCHOOL_FLAG_MAX = 6;
 const schoolFlagList = () => Array.isArray(G.schoolFlags) ? G.schoolFlags : (G.schoolFlags = []);
 function curSchoolFlag() { const i = G.schoolFlagIdx; return Number.isInteger(i) && schoolFlagList()[i] ? schoolFlagList()[i] : null; }
+/* 🇹🇼 家長 11/29：學校的國旗放中華民國國旗 → 升旗預設升國旗；貓頭鷹校旗、自己畫的校旗都還可以選（G.flagOwl＝選了貓頭鷹校旗）
+   國旗用畫的（表情符號的國旗 Windows 顯示不出來）：紅底、左上四分之一藍色、白日十二道光芒，白日外面一圈藍色 */
+function drawRocFlag(g, w, h) {
+  g.fillStyle = '#fe0000'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#000095'; g.fillRect(0, 0, w / 2, h / 2);
+  const cx = w / 4, cy = h / 4, R = h / 2 * .375;
+  g.fillStyle = '#ffffff'; g.beginPath();
+  for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 6, b1 = a - Math.PI / 12, b2 = a + Math.PI / 12, rb = R * .53;
+    g.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); g.lineTo(cx + Math.cos(b1) * rb, cy + Math.sin(b1) * rb); g.lineTo(cx + Math.cos(b2) * rb, cy + Math.sin(b2) * rb); g.closePath(); }
+  g.fill();
+  g.fillStyle = '#000095'; g.beginPath(); g.arc(cx, cy, R * .567, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(cx, cy, R * .5, 0, Math.PI * 2); g.fill();
+}
 function drawSchoolFlag(g, x, y, w, h, now, d) {
-  if (d === undefined) d = curSchoolFlag();
+  if (d === undefined) d = curSchoolFlag() || (G.flagOwl ? 'owl' : 'roc');
   const wave = Math.sin(now / 150) * 3;
   g.save();
   g.translate(x, y); g.transform(1, wave / w * .6, 0, 1, 0, 0);   // 隨風微微斜
-  if (d) {
+  if (d === 'roc') drawRocFlag(g, w, h);
+  else if (d && d !== 'owl') {
     g.fillStyle = '#fffaf0'; g.fillRect(0, 0, w, h);
     g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); drawCardStrokesCached(g, d, w / PAD_W); g.restore();
     g.strokeStyle = '#ffd35c'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
@@ -24104,12 +24125,13 @@ function openFlagPicker() {
   card.appendChild(note(`點一面就升那一面。畫過的都留著（最多 ${SCHOOL_FLAG_MAX} 面）。`));
   const grid = el('div', 'flag-grid');
   const tile = (d, label, idx) => {
-    const t = el('div', 'flag-tile' + ((idx === null ? G.schoolFlagIdx == null || !curSchoolFlag() : G.schoolFlagIdx === idx) ? ' on' : ''));
+    const on = idx === 'roc' ? !curSchoolFlag() && !G.flagOwl : idx === 'owl' ? !curSchoolFlag() && !!G.flagOwl : G.schoolFlagIdx === idx;
+    const t = el('div', 'flag-tile' + (on ? ' on' : ''));
     const pick = el('button', 'flag-pick');
     pick.append(flagThumb(d, 96, 64), el('span', '', label));
-    pick.onclick = () => { G.schoolFlagIdx = idx; saveGame(); Sound.play('click'); toast(`升旗會升「${label}」`); openFlagPicker(); };
+    pick.onclick = () => { if (typeof idx === 'string') { G.schoolFlagIdx = null; if (idx === 'owl') G.flagOwl = 1; else delete G.flagOwl; } else { G.schoolFlagIdx = idx; delete G.flagOwl; } saveGame(); Sound.play('click'); toast(`升旗會升「${label}」`); openFlagPicker(); };
     t.appendChild(pick);
-    if (idx !== null) {
+    if (typeof idx === 'number') {
       const del = el('button', 'mini flag-del', '🗑️');
       del.title = '刪掉這面';
       del.onclick = () => { if (!confirm(`要刪掉「${label}」嗎？`)) return; schoolFlagList().splice(idx, 1); if (G.schoolFlagIdx === idx) G.schoolFlagIdx = null; else if (G.schoolFlagIdx > idx) G.schoolFlagIdx--; saveGame(); openFlagPicker(); };
@@ -24117,7 +24139,8 @@ function openFlagPicker() {
     }
     return t;
   };
-  grid.appendChild(tile(null, '原本的校旗', null));
+  grid.appendChild(tile('roc', '國旗', 'roc'));
+  grid.appendChild(tile('owl', '貓頭鷹校旗', 'owl'));
   schoolFlagList().forEach((d, i) => grid.appendChild(tile(d, `校旗 ${i + 1}`, i)));
   card.appendChild(grid);
   const row = el('div', 'book-btns');
