@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
     gamePlay.sec=5000; const b5=G.bells; payReward({}, 0); out.timeCap=G.bells-b5;     // 最多 1200
     openGameWindow('測試','x'); gamePlay.last=0; await wait(2500); out.idle=gamePlay.sec;
     for(let i=0;i<6;i++){ $('#modalCard').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); await wait(500); } out.active=gamePlay.sec; closeGameWindow();
-    out.payOk = out.timeBonus===600 && out.timeCap===1200 && out.idle===0 && out.active>=2;
+    out.payOk = out.timeBonus===3500 && out.timeCap===20000 && out.idle===0 && out.active>=2;   // 11/29：×10、每分鐘 1,000、最多 20 分鐘
     out.bad=normalizeSave(JSON.parse(JSON.stringify(Object.assign({},G,{gameBonusDay:5})))).gameBonusDay;
     // 獎盃
     G.inv.trophy_furn20=1; G.inv.trophy_furn=1; G.inv.trophy_pet=1; G.trophies=Object.assign(G.trophies||{},{furn20:true,furn:true,pet:true});
@@ -27,5 +27,5 @@ const { chromium } = require('playwright');
     const sc=totalScore(); out.score=sc;
     G.inv.trophy_pet=1; G.rooms[0].items.push({uid:G.uid++,id:'trophy_pet',x:0,y:0,rot:0}); G.inv.trophy_pet=0; delete G.inv.trophy_pet; out.inRoomBlock=furnSellBlock('trophy_pet');
     return out; });
-  console.log(JSON.stringify(r), errs); console.log(r.first[1]===600 && r.second[1]===300 && r.payOk ? '✅ 小遊戲獎金正確' : '❌ 小遊戲獎金不對'); await b.close();
+  console.log(JSON.stringify(r), errs); console.log(r.first[1]===2000 && r.second[1]===1000 && r.payOk ? '✅ 小遊戲獎金正確' : '❌ 小遊戲獎金不對'); await b.close();
 })();
