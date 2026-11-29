@@ -6187,7 +6187,7 @@ const OPEN_GIFT_BELLS = 100000;
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
   { id: '2026-11-29T12:00', title: '💰 賺錢變快了！', lines: [
-    ['💵', '零用錢改成每天 50,000 元！沒玩的日子會幫你存起來，最多存 5 天'],
+    ['💵', '零用錢改成每天 100,000 元！沒玩的日子會幫你存起來，最多存 5 天——一個禮拜就買得光所有東西'],
     ['🎮', '小遊戲的獎金變成 10 倍！認真玩每分鐘再多 1,000 元（最多算 20 分鐘）']
   ] },
   { id: '2026-11-29T09:00', title: '🏫 學校升國旗了', lines: [
@@ -7534,10 +7534,10 @@ function normalizeSave(g) {
     out.allow = (a && typeof a === 'object' && !Array.isArray(a)) ? {
       on: typeof a.on === 'boolean' ? a.on : def.on,
       day: Number.isInteger(a.day) && a.day >= 0 && a.day <= 6 ? a.day : def.day,
-      amt: !a.v4 ? 50000 : Number.isInteger(a.amt) && a.amt >= 0 && a.amt <= 50000 ? a.amt : def.amt,   // 家長 11/29：舊存檔一起改成每天 50,000
+      amt: !a.v5 ? 100000 : Number.isInteger(a.amt) && a.amt >= 0 && a.amt <= 100000 ? a.amt : def.amt,   // 家長 11/29：舊存檔一起改成每天 100,000
       paid: typeof a.paid === 'string' ? a.paid : allowPeriod(Number.isInteger(a.day) && a.day >= 0 && a.day <= 6 ? a.day : def.day),
-      daily: !a.v4 ? true : typeof a.daily === 'boolean' ? a.daily : def.daily,
-      v2: 1, v3: 1, v4: 1
+      daily: !a.v5 ? true : typeof a.daily === 'boolean' ? a.daily : def.daily,
+      v2: 1, v3: 1, v4: 1, v5: 1
     } : def;
     /* 預設從 3,000 改成 10,000（家長）：舊存檔還是舊的預設 3,000、家長沒改過的，換成 10,000；只換一次（v2），之後家長再調成多少都照家長的 */
     if (a && typeof a === 'object' && !a.v2 && out.allow.amt === 3000) out.allow.amt = 10000;
@@ -7545,7 +7545,7 @@ function normalizeSave(g) {
        上次領的日子（paid）不動：今天還沒領過的，今天就會來一次；今天剛好領過每週的，就明天再來。 */
     if (a && typeof a === 'object' && !a.v3) { out.allow.daily = true; out.allow.amt = 10000; }
     /* 家長 11/29：改成每天 50,000、沒玩的日子最多存 5 天：還沒換過的舊存檔（沒有 v4）換成每天 50,000，只換一次；之後家長再調都照家長的 */
-    if (a && typeof a === 'object' && !a.v4) { out.allow.daily = true; out.allow.amt = 50000; } }
+    if (a && typeof a === 'object' && !a.v5) { out.allow.daily = true; out.allow.amt = 100000; } }   // v5（11/29 第二次）：每天 100,000，一個禮拜買得光
   out.hwPrize = (Array.isArray(out.hwPrize) ? out.hwPrize : []).filter(x => typeof x === 'string');
   if (!num(out.hwEarned) || out.hwEarned < 0) out.hwEarned = 0;
   if (out.ghost && (!Number.isInteger(out.ghost.n) || out.ghost.n < 1 || out.ghost.n > 9)) out.ghost.n = 1;
@@ -8039,13 +8039,13 @@ function openRescue() {
 /* 💵 零用錢（家長：爸爸媽媽固定送）：每週一次，星期幾、多少錢家長在「設定」調；可以關掉。
    G.allow = { on, day（0＝星期日…6）, amt, paid（上一次領的是「哪一個星期X」）}
    錯過不會累積：只看「最近一個送錢日」領過沒，沒領就領一次。新存檔／舊存檔第一次從下一個送錢日開始，不會一更新就多送。 */
-const ALLOW_AMTS = [0, 1000, 2000, 3000, 5000, 8000, 10000, 20000, 30000, 50000];
+const ALLOW_AMTS = [0, 1000, 2000, 3000, 5000, 8000, 10000, 20000, 30000, 50000, 80000, 100000];
 const ALLOW_KEEP_DAYS = 5;   // 家長 11/29：每天送零用錢的話，沒玩的日子幫她存起來，最多累積 5 天
 function allowPeriod(day) {
   const d = new Date(), back = (d.getDay() - day + 7) % 7, s = new Date(d.getFullYear(), d.getMonth(), d.getDate() - back);
   return `${s.getFullYear()}-${s.getMonth() + 1}-${s.getDate()}`;
 }
-function allowDefault() { return { on: true, day: 0, amt: 50000, paid: today(), daily: true, v2: 1, v3: 1, v4: 1 }; }   // 家長 11/29：預設每天送 50,000 元（新存檔從明天開始）
+function allowDefault() { return { on: true, day: 0, amt: 100000, paid: today(), daily: true, v2: 1, v3: 1, v4: 1, v5: 1 }; }   // 家長 11/29：一個禮拜就能買光所有東西（全部約 58 萬）→ 每天 100,000、最多存 5 天（週五＋週日就有 70 萬）
 function allowKey(a) { return a.daily ? today() : allowPeriod(a.day); }   // 最近一個送錢日：每天送就是今天，每週送就是最近的星期X   // function（不是 const）：讀存檔的時候就會用到，const 會是「還沒定義」
 function today() {
   const d = new Date();
@@ -14580,7 +14580,7 @@ function openAllowanceSettings() {
   const day = document.createElement('select'), amt = document.createElement('select'), on = document.createElement('select');
   [['1', '要送'], ['0', '不送']].forEach(([v, t]) => { const o = new Option(t, v); on.add(o); }); on.value = a.on ? '1' : '0';
   ['日', '一', '二', '三', '四', '五', '六'].forEach((t, i) => day.add(new Option('星期' + t, String(i)))); day.value = String(a.day);
-  ALLOW_AMTS.filter(v => v > 0).forEach(v => amt.add(new Option(fmt(v) + ' 元', String(v)))); amt.value = String(ALLOW_AMTS.includes(a.amt) ? a.amt : 50000);
+  ALLOW_AMTS.filter(v => v > 0).forEach(v => amt.add(new Option(fmt(v) + ' 元', String(v)))); amt.value = String(ALLOW_AMTS.includes(a.amt) ? a.amt : 100000);
   [on, freq, day, amt].forEach(x => { x.className = 'textin'; x.style.marginBottom = '8px'; card.appendChild(x); });
   const syncDay = () => { day.hidden = freq.value === '1'; }; freq.onchange = syncDay; syncDay();   // 每天送就不用選星期幾
   const ok = el('button', 'big', '儲存');
