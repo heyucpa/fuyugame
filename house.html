@@ -6200,6 +6200,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-11-30T11:00', title: '🐷 三隻小豬變好玩了', lines: [
+    ['🧱', '蓋房子：⭐金磚頭一次算兩塊；大野狼會偷偷跑來偷磚頭，點牠就嚇跑'],
+    ['🏠', '房子蓋好有門有窗，三隻小豬和小可愛會跑進屋子躲起來，從窗戶探出頭'],
+    ['💪', '大野狼吹的時候，連按「用力頂住門」！撐過三次，大野狼就吹到沒力氣了']
+  ] },
   { id: '2026-11-30T10:00', title: '🎭 電影院有故事扮演角落了', lines: [
     ['👗', '電影院右邊多了「故事扮演服裝架」，掛著勇者盔甲、小紅帽、公主洋裝——點它就可以當故事主角'],
     ['🎭', '牆上也有面具海報，點了一樣可以開始故事扮演']
@@ -28733,45 +28738,103 @@ function storyMiniWin(id, w, pay) {
   return `💰 +${fmt(got)}${extra}`;
 }
 function openPigsGame(lvPick) {
+  /* 🐷 三隻小豬（家長：蓋好的磚頭屋應該要人躲進去；玩起來有點單調）→ 三段：
+     ① 蓋房子：只點🧱磚頭（⭐金磚頭算兩塊），大野狼會偷偷跑來偷磚頭——點牠把牠嚇跑
+     ② 躲進去：蓋好有門有窗，三隻小豬和小可愛跑進門，窗戶探出頭
+     ③ 頂住門：大野狼「吸——」然後「呼——」，吹的時候連按「用力頂住門」把力氣條集滿；撐過三次大野狼就沒力了（沒撐住就再來一次，不會輸） */
   const id = 'pigs', S = STORY_PLAYS[id];
-  const w = openGameWindow('🎭 三隻小豬：蓋磚頭屋', '輸送帶上會跑來稻草、木頭和磚頭——只點🧱磚頭來蓋房子！點到稻草或木頭，大野狼會吹掉一塊。蓋滿 12 塊，大野狼就吹不倒了！');
+  const w = openGameWindow('🎭 三隻小豬：蓋磚頭屋', '① 只點🧱磚頭蓋房子（⭐金磚頭算兩塊），大野狼跑來偷磚頭就點牠！② 蓋好大家躲進屋子 ③ 大野狼吹的時候，連按「💪 用力頂住門」！');
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
   if (lvPick == null) { const row = el('div', 'invite-row'); SB_LV.forEach((L, i) => { const b = el('button', 'big lv-btn', `${['🌱', '⭐', '🔥'][i]} ${L.name}`); b.onclick = () => openPigsGame(i); row.appendChild(b); }); w.stage.appendChild(posterCanvas('pigs', 110, 150)); w.stage.appendChild(row); leaveButton(w); w.status.textContent = storyState()[id] ? `成功過 ${storyState()[id]} 次！` : '第一次成功送你「小豬帽」！'; return; }
-  const W = 360, H = 230, NEED = 12, sp = [55, 75, 100][lvPick], TIME = [60, 50, 45][lvPick];
+  const W = 360, H = 230, NEED = 12, sp = [55, 75, 100][lvPick], TIME = [75, 60, 50][lvPick], PUSH = [6, 8, 11][lvPick];
   const { c, g } = gameCanvas(w.stage, W, H);
-  let items = [], bricks = 0, t = 0, left = TIME, raf = 0, last = performance.now(), spawn = 0, done = false, gust = 0, nextGust = 7, msg = '', msgT = 0, finale = -1;
-  const say = (s2) => { msg = s2; msgT = 1.6; };
-  const tap = (x, y) => { if (done) return; const it = items.find(q => !q.gone && Math.hypot(q.x - x, q.y - y) < 22); if (!it) return; it.gone = true;
-    if (it.k === 'brick') { bricks++; Sound.play('coin'); say('🧱 好堅固！'); if (bricks >= NEED) { done = true; finale = 0; Sound.play('whoosh'); } }
+  const hx = 18, hy = 150, door = hx + 42;
+  let phase = 'build', items = [], bricks = 0, t = 0, left = TIME, raf = 0, last = performance.now(), spawn = 0, msg = '', msgT = 0;
+  let wolf = { x: 315, mode: 'home', t: 0 }, nextSneak = 9, enterT = 0, round = 0, blowT = 0, blowMode = 'rest', push = 0, held = 0, won = false;
+  const say = s2 => { msg = s2; msgT = 1.6; };
+  const pushBtn = el('button', 'big', '💪 用力頂住門！'); pushBtn.style.display = 'none';
+  const doPush = () => { if (phase !== 'blow' || blowMode !== 'blow') return; push++; Sound.play('pickUp'); };
+  pushBtn.addEventListener('pointerdown', e => { e.preventDefault(); doPush(); });
+  const tap = (x, y) => {
+    if (phase === 'blow') { doPush(); return; }
+    if (phase !== 'build') return;
+    if (wolf.mode === 'sneak' && Math.hypot(wolf.x - x, 140 - y) < 32) { wolf.mode = 'run'; Sound.play('boing'); say('嚇跑大野狼了！'); return; }
+    const it = items.find(q => !q.gone && Math.hypot(q.x - x, q.y - y) < 22); if (!it) return; it.gone = true;
+    if (it.k === 'brick' || it.k === 'gold') { bricks = Math.min(NEED, bricks + (it.k === 'gold' ? 2 : 1)); Sound.play('coin'); say(it.k === 'gold' ? '⭐ 金磚頭！一次兩塊！' : '🧱 好堅固！'); if (bricks >= NEED) { phase = 'enter'; enterT = 0; items = []; say('房子蓋好了！大家快躲進去！'); w.status.textContent = '房子蓋好了！大家快躲進去！'; } }
     else { bricks = Math.max(0, bricks - 1); Sound.play('miss'); say(it.k === 'straw' ? '稻草不夠堅固！大野狼吹掉一塊！' : '木頭也會被吹倒！大野狼吹掉一塊！'); } };
   c.addEventListener('pointerdown', e => { const r = c.getBoundingClientRect(); tap((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height); });
+  const kd = e => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) doPush(); } };
+  document.addEventListener('keydown', kd);
+  const drawHouse = full => {
+    const rows = Math.ceil(Math.min(bricks, NEED) / 3);
+    g.fillStyle = 'rgba(255,255,255,.35)'; if (!full) g.fillRect(hx, hy - 72, 84, 72);
+    for (let i = 0; i < Math.min(bricks, NEED); i++) { const row = Math.floor(i / 3), col = i % 3; g.fillStyle = '#c0504d'; g.fillRect(hx + col * 28 + (row % 2) * 4, hy - 18 - row * 18, 26, 16); g.strokeStyle = '#f2d6c0'; g.strokeRect(hx + col * 28 + (row % 2) * 4, hy - 18 - row * 18, 26, 16); }
+    if (full) {
+      const shake = phase === 'blow' && blowMode === 'blow' ? Math.sin(t * 40) * (held ? .6 : 1.5) : 0;
+      g.save(); g.translate(shake, 0);
+      g.fillStyle = '#5a6475'; g.beginPath(); g.moveTo(hx - 8, hy - 72); g.lineTo(hx + 42, hy - 104); g.lineTo(hx + 92, hy - 72); g.fill();   // 屋頂
+      g.fillStyle = '#7a5230'; g.fillRect(hx + 62, hy - 100, 10, 18);   // 煙囪
+      g.fillStyle = '#8a5a33'; g.fillRect(door - 10, hy - 30, 20, 30); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(door + 6, hy - 15, 2, 0, 7); g.fill();   // 門
+      [[hx + 8, hy - 58], [hx + 58, hy - 58]].forEach(([x, y]) => { g.fillStyle = '#bfe3f5'; g.fillRect(x, y, 20, 16); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.strokeRect(x, y, 20, 16); });
+      if (phase === 'blow' || phase === 'end') {   // 窗戶探出頭
+        g.save(); g.beginPath(); g.rect(hx + 8, hy - 58, 20, 16); g.clip(); MV.nb(g, FT_PIG('#ffd23f'), hx + 18, hy - 36, .7); g.restore();
+        g.save(); g.beginPath(); g.rect(hx + 58, hy - 58, 20, 16); g.clip(); MV.kid(g, hx + 68, hy - 18, .45, { t, outfit: MV.look(S.me) }); g.restore();
+      }
+      g.restore();
+    }
+  };
+  const finishWin = () => { if (won) return; won = true; phase = 'end'; pushBtn.remove(); w.status.textContent = `🎉 大野狼吹到沒力氣，坐在地上了！磚頭屋好好的，大家出來說：「一起來玩吧！」${storyMiniWin(id, w, SB_LV[lvPick].pay)}`; gameButtons(w, () => openPigsGame()); };
   const draw = now => { raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     MV.sky(g, '#bfe3f5', '#eef8fb'); MV.ground(g, 150, '#8fc27a');
-    if (!done) { left -= dt; spawn -= dt; nextGust -= dt; if (nextGust <= 0) { gust = 2; nextGust = 8; say('大野狼：「呼——」輸送帶變快了！'); } gust = Math.max(0, gust - dt);
-      if (spawn <= 0) { const r = Math.random(), k = r < .55 ? 'brick' : r < .78 ? 'straw' : 'wood'; items.push({ k, x: W + 20, y: 176 }); spawn = .9 + Math.random() * .5; }
-      items.forEach(q => { q.x -= sp * (gust ? 1.7 : 1) * dt; }); items = items.filter(q => q.x > -30 && !q.gone);
-      if (left <= 0) { done = true; Sound.play('miss'); w.status.textContent = `時間到！蓋了 ${bricks} / ${NEED} 塊。再試一次！`; gameButtons(w, () => openPigsGame(lvPick)); } }
-    // 輸送帶
-    g.fillStyle = '#5a6475'; g.fillRect(0, 186, W, 10); for (let i = 0; i < 20; i++) { g.fillStyle = '#8a93a3'; g.fillRect(((i * 24 - t * sp) % W + W) % W, 188, 12, 6); }
-    items.forEach(q => { g.save(); g.translate(q.x, q.y); if (q.k === 'brick') { g.fillStyle = '#c0504d'; g.fillRect(-14, -8, 28, 14); g.strokeStyle = '#f2d6c0'; g.strokeRect(-14, -8, 28, 14); g.beginPath(); g.moveTo(0, -8); g.lineTo(0, 6); g.stroke(); }
+    if (phase === 'build') {
+      left -= dt; spawn -= dt; nextSneak -= dt;
+      if (spawn <= 0) { const r = Math.random(), k = r < .08 ? 'gold' : r < .55 ? 'brick' : r < .78 ? 'straw' : 'wood'; items.push({ k, x: W + 20, y: 176 }); spawn = .9 + Math.random() * .5; }
+      items.forEach(q => { q.x -= sp * dt; }); items = items.filter(q => q.x > -30 && !q.gone);
+      if (nextSneak <= 0 && wolf.mode === 'home') { wolf.mode = 'sneak'; nextSneak = 10 + Math.random() * 5; say('大野狼偷偷跑過來了！快點牠！'); Sound.play('whoosh'); }
+      if (wolf.mode === 'sneak') { wolf.x -= (30 + lvPick * 12) * dt; if (wolf.x < 115) { bricks = Math.max(0, bricks - 2); wolf.mode = 'run'; Sound.play('miss'); say('大野狼偷走兩塊磚頭！'); } }
+      if (wolf.mode === 'run') { wolf.x += 140 * dt; if (wolf.x >= 315) { wolf.x = 315; wolf.mode = 'home'; } }
+      if (left <= 0) { phase = 'end'; Sound.play('miss'); w.status.textContent = `時間到！蓋了 ${bricks} / ${NEED} 塊。再試一次！`; gameButtons(w, () => openPigsGame(lvPick)); }
+    } else if (phase === 'enter') {
+      enterT += dt; wolf.x = Math.max(250, wolf.x - 30 * dt);
+      if (enterT > 2.4) { phase = 'blow'; round = 0; blowMode = 'rest'; blowT = 0; pushBtn.style.display = ''; w.btns.prepend(pushBtn); w.status.textContent = '大野狼來了！牠吹的時候，連按「💪 用力頂住門！」（或空白鍵）'; }
+    } else if (phase === 'blow') {
+      blowT += dt;
+      if (blowMode === 'rest' && blowT > 1) { blowMode = 'inhale'; blowT = 0; say('大野狼：「吸——」要吹了，準備！'); }
+      else if (blowMode === 'inhale' && blowT > 1.3) { blowMode = 'blow'; blowT = 0; push = 0; held = 0; Sound.play('whoosh'); }
+      else if (blowMode === 'blow') { if (push >= PUSH && !held) { held = 1; Sound.play('perfect'); say('撐住了！房子好好的！'); }
+        if (blowT > 2.6) { if (held) { round++; if (round >= 3) { finishWin(); } else { say(`撐過第 ${round} 次了！還有 ${3 - round} 次！`); } } else { Sound.play('miss'); say('差一點點！大野狼還要再吹一次，用力按！'); } blowMode = 'rest'; blowT = 0; } }
+    }
+    // 輸送帶和材料
+    g.fillStyle = '#5a6475'; g.fillRect(0, 186, W, 10); for (let i = 0; i < 20; i++) { g.fillStyle = '#8a93a3'; g.fillRect(((i * 24 - (phase === 'build' ? t : 0) * sp) % W + W) % W, 188, 12, 6); }
+    items.forEach(q => { g.save(); g.translate(q.x, q.y); if (q.k === 'brick' || q.k === 'gold') { g.fillStyle = q.k === 'gold' ? '#ffd23f' : '#c0504d'; g.fillRect(-14, -8, 28, 14); g.strokeStyle = q.k === 'gold' ? '#fff6a8' : '#f2d6c0'; g.strokeRect(-14, -8, 28, 14); g.beginPath(); g.moveTo(0, -8); g.lineTo(0, 6); g.stroke(); if (q.k === 'gold') star(g, 0, -16, 5, '#fff6a8'); }
       else if (q.k === 'straw') { g.strokeStyle = '#e0b23a'; g.lineWidth = 2; for (let i = -6; i <= 6; i += 3) { g.beginPath(); g.moveTo(i, 6); g.lineTo(i + 3, -10); g.stroke(); } g.fillStyle = '#c99a2e'; g.fillRect(-8, -2, 16, 3); }
       else { g.fillStyle = '#b07a48'; g.fillRect(-15, -6, 30, 10); g.fillStyle = '#8a5a33'; g.beginPath(); g.arc(-15, -1, 5, 0, 7); g.fill(); }
       g.restore(); });
-    // 房子（左邊），一塊一塊疊起來
-    const hx = 20, hy = 148; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(hx, hy - 72, 84, 72);
-    for (let i = 0; i < bricks; i++) { const row = Math.floor(i / 3), col = i % 3; g.fillStyle = '#c0504d'; g.fillRect(hx + col * 28 + (row % 2) * 4, hy - 18 - row * 18, 26, 16); g.strokeStyle = '#f2d6c0'; g.strokeRect(hx + col * 28 + (row % 2) * 4, hy - 18 - row * 18, 26, 16); }
-    if (bricks >= NEED) { g.fillStyle = '#5a6475'; g.beginPath(); g.moveTo(hx - 8, hy - 72); g.lineTo(hx + 42, hy - 104); g.lineTo(hx + 92, hy - 72); g.fill(); }
-    [['#ffd23f', 125], ['#7bd389', 148], ['#e8505b', 171]].forEach(([cc, x], i) => MV.nb(g, FT_PIG(cc), x, 150 - Math.abs(Math.sin(t * 4 + i)) * (gust ? 0 : 4), 1.1));
-    MV.kid(g, 210, 152, .8, { t, joy: bricks > 0, outfit: MV.look(S.me) });
-    MV.nb(g, FT_WOLF, 315, 140, 1.6, { flip: true, happy: finale < 0 });
-    if (gust || finale >= 0) { g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { const yy = 110 + i * 12, xx = 280 - ((t * 200 + i * 40) % 160); g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx - 24, yy); g.stroke(); } }
-    if (finale >= 0) { finale += dt; if (finale > 3 && !w._won) { w._won = 1; w.status.textContent = `🎉 大野狼吹到沒力氣了，磚頭屋好好的！三隻小豬好開心！${storyMiniWin(id, w, SB_LV[lvPick].pay)}`; gameButtons(w, () => openPigsGame()); } if (finale < 3 && finale % 1 < .6) MV.say(g, 290, 95, '呼——呼——'); }
-    g.font = '900 14px "Microsoft JhengHei",sans-serif'; g.textAlign = 'left'; g.strokeStyle = 'rgba(40,30,50,.8)'; g.lineWidth = 3; const hud = `🧱 ${bricks} / ${NEED}　⏰ ${Math.max(0, Math.ceil(left))}`; g.strokeText(hud, 10, 20); g.fillStyle = '#ffffff'; g.fillText(hud, 10, 20);
+    drawHouse(bricks >= NEED || phase !== 'build');
+    // 小豬和小可愛：蓋的時候在旁邊；躲進去的時候往門口跑、跑進去就不見
+    if (phase === 'build' || phase === 'enter') {
+      const k = phase === 'enter' ? Math.min(1, enterT / 2) : 0;
+      [['#ffd23f', 125], ['#7bd389', 148], ['#e8505b', 171]].forEach(([cc, x], i) => { const xx = x + (door - x) * Math.min(1, k * 1.3 + i * .05); if (k < .95 || xx > door + 4) MV.nb(g, FT_PIG(cc), xx, 150 - Math.abs(Math.sin(t * (k ? 12 : 4) + i)) * 4, 1.1); });
+      const kx = 210 + (door - 210) * k; if (k < .98) MV.kid(g, kx, 152, .8, { t, walk: k > 0, joy: bricks > 0, outfit: MV.look(S.me) });
+    }
+    if (phase === 'end' && won) { [['#ffd23f', 125], ['#7bd389', 148]].forEach(([cc, x], i) => MV.nb(g, FT_PIG(cc), x, 150 - Math.abs(Math.sin(t * 5 + i)) * 6, 1.1)); MV.kid(g, 180, 152, .8, { t, joy: true, outfit: MV.look(S.me) }); MV.hearts(g, 220, 80, t); }
+    // 大野狼
+    const wy = phase === 'end' && won ? 152 : 140, inh = phase === 'blow' && blowMode === 'inhale' ? 1 + blowT * .15 : 1;
+    MV.nb(g, FT_WOLF, wolf.x, wy, 1.6 * inh, { flip: true, happy: !(phase === 'end' && won) });
+    if (phase === 'blow' && blowMode === 'blow') { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5; for (let i = 0; i < 5; i++) { const yy = 100 + i * 12, xx = wolf.x - 40 - ((t * 260 + i * 37) % 150); g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx - 28, yy); g.stroke(); } MV.say(g, wolf.x, 90, '呼——呼——');
+      const k = Math.min(1, push / PUSH); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(hx, hy - 120, 90, 10); g.fillStyle = held ? '#7bd389' : '#ffd23f'; g.fillRect(hx, hy - 120, 90 * k, 10); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.strokeRect(hx, hy - 120, 90, 10); }
+    if (phase === 'blow' && blowMode === 'inhale') MV.say(g, wolf.x, 90, '吸——');
+    // 上面的資訊
+    g.font = '900 14px "Microsoft JhengHei",sans-serif'; g.textAlign = 'left'; g.strokeStyle = 'rgba(40,30,50,.8)'; g.lineWidth = 3;
+    const hud = phase === 'build' ? `🧱 ${bricks} / ${NEED}　⏰ ${Math.max(0, Math.ceil(left))}` : phase === 'blow' ? `💪 撐住 ${round} / 3 次` : phase === 'enter' ? '🏃 快躲進去！' : '';
+    if (hud) { g.strokeText(hud, 10, 20); g.fillStyle = '#ffffff'; g.fillText(hud, 10, 20); }
     if (msgT > 0) { msgT -= dt; MV.say(g, W / 2, 52, msg); }
   };
-  gameCleanup = () => cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); leaveButton(w);
-  w.status.textContent = '只點🧱磚頭！';
-  openPigsGame.test = { tap: k => { const it = items.find(q => q.k === k && !q.gone) || (items.push({ k, x: 200, y: 176 }), items[items.length - 1]); tap(it.x, it.y); }, get bricks() { return bricks; }, get done() { return done; }, finishNow: () => { left = 0; }, skipFinale: () => { finale = 3.1; } };
+  gameCleanup = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); };
+  raf = requestAnimationFrame(draw); leaveButton(w);
+  w.status.textContent = '只點🧱磚頭！大野狼跑過來就點牠！';
+  openPigsGame.test = { tap: k => { const it = items.find(q => q.k === k && !q.gone) || (items.push({ k, x: 200, y: 176 }), items[items.length - 1]); tap(it.x, it.y); }, sneak: () => { wolf.mode = 'sneak'; wolf.x = 200; }, tapWolf: () => tap(wolf.x, 140), get wolf() { return wolf.mode; }, push: () => doPush(),
+    get bricks() { return bricks; }, get phase() { return phase; }, get blowMode() { return blowMode; }, get round() { return round; }, get done() { return phase !== 'build'; }, skipEnter: () => { enterT = 2.5; }, nextBlow: () => { blowMode = 'blow'; blowT = 0; push = 0; held = 0; }, endBlow: () => { blowT = 2.7; }, finishNow: () => { left = 0; }, skipFinale: () => { finishWin(); } };
 }
 function openLampGame(lvPick) {
   const id = 'lamp', S = STORY_PLAYS[id];
