@@ -25,7 +25,7 @@ const path = require('path');
       prisonerTalk(pr[0]); o.prisonerSays = pr[0].say.includes(pr[0].crime[1]) && performance.now() < pr[0].sayUntil;
       o.sameAllDay = prisonersToday()[0].n === pr[0].n && prisonersToday()[0].crime === pr[0].crime; }
     // 抓小偷：選關、第一關會跑
-    openCopChase(); o.levelPick = document.querySelectorAll('#modalCard .lv-btn').length === 3;
+    openCopChase(); o.levelPick = document.querySelectorAll('#modalCard .lv-btn').length === 8;   // 11/30：一起抓小偷變 8 關
     openCopChase(1); await w(500); const t0 = openCopChase.test; const x0 = t0.thieves[0].x, y0 = t0.thieves[0].y; await w(800); o.thiefMoves = Math.hypot(t0.thieves[0].x - x0, t0.thieves[0].y - y0) > 3;
     // 真的追得到：小可愛直直往小偷走，45 秒內要抓到（模擬按住方向）
     { let caughtAt = 0; const st = performance.now(); const me = t0.me; const iv = setInterval(() => { const q = t0.thieves[0]; if (q.caught) { caughtAt = performance.now() - st; clearInterval(iv); return; } const gr = t0.grab && t0.grab(); if (gr) { t0.setP((gr.z0 + gr.z1) / 2); t0.press(); return; } const dx = q.x - me.x, dy = q.y - me.y, L = Math.hypot(dx, dy) || 1; me.x += dx / L * 96 * .05; me.y += dy / L * 96 * .05; }, 50);
@@ -89,7 +89,7 @@ const path = require('path');
     G.noThief = 1; thiefState().day = ''; o.parentOff = !thiefCanCome(performance.now() + 1e9); delete G.noThief;
     // 存檔驗證
     const bad = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { cop: { lv: 99, x: 1 }, jail: { until: 'x' }, thief: { day: 5, bag: [{ id: 'nope' }, { id: 'flower_vase' }, 7], n: -1 }, vehicles: ['police', 'ambulance', 'ufo'], noThief: 2 }));
-    o.saveSafe = bad.cop.lv === 3 && !('x' in bad.cop) && !bad.jail && bad.thief.bag.length === 1 && !('day' in bad.thief) && !('n' in bad.thief) && bad.vehicles.join() === 'police,ambulance' && !('noThief' in bad);
+    o.saveSafe = bad.cop.lv === 8 && !('x' in bad.cop) && !bad.jail && bad.thief.bag.length === 1 && !('day' in bad.thief) && !('n' in bad.thief) && bad.vehicles.join() === 'police,ambulance' && !('noThief' in bad);
     const far = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { jail: { until: Date.now() + 1e9 } })); o.jailCapped = far.jail.until <= Date.now() + 181000;
     // 🚑 救護車：小醫生 3 次
     G.vehicles = (G.vehicles || []).filter(v => v !== 'ambulance'); townState().docN = 0;
