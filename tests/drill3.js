@@ -29,7 +29,7 @@ const path = require('path');
     T.setT(8.5); o.shiftOn = T.onShift(); T.setT(3); o.shiftOff = !T.onShift();
     T.win(); await w(300); o.lv3 = cs.dlv === 3; close();
     G.pet.hunger = G.pet.clean = G.pet.mood = 10; openThiefDrill(1); await w(100); o.petShortLowCare = openThiefDrill.test.helpDur < 3.2; close();
-    const n = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { cop: { dlv: 9 } })); o.saveCap = n.cop.dlv === 3;
+    const n = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { cop: { dlv: 9 } })); o.saveCap = n.cop.dlv === 8;   // 11/30：演習變 8 關
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
   });
