@@ -11,13 +11,13 @@ const path = require('path');
     try {
       G.guide = 'done';
       const fm = MOVIES.filter(m => m.fairy);
-      o.fiveMovies = fm.length === 5 && fm.every(m => m.scenes.length === 6 && m.rel);
+      o.fiveMovies = fm.length === 8 && fm.every(m => m.scenes.length === 6 && m.rel);
       o.relFilter = relOk('2026-11-24', new Date(2026, 10, 24, 9).getTime()) && !relOk('2026-11-27', new Date(2026, 10, 24, 9).getTime()) && relOk('2026-11-27', new Date(2026, 10, 27, 0, 1).getTime());
       o.nowList = moviesNow().every(m => relOk(m.rel));
       o.regularSame = MOVIE_REGULAR.length === 5 && !MOVIE_REGULAR.some(id => MOVIE_BY_ID[id].fairy);
       o.scenesDraw = fm.every(m => m.scenes.every(sc => { try { const c = document.createElement('canvas').getContext('2d'); sc.draw(c, 2, { tapped: true, tt: 1 }); if (sc.tapFx) sc.tapFx(c, 1, 2); return true; } catch (e) { return false; } }));
       o.english = fm.every(m => !!MOVIE_TITLE_EN[m.title] && m.scenes.every(sc => !!MOVIE_EN[sc.say]));
-      o.books = FAIRY_BOOKS.length === 8 && FAIRY_BOOKS.every(b => b.rel && b.pages.length >= 5);
+      o.books = FAIRY_BOOKS.length === 12 && FAIRY_BOOKS.every(b => b.rel && b.pages.length >= 5);
       o.fridayRel = FAIRY_BOOKS.concat(fm).filter(x => x.rel !== '2026-11-24').every(x => [5, 0].includes(new Date(x.rel + 'T00:00:00').getDay()));
       const pass0 = JSON.stringify(G.passport || {}); const fb = FAIRY_BOOKS[0];
       finishBook(fb, {}); await w(200);
