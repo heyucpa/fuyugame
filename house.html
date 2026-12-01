@@ -431,6 +431,9 @@ button.pass { font: inherit; }
 .lv-n { font-size: 17px; font-weight: 800; }
 .lv-stars { font-size: 15px; letter-spacing: -1px; }
 .lv-btn.easy { border-color: #5fae7c; box-shadow: 0 0 0 3px rgba(95,174,124,.25); }
+.lv-btn.is-new, .big.is-new { position: relative; border-color: #e8505b; }   /* 🆕 家長 12/01：沒玩過的關卡要看得出來 → 右上角紅色 NEW 會跳 */
+.is-new::after { content: 'NEW'; position: absolute; top: -9px; right: -6px; background: #e8505b; color: #fff; font-size: 11px; font-weight: 900; letter-spacing: .5px; padding: 2px 7px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,.2); animation: newBob 1.4s ease-in-out infinite; pointer-events: none; }
+@keyframes newBob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-3px) scale(1.08); } }
 .lv-btn.big { color: #4a3b2a; font-size: 17px; font-weight: 800; }   /* 家長：框裡只有星星——big（綠底白字）＋lv-btn（白底）變成白底白字，字看不到 */
 .lv-p { font-size: 12px; color: var(--muted); }
 .puz-board { display: grid; gap: 2px; margin: 0 auto; background: var(--line); border-radius: 10px; overflow: hidden; }
@@ -6200,6 +6203,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-01T00:30', title: '🆕 沒玩過的關卡有 NEW', lines: [
+    ['🆕', '還沒打贏的關卡，右上角會跳出紅色的 NEW'],
+    ['⭐', '打贏的關卡是星星，還沒開的是鎖頭']
+  ] },
   { id: '2026-11-30T15:00', title: '🦹 打擊強盜和新童話來了！', lines: [
     ['🦹', '警察局有「打擊強盜」四關：便利商店、銀行、夜市，最後到山洞抓強盜老大'],
     ['😠', '大野狼、壞巫婆、魔王和強盜變得兇巴巴的，打贏了才會笑'],
@@ -28762,7 +28769,7 @@ function openRobberRaid() {
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
   const box = el('div', 'invite-row'); box.style.flexDirection = 'column'; box.style.alignItems = 'stretch';
   ROB_LEVELS.forEach((L, i) => { const open = i === 0 || robCleared(i - 1), done = robCleared(i);
-    const b = el('button', 'big lv-btn', `${open ? (done ? '⭐' : '🦹') : '🔒'} 第 ${i + 1} 關：${L.name}${done ? '（打贏了）' : ''}`); b.disabled = !open;
+    const b = el('button', 'big lv-btn' + (open && !done ? ' is-new' : ''), `${open ? (done ? '⭐' : '🦹') : '🔒'} 第 ${i + 1} 關：${L.name}${done ? '（打贏了）' : ''}`); b.disabled = !open;
     b.onclick = () => openStoryBattle(L.id, L.lv, () => robWin(i)); box.appendChild(b); });
   w.stage.appendChild(box); leaveButton(w);
   const n = ROB_LEVELS.filter((L, i) => robCleared(i)).length;
@@ -28991,7 +28998,7 @@ function openStoryPlayMenu() {
   card.appendChild(el('h2', '', '🎭 故事扮演'));
   card.appendChild(note('換上故事主角的衣服，跟壞蛋對打、完成故事裡的任務！第一次成功送那個角色的衣服。'));
   const ss = storyState(), list = el('div', 'invite-row');
-  Object.entries(STORY_PLAYS).forEach(([id, S]) => { const b = el('button', 'big' + (ss[id] ? '' : ' alt'), `${S.icon} ${S.title}${ss[id] ? `（成功 ${ss[id]} 次）` : ''}`); b.onclick = () => { $('#modal').hidden = true; openStoryPlay(id); }; list.appendChild(b); });
+  Object.entries(STORY_PLAYS).forEach(([id, S]) => { const b = el('button', 'big' + (ss[id] ? '' : ' alt is-new'), `${S.icon} ${S.title}${ss[id] ? `（成功 ${ss[id]} 次）` : ''}`); b.onclick = () => { $('#modal').hidden = true; openStoryPlay(id); }; list.appendChild(b); });
   card.appendChild(list);
   const ok = el('button', 'big', '好'); ok.onclick = () => { $('#modal').hidden = true; }; card.appendChild(ok);
   $('#modal').hidden = false;
@@ -37483,7 +37490,7 @@ function openCopChase(lv) {
     const w = openGameWindow('🚓 一起抓小偷', `狗狗警官：小偷鼠又在街上亂跑了！一起抓住他！${(G.vehicles || []).includes('police') ? '' : '（三關都過，送你一台警車！）'}`);
     w.stage.innerHTML = '';
     const row = el('div', 'invite-row');
-    for (let i = 1; i <= COP_LEVELS; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : ''), `${i <= (cs.lv || 0) ? '⭐' : i > unlocked ? '🔒' : '🚓'} 第 ${i} 關${COP_PLAN[i - 1].name ? ' ' + COP_PLAN[i - 1].name : ''}`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openCopChase(i); }; row.appendChild(b); }
+    for (let i = 1; i <= COP_LEVELS; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : i <= (cs.lv || 0) ? '' : ' is-new'), `${i <= (cs.lv || 0) ? '⭐' : i > unlocked ? '🔒' : '🚓'} 第 ${i} 關${COP_PLAN[i - 1].name ? ' ' + COP_PLAN[i - 1].name : ''}`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openCopChase(i); }; row.appendChild(b); }
     w.stage.appendChild(row); w.btns.innerHTML = ''; leaveButton(w);
     w.status.textContent = `過了 ${cs.lv || 0} / ${COP_LEVELS} 關`;
     return;
@@ -37650,7 +37657,7 @@ function openThiefDrill(lv) {
   if (lv == null) {
     const w = openGameWindow('🎭 演習：我當小偷', '狗狗警官：我們來練習！你當小偷，看看能不能不被抓到。被抓到會關進小房間喔！每一關都可以叫寵物出動幫忙一次。');
     w.stage.innerHTML = ''; w.btns.innerHTML = ''; const row = el('div', 'invite-row');
-    DRILL_PLAN.forEach((P, k) => { const i = k + 1, b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : ''), `${i <= (cs0.dlv || 0) ? '⭐' : i > unlocked ? '🔒' : '🎭'} 第 ${i} 關 ${P.name}`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openThiefDrill(i); }; row.appendChild(b); });
+    DRILL_PLAN.forEach((P, k) => { const i = k + 1, b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : i <= (cs0.dlv || 0) ? '' : ' is-new'), `${i <= (cs0.dlv || 0) ? '⭐' : i > unlocked ? '🔒' : '🎭'} 第 ${i} 關 ${P.name}`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openThiefDrill(i); }; row.appendChild(b); });
     w.stage.appendChild(row); leaveButton(w); w.status.textContent = `過了 ${cs0.dlv || 0} / ${DRILL_PLAN.length} 關`; return;
   }
   const P = DRILL_PLAN[lv - 1], W = 320, H = 240;
@@ -38056,7 +38063,7 @@ function openDinoDanger() {
   const w = openGameWindow('🌋 解除恐龍島的危險', dinoSafe() ? '恐龍島安全了！恐龍朋友可以載你到處跑囉！' : '恐龍島的火山在冒煙，還會掉隕石！一關一關解除危險，恐龍石像就會活過來，變成你的坐騎！');
   w.stage.innerHTML = '';
   const list = el('div', 'invite-row');
-  DINO_STEPS.forEach(([e, nm], i) => { const b = el('button', 'big lv-btn' + (i > q.s ? ' alt' : ''), `${i < q.s ? '✅' : i === q.s ? e : '🔒'} 第 ${i + 1} 關：${nm}`); b.onclick = () => { if (i > q.s) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); dinoPlay(i); }; list.appendChild(b); });
+  DINO_STEPS.forEach(([e, nm], i) => { const b = el('button', 'big lv-btn' + (i > q.s ? ' alt' : i < q.s ? '' : ' is-new'), `${i < q.s ? '✅' : i === q.s ? e : '🔒'} 第 ${i + 1} 關：${nm}`); b.onclick = () => { if (i > q.s) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); dinoPlay(i); }; list.appendChild(b); });
   w.stage.appendChild(list); w.btns.innerHTML = '';
   if (dinoSafe()) { const r = el('button', 'big', (G.vehicles || []).includes('dino') ? '🦕 去騎恐龍（大地圖「🚲 交通工具」）' : '🦕 領恐龍坐騎'); r.onclick = () => { if (!(G.vehicles || []).includes('dino')) dinoReward(); else toast('🦕 到大地圖點左上角「🚲 交通工具」選恐龍！'); }; w.btns.appendChild(r); }
   leaveButton(w);
@@ -38470,7 +38477,7 @@ function openPlaneGame(lv) {
   if (lv == null) {
     const w = openGameWindow('🛩️ 開飛機', '鵜鶘機長：要當小機長嗎？飛過圈圈，閃開烏雲和小鳥！');
     w.stage.innerHTML = ''; const row = el('div', 'invite-row');
-    for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : ''), `${i <= (tr.fly || 0) ? '⭐' : i > unlocked ? '🔒' : '🛩️'} 第 ${i} 關（${PLANE_PLAN[i - 1].need} 個圈圈）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openPlaneGame(i); }; row.appendChild(b); }
+    for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : i <= (tr.fly || 0) ? '' : ' is-new'), `${i <= (tr.fly || 0) ? '⭐' : i > unlocked ? '🔒' : '🛩️'} 第 ${i} 關（${PLANE_PLAN[i - 1].need} 個圈圈）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openPlaneGame(i); }; row.appendChild(b); }
     w.stage.appendChild(row); w.btns.innerHTML = ''; leaveButton(w); return;
   }
   const P = PLANE_PLAN[lv - 1], W = 360, H = 220, LIMIT = 35;
@@ -38513,7 +38520,7 @@ function openPlaneGame(lv) {
 function airLevelPick(key, title, intro, labels, icon, open) {
   const tr = tripState(), have = tr[key] || 0, unlocked = Math.min(3, have + 1);
   const w = openGameWindow(title, intro); w.stage.innerHTML = ''; const row = el('div', 'invite-row');
-  for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : ''), `${i <= have ? '⭐' : i > unlocked ? '🔒' : icon} 第 ${i} 關（${labels[i - 1]}）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); open(i); }; row.appendChild(b); }
+  for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : i <= have ? '' : ' is-new'), `${i <= have ? '⭐' : i > unlocked ? '🔒' : icon} 第 ${i} 關（${labels[i - 1]}）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); open(i); }; row.appendChild(b); }
   w.stage.appendChild(row); w.btns.innerHTML = ''; leaveButton(w);
 }
 function airLevelWin(w, key, lv, bells, msg, open) {
@@ -38885,7 +38892,7 @@ function openWard(lv) {
   if (lv == null) {
     const w = openGameWindow('🛏️ 病房照顧', '小羊醫生：病房裡的朋友需要你照顧！看他們頭上想要什麼，選對的東西給他。');
     w.stage.innerHTML = ''; const row = el('div', 'invite-row');
-    for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : ''), `${i <= (t0s.wardLv || 0) ? '⭐' : i > unlocked ? '🔒' : '🛏️'} 第 ${i} 關（${WARD_PLAN[i - 1].beds} 張床）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openWard(i); }; row.appendChild(b); }
+    for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : i <= (t0s.wardLv || 0) ? '' : ' is-new'), `${i <= (t0s.wardLv || 0) ? '⭐' : i > unlocked ? '🔒' : '🛏️'} 第 ${i} 關（${WARD_PLAN[i - 1].beds} 張床）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openWard(i); }; row.appendChild(b); }
     w.stage.appendChild(row); w.btns.innerHTML = ''; leaveButton(w); return;
   }
   const P = WARD_PLAN[lv - 1], W = 320, H = 200;
@@ -39690,7 +39697,7 @@ const xmasSwatch = (c, sz) => { const s = el('span', 'tkd-e'); s.style.cssText =
 function xmasLvPick(key, title, intro, labels, icon, open) {
   const x = xmasState(), have = x[key] || 0, unlocked = Math.min(3, have + 1);
   const w = openGameWindow(title, intro); w.stage.innerHTML = ''; const row = el('div', 'invite-row');
-  for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : ''), `${i <= have ? '⭐' : i > unlocked ? '🔒' : icon} 第 ${i} 關（${labels[i - 1]}）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); open(i); }; row.appendChild(b); }
+  for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : i <= have ? '' : ' is-new'), `${i <= have ? '⭐' : i > unlocked ? '🔒' : icon} 第 ${i} 關（${labels[i - 1]}）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); open(i); }; row.appendChild(b); }
   w.stage.appendChild(row); w.btns.innerHTML = ''; leaveButton(w);
 }
 function xmasLvWin(w, key, starKey, lv, bells, msg, open) {
@@ -40561,7 +40568,7 @@ function openFireFight(lv) {
   if (lv == null) {
     const w = openGameWindow('🚒 滅火任務', `大象消防員：房子著火了！拿著水管，按住往火噴水，把火全部澆熄！${(G.vehicles || []).includes('firetruck') ? '' : '（三關都過，送你一台消防車！）'}`);
     w.stage.innerHTML = ''; w.btns.innerHTML = ''; const row = el('div', 'invite-row');
-    for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : ''), `${i <= fs.lv ? '⭐' : i > unlocked ? '🔒' : '🔥'} 第 ${i} 關（${FIRE_PLAN[i - 1].n} 團火）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openFireFight(i); }; row.appendChild(b); }
+    for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : i <= fs.lv ? '' : ' is-new'), `${i <= fs.lv ? '⭐' : i > unlocked ? '🔒' : '🔥'} 第 ${i} 關（${FIRE_PLAN[i - 1].n} 團火）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openFireFight(i); }; row.appendChild(b); }
     w.stage.appendChild(row); leaveButton(w); w.status.textContent = `過了 ${fs.lv} / 3 關`; return;
   }
   const P = FIRE_PLAN[lv - 1], W = 360, H = 240, LIMIT = 45;
