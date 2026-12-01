@@ -10,7 +10,7 @@ const path = require('path');
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
     try {
       G.guide = 'done'; delete G.storyPlay;
-      o.fierce = [FT_WOLF, FT_WOLF_GRAN, FT_WITCH, FT_KING, FT_ROBBER, FT_ROBBER_BOSS].every(sp => sp.fierce === true);
+      o.fierce = [FT_WOLF, FT_WOLF_GRAN, FT_WITCH, FT_KING].every(sp => sp.fierce === true) && FT_ROBBER.fierce === 'mild' && FT_ROBBER_BOSS.fierce === 'mild';
       const c1 = document.createElement('canvas'); c1.width = c1.height = 80; const c2 = document.createElement('canvas'); c2.width = c2.height = 80;
       [[c1, false], [c2, true]].forEach(([c, h]) => { const g = c.getContext('2d'); g.translate(40, 60); g.scale(2, 2); drawCreature(g, FT_WOLF, { happy: h }); });
       o.fierceDiffers = c1.toDataURL() !== c2.toDataURL();
