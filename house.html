@@ -6203,6 +6203,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-02T10:30', title: '🏊 甲板泳池可以游泳了', lines: [
+    ['🏊', '郵輪甲板泳池按「下水游泳」，小可愛會跳進池子裡來回游'],
+    ['💦', '自由式、蛙式、仰式輪流換']
+  ] },
   { id: '2026-12-01T08:30', title: '😏 壞蛋沒那麼兇了', lines: [
     ['😏', '強盜、大野狼、壞巫婆、魔王都換成壞壞的偷笑，不會再露出尖牙']
   ] },
@@ -10951,7 +10955,14 @@ function fufuDraw(ctx) {
   const breathe = walking ? 1 : 1 + Math.sin(fufu.t * 2.4) * .015;
   const inWater = typeof poolWaterAt === 'function' && poolWaterAt(fufu.x, fufu.y);
   const swimming = inWater && walking && !kidBaby();   // 🏊 在泳池裡移動：真的在游（自由式／蛙式／仰式輪流）
-  if (typeof swimTick === 'function') swimTick(swimming);
+  const shipSwim = !walking && fufu.act && fufu.act.shipSwim && !kidBaby() ? curRoom().items.find(x => x.uid === fufu.act.uid) : null;   // 🏊 甲板泳池玩水（家長 12/02：按玩水沒有真的在游）→ 在池子裡來回游
+  if (typeof swimTick === 'function') swimTick(swimming || !!shipSwim);
+  if (shipSwim) {
+    const fp = footprint(FURN_BY_ID[shipSwim.id], shipSwim.rot || 0), along = fp.w >= fp.d, span = Math.max(.3, Math.max(fp.w, fp.d) / 2 - 1);
+    const el = (performance.now() - fufu.act.start) / 1000, pos = Math.sin(el * .7) * span, dir = Math.cos(el * .7) >= 0 ? 1 : -1;
+    const q = iso(shipSwim.x + fp.w / 2 + (along ? pos : 0), shipSwim.y + fp.d / 2 + (along ? 0 : pos), 6), k = kidHeightScale();
+    ctx.save(); ctx.translate(q.x, q.y - 2 * k); ctx.scale((along ? dir : -dir) * k, k); drawSwimmer(ctx, fufu.t, swimStroke()); ctx.restore(); return;
+  }
   if (swimming) { ctx.save(); ctx.translate(p.x, p.y - 8 * kidHeightScale()); ctx.scale(fufu.facing * kidHeightScale(), kidHeightScale()); drawSwimmer(ctx, fufu.t, swimStroke()); ctx.restore(); return; }
   /* 🤸 在地毯上滾滾（家長：實際上沒有真的在滾）：整個人捲起來一圈一圈轉，從地毯這頭滾到那頭再滾回來 */
   if (fufu.act && fufu.act.key === 'roll' && !walking) {
@@ -41557,7 +41568,10 @@ Object.assign(ACTIVITIES, {
   fire_suit: { label: '🔥 穿上消防裝去滅火', name: '穿消防裝', fx: '🔥', open: () => openFireFight(), lines: ['靴子穿好、頭盔戴好！', '出發滅火囉！'] },
   sunbathe: { label: '😎 躺著曬太陽', name: '曬太陽', fx: '😎', lines: ['太陽暖暖的～', '海風好舒服', '躺一下下就好', '看海鷗飛過去'] },
   pool_fight: { label: '🔫 泳池水槍大戰', name: '水槍大戰', fx: '💦', open: () => openWaterFight(), lines: ['看我的水槍！', '噴噴噴～'] },
-  splash: { label: '💦 玩水', name: '玩水', fx: '💦', lines: ['水好涼喔！', '潑水囉～', '踢踢腳，水花好大！', '我會打水了！'] },
+  splash: { label: '🏊 下水游泳', name: '游泳', fx: '💦', lines: ['水好涼喔！', '游到另一邊！', '踢踢腳，水花好大！', '我會游泳了！'],
+    start(it, now) {   // 甲板泳池：站到池子前面（這樣游泳的人畫在池水上面），在池子裡來回游 10 秒
+      if (it.id !== 'ship_pool' || !fufu.act || kidBaby()) return; const fp = footprint(FURN_BY_ID[it.id], it.rot || 0);
+      fufu.act.shipSwim = 1; fufu.act.until = now + 10000; fufu.x = it.x + fp.w / 2; fufu.y = Math.min(curRoom().d - .5, it.y + fp.d + .4); Sound.play('splash'); } },
   buffet: { label: '🍰 拿點心吃', name: '吃自助餐', fx: '😋', lines: ['好多好吃的！', '我要拿蛋糕～', '還有水果耶！', '一盤裝滿滿'] },
   stage: { label: '💃 上台表演', name: '上台表演', fx: '🎵', lines: ['大家好，我要唱歌囉！', '啦啦啦～', '轉一圈！', '謝謝大家拍手！'] },
   tree_rest: { label: '🌳 在大樹下乘涼', name: '乘涼', fx: '🍃', lines: ['樹下好涼快～', '有小鳥在唱歌', '葉子沙沙沙', '大樹好高喔！'] },
