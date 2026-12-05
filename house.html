@@ -6204,6 +6204,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-06T00:30', title: '🛁 幫寵物洗澡變好玩了', lines: [
+    ['🍓', '可以選沐浴乳的味道：草莓、檸檬、葡萄、牛奶，泡泡會變顏色'],
+    ['🚿', '沖水前要先調水溫：冷水會發抖、熱水會燙到，溫水剛剛好；沖到眼睛寵物會「噗！」'],
+    ['💨', '沖完用吹風機把毛吹乾，最後幫寵物戴蝴蝶結、小皇冠、小花或墨鏡'],
+    ['🦆', '浴缸有小鴨子，冒出來的大泡泡可以戳破']
+  ] },
   { id: '2026-12-05T23:30', title: '🔥 衝進屋子裡滅火！', lines: [
     ['🚒', '消防局滅火多了「衝進屋子裡」三關：拿水管走進著火的房間'],
     ['🐘', '大象消防員和一個朋友會在旁邊一起噴水'],
@@ -40615,20 +40621,22 @@ function fpGunAt(g, W, H, tx, ty, col) {
 
 /* ===== 🛁 幫寵物洗澡（家長 11/22：第一人稱）=====
    本來按「🛁 洗澡」一下就洗好。改成：🧴 抹沐浴乳 → 🧽 搓一搓（髒的地方泡泡是咖啡色，搓過變白）→ 🚿 拿蓮蓬頭沖水，
-   洗好了寵物會甩甩身體、噴出水花，開心地跳起來。照顧的效果跟原本一樣（petBath）。趕時間可以按「⚡ 快快洗好」。 */
+   洗好了寵物會甩甩身體、噴出水花，開心地跳起來。照顧的效果跟原本一樣（petBath）。趕時間可以按「⚡ 快快洗好」。
+   家長 12/05：玩法更多元 → 🍓 選沐浴乳的味道（泡泡變顏色）、🚿 沖水前先調水溫（冷水會發抖、熱水會燙到，溫水剛剛好）、
+   沖到眼睛寵物會「噗！」、💨 吹風機吹乾毛（毛變蓬蓬的）、🎀 最後幫寵物戴一個小飾品；浴缸裡有小鴨子，冒出來的大泡泡可以戳破。 */
 function openPetBathGame() {
   if (isEgg()) { eggNotYet(); return; }
   const p = G.pet, sp = PET_SPECIES_BY_ID[p.species]; if (!sp) { petBath(); updatePetCard(); return; }
   const nm = petName(), W = 340, H = 240, TUB = 206;
-  const w = openGameWindow(`🛁 幫${nm}洗澡`, `在${nm}身上抹來抹去（也可以用方向鍵）：先 🧴 抹沐浴乳、再 🧽 搓一搓，最後拿 🚿 蓮蓬頭按住沖水！`);
+  const w = openGameWindow(`🛁 幫${nm}洗澡`, `在${nm}身上抹來抹去（也可以用方向鍵）：🧴 抹沐浴乳 → 🧽 搓一搓 → 🚿 調好水溫沖水 → 💨 吹乾 → 🎀 戴飾品！浴缸冒出來的大泡泡可以戳破喔！`);
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
   const { c, g, pos } = gameCanvas(w.stage, W, H), dpr = c._dpr || 1;
   const petC = document.createElement('canvas'); petC.width = W * dpr; petC.height = H * dpr; const pg = petC.getContext('2d'); pg.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const stg = lookStage(p), PX = 170, PY = TUB + 14;
+  const stg = lookStage(p), PX = 170, PY = TUB + 14; let headTop = 60;
   // 先量一下這隻寵物畫出來有多高，再放大到身體大部分露在浴缸上面（每種寵物、每個階段大小都不一樣）
   const SC = (() => { try { const mc = document.createElement('canvas'); mc.width = mc.height = 160; const mg = mc.getContext('2d'); mg.translate(80, 140); drawCreature(mg, sp, { happy: true, clean: 100, adult: stg === 'adult', baby: stg === 'baby' });
     const d = mg.getImageData(0, 0, 160, 160).data; let top = 140; for (let y = 0; y < 140; y++) { let hit = false; for (let x = 0; x < 160; x++) if (d[(y * 160 + x) * 4 + 3] > 20) { hit = true; break; } if (hit) { top = y; break; } }
-    return Math.max(2.4, Math.min(5.5, 150 / Math.max(10, 140 - top))); } catch (e) { return 3.6; } })();
+    const sc = Math.max(2.4, Math.min(5.5, 150 / Math.max(10, 140 - top))); headTop = PY - (140 - top) * sc; return sc; } catch (e) { return 3.6; } })();
   const drawPet = (gg, look) => { gg.save(); gg.translate(PX, PY); gg.scale(SC, SC); try { drawCreature(gg, sp, Object.assign({ happy: true, clean: 100, adult: stg === 'adult', baby: stg === 'baby' }, look || {})); } catch (e) {} gg.restore(); };
   drawPet(pg);
   const CELL = 14, cells = [];
@@ -40639,27 +40647,43 @@ function openPetBathGame() {
   cells.forEach(cl => { cl.mud = Math.random() < frac ? 1 : 0; cl.r = 4 + Math.random() * 3; cl.ox = (Math.random() - .5) * 5; cl.oy = (Math.random() - .5) * 5; });
   if (!cells.some(cl => cl.mud)) cells[Math.floor(cells.length / 2)].mud = 1;
   const muddy = cells.filter(cl => cl.mud);
-  const TOOLS = [['soap', '🧴', '抹沐浴乳'], ['scrub', '🧽', '搓一搓'], ['rinse', '🚿', '蓮蓬頭沖水']];
+  const TOOLS = [['soap', '🧴', '抹沐浴乳'], ['scrub', '🧽', '搓一搓'], ['rinse', '🚿', '沖水'], ['dry', '💨', '吹乾'], ['dress', '🎀', '戴飾品']];
+  const SCENTS = [['草莓', '🍓', 'rgba(255,196,214,.9)'], ['檸檬', '🍋', 'rgba(255,240,150,.9)'], ['葡萄', '🍇', 'rgba(214,190,245,.9)'], ['牛奶', '🥛', 'rgba(255,255,255,.85)']];
+  const ACCS = [['🎀', '蝴蝶結'], ['👑', '小皇冠'], ['🌸', '小花'], ['😎', '墨鏡']];
+  let scent = Math.floor(Math.random() * SCENTS.length), tempOk = false, acc = null, popped = 0, faceCd = 0, shiver = 0, react = '', reactT = 0;
+  const bubbles = [];
   let step = 0, cur = { x: PX, y: 150 }, down = false, t = 0, last = performance.now(), raf = 0, live = true, done = false, shake = 0, jump = 0, lastCur = { x: PX, y: 150 }, scrub = 0;
   const keys = {}, splash = [], bits = [], shower = [];
-  const toolRow = el('div', 'tkd-moves'); TOOLS.forEach(([k, e, n], i) => { const b = el('button', 'tkd-move' + (i === 0 ? ' on' : '')); b.append(el('span', 'tkd-e', e), el('span', '', n)); b.disabled = true; toolRow.appendChild(b); }); w.stage.appendChild(toolRow);
+  const toolRow = el('div', 'tkd-moves'); TOOLS.forEach(([k, e, n], i) => { const b = el('button', 'tkd-move' + (i === 0 ? ' on' : '')); b.append(el('span', 'tkd-e', e), el('span', '', n)); b.disabled = true; b.style.cssText = 'min-width:0;flex:1 1 0;padding:4px 2px;font-size:12px'; toolRow.appendChild(b); }); toolRow.style.cssText = 'display:flex;flex-wrap:nowrap;gap:4px'; w.stage.appendChild(toolRow);
+  const opt = el('div', ''); opt.style.cssText = 'display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap;justify-content:center'; w.stage.appendChild(opt);
+  const showOpts = () => { opt.innerHTML = '';
+    if (step <= 1 && !done) { opt.appendChild(el('span', '', '沐浴乳：')); SCENTS.forEach(([n2, e2], i) => { const b = el('button', '', `${e2} ${n2}`); b.style.cssText = 'padding:6px 12px;font-size:15px;font-weight:800;border-radius:999px;border:2px solid ' + (i === scent ? '#ff8fb3;background:#ffe0ee' : '#e7d9c3;background:#fff') + ';color:#4a3b2a;cursor:pointer'; b.onclick = () => { scent = i; Sound.play('pop'); showOpts(); w.status.textContent = `換成${n2}味道的沐浴乳！泡泡變顏色了～`; }; opt.appendChild(b); }); }
+    else if (step === 2 && !tempOk && !done) { opt.appendChild(el('span', '', '先調水溫：')); [['❄️ 冷水', 'cold'], ['☺️ 溫水', 'warm'], ['🔥 熱水', 'hot']].forEach(([lb, k]) => { const b = el('button', '', lb); b.style.cssText = 'padding:6px 12px;font-size:15px;font-weight:800;border-radius:999px;border:2px solid #e7d9c3;background:#fff;color:#4a3b2a;cursor:pointer'; b.onclick = () => setTemp(k); opt.appendChild(b); }); }
+    else if (step === 4 && !done) { opt.appendChild(el('span', '', '戴一個：')); ACCS.forEach(([e2, n2]) => { const b = el('button', '', `${e2} ${n2}`); b.style.cssText = 'padding:6px 12px;font-size:15px;font-weight:800;border-radius:999px;border:2px solid #e7d9c3;background:#fff;color:#4a3b2a;cursor:pointer'; b.onclick = () => { acc = e2; Sound.play('coin'); next(); }; opt.appendChild(b); }); } };
+  const setTemp = k => { if (k === 'warm') { tempOk = true; Sound.play('coin'); react = '溫溫的，好舒服～'; reactT = 1.6; w.status.textContent = '溫水剛剛好！按住把泡泡沖掉，小心不要沖到眼睛喔～'; showOpts(); }
+    else { shiver = 1.2; Sound.play('boing'); react = k === 'cold' ? '好冰！發抖抖～' : '好燙！不要不要！'; reactT = 1.6; w.status.textContent = k === 'cold' ? `冷水太冰了，${nm}在發抖！換一個試試看～` : `熱水太燙了！${nm}嚇一跳～換一個試試看～`; } };
   const quick = el('button', 'big alt', '⚡ 快快洗好'); quick.onclick = () => { if (done) return; closeGameWindow(); petBath(); updatePetCard(); }; w.btns.appendChild(quick); leaveButton(w);
-  const progress = () => step === 0 ? cells.filter(cl => cl.foam).length / cells.length : step === 1 ? muddy.filter(cl => !cl.mud).length / muddy.length : 1 - cells.filter(cl => cl.foam).length / Math.max(1, cells.length);
+  const progress = () => step === 0 ? cells.filter(cl => cl.foam).length / cells.length : step === 1 ? muddy.filter(cl => !cl.mud).length / muddy.length : step === 2 ? 1 - cells.filter(cl => cl.foam).length / Math.max(1, cells.length) : step === 3 ? 1 - cells.filter(cl => cl.wet).length / Math.max(1, cells.length) : 0;
   const rub = (x, y) => { if (done) return; let hit = false;
     cells.forEach(cl => { if (Math.hypot(cl.x - x, cl.y - y) > 24) return;
       if (step === 0 && !cl.foam) { cl.foam = 1; hit = true; }
       else if (step === 1 && cl.mud && cl.foam) { cl.mud = 0; cl.glint = .6; hit = true; for (let n = 0; n < 2; n++) bits.push({ x: cl.x, y: cl.y, vx: (Math.random() - .5) * 120, vy: -40 - Math.random() * 70, t: 0 }); }
-      else if (step === 2 && cl.foam) { cl.foam = 0; hit = true; } });
-    if (hit && Math.random() < .25) Sound.play(step === 2 ? 'whoosh' : 'pickUp');
-    if (progress() >= .92) next(); };
-  const next = () => { if (step === 0) cells.forEach(cl => { cl.foam = 1; }); else if (step === 1) muddy.forEach(cl => { cl.mud = 0; }); else cells.forEach(cl => { cl.foam = 0; });
+      else if (step === 2 && tempOk && cl.foam) { cl.foam = 0; cl.wet = 1; hit = true; }
+      else if (step === 3 && cl.wet) { cl.wet = 0; cl.fluff = .8; hit = true; } });
+    if (step === 2 && tempOk && faceCd <= 0 && Math.hypot(x - PX, y - (PY - 11 * SC)) < 10 * SC) { faceCd = 2.2; shiver = .5; react = '噗！不要沖到眼睛啦～'; reactT = 1.6; Sound.play('boing'); }
+    if (hit && Math.random() < .25) Sound.play(step >= 2 ? 'whoosh' : 'pickUp');
+    if (step <= 3 && progress() >= .92) next(); };
+  const next = () => { if (step === 0) cells.forEach(cl => { cl.foam = 1; }); else if (step === 1) { muddy.forEach(cl => { cl.mud = 0; }); tempOk = false; } else if (step === 2) { tempOk = true; cells.forEach(cl => { cl.foam = 0; cl.wet = 1; }); } else if (step === 3) cells.forEach(cl => { cl.wet = 0; cl.fluff = .8; }); else if (!acc) acc = ACCS[0][0];
     step++; [...toolRow.children].forEach((b, i) => b.classList.toggle('on', i === step));
-    if (step >= 3) return finish();
-    Sound.play('coin'); w.status.textContent = step === 1 ? `泡泡抹好了！換 🧽 搓一搓，咖啡色的地方要搓乾淨～` : `好乾淨！最後拿 🚿 蓮蓬頭，按住把泡泡沖掉～`; };
+    if (step >= TOOLS.length) { showOpts(); return finish(); }
+    Sound.play('coin'); showOpts();
+    w.status.textContent = step === 1 ? `泡泡抹好了！換 🧽 搓一搓，咖啡色的地方要搓乾淨～` : step === 2 ? `好乾淨！要沖水了，先選水溫～` : step === 3 ? `${nm}濕答答的！拿 💨 吹風機吹一吹，把毛吹乾～` : `毛蓬蓬的好可愛！幫${nm}戴一個小飾品吧！`; };
   const finish = () => { done = true; shake = 1.3; quick.remove(); Sound.play('bath');
     setTimeout(() => { if (!live) return; jump = 1; try { petBath(); updatePetCard(); } catch (e) {} kidMoodUp(3);
-      w.status.textContent = `${nm}洗得香香的！好舒服喔～`; w.btns.innerHTML = ''; leaveButton(w); }, 1300); };
-  c.addEventListener('pointerdown', e => { e.preventDefault(); down = true; const q = pos(e); cur = q; rub(q.x, q.y); try { c.setPointerCapture(e.pointerId); } catch (er) {} });
+      w.status.textContent = `${nm}洗得香香的！有${SCENTS[scent][0]}的味道～${popped ? `　還戳破了 ${popped} 個大泡泡！` : ''}`; w.btns.innerHTML = ''; leaveButton(w); }, 1300); };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); down = true; const q = pos(e); cur = q;
+    const bb = bubbles.find(b => !b.pop && Math.hypot(b.x - q.x, b.y - q.y) < b.r + 6); if (bb) { bb.pop = .3; popped++; Sound.play('pop'); return; }
+    rub(q.x, q.y); try { c.setPointerCapture(e.pointerId); } catch (er) {} });
   c.addEventListener('pointermove', e => { const q = pos(e); cur = q; if (down) rub(q.x, q.y); });
   ['pointerup', 'pointercancel'].forEach(k => c.addEventListener(k, () => { down = false; }));
   const KM = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd' };
@@ -40670,28 +40694,40 @@ function openPetBathGame() {
   const frame = now => { if (!live) return; raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     const kx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), ky = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
     if (kx || ky) { cur = { x: Math.max(20, Math.min(W - 20, cur.x + kx * 170 * dt)), y: Math.max(30, Math.min(TUB, cur.y + ky * 170 * dt)) }; rub(cur.x, cur.y); }
+    faceCd = Math.max(0, faceCd - dt); shiver = Math.max(0, shiver - dt); reactT = Math.max(0, reactT - dt);
+    if (!done && step >= 1 && step <= 3 && bubbles.length < 4 && Math.random() < dt * .5) bubbles.push({ x: 40 + Math.random() * (W - 80), y: TUB, r: 9 + Math.random() * 7, vy: 18 + Math.random() * 14, ph: Math.random() * 6, pop: 0 });
     const mv = Math.hypot(cur.x - lastCur.x, cur.y - lastCur.y); lastCur = { x: cur.x, y: cur.y }; scrub = Math.max(0, Math.min(1, scrub + ((down || kx || ky) && mv > .5 ? dt * 6 : -dt * 4)));
     // 浴室
     g.fillStyle = '#e6f4fb'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(150,190,215,.45)'; g.lineWidth = 1;
     for (let x = 0; x <= W; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, TUB); g.stroke(); } for (let y = 0; y <= TUB; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     // 寵物（甩身體、跳）
-    const sh = shake > 0 ? Math.sin(t * 50) * .12 * Math.min(1, shake) : 0; if (shake > 0) { shake -= dt; if (Math.random() < .6) fpSplashAdd(splash, PX + (Math.random() - .5) * 90, 120 + Math.random() * 60, 1); }
+    const sh = shake > 0 ? Math.sin(t * 50) * .12 * Math.min(1, shake) : shiver > 0 ? Math.sin(t * 60) * .05 : 0; if (shake > 0) { shake -= dt; if (Math.random() < .6) fpSplashAdd(splash, PX + (Math.random() - .5) * 90, 120 + Math.random() * 60, 1); }
     if (jump > 0) jump = Math.max(0, jump - dt * 1.2); const jy = jump > 0 ? -Math.abs(Math.sin(jump * Math.PI * 2)) * 24 : 0;
     g.save(); g.translate(PX, PY + jy); g.rotate(sh); g.translate(-PX, -PY); g.drawImage(petC, 0, 0, W, H);
     fg.clearRect(0, 0, W, H);
     cells.forEach(cl => { if (cl.mud && !cl.foam) { fg.fillStyle = 'rgba(120,84,48,.8)'; fg.beginPath(); fg.arc(cl.x + cl.ox, cl.y + cl.oy, cl.r, 0, 7); fg.fill(); }
-      if (cl.foam) { fg.fillStyle = cl.mud ? 'rgba(176,132,88,.9)' : 'rgba(255,255,255,.82)'; fg.beginPath(); fg.arc(cl.x - 3, cl.y - 2, 4.2, 0, 7); fg.arc(cl.x + 4, cl.y + 2, 3.4, 0, 7); fg.fill(); fg.strokeStyle = 'rgba(160,200,230,.7)'; fg.lineWidth = 1; fg.stroke(); } });   // 泡泡小一點、淡一點，看得到寵物的臉
+      if (cl.wet) { fg.fillStyle = 'rgba(120,190,240,.75)'; fg.beginPath(); fg.ellipse(cl.x + cl.ox, cl.y + cl.oy, 1.8, 2.8, 0, 0, 7); fg.fill(); }
+      if (cl.fluff > 0) { cl.fluff -= dt * .25; fg.fillStyle = `rgba(255,255,255,${Math.max(0, cl.fluff) * .5})`; fg.beginPath(); fg.arc(cl.x, cl.y, 5, 0, 7); fg.fill(); }
+      if (cl.foam) { fg.fillStyle = cl.mud ? 'rgba(176,132,88,.9)' : SCENTS[scent][2]; fg.beginPath(); fg.arc(cl.x - 3, cl.y - 2, 4.2, 0, 7); fg.arc(cl.x + 4, cl.y + 2, 3.4, 0, 7); fg.fill(); fg.strokeStyle = 'rgba(160,200,230,.7)'; fg.lineWidth = 1; fg.stroke(); } });   // 泡泡小一點、淡一點，看得到寵物的臉
     fg.globalCompositeOperation = 'destination-in'; fg.drawImage(petC, 0, 0, W, H); fg.globalCompositeOperation = 'source-over';
-    g.drawImage(fx, 0, 0, W, H); g.restore();
+    g.drawImage(fx, 0, 0, W, H);
+    if (acc) { g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText(acc, acc === '😎' ? PX : PX + 18, acc === '😎' ? PY - 8 * SC : headTop + 14); }
+    g.restore();
+    if (reactT > 0 && react) { g.font = '700 12px sans-serif'; g.textAlign = 'center'; const tw = g.measureText(react).width + 16; g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(PX + 30, Math.max(34, headTop - 6), tw, 22, 9); g.fill(); g.fillStyle = '#c4313a'; g.textAlign = 'left'; g.fillText(react, PX + 38, Math.max(34, headTop - 6) + 15); }
+    if (shiver > 0) { g.strokeStyle = 'rgba(120,170,230,.8)'; g.lineWidth = 2; [-1, 1].forEach(sd => { for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(PX + sd * (60 + i * 6), headTop + 40, 6 + i * 4, sd > 0 ? -.6 : Math.PI - .6, sd > 0 ? .6 : Math.PI + .6); g.stroke(); } }); }
     // 浴缸（擋在前面）
     g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(20, TUB, W - 40, H - TUB + 20, 18); g.fill(); g.fillStyle = '#d6ecf7'; g.fillRect(20, TUB, W - 40, 6);
     for (let i = 0; i < 6; i++) { const bx = 50 + i * 48, by = TUB - 4 - Math.abs(Math.sin(t * 2 + i)) * 4; g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(bx, by, 8, 0, 7); g.arc(bx + 9, by + 2, 6, 0, 7); g.fill(); }
+    g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('🦆', 46 + Math.sin(t * .8) * 12, TUB + 4 + Math.sin(t * 3) * 2); g.fillText('🦆', W - 50 + Math.sin(t * .7 + 2) * 10, TUB + 4 + Math.sin(t * 3 + 1) * 2);
+    for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; if (b.pop) { b.pop -= dt; g.strokeStyle = `rgba(255,255,255,${b.pop * 3})`; g.lineWidth = 2; for (let k = 0; k < 6; k++) { const a = k / 6 * 7; g.beginPath(); g.moveTo(b.x + Math.cos(a) * b.r, b.y + Math.sin(a) * b.r); g.lineTo(b.x + Math.cos(a) * (b.r + 6), b.y + Math.sin(a) * (b.r + 6)); g.stroke(); } if (b.pop <= 0) bubbles.splice(i, 1); continue; }
+      b.y -= b.vy * dt; b.x += Math.sin(t * 2 + b.ph) * .4; if (b.y < -20) { bubbles.splice(i, 1); continue; }
+      const gr = g.createRadialGradient(b.x - b.r * .3, b.y - b.r * .3, 1, b.x, b.y, b.r); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.7, 'rgba(200,230,255,.25)'); gr.addColorStop(1, 'rgba(180,140,255,.5)'); g.fillStyle = gr; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); }
     // 搓出來的泥點、泡泡；閃閃
     for (let i = bits.length - 1; i >= 0; i--) { const d = bits[i]; d.t += dt; d.vy += 380 * dt; d.x += d.vx * dt; d.y += d.vy * dt; if (d.t > .6) { bits.splice(i, 1); continue; } g.globalAlpha = 1 - d.t / .6; g.fillStyle = i % 2 ? '#8a5a33' : '#ffffff'; g.beginPath(); g.arc(d.x, d.y, 2.6, 0, 7); g.fill(); g.globalAlpha = 1; }
     if (bits.length > 150) bits.splice(0, bits.length - 150);
     cells.forEach(cl => { if (cl.glint > 0) { cl.glint -= dt; g.globalAlpha = Math.min(1, cl.glint * 2); g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillText('✨', cl.x, cl.y - 6 - (.6 - cl.glint) * 14); g.globalAlpha = 1; } });
     // 🚿 蓮蓬頭的水：好幾條細細的水，從蓮蓬頭灑向手指的地方
-    const spraying = step === 2 && !done && (down || kx || ky);
+    const spraying = step === 2 && tempOk && !done && (down || kx || ky);
     if (step === 2 && !done) {
       const hx = W - 60 + (cur.x - W / 2) * .15, hy = H - 40, ang = Math.atan2(cur.y - hy, cur.x - hx), shx = hx + Math.cos(ang) * 58, shy = hy + Math.sin(ang) * 58;
       if (spraying) { for (let k = -3; k <= 3; k++) { const tx = cur.x + k * 5, ty = cur.y + Math.abs(k) * 2; g.strokeStyle = 'rgba(160,215,255,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(shx + k * 2.5, shy); g.lineTo(tx, ty); g.stroke(); }
@@ -40702,6 +40738,13 @@ function openPetBathGame() {
       if (!spraying) { g.strokeStyle = 'rgba(58,143,217,.8)'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.arc(cur.x, cur.y, 12, 0, 7); g.stroke(); g.setLineDash([]); }
     }
     fpSplashStep(g, splash, dt);
+    if (step === 3 && !done) {   // 💨 吹風機
+      const blowing = down || kx || ky, hx = cur.x + 40, hy = cur.y + 40;
+      if (blowing) { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; for (let k = 0; k < 5; k++) { const ph = (t * 4 + k / 5) % 1; g.beginPath(); g.moveTo(cur.x + 18 - ph * 20, cur.y + 18 - ph * 20 + k * 3 - 6); g.lineTo(cur.x + 6 - ph * 24, cur.y + 6 - ph * 24 + k * 3 - 6); g.stroke(); } if (Math.random() < .3) Sound.play('whoosh'); }
+      fpArm(g, W, H, hx + 8, hy + 18);
+      g.save(); g.translate(hx, hy); g.rotate(-.78); g.fillStyle = '#ff8fb3'; g.beginPath(); g.roundRect(-30, -12, 44, 24, 10); g.fill(); g.fillStyle = '#e8709a'; g.fillRect(-36, -9, 8, 18); g.fillStyle = '#ff8fb3'; g.fillRect(2, 8, 12, 26); g.restore();
+      fpFist(g, hx + 8, hy + 18);
+    }
     if (!done && step < 2) {
       const wig = scrub * Math.sin(t * 34) * (step === 1 ? 9 : 4), hx = cur.x + wig + 16, hy = cur.y + 18;
       fpArm(g, W, H, hx, hy);
@@ -40711,10 +40754,11 @@ function openPetBathGame() {
     }
     if (done) { g.font = '900 18px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#2f8a3c'; g.fillText(shake > 0 ? '甩甩甩～' : '✨ 香香的！✨', W / 2, 40); }
     g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(6, 6, 170, 22, 8); g.fill(); g.fillStyle = '#3a3240'; g.font = '700 13px sans-serif'; g.textAlign = 'left';
-    g.fillText(done ? '🛁 洗好了！' : `${TOOLS[step][1]} ${TOOLS[step][2]}　${Math.round(progress() * 100)}%`, 14, 22); };
+    g.fillText(done ? '🛁 洗好了！' : step === 4 ? '🎀 選一個飾品' : step === 2 && !tempOk ? '🚿 先選水溫' : `${TOOLS[step][1]} ${TOOLS[step][2]}　${Math.round(progress() * 100)}%`, 14, 22); };
   raf = requestAnimationFrame(frame);
-  w.status.textContent = `先 🧴 抹沐浴乳！在${nm}身上抹來抹去～`;
-  openPetBathGame.test = { cells, rub, get step() { return step; }, get done() { return done; }, all: () => { while (!done) { const s0 = step; cells.forEach(cl => rub(cl.x, cl.y)); if (step === s0 && !done) next(); } } };
+  showOpts();
+  w.status.textContent = `先 🧴 抹沐浴乳！在${nm}身上抹來抹去～（上面可以換沐浴乳的味道）`;
+  openPetBathGame.test = { cells, rub, get step() { return step; }, get done() { return done; }, setTemp, get tempOk() { return tempOk; }, get scent() { return scent; }, setScent: i => { scent = i; }, get acc() { return acc; }, get shiver() { return shiver; }, bubbles, get popped() { return popped; }, pickAcc: e2 => { acc = e2; next(); }, all: () => { while (!done) { const s0 = step; cells.forEach(cl => rub(cl.x, cl.y)); if (step === s0 && !done) next(); } } };
 }
 
 /* ===== 💧 澆花（家長 11/22：第一人稱）=====
