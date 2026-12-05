@@ -1,4 +1,4 @@
-// 零用錢：身上的錢＋銀行存款到 50 萬就暫停（跳過、不累積），低於 50 萬下次送錢日再發
+// 零用錢：身上的錢＋銀行存款到 50 萬就暫停（跳過、不累積），要花到低於 10 萬才再發；暫停狀態存在存檔裡
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -15,10 +15,14 @@ const path = require('path');
       o.under = allowanceWanted() === true && G.allow.paid === back(3);
       bankState().sav = 200000;
       o.paused = allowanceWanted() === false && G.allow.paid === allowKey(G.allow);
-      G.bells = 1000; bankState().sav = 0;
-      o.noBackpay = allowanceWanted() === false;
-      G.allow.paid = back(1); o.resumes = allowanceWanted() === true;
-      const bad = JSON.parse(JSON.stringify(G)); o.saveOk = !!normalizeSave(bad).allow;
+      o.heldSaved = G.allow.held === 1 && normalizeSave(JSON.parse(JSON.stringify(G))).allow.held === 1;
+      G.bells = 300000; bankState().sav = 0; G.allow.paid = back(1);
+      o.stillHeld = allowanceWanted() === false && G.allow.held === 1;
+      G.bells = 100000; G.allow.paid = back(1);
+      o.at100kHeld = allowanceWanted() === false;
+      G.bells = 99999; o.noBackpay = allowanceWanted() === false;
+      G.allow.paid = back(1); o.resumes = allowanceWanted() === true && !G.allow.held;
+      const bad = JSON.parse(JSON.stringify(G)); bad.allow.held = 'x'; o.saveClean = !('held' in normalizeSave(bad).allow);
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
   });
