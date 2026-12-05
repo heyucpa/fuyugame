@@ -6204,9 +6204,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-05T22:00', title: '🚓 警察局遊戲過關有動畫了', lines: [
+    ['🚓', '一起抓小偷、打擊強盜、小偵探破案：壞人舉手說對不起，狗狗警官來帶走'],
+    ['💎', '演習當小偷成功：拿著寶石從出口跑出去，警察找不到人']
+  ] },
   { id: '2026-12-05T21:30', title: '📸 抓到小偷有動畫了', lines: [
-    ['🚓', '高速公路抓到小偷：小偷停車、警燈閃閃、小偷下車舉手說對不起'],
-    ['📸', '每一關第一次抓到，會拍一張紀念照']
+    ['🚓', '高速公路抓到小偷：小偷停車、警燈閃閃、小偷下車舉手說對不起']
   ] },
   { id: '2026-12-05T21:00', title: '🛣️ 高速公路追小偷變十關！', lines: [
     ['🚧', '道路施工、🌫️ 大霧、🎁 撿回失物、🚥 收費站'],
@@ -14086,6 +14089,57 @@ function openBearFish() {
   w.status.textContent = '魚跳出來就快按「🎣 抓！」';
   openBearFish.test = { grab, get me() { return me; }, get bear() { return bear; }, get end() { return end; }, fishUp: () => { fish = { up: .9, t: 0, bearAt: 9, taken: null }; } };
 }
+/* 🎬 警察局遊戲過關的動畫（家長 12/05：抓到時要有動畫；不要紀念照）：放在遊戲畫面的位置，播大約 3 秒，播完停在最後一格。
+   kind 'arrest'：警車停在旁邊閃警燈 → 小可愛走過來 → 壞人舉手說對不起 → 狗狗警官來把他帶走 →「抓到了！」
+   kind 'escape'（演習當小偷）：小可愛拿著寶石從出口跑出去比 YA，警察在後面找不到人 →「逃出去了！」
+   o = { thief: 'mouse' | { nb: 鄰居 } | { sp: 動物樣子 }, n: 幾個壞人, pet: 寵物一起來, line: 壞人說的話, title, bg: 'street' | 'bank' | 'market' | 'cave' | 'office' | 'museum' } */
+function winAnim(w, kind, o) {
+  o = o || {};
+  const W = 360, H = 220, wrap = el('div', ''); wrap.style.cssText = 'display:flex;justify-content:center';
+  [...w.stage.children].forEach(ch => { if (ch.tagName === 'CANVAS' || ch.querySelector && ch.querySelector('canvas')) ch.style.display = 'none'; });
+  w.stage.prepend(wrap);
+  const { c, g } = gameCanvas(wrap, W, H); let t = 0, last = performance.now();
+  const bg = () => { const b = o.bg || (kind === 'escape' ? 'museum' : 'street');
+    if (b === 'cave') { g.fillStyle = '#2a2630'; g.fillRect(0, 0, W, H); g.fillStyle = '#4a4252'; g.beginPath(); g.moveTo(0, 60); g.quadraticCurveTo(W / 2, -30, W, 60); g.lineTo(W, 0); g.lineTo(0, 0); g.fill(); g.fillStyle = '#5a5048'; g.fillRect(0, 170, W, 50); return; }
+    if (b === 'museum') { g.fillStyle = '#3a3552'; g.fillRect(0, 0, W, H); g.fillStyle = '#4a4466'; for (let i = 0; i < 6; i++) g.fillRect(i * 64 + 10, 30, 40, 50); g.fillStyle = '#6b5a8a'; g.fillRect(0, 170, W, 50); g.fillStyle = '#7bd389'; g.fillRect(W - 46, 92, 36, 78); g.font = '13px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.fillText('出口', W - 28, 86); return; }
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, b === 'market' ? '#2a2a50' : '#bfe3f5'); sky.addColorStop(1, b === 'market' ? '#5a4a7a' : '#eef8fb'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    if (b === 'bank') { g.fillStyle = '#d6cdb8'; g.fillRect(150, 50, 200, 110); g.fillStyle = '#b8ad94'; g.beginPath(); g.moveTo(140, 52); g.lineTo(250, 22); g.lineTo(360, 52); g.fill(); [180, 230, 280, 330].forEach(x => { g.fillStyle = '#efe8d8'; g.fillRect(x - 6, 60, 12, 100); }); }
+    else if (b === 'market') { [60, 160, 260].forEach((x, i) => { g.fillStyle = ['#e8505b', '#ffd23f', '#7bd389'][i]; g.beginPath(); g.moveTo(x - 40, 110); g.lineTo(x, 88); g.lineTo(x + 40, 110); g.fill(); g.fillStyle = 'rgba(255,240,200,.5)'; g.fillRect(x - 36, 110, 72, 40); }); }
+    else if (b === 'office') { g.fillStyle = '#f2e6cf'; g.fillRect(0, 0, W, 170); g.fillStyle = '#c9b48a'; g.fillRect(20, 40, 90, 60); g.fillStyle = '#ffffff'; for (let i = 0; i < 4; i++) g.fillRect(28 + i * 20, 50 + (i % 2) * 14, 14, 18); g.strokeStyle = '#e8505b'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(35, 60); g.lineTo(95, 80); g.stroke(); }
+    else { g.fillStyle = '#ffffff'; g.fillRect(200, 70, 150, 100); g.fillStyle = '#6fb7e8'; g.fillRect(212, 90, 56, 50); g.fillRect(282, 90, 56, 50); }
+    g.fillStyle = b === 'office' ? '#b08a68' : '#b8b0a0'; g.fillRect(0, 170, W, 50); };
+  const thief = (x, y, s, k) => { g.save(); g.translate(x, y); try {
+      if (o.thief && o.thief.nb) { g.scale(-1.35, 1.35); drawNeighbor(g, o.thief.nb, { happy: false, sad: true, blink: false, fx: 0, clean: 100 }); }
+      else if (o.thief && o.thief.sp) { g.scale(-1.6, 1.6); drawCreature(g, o.thief.sp, { happy: k > .5 }); }
+      else drawThiefMouse(g, s, -1, t, { caught: true });
+    } catch (e) {} g.restore(); };
+  const tick = now => { if (!c.isConnected) return; requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; bg();
+    if (kind === 'escape') {
+      const kx = 40 + Math.min(1, t / 1.8) * (W - 80), kk = Math.min(1, t / 1.8);
+      try { g.save(); g.translate(70, 170); g.scale(-1.3, 1.3); drawNeighbor(g, HOSTS.police, { happy: false, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
+      if (t > .8) { g.font = '900 20px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffd23f'; g.fillText('？？', 70 + Math.sin(t * 6) * 4, 92); }
+      if (kk < 1) { copDrawKid(g, kx, 176, .62, t, true, 1, 'joy'); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💎', kx, 108 - Math.abs(Math.sin(t * 10)) * 4); }
+      else { copDrawKid(g, W - 28, 176, .62, t, false, -1, 'joy'); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('✌️', W - 50, 120); g.fillText('💎', W - 28, 104); }
+      if (t > 1.2) { const msg = o.line || '咦？人呢？跑到哪裡去了？'; g.font = '700 12px sans-serif'; const tw = g.measureText(msg).width + 16; g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(70 - 20, 186, tw, 22, 9); g.fill(); g.fillStyle = '#3a3240'; g.textAlign = 'left'; g.fillText(msg, 70 - 12, 201); }
+    } else {
+      const px = 62, py = 182, flash = Math.sin(t * 18) > 0;
+      g.save(); g.translate(px, py); drawVehicle(g, 'police', .8, t, false, null); g.restore();
+      [[-8, flash], [4, !flash]].forEach(([dx, on]) => { const gr = g.createRadialGradient(px + dx, py - 26, 1, px + dx, py - 26, 14); gr.addColorStop(0, on ? 'rgba(255,70,70,.9)' : 'rgba(70,130,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(px + dx, py - 26, 14, 0, 7); g.fill(); });
+      const n = Math.max(1, Math.min(3, o.n || 1)), k = Math.min(1, t / 1.1), k2 = Math.max(0, Math.min(1, (t - 1.6) / 1));
+      copDrawKid(g, 110 + k * 50, 180, .62, t, k < 1, 1, t > 1 ? 'joy' : null);
+      if (o.pet) { try { MV.pet(g, 92 + k * 46, 182, .9, {}); } catch (e) {} }
+      for (let i = 0; i < n; i++) { const tx = 250 + i * 34 - k2 * 18, ty = 180 + (i % 2) * 4; thief(tx, ty, o.thief && o.thief.nb ? .8 : .85, k2);
+        if (t > 1) { g.font = '15px sans-serif'; g.textAlign = 'center'; g.fillText(t > 1.9 ? '🔗' : '🙌', tx, ty - (o.thief && (o.thief.nb || o.thief.sp) ? 50 : 56)); } }
+      try { const cx = W + 40 - k2 * 72; g.save(); g.translate(cx, 182); g.scale(-1.15, 1.15); drawNeighbor(g, HOSTS.police, { happy: true, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
+      if (t > 1.1) { const msg = o.line || '對不起！我再也不敢了！'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; const tw = g.measureText(msg).width + 16, bx = Math.min(W - tw / 2 - 4, 262); g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(bx - tw / 2, 194, tw, 22, 9); g.fill(); g.fillStyle = '#3a3240'; g.fillText(msg, bx, 209); }
+    }
+    if (t > 2.1) { const s2 = Math.min(1, (t - 2.1) / .3), title = o.title || (kind === 'escape' ? '逃出去了！' : '抓到了！'); g.save(); g.translate(W / 2, 40); g.scale(.6 + s2 * .4, .6 + s2 * .4); g.font = '900 28px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.strokeText(title, 0, 10); g.fillStyle = '#e8505b'; g.fillText(title, 0, 10); g.restore();
+      if (t < 6) for (let i = 0; i < 16; i++) { const ph = (t * .7 + i / 16) % 1; g.fillStyle = ['#ffd23f', '#ff8fb3', '#7bd389', '#6fb7e8'][i % 4]; g.fillRect((i * 47) % W, ph * H, 5, 8); } }
+  };
+  requestAnimationFrame(tick); Sound.play('whoosh');
+  winAnim.test = { kind, get t() { return t; }, c };
+  return c;
+}
 /* ===== 🛣️ 高速公路追小偷（家長 11/22：賽車的玩法拿來追小偷；12/05：玩法更有趣、十關每關玩法不同）=====
    三條車道，警車在左邊，上下鍵（或點畫面上半／下半）換車道；小偷的車在前面，會換車道。追到跟小偷同一條車道、貼在他後面就抓到了！
    每一關都有 ⭐ 加速星星、🚨 警笛（前面的慢車趕快開走讓路）。十關一關一關開（G.cop.hwLv＝過了幾關）：
@@ -14137,8 +14191,7 @@ function openHighwayChase(lvPick) {
       const got = payReward(w, P.pay + (first ? 100 : 0) + gifts * 10); try { addRankXp('cop', 2 + Math.floor(lvPick / 2)); } catch (e) {} Sound.play('fanfare'); saveGame();
       const nx = first && lvPick + 1 < HW_PLAN.length ? `　🔓 第 ${lvPick + 2} 關「${HW_PLAN[lvPick + 1].name}」開了！` : first ? '　🏅 十關全破！你是高速公路警察！' : '';
       w.status.textContent = `${P.boss ? '抓到小偷老大了！' : NEED > 1 ? '兩台小偷車都抓到了！' : '抓到浣熊小偷了！'}他乖乖說對不起～　💰 +${fmt(got)}${nx}`;
-      if (first) try { const snap = document.createElement('canvas'); snap.width = 360; snap.height = 220; snap.style.width = '300px'; snap.style.borderRadius = '12px'; snap.getContext('2d').drawImage(c, 0, 0, 360, 220);
-        setTimeout(() => { try { showcase(snap, `📸 第 ${lvPick + 1} 關「${P.name}」`, P.boss ? '十關全破！你是高速公路警察！' : '抓到小偷的紀念照！', { head: '🚓 抓到了！', party: true }); } catch (e) {} }, 600); } catch (e) {} }
+      }
     else { Sound.play('miss'); w.status.textContent = '小偷下交流道溜走了……再試一次！'; }
     w.btns.innerHTML = ''; const again = el('button', 'big', '🛣️ 再追一次'); again.onclick = () => openHighwayChase(lvPick); w.btns.appendChild(again);
     const pick = el('button', 'big alt', '🗺️ 選關卡'); pick.onclick = () => openHighwayChase(); w.btns.appendChild(pick); leaveButton(w); draw(); };
@@ -28967,13 +29020,12 @@ function openRobberRaid() {
 function robWin(i) {
   const L = ROB_LEVELS[i], first = (storyState()[L.id] || 0) === 1;   // 對打贏的時候已經 +1 了，等於 1 就是第一次
   const w = openGameWindow('🦹 打擊強盜', `抓到${L.foeName}了！`); w.stage.innerHTML = ''; w.btns.innerHTML = '';
-  const cv = document.createElement('canvas'); cv.width = 220; cv.height = 150; const gg = cv.getContext('2d'); try { gg.fillStyle = '#eef6fb'; gg.fillRect(0, 0, 220, 150); MV.nb(gg, L.foe(), 150, 135, 2.1, { flip: true, happy: true }); MV.kid(gg, 70, 138, 1, { t: 0, outfit: MV.look(ROB_ME), joy: true }); } catch (e) {}
-  w.stage.appendChild(cv);
+  try { winAnim(w, 'arrest', { thief: { sp: L.foe() }, bg: ['street', 'bank', 'market', 'cave'][i], line: L.win.split('」')[0].replace(/^[^「]*「/, ''), title: i === ROB_LEVELS.length - 1 ? '抓到強盜老大了！' : '抓到強盜了！' }); } catch (e) {}
   const got = payReward(w, first ? L.pay + 150 : L.pay); kidMoodUp(6); saveGame(); refreshTop();
   const last = i === ROB_LEVELS.length - 1, next = !last && first ? `　🔓 第 ${i + 2} 關「${ROB_LEVELS[i + 1].name}」開了！` : '';
   w.status.textContent = `🎉 ${L.win}　💰 +${fmt(got)}${next}${last && first ? '　🏅 你是強盜剋星！' : ''}`;
   w.btns.innerHTML = ''; const back = el('button', 'big', '🦹 回到強盜關卡'); back.onclick = () => openRobberRaid(); w.btns.appendChild(back); leaveButton(w);
-  if (last && first) setTimeout(() => { try { showcase(cv, '🏅 強盜剋星', '四個強盜都抓到了！你是城裡最厲害的小警察！', { head: '🚓 全部破關！', party: true }); } catch (e) {} }, 900);
+  if (last && first) setTimeout(() => { try { toast('🏅 四個強盜都抓到了！你是強盜剋星！'); } catch (e) {} }, 900);
 }
 function openStoryBattle(id, lvPick, onWin) {
   const S = STORY_PLAYS[id] || EVENT_BATTLES[id];
@@ -37729,6 +37781,7 @@ function openCopChase(lv) {
     const first = (cs.lv || 0) < lv; cs.lv = Math.max(cs.lv || 0, lv); cs.catch = (cs.catch || 0) + plan.n;
     const bells = payReward(w, 80 + lv * 60); Sound.play('fanfare');
     w.status.textContent = `抓到了！第 ${lv} 關過關！　💰 +${fmt(bells)}`;
+    try { winAnim(w, 'arrest', { thief: 'mouse', n: plan.n, pet: !!(G.pet && G.pet.stage !== 'egg'), line: plan.n > 1 ? '我們投降！東西都還給你們！' : '對不起！我再也不偷東西了！', title: lv === COP_LEVELS ? '大追捕成功！' : '抓到了！' }); } catch (e) {}
     try { addRankXp('cop', 1); } catch (e) {}
     if (first && lv === COP_VEHICLE_LV) {
       ['cop_cap', 'cop_jacket', 'cop_pants'].forEach(id => { if (!G.wardrobe.includes(id)) G.wardrobe.push(id); });
@@ -37891,6 +37944,7 @@ function openThiefDrill(lv) {
     if (done) return; done = true; live = false; f.stop(); pad.hidden = true; petBtn.remove();
     if (win) { try { addRankXp('cop', 1); } catch (e) {} const cs = copState(); cs.drill = (cs.drill || 0) + 1; cs.dlv = Math.max(cs.dlv || 0, lv); const bells = payReward(w, P.pay); Sound.play('fanfare');
       w.status.textContent = `演習成功！第 ${lv} 關沒有被抓到！　💰 +${fmt(bells)}`;
+      try { winAnim(w, 'escape', { line: ['咦？人呢？跑到哪裡去了？', '寶石不見了！好厲害的小偷！', '下次一定抓到你！'][lv % 3] }); } catch (e) {}
       setTimeout(() => { try { toast('👮 警官：好厲害！不過真的偷東西是不對的喔，下次一起當警察吧！'); } catch (e) {} }, 800);
       saveGame(); refreshTop(); w.btns.innerHTML = '';
       if (lv < DRILL_PLAN.length) { const nb = el('button', 'big', `🎭 下一關（第 ${lv + 1} 關）`); nb.onclick = () => openThiefDrill(lv + 1); w.btns.appendChild(nb); }
@@ -38449,8 +38503,8 @@ function openDetective() {
     Sound.play('fanfare'); const c = copState(); c.caught = { d: today(), id: k.culprit.id, ci: k.ci };
     if (typeof prisonCache !== 'undefined') prisonCache = null;   // 小房間裡的犯人換成他
     let bells = 0; if (paid) { st.n++; bells = payReward(w, 150); addRankXp('cop', 2); }
-    w.stage.innerHTML = ''; const v = el('div', 'tkd-view'); try { v.appendChild(renderNeighborPortrait(k.culprit, 110, 100, false)); } catch (e) {}
-    v.appendChild(el('div', 'tkd-say', `${k.culprit.short}：對不起…是我${k.cs[2]}。${k.cs[3]}`)); w.stage.appendChild(v);
+    w.stage.innerHTML = ''; try { winAnim(w, 'arrest', { thief: { nb: k.culprit }, bg: 'office', line: `${k.culprit.short}：對不起…是我${k.cs[2]}`, title: '破案了！' }); } catch (e) {}
+    const v = el('div', 'tkd-view'); v.appendChild(el('div', 'tkd-say', `${k.culprit.short}：對不起…是我${k.cs[2]}。${k.cs[3]}`)); w.stage.appendChild(v);
     w.status.textContent = `破案了！${k.culprit.short}被關進小房間了～${paid ? `　💰 +${fmt(bells)}　🎖️ 警察點數 +2` : ''}`;
     saveGame(); refreshTop(); gameButtons(w, () => openDetective());
   };
