@@ -6204,6 +6204,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-05T23:30', title: '🔥 衝進屋子裡滅火！', lines: [
+    ['🚒', '消防局滅火多了「衝進屋子裡」三關：拿水管走進著火的房間'],
+    ['🐘', '大象消防員和一個朋友會在旁邊一起噴水'],
+    ['🆘', '有的房間有朋友被火圍住，把他旁邊的火澆熄就能救出來']
+  ] },
   { id: '2026-12-05T22:00', title: '🚓 警察局遊戲過關有動畫了', lines: [
     ['🚓', '一起抓小偷、打擊強盜、小偵探破案：壞人舉手說對不起，狗狗警官來帶走'],
     ['💎', '演習當小偷成功：拿著寶石從出口跑出去，警察找不到人']
@@ -7737,7 +7742,7 @@ function normalizeSave(g) {
   if (out.fox != null) { if (!isObj(out.fox)) delete out.fox; else { const f = out.fox; if (!(Number.isInteger(f.st) && f.st >= 0 && f.st <= 5)) f.st = 0; f.clues = Array.isArray(f.clues) ? [...new Set(f.clues.filter(k => ['library', 'museum', 'park'].includes(k)))] : []; if (f.d != null && !(typeof f.d === 'string' && f.d.length <= 12)) delete f.d; Object.keys(f).forEach(k => { if (!['st', 'clues', 'd'].includes(k)) delete f[k]; }); } }   // 🦊 怪盜狐狸事件
   if (out.bank != null) { if (!isObj(out.bank)) delete out.bank; else { const b = out.bank; if (!(Number.isInteger(b.sav) && b.sav >= 0 && b.sav < 1e9)) b.sav = 0; if (b.d != null && !(typeof b.d === 'string' && b.d.length <= 12)) delete b.d; if (b.goal != null && !(typeof b.goal === 'string' && ESTATE_BY_ID[b.goal])) delete b.goal; Object.keys(b).forEach(k => { if (!['sav', 'd', 'goal'].includes(k)) delete b[k]; }); } }   // 🐷 銀行
   if (out.museum != null) { if (!isObj(out.museum)) delete out.museum; else { const m = out.museum; if (m.d != null && !(typeof m.d === 'string' && m.d.length <= 12)) delete m.d; Object.keys(m).forEach(k => { if (k !== 'd') delete m[k]; }); } }   // 🏛️ 博物館
-  if (out.fire != null) { if (!isObj(out.fire)) delete out.fire; else { const f = out.fire; Object.keys(f).forEach(k => { if (!['lv', 'res'].includes(k) || !Number.isInteger(f[k]) || f[k] < 0 || f[k] > (k === 'lv' ? 3 : 1e6)) delete f[k]; }); } }   // 🚒 消防局
+  if (out.fire != null) { if (!isObj(out.fire)) delete out.fire; else { const f = out.fire; Object.keys(f).forEach(k => { if (!['lv', 'res', 'in'].includes(k) || !Number.isInteger(f[k]) || f[k] < 0 || f[k] > (k === 'lv' || k === 'in' ? 3 : 1e6)) delete f[k]; }); } }   // 🚒 消防局
   if (out.cop != null) { if (!isObj(out.cop)) delete out.cop; else { const c = out.cop;
     if (c.cases != null && !(isObj(c.cases) && typeof c.cases.d === 'string' && Number.isInteger(c.cases.n) && c.cases.n >= 0 && c.cases.n < 100)) delete c.cases; else if (c.cases) c.cases = { d: c.cases.d, n: c.cases.n };
     if (c.caught != null && !(isObj(c.caught) && typeof c.caught.d === 'string' && typeof c.caught.id === 'string' && NEIGHBOR_BY_ID[c.caught.id] && Number.isInteger(c.caught.ci) && c.caught.ci >= 0 && c.caught.ci < 50)) delete c.caught; else if (c.caught) c.caught = { d: c.caught.d, id: c.caught.id, ci: c.caught.ci };
@@ -40784,7 +40789,7 @@ function openWaterFlower(it, done) {
    大象消防員。🔥 滅火任務三關：房子的窗戶、屋頂著火，按住噴水把火澆熄（火會越燒越大，第 2、3 關還會延燒）；
    三關都過送 🚒 消防車。🐱 救援任務：按住讓雲梯伸長，剛好碰到困住的小動物時放開，消防員爬上去救下來。
    G.fire = { lv: 過了幾關, res: 救了幾隻 } */
-function fireState() { if (!G.fire || typeof G.fire !== 'object') G.fire = {}; const f = G.fire; ['lv', 'res'].forEach(k => { if (!(Number.isInteger(f[k]) && f[k] >= 0)) f[k] = 0; }); return f; }
+function fireState() { if (!G.fire || typeof G.fire !== 'object') G.fire = {}; const f = G.fire; ['lv', 'res', 'in'].forEach(k => { if (!(Number.isInteger(f[k]) && f[k] >= 0)) f[k] = 0; }); return f; }
 const FIRE_PLAN = [{ n: 3, spread: 0, grow: .05, hp: .7, pow: 1.5 }, { n: 5, spread: 7, grow: .08, hp: .9, pow: 1.1 }, { n: 7, spread: 4, grow: .13, hp: 1.15, pow: .7, extra: 5 }];   // 家長：第 3 關火很快就澆熄了 → 火比較大（hp）、水比較慢（pow）、多燒出 5 團
 function drawBigFlame(g, x, y, s, t, seed) {   // 一團會晃的火：外橘、中黃、內白
   const f = (k, col, sc) => { const w = Math.sin(t * 9 + seed + k) * 2 * s; g.fillStyle = col; g.beginPath(); g.moveTo(x + w, y - 30 * s * sc);
@@ -40811,7 +40816,14 @@ function openFireFight(lv) {
     const w = openGameWindow('🚒 滅火任務', `大象消防員：房子著火了！拿著水管，按住往火噴水，把火全部澆熄！${(G.vehicles || []).includes('firetruck') ? '' : '（三關都過，送你一台消防車！）'}`);
     w.stage.innerHTML = ''; w.btns.innerHTML = ''; const row = el('div', 'invite-row');
     for (let i = 1; i <= 3; i++) { const b = el('button', 'big lv-btn' + (i > unlocked ? ' alt' : i <= fs.lv ? '' : ' is-new'), `${i <= fs.lv ? '⭐' : i > unlocked ? '🔒' : '🔥'} 第 ${i} 關（${FIRE_PLAN[i - 1].n} 團火）`); b.onclick = () => { if (i > unlocked) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openFireFight(i); }; row.appendChild(b); }
-    w.stage.appendChild(row); leaveButton(w); w.status.textContent = `過了 ${fs.lv} / 3 關`; return;
+    w.stage.appendChild(el('div', 'note', '🏠 房子外面：對著窗戶、屋頂的火噴水'));
+    w.stage.appendChild(row);
+    const inUn = Math.min(FIRE_IN_PLAN.length, fs.in + 1), row2 = el('div', 'invite-row');
+    FIRE_IN_PLAN.forEach((P2, k) => { const i = k + 1, b = el('button', 'big lv-btn' + (i > inUn ? ' alt' : i <= fs.in ? '' : ' is-new'), `${i <= fs.in ? '⭐' : i > inUn ? '🔒' : P2.icon} 衝進屋子 第 ${i} 關：${P2.name}`);
+      b.onclick = () => { if (i > inUn) { toast('先過前一關喔！'); Sound.play('miss'); return; } Sound.play('click'); openFireIndoor(i); }; row2.appendChild(b); });
+    w.stage.appendChild(el('div', 'note', '🔥 衝進屋子裡：一間一間往裡面走，地板的火會蔓延，大象消防員和朋友會一起噴水！'));
+    w.stage.appendChild(row2);
+    leaveButton(w); w.status.textContent = `房子外面過了 ${fs.lv} / 3 關、衝進屋子過了 ${fs.in} / ${FIRE_IN_PLAN.length} 關`; return;
   }
   const P = FIRE_PLAN[lv - 1], W = 360, H = 240, LIMIT = 45;
   const w = openGameWindow(`🚒 滅火・第 ${lv} 關`, '按住畫面（或方向鍵瞄準、按住空白鍵）往火噴水！火會越燒越大，快把它們澆熄！');
@@ -40875,6 +40887,121 @@ function openFireFight(lv) {
   raf = requestAnimationFrame(tick);
   w.status.textContent = `第 ${lv} 關：把 ${P.n} 團火全部澆熄！`;
   openFireFight.test = { fires, setAim: (x, y) => { aim = { x, y }; }, press: v => { down = v; }, win: () => { spreadLeft = 0; fires.forEach(f => { f.hp = 0; }); }, lose: () => { t = LIMIT; }, get done() { return done; } };
+}
+/* 🔥 衝進屋子裡滅火（家長 12/05：給了一張「大家拿水管在著火的房間裡噴水」的圖，問可以像這樣嗎）
+   第一人稱拿水管走進著火的屋子：地板一格一格著火、會往旁邊蔓延；大象消防員和一個朋友在兩邊一起噴（會自己找最近的火）。
+   一間房間的火都熄了 →「往前走」到下一間。有的房間有朋友被火圍住，把他旁邊的火澆熄，他就跑出來了。
+   G.fire.in＝衝進屋子過了幾關（0～3） */
+const FIRE_IN_PLAN = [
+  { name: '客廳著火了', icon: '🛋️', limit: 50, rooms: [{ kind: 'living', n: 4, spread: 6 }] },
+  { name: '廚房和臥室', icon: '🍳', limit: 75, rooms: [{ kind: 'kitchen', n: 5, spread: 5 }, { kind: 'bed', n: 5, spread: 5, rescue: true }] },
+  { name: '整棟大火災', icon: '🏚️', limit: 110, rooms: [{ kind: 'living', n: 6, spread: 3.8 }, { kind: 'kitchen', n: 6, spread: 3.8, rescue: true }, { kind: 'bed', n: 7, spread: 3.5, rescue: true }] }
+];
+function openFireIndoor(lv) {
+  const fs = fireState(), P = FIRE_IN_PLAN[lv - 1], W = 360, H = 240, COLS = 5, ROWS = 3;
+  const w = openGameWindow(`🔥 衝進屋子・第 ${lv} 關 ${P.name}`, '按住畫面（或方向鍵瞄準、按住空白鍵）對著火噴水！地上的火會蔓延，快點澆熄；大象消防員和朋友也會一起噴！');
+  w.stage.innerHTML = ''; w.btns.innerHTML = ''; leaveButton(w);
+  const { c, g, pos } = gameCanvas(w.stage, W, H);
+  const cellXY = (cx, rz) => { const d = (rz + .5) / ROWS, l = 70 - 70 * d, r = 290 + 70 * d; return { x: l + (cx + .5) / COLS * (r - l), y: 128 + rz * 34, s: .55 + d * .55 }; };
+  const pool = NEIGHBORS.filter(n => n && n.id !== 'fireman');
+  const mate = pool[Math.floor(Math.random() * pool.length)] || NEIGHBORS[0];
+  const chief = HOSTS.fireman || NEIGHBORS[1];
+  let room = -1, cells = [], trapped = null, aim = { x: W / 2, y: 150 }, down = false, t = 0, last = performance.now(), raf = 0, live = true, done = false, spreadT = 0, walk = 0, out = 0, endT = 0, win = false;
+  const splash = [], smoke = [], keys = {};
+  const burning = () => cells.filter(q => q.hp > 0);
+  const cellAt = (cx, rz) => cells.find(q => q.cx === cx && q.rz === rz);
+  const ignite = (cx, rz, hp) => { const q = cellAt(cx, rz); if (!q || q.hp > 0 || (trapped && trapped.cx === cx && trapped.rz === rz)) return false; q.hp = hp || .8; q.seed = Math.random() * 6; return true; };
+  const startRoom = i => { room = i; const R = P.rooms[i]; cells = []; for (let rz = 0; rz < ROWS; rz++) for (let cx = 0; cx < COLS; cx++) cells.push({ cx, rz, hp: 0, seed: 0 });
+    trapped = R.rescue ? { cx: 1 + Math.floor(Math.random() * 3), rz: 1, n: pool[Math.floor(Math.random() * pool.length)] || NEIGHBORS[0], free: 0 } : null;
+    if (trapped) [[-1, 0], [1, 0], [0, 1]].forEach(([dx, dz]) => ignite(trapped.cx + dx, trapped.rz + dz, 1));
+    let tries = 0; while (burning().length < R.n && tries++ < 60) ignite(Math.floor(Math.random() * COLS), Math.floor(Math.random() * ROWS));
+    spreadT = 0; say(trapped ? `🆘 ${trapped.n.short}被火圍住了！先把他旁邊的火澆熄！` : `🔥 第 ${i + 1} 間：把火全部澆熄！`); };
+  const say = m => { w.status.textContent = m; };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); down = true; aim = pos(e); try { c.setPointerCapture(e.pointerId); } catch (er) {} });
+  c.addEventListener('pointermove', e => { aim = pos(e); });
+  ['pointerup', 'pointercancel'].forEach(k => c.addEventListener(k, () => { down = false; }));
+  const KM = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyA: 'l', KeyD: 'r', KeyW: 'u', KeyS: 'd', Space: 'sp' };
+  const kd = e => { const k = KM[e.code]; if (k) { e.preventDefault(); keys[k] = true; } }, ku = e => { const k = KM[e.code]; if (k) keys[k] = false; };
+  document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
+  gameCleanup = () => { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); };
+  const finish = ok => { if (done) return; done = true; down = false;
+    if (!ok) { gameCleanup(); Sound.play('miss'); say('時間到！火還沒全部熄滅～再試一次！'); gameButtons(w, () => openFireIndoor(lv)); return; }
+    win = true; endT = 0; const first = fs.in < lv; fs.in = Math.max(fs.in, lv);
+    const got = payReward(w, 120 + lv * 60 + (first ? 100 : 0)); Sound.play('fanfare'); kidMoodUp(5); saveGame(); refreshTop();
+    say(`🎉 屋子裡的火全部熄滅了！大家都平安！　💰 +${fmt(got)}${first && lv < FIRE_IN_PLAN.length ? `　🔓 第 ${lv + 1} 關開了！` : ''}`);
+    w.btns.innerHTML = '';
+    if (lv < FIRE_IN_PLAN.length) { const nb = el('button', 'big', `🔥 下一關（第 ${lv + 1} 關）`); nb.onclick = () => openFireIndoor(lv + 1); w.btns.appendChild(nb); }
+    const again = el('button', 'big alt', '再玩一次'); again.onclick = () => openFireIndoor(lv); w.btns.appendChild(again);
+    const menu = el('button', 'big alt', '🚒 選關卡'); menu.onclick = () => openFireFight(); w.btns.appendChild(menu); leaveButton(w); };
+  const drawRoom = kind => {
+    g.fillStyle = '#5a4a44'; g.fillRect(0, 0, W, 40); g.fillStyle = '#6b5a50'; for (let i = 0; i < 8; i++) g.fillRect(i * 48 + (i % 2) * 6, 4, 40, 4);
+    g.fillStyle = kind === 'kitchen' ? '#d9e6ea' : kind === 'bed' ? '#e8d6ea' : '#e9d5b6'; g.fillRect(70, 40, 220, 80);
+    g.fillStyle = kind === 'kitchen' ? '#bccfd6' : kind === 'bed' ? '#d2bcd6' : '#cdb592';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(70, 40); g.lineTo(70, 120); g.lineTo(0, 240); g.fill(); g.beginPath(); g.moveTo(W, 0); g.lineTo(290, 40); g.lineTo(290, 120); g.lineTo(W, 240); g.fill();
+    g.fillStyle = '#b07a48'; g.beginPath(); g.moveTo(70, 120); g.lineTo(290, 120); g.lineTo(W, 240); g.lineTo(0, 240); g.fill();
+    g.strokeStyle = 'rgba(90,60,30,.35)'; g.lineWidth = 1; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(70 + i * 44, 120); g.lineTo(i * 72, 240); g.stroke(); } for (let i = 1; i < 4; i++) { const y = 120 + i * 30; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    if (kind === 'kitchen') { g.fillStyle = '#ffffff'; g.fillRect(80, 76, 90, 44); g.fillStyle = '#8a94a6'; g.fillRect(84, 72, 82, 6); [100, 130].forEach(x => { g.fillStyle = '#3a3240'; g.beginPath(); g.ellipse(x, 74, 9, 3, 0, 0, 7); g.fill(); }); g.fillStyle = '#cfe8f5'; g.fillRect(220, 50, 50, 70); g.fillStyle = '#9aa6b8'; g.fillRect(244, 50, 2, 70); }
+    else if (kind === 'bed') { g.fillStyle = '#ffb7c9'; g.fillRect(90, 92, 110, 28); g.fillStyle = '#ffffff'; g.fillRect(92, 86, 30, 12); g.fillStyle = '#8a5a33'; g.fillRect(86, 80, 6, 40); g.fillStyle = '#a9d6f5'; g.fillRect(230, 56, 40, 34); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(230, 56, 40, 34); }
+    else { g.fillStyle = '#6fa8dc'; g.fillRect(90, 90, 100, 30); g.fillRect(90, 80, 100, 12); g.fillStyle = '#8a5a33'; g.fillRect(222, 50, 50, 70); ['#e8505b', '#ffd23f', '#7bd389', '#6fb7e8'].forEach((cc, i) => { g.fillStyle = cc; g.fillRect(226 + i * 11, 56, 8, 22); g.fillRect(226 + i * 11, 86, 8, 22); }); }
+    g.fillStyle = '#7a5230'; g.fillRect(168, 70, 26, 50); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(188, 96, 2, 0, 7); g.fill();
+  };
+  const nozzleOf = side => side < 0 ? { x: 62, y: 172 } : { x: 298, y: 172 };
+  const drawMate = (n, x, y, side) => { try { g.save(); g.translate(x, y); g.scale(side * -2.1, 2.1); drawNeighbor(g, n, { happy: true, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
+    const nz = nozzleOf(side); g.strokeStyle = '#b8282f'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y - 18); g.quadraticCurveTo(x - side * 4, nz.y + 14, nz.x - side * 8, nz.y + 4); g.stroke(); g.lineCap = 'butt';
+    g.fillStyle = '#d9a43a'; g.beginPath(); g.arc(nz.x, nz.y, 4, 0, 7); g.fill(); };
+  const tick = now => {
+    if (!live) return; raf = requestAnimationFrame(tick);
+    const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+    if (room < 0) startRoom(0);
+    const kx = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), ky = (keys.d ? 1 : 0) - (keys.u ? 1 : 0);
+    if (kx || ky) aim = { x: Math.max(10, Math.min(W - 10, aim.x + kx * 220 * dt)), y: Math.max(40, Math.min(H - 30, aim.y + ky * 220 * dt)) };
+    const spraying = !done && walk <= 0 && (down || keys.sp);
+    const R = P.rooms[room];
+    if (!done && walk <= 0) {
+      burning().forEach(q => { q.hp = Math.min(1.6, q.hp + .05 * dt); const p = cellXY(q.cx, q.rz);
+        if (spraying && Math.hypot(aim.x - p.x, aim.y - (p.y - 8 * p.s)) < (24 + q.hp * 6) * p.s + 8) { q.hp -= dt * 1.45; if (Math.random() < .3) smoke.push({ x: p.x, y: p.y - 14, t: 0 }); if (q.hp <= 0) { q.hp = 0; out++; Sound.play('coin'); for (let i = 0; i < 5; i++) smoke.push({ x: p.x + (Math.random() - .5) * 20, y: p.y - 8, t: 0 }); } } });
+      [-1, 1].forEach(side => { const bs = burning(); if (!bs.length) return; const nz = nozzleOf(side); let best = null, bd = 1e9; bs.forEach(q => { const p = cellXY(q.cx, q.rz), d = Math.abs(p.x - nz.x) + q.rz * 20; if (d < bd) { bd = d; best = q; } });
+        if (best) { best.hp -= dt * .32; if (best.hp <= 0) { best.hp = 0; out++; } best.mate = side; } });
+      if ((spreadT += dt) > R.spread) { spreadT = 0; const bs = burning(); if (bs.length && bs.length < 11) { const q = bs[Math.floor(Math.random() * bs.length)], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort(() => Math.random() - .5); for (const [dx, dz] of nb) if (ignite(q.cx + dx, q.rz + dz, .6)) { Sound.play('whoosh'); say('🔥 火蔓延到旁邊了！快澆熄！'); break; } } }
+      if (trapped && !trapped.free && ![[-1, 0], [1, 0], [0, 1]].some(([dx, dz]) => { const q = cellAt(trapped.cx + dx, trapped.rz + dz); return q && q.hp > 0; })) { trapped.free = .01; Sound.play('fanfare'); say(`🙌 ${trapped.n.short}：謝謝你！我跑出來了！`); kidMoodUp(3); }
+      if (!burning().length && (!trapped || trapped.free)) { if (room + 1 < P.rooms.length) { walk = 1.4; Sound.play('pickUp'); say('✅ 這間的火熄了！往裡面走！'); } else finish(true); }
+    }
+    if (walk > 0) { walk -= dt; if (walk <= 0) startRoom(room + 1); }
+    if (trapped && trapped.free) trapped.free += dt;
+    if (!done && t >= P.limit) finish(false);
+    if (win) endT += dt;
+    // 畫面
+    const bob = walk > 0 ? Math.sin(walk * 14) * 3 : 0, zoom = walk > 0 ? 1 + (1.4 - walk) * .25 : 1;
+    g.save(); g.translate(W / 2, H / 2 + bob); g.scale(zoom, zoom); g.translate(-W / 2, -H / 2);
+    drawRoom(R.kind);
+    const order = cells.slice().sort((a, b) => a.rz - b.rz);
+    order.forEach(q => { const p = cellXY(q.cx, q.rz);
+      if (trapped && trapped.cx === q.cx && trapped.rz === q.rz) { const run = trapped.free ? Math.min(1, trapped.free / 1.2) : 0; try { g.save(); g.translate(p.x + run * (W - p.x + 40), p.y + 4 + run * 60); g.scale(p.s * 1.9, p.s * 1.9); drawNeighbor(g, trapped.n, { happy: !!trapped.free, sad: !trapped.free, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
+        if (!trapped.free) { g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffffff'; const tw = 44; g.beginPath(); g.roundRect(p.x - tw / 2, p.y - 62 * p.s - 18, tw, 18, 7); g.fill(); g.fillStyle = '#c4313a'; g.fillText('救命！', p.x, p.y - 62 * p.s - 5); } }
+      if (q.hp > 0) { const glow = g.createRadialGradient(p.x, p.y - 6, 2, p.x, p.y - 6, 38 * q.hp * p.s); glow.addColorStop(0, 'rgba(255,160,60,.5)'); glow.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = glow; g.beginPath(); g.arc(p.x, p.y - 6, 38 * q.hp * p.s, 0, 7); g.fill(); drawBigFlame(g, p.x, p.y, (.55 + q.hp * .55) * p.s * 1.3, t, q.seed); }
+      else if (q.seed) { g.fillStyle = 'rgba(40,40,40,.28)'; g.beginPath(); g.ellipse(p.x, p.y + 4, 22 * p.s, 7 * p.s, 0, 0, 7); g.fill(); } });
+    for (let i = smoke.length - 1; i >= 0; i--) { const s2 = smoke[i]; s2.t += dt; if (s2.t > 1.2) { smoke.splice(i, 1); continue; } g.fillStyle = `rgba(150,150,160,${.45 * (1 - s2.t / 1.2)})`; g.beginPath(); g.arc(s2.x, s2.y - s2.t * 40, 6 + s2.t * 10, 0, 7); g.fill(); }
+    if (smoke.length > 120) smoke.splice(0, smoke.length - 120);
+    const haze = Math.min(.45, burning().length * .04); if (haze > 0) { const hg = g.createLinearGradient(0, 0, 0, 120); hg.addColorStop(0, `rgba(60,55,60,${haze})`); hg.addColorStop(1, 'rgba(60,55,60,0)'); g.fillStyle = hg; g.fillRect(0, 0, W, 120); }
+    g.restore();
+    // 兩邊的夥伴（一起噴水）
+    [[-1, chief, 32], [1, mate, 328]].forEach(([side, n, x]) => { const bs = burning(), tgt = bs.find(q => q.mate === side) || null; drawMate(n, x, 240, side);
+      if (tgt && !done && walk <= 0) { const p = cellXY(tgt.cx, tgt.rz), nz = nozzleOf(side); fpStream(g, nz.x, nz.y, p.x, p.y - 8 * p.s, t, { w0: 6, w1: 3 }); if (Math.random() < .4) fpSplashAdd(splash, p.x, p.y - 8 * p.s, 1); } });
+    const hp = fpHosePos(W, H, aim.x, aim.y);
+    if (spraying) { fpStream(g, hp.mx, hp.my, aim.x, aim.y, t, { w0: 10, w1: 4 }); if (Math.random() < .7) fpSplashAdd(splash, aim.x, aim.y, 2); }
+    fpSplashStep(g, splash, dt);
+    fpHoseAt(g, W, H, aim.x, aim.y);
+    if (!spraying && !done) { g.strokeStyle = 'rgba(58,143,217,.85)'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.arc(aim.x, aim.y, 13, 0, 7); g.stroke(); g.setLineDash([]); }
+    const left = Math.max(0, Math.ceil(P.limit - t));
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(6, 6, 236, 22, 8); g.fill(); g.fillStyle = '#3a3240'; g.font = '700 13px sans-serif'; g.textAlign = 'left';
+    g.fillText(`⏱️ ${left}　🚪 第 ${room + 1} / ${P.rooms.length} 間　🔥 ${burning().length}${trapped && !trapped.free ? '　🆘' : ''}`, 14, 22);
+    if (walk > 0) { g.fillStyle = '#ffffff'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = 'rgba(40,30,50,.7)'; g.strokeText('往裡面走！', W / 2, 70); g.fillText('往裡面走！', W / 2, 70); }
+    if (win) { const s2 = Math.min(1, endT / .3); g.save(); g.translate(W / 2, 74); g.scale(.6 + s2 * .4, .6 + s2 * .4); g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.strokeText('火全部熄滅了！', 0, 0); g.fillStyle = '#2f7fd0'; g.fillText('火全部熄滅了！', 0, 0); g.restore();
+      for (let i = 0; i < 14; i++) { const ph = (endT * .7 + i / 14) % 1; g.fillStyle = ['#ffd23f', '#ff8fb3', '#7bd389', '#6fb7e8'][i % 4]; g.fillRect((i * 53) % W, ph * H, 5, 8); }
+      if (endT > 5) { gameCleanup(); } }
+  };
+  raf = requestAnimationFrame(tick);
+  openFireIndoor.test = { get room() { return room; }, get cells() { return cells; }, get trapped() { return trapped; }, setAim: (x, y) => { aim = { x, y }; }, press: v => { down = v; }, cellXY, clearRoom: () => { cells.forEach(q => { q.hp = 0; }); }, lose: () => { t = P.limit; }, get done() { return done; }, get walk() { return walk; } };
 }
 /* 🐱 救援任務：按住讓雲梯伸長，剛好到小動物那裡時放開。太短可以再按住繼續伸；太長會縮回去重來。三隻都救下來就完成。 */
 const RESCUE_LIST = [['🐱', '小貓', '困在樹上下不來', 'tree'], ['🐶', '小狗', '跑到屋頂上下不來', 'roof'], ['🐥', '小雞', '停在電線桿上下不來', 'pole']];
