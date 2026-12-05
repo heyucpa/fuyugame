@@ -6204,6 +6204,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-05T18:30', title: '💰 存到 50 萬，零用錢先暫停', lines: [
+    ['💰', '身上的錢加上銀行存款到 50 萬元，爸爸媽媽就先不發零用錢'],
+    ['🛒', '花掉一些、少於 50 萬之後，零用錢會再發']
+  ] },
   { id: '2026-12-05T10:00', title: '🔧 任務按鈕可以按了', lines: [
     ['📚', '「幫老師發作業本」這類任務，下面的按鈕之前用手指按不到，現在可以按了'],
     ['👆', '按「💡 提示」會出現手指，指著要按的按鈕']
@@ -14626,7 +14630,13 @@ const GIFT_SPECS = [
 ];
 const allowDate = str => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(str || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : 0; };
 // 只有「領的那天比最近的送錢日還舊」才領：電腦時間被調到未來又調回來，不會再多領一次
-const allowanceWanted = () => { const a = G.allow; return !!(a && a.on && a.amt > 0 && G.openGift && allowDate(a.paid) < allowDate(allowKey(a))); };
+/* 💰 家長 12/05：錢（身上的＋銀行存的）來到 50 萬就暫停發零用錢。暫停的日子直接跳過、不會存起來，花掉一些、低於 50 萬之後下一個送錢日才再發。 */
+const ALLOW_CAP = 500000;
+const allowMoney = () => (G.bells || 0) + ((G.bank && Number.isInteger(G.bank.sav)) ? G.bank.sav : 0);
+const allowPaused = () => allowMoney() >= ALLOW_CAP;
+const allowanceWanted = () => { const a = G.allow; if (!(a && a.on && a.amt > 0 && G.openGift && allowDate(a.paid) < allowDate(allowKey(a)))) return false;
+  if (allowPaused()) { a.paid = allowKey(a); try { toast(`💰 已經有 ${fmt(allowMoney())} 元了！錢到 ${fmt(ALLOW_CAP)} 元，零用錢先暫停；花掉一些，下次就會再發喔`); saveGame(); } catch (e) {} return false; }
+  return true; };
 function openAllowanceBox() {
   if (!allowanceWanted()) return;
   Sound.play('click');
@@ -14663,6 +14673,7 @@ function openAllowanceSettings() {
   card.innerHTML = '';
   card.appendChild(el('h2', '', '💵 零用錢（家長）'));
   card.appendChild(note(`每天送或每週送一次。錯過的話下次打開遊戲才會來，不會累積。「${curSlotName()}」這個存檔的設定。`));
+  card.appendChild(note(`💰 身上的錢加銀行存款到 ${fmt(ALLOW_CAP)} 元就暫停發零用錢，花到低於 ${fmt(ALLOW_CAP)} 元才再發（現在：${fmt(allowMoney())} 元${allowPaused() ? '，暫停中' : ''}）。`));
   const freq = document.createElement('select'); [['1', '每天送'], ['0', '每週送一次']].forEach(([v, t]) => freq.add(new Option(t, v))); freq.value = a.daily ? '1' : '0';
   const day = document.createElement('select'), amt = document.createElement('select'), on = document.createElement('select');
   [['1', '要送'], ['0', '不送']].forEach(([v, t]) => { const o = new Option(t, v); on.add(o); }); on.value = a.on ? '1' : '0';
