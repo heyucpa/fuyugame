@@ -21,7 +21,7 @@ const path = require('path');
     // 高速公路
     openHighwayChase(0); let C = openHighwayChase.test; C.move(1); o.laneMove = C.me.lane === 2; C.move(1); o.laneMax = C.me.lane === 2;
     C.obs.push({ x: 70, lane: C.me.lane, k: 'cone', hit: false }); const g0 = C.gap; await w(120); o.bump = C.gap > g0;
-    C.th.lane = C.me.lane; C.th.y = C.me.y; C.th.swap = 99; C.obs.length = 0; C.gap = 31; await w(200); o.catch = /抓到浣熊小偷/.test(document.querySelector('.game-card').textContent); close();
+    C.th.lane = C.me.lane; C.th.y = C.me.y; C.th.swap = 99; C.obs.length = 0; C.gap = 31; await w(3600); o.catch = /抓到浣熊小偷/.test(document.querySelector('.game-card').textContent); close();
     openHighwayChase(0); C = openHighwayChase.test; C.th.lane = (C.me.lane + 1) % 3; C.th.swap = 99; C.end(); await w(150); o.escape = /溜走/.test(document.querySelector('.game-card').textContent); close();
     // 開飛機機長
     openPlaneGame(1); const T = openPlaneGame.test; await w(100); T.things.push({ k: 'ring', x: T.rv.x + 2, y: T.rv.y }); await w(120); o.rival = T.rv.got >= 1; close();
