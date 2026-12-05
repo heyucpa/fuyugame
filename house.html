@@ -6204,6 +6204,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-06T01:00', title: '🐾 寵物一起當小警察', lines: [
+    ['🛣️', '高速公路追小偷：按「寵物出動」，寵物會衝去攔住小偷（每關 2 次）'],
+    ['🦹', '打擊強盜：寵物會擋下強盜的一次大招，還會偷偷咬強盜一口'],
+    ['🔍', '小偵探破案：請寵物聞一聞，幫你找線索、聞出一個不是犯人的人']
+  ] },
   { id: '2026-12-06T00:30', title: '🛁 幫寵物洗澡變好玩了', lines: [
     ['🍓', '可以選沐浴乳的味道：草莓、檸檬、葡萄、牛奶，泡泡會變顏色'],
     ['🚿', '沖水前要先調水溫：冷水會發抖、熱水會燙到，溫水剛剛好；沖到眼睛寵物會「噗！」'],
@@ -8321,6 +8326,8 @@ function petNameOf(p) {
   return (p.name || '').trim() || (p.stage === 'egg' ? '神秘的蛋' : PET_SPECIES_BY_ID[p.species].name);
 }
 function petName() { return petNameOf(G.pet); }
+/* 🐾 警察局遊戲的寵物幫忙（家長 12/05：每個警察局遊戲都加寵物幫忙，降低難度）：有孵出來的寵物才會幫忙 */
+function copPet() { const p = G.pet; if (!p || p.stage === 'egg') return null; const sp = PET_SPECIES_BY_ID[p.species]; return sp ? { p, sp, name: petNameOf(p) } : null; }
 
 // ── 寵物收集與長大 ──
 function stageOf(p) { return PET_STAGE_BY_ID[p.stage]; }
@@ -14193,8 +14200,13 @@ function openHighwayChase(lvPick) {
   c.addEventListener('pointerdown', e => { e.preventDefault(); const p = pos(e); move(p.y < me.y ? -1 : 1); });
   const sirenBtn = el('button', 'big', '🚨 警笛（慢車讓開）');
   const useSiren = () => { if (end || sirenCd > 0) return; siren = 2.2; sirenCd = 7; Sound.play('whoosh'); let n = 0; obs.forEach(o => { if (o.k === 'car' && !o.aside && o.x > 90) { o.aside = 1; n++; } }); say(n ? '🚨 喔咿喔咿～前面的車趕快開走讓路了！' : '🚨 喔咿喔咿～'); };
-  sirenBtn.onclick = useSiren; w.btns.appendChild(sirenBtn); leaveButton(w);
-  const kd = e => { if (/^(ArrowUp|KeyW)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) move(-1); } else if (/^(ArrowDown|KeyS)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) move(1); } else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) useSiren(); } };
+  sirenBtn.onclick = useSiren; w.btns.appendChild(sirenBtn);
+  const CP = copPet(); let petT = 0, petUses = CP ? 2 : 0;   // 🐾 寵物出動：跑到小偷車前面攔住他（小偷變慢、不能換車道），一關可以用 2 次
+  const petBtn = el('button', 'big alt', CP ? `🐾 ${CP.name}出動（${petUses}）` : '');
+  const usePet = () => { if (end || !CP || petUses <= 0 || petT > 0) return; petUses--; petT = 4; Sound.play('petHappy'); say(`🐾 ${CP.name}衝出去攔住小偷了！快追上去！`); petBtn.textContent = `🐾 ${CP.name}出動（${petUses}）`; petBtn.disabled = petUses <= 0; };
+  if (CP) { petBtn.onclick = usePet; w.btns.appendChild(petBtn); }
+  leaveButton(w);
+  const kd = e => { if (/^(ArrowUp|KeyW)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) move(-1); } else if (/^(ArrowDown|KeyS)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) move(1); } else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) useSiren(); } else if (e.code === 'KeyP') { e.preventDefault(); usePet(); } };
   document.addEventListener('keydown', kd);
   gameCleanup = () => { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); };
   const finish = win => { end = true; gameCleanup();
@@ -14255,6 +14267,8 @@ function openHighwayChase(lvPick) {
     g.restore();
     if (P.boss) { g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText('🦝', tx + 20, th.y - 22); }
     if (th.arm > 0) { g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText(th.armIc, tx - 6, th.y - 14 - th.arm * 10); }
+    if (petT > 0 && CP) { const k = Math.min(1, (4 - petT) / .6), px2 = 70 + (tx + 46 - 70) * k, py2 = (me.y + (th.y - me.y) * k) + 8 - Math.abs(Math.sin(t * 12)) * 6; g.save(); g.translate(px2, py2); g.scale(-1.1, 1.1); try { drawCreature(g, CP.sp, { happy: true, clean: 100 }); } catch (e) {} g.restore();
+      if (k >= 1) { g.fillStyle = '#ffffff'; g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.beginPath(); g.roundRect(px2 - 26, py2 - 46, 52, 16, 6); g.fill(); g.fillStyle = '#c4313a'; g.fillText('不准跑！', px2, py2 - 34); } }
     if (P.fog) { const fg = g.createLinearGradient(130, 0, 290, 0); fg.addColorStop(0, 'rgba(232,236,240,0)'); fg.addColorStop(1, 'rgba(232,236,240,.96)'); g.fillStyle = fg; g.fillRect(0, 60, W, 150); g.fillStyle = 'rgba(232,236,240,.96)'; g.fillRect(290, 60, W - 290, 150);
       g.fillStyle = `rgba(255,40,40,${.7 + Math.sin(t * 8) * .3})`; g.beginPath(); g.arc(tx - 22, th.y + 6, 4, 0, 7); g.fill(); }
     if (P.night) {   // 🌙 天黑：只看得到車燈照到的地方
@@ -14291,6 +14305,7 @@ function openHighwayChase(lvPick) {
     const slow = me.wob > 0 || me.spin > 0, sp = slow ? 90 : me.boost > 0 ? 240 : 170; road += sp * dt;
     me.y += (LANES[me.lane] - me.y) * Math.min(1, dt * (P.rain ? 5 : 12)); th.y += (LANES[th.lane] - th.y) * Math.min(1, dt * 6);
     gap = Math.max(30, gap - (slow ? -4 : me.boost > 0 ? 22 : 7) * dt * 2);
+    if (petT > 0) { petT -= dt; gap = Math.max(30, gap - 26 * dt); th.swap = Math.max(th.swap, .3); }   // 🐾 寵物攔著：小偷慢下來、不換車道
     th.swap -= dt; if (th.swap <= 0) { th.swap = P.swap + Math.random() * 1.6; const opts = [0, 1, 2].filter(l => l !== th.lane); th.lane = opts[Math.floor(Math.random() * opts.length)]; }
     th.arm = Math.max(0, th.arm - dt);
     if (th.toss > 0 && (th.toss -= dt) <= 0) { const tx = 70 + Math.max(36, gap) - 20;
@@ -14318,7 +14333,7 @@ function openHighwayChase(lvPick) {
     if (t >= LIMIT) finish(false); };
   raf = requestAnimationFrame(frame);
   say(P.gifts ? '小偷一路在掉東西，先撿回 5 個🎁！' : '追上去！跟小偷同一條車道，貼在他後面就抓到了');
-  openHighwayChase.test = { move, me, th, get gap() { return gap; }, set gap(v) { gap = v; }, end: () => { t = LIMIT; }, obs, siren: useSiren, get sirenCd() { return sirenCd; }, plan: P, get caught() { return caught; }, get gifts() { return gifts; }, get wind() { return wind; }, setWind: v => { windT = v; }, get catching() { return !!catchA; } };
+  openHighwayChase.test = { move, me, th, get gap() { return gap; }, set gap(v) { gap = v; }, end: () => { t = LIMIT; }, obs, siren: useSiren, get sirenCd() { return sirenCd; }, plan: P, pet: usePet, get petT() { return petT; }, get petUses() { return petUses; }, get caught() { return caught; }, get gifts() { return gifts; }, get wind() { return wind; }, setWind: v => { windT = v; }, get catching() { return !!catchA; } };
 }
 let islEvNext = 0;
 function islEvState() { if (!G.islEv || typeof G.islEv !== 'object') G.islEv = {}; if (G.islEv.d !== today()) { G.islEv.d = today(); G.islEv.n = 0; } return G.islEv; }
@@ -29059,6 +29074,7 @@ function openStoryBattle(id, lvPick, onWin) {
   const refresh = () => btns.forEach((b, i) => { const cd = S.cards[i]; b.disabled = busy || over || (cd.k === 'ult' && me.en < 100) || (cd.k === 'help' && me.helpCd > 0);
     if (cd.k === 'ult') b.querySelector('span').textContent = `${cd.icon} ${movieText(cd.name)}${me.en < 100 ? `（力氣 ${me.en}%）` : '！'}`; if (cd.k === 'help') b.querySelector('span').textContent = `${cd.icon} ${movieText(cd.name)}${me.helpCd > 0 ? `（再 ${me.helpCd} 回合）` : ''}`; });
   const hitFoe = (d, txt) => { foe.hp = Math.max(0, foe.hp - d); foe.hurt = .5; pop(265, 90, `-${d}`, '#ffd23f'); if (txt) pop(265, 70, txt, '#ffffff'); Sound.play('hit'); };
+  const robPet = /^rob\d/.test(id) ? copPet() : null; let petGuard = robPet ? 1 : 0;   // 🐾 打擊強盜：寵物擋下一次大招、每 3 回合咬強盜一口
   const hitMe = d => { me.hp = Math.max(0, me.hp - d); me.hurt = .5; pop(95, 100, d ? `-${d}` : '擋住了！', d ? '#ff6b6b' : '#7bd389'); Sound.play(d ? 'miss' : 'coin'); };
   const act = i => { if (busy || over) return; const cd = S.cards[i]; if ((cd.k === 'ult' && me.en < 100) || (cd.k === 'help' && me.helpCd > 0)) return;
     busy = true; me.block = false; refresh();
@@ -29069,6 +29085,8 @@ function openStoryBattle(id, lvPick, onWin) {
   };
   const after = () => { if (foe.hp <= 0) return win(); setTimeout(foeTurn, 650); };
   const foeTurn = () => { if (over) return; foe.turns++;
+    if (robPet && foe.charging && !me.block && petGuard > 0) { petGuard--; foe.charging = false; fxs.push({ k: 'help', a: 0 }); hitMe(0); say(`🐾 ${robPet.name}跳出來擋住了${S.foeName}的大招！好勇敢！`); Sound.play('petHappy'); endRound(); return; }
+    if (robPet && foe.turns % 3 === 2 && foe.hp > 0) { foe.hp = Math.max(1, foe.hp - 8); foe.hurt = .5; pop(265, 70, `🐾 -8`, '#ffd23f'); setTimeout(() => { try { say(`🐾 ${robPet.name}咬了${S.foeName}一口！`); } catch (e) {} }, 10); }
     if (foe.charging) { foe.charging = false; foe.lunge = 1; setTimeout(() => { if (me.block) { hitMe(0); me.en = Math.min(100, me.en + 40); say(`${S.foeBig}……完美防禦！一點都不痛，力氣 +40！`); } else { hitMe(Math.round(26 * L.dmg)); say(`${S.foeBig}好痛！下次看到蓄力要記得防禦喔！`); } endRound(); }, 400); return; }
     if (foe.turns % 3 === 0) { foe.charging = true; say(S.foeCharge); Sound.play('whoosh'); endRound(); return; }
     foe.lunge = 1; setTimeout(() => { const d = Math.round((9 + Math.floor(Math.random() * 5)) * L.dmg); const dd = me.block ? Math.round(d * .2) : d; hitMe(dd); say(`${S.foeAtk}${me.block ? '擋住了大部分！' : ''}`); endRound(); }, 400); };
@@ -29103,8 +29121,8 @@ function openStoryBattle(id, lvPick, onWin) {
   const kd = e => { const n = +e.key; if (n >= 1 && n <= 4) { e.preventDefault(); act(n - 1); } };
   document.addEventListener('keydown', kd);
   gameCleanup = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); };
-  raf = requestAnimationFrame(draw); refresh(); leaveButton(w); say(`第 1 回合！選一張招式卡吧！（${L.name}）`);
-  openStoryBattle.test = { act, me, foe, get round() { return round; }, get over() { return over; }, get busy() { return busy; }, win, finish: () => { foe.hp = 1; } };
+  raf = requestAnimationFrame(draw); refresh(); leaveButton(w); say(`第 1 回合！選一張招式卡吧！（${L.name}）${robPet ? `　🐾 ${robPet.name}也來幫忙了！` : ''}`);
+  openStoryBattle.test = { get petGuard() { return petGuard; }, robPet, act, me, foe, get round() { return round; }, get over() { return over; }, get busy() { return busy; }, win, finish: () => { foe.hp = 1; } };
 }
 /* 🎭 故事扮演的小遊戲（不是每個都對打）：三隻小豬「蓋磚頭屋」、神燈「魔毯飛行」 */
 function storyMiniWin(id, w, pay) {
@@ -38510,6 +38528,12 @@ function openDetective() {
       solve(); };
     susRow.appendChild(b); });
   w.stage.appendChild(susRow);
+  const DP = copPet();   // 🐾 請寵物聞一聞：幫你找到一個還沒找到的線索，再聞出一個「不是他」的人
+  if (DP) { const sn = el('button', 'big alt', `🐾 請${DP.name}聞一聞`); sn.onclick = () => { sn.disabled = true; Sound.play('petHappy');
+      const i = found.findIndex(f => !f); if (i >= 0) clueRow.children[i].click();
+      const wrong = [...susRow.children].filter((b, j) => k.sus[j] !== k.culprit && !b.disabled); if (wrong.length) { const b = wrong[0]; b.disabled = true; b.style.opacity = '.45'; b.appendChild(el('span', '', '🐾 不是他')); }
+      w.status.textContent = `🐾 ${DP.name}聞來聞去……${i >= 0 ? '找到一個線索，' : ''}還聞出${wrong.length ? `「${k.sus[[...susRow.children].indexOf(wrong[0])].short}」不是犯人` : '大家的味道'}！`; };
+    w.btns.appendChild(sn); }
   const solve = () => {
     Sound.play('fanfare'); const c = copState(); c.caught = { d: today(), id: k.culprit.id, ci: k.ci };
     if (typeof prisonCache !== 'undefined') prisonCache = null;   // 小房間裡的犯人換成他
