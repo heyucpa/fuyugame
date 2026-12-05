@@ -1,4 +1,4 @@
-// 任務提示條的按鈕要真的點得到（家長 12/05：「把作業本抱過來」按了沒反應——外框 pointer-events:none 把按鈕也擋掉了）。用真的滑鼠點，不是直接呼叫函式。
+// 任務提示條的按鈕要真的點得到；按提示會有 👉 指著要按的按鈕（家長 12/05：「把作業本抱過來」按了沒反應——外框 pointer-events:none 把按鈕也擋掉了）。用真的滑鼠點，不是直接呼叫函式。
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -13,6 +13,8 @@ const path = require('path');
     for (let i = 0; i < 20 && vev && vev.step !== 'chain'; i++) { const sk = [...document.querySelectorAll('button')].find(b => /繼續|跳過|下一步|▶/.test(b.textContent) && b.offsetParent); if (sk) sk.click(); await w(400); } });
   o.chain = await p.evaluate(() => !!vev && vev.step === 'chain' && vev.ci === 0);
   o.hit = await p.evaluate(() => { const bt = document.querySelector('#vevBar .vev-act'), q = bt.getBoundingClientRect(); return document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2) === bt; });
+  await p.locator('#vevBar .vev-hint').click({ timeout: 3000 }); await p.waitForTimeout(300);
+  o.hintWorks = await p.evaluate(() => vev.hand === true && /把作業本/.test(host.say || '') && getComputedStyle(document.querySelector('#vevBar .vev-point'), '::before').content.includes('👉'));
   await p.locator('#vevBar .vev-act').first().click({ timeout: 3000 }); await p.waitForTimeout(300);
   o.step1 = await p.evaluate(() => vev && vev.ci === 1);
   await p.locator('#vevBar .vev-act').first().click({ timeout: 3000 }); await p.waitForTimeout(300);
