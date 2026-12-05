@@ -6204,6 +6204,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-05T19:40', title: '🐾 寵物們馬上來救你', lines: [
+    ['🚔', '演習被抓到關進小房間時，寵物們一開始就在欄杆外面想辦法救你'],
+    ['🔑', '先推欄杆、再挖地道，最後找到鑰匙開門']
+  ] },
   { id: '2026-12-05T18:30', title: '💰 存到 50 萬，零用錢先暫停', lines: [
     ['💰', '身上的錢加上銀行存款到 50 萬元，爸爸媽媽就先不發零用錢'],
     ['🛒', '要花到少於 10 萬元，零用錢才會再發']
@@ -37440,7 +37444,7 @@ try { const vt = document.getElementById('verTag'); if (vt) vt.textContent = '�
      （叔叔是浣熊，所以小偷是戴眼罩、穿條紋衣的小老鼠，不會搞混。）家長設定裡可以關掉。
    ・東西一被偷就記進存檔（G.thief.bag），關掉網頁也不會不見；抓到就拿出來放回去，沒抓到就在失物招領等著領。
    ・🚑 醫院：當小醫生做完 3 次，醫生送一台救護車。 */
-const DOC_FOR_AMB = 3, COP_VEHICLE_LV = 3, JAIL_MS = 120000, PET_TRY_MS = [25000, 50000, 75000], PARENT_DRIVE_MS = 30000;
+const DOC_FOR_AMB = 3, COP_VEHICLE_LV = 3, JAIL_MS = 120000, PET_TRY_MS = [0, 40000, 80000], PARENT_DRIVE_MS = 30000;
 function copState() { if (!G.cop || typeof G.cop !== 'object') G.cop = {}; return G.cop; }
 function thiefState() { if (!G.thief || typeof G.thief !== 'object') G.thief = {}; if (!Array.isArray(G.thief.bag)) G.thief.bag = []; return G.thief; }
 function thiefBag() { return thiefState().bag; }
@@ -37845,7 +37849,7 @@ function openJail() {
   const W = 300, H = 170, { g } = gameCanvas(w.stage, W, H); let raf = 0, live = true, t = 0, last = performance.now();
   if (!G.jail.parentsAt && G.jail.parentsAt !== 0) delete G.jail.parentsAt;
   gameCleanup = () => { live = false; cancelAnimationFrame(raf); };
-  const PET_SAY = ['推推欄杆…推不動！', '挖地道…地板太硬了！', '找到鑰匙了！🔑'];
+  const PET_SAY = ['我們來救你了！推推欄杆…推不動！', '挖地道…地板太硬了！再去找鑰匙！', '找到鑰匙了！🔑'];
   let stage = -1, keyBtn = null;
   const tick = now => {
     if (!live) return; raf = requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
@@ -37862,8 +37866,8 @@ function openJail() {
     const want = PET_TRY_MS.filter(ms => el2 >= ms).length - 1;
     if (pets.length && want > stage) { stage = want; Sound.play(stage >= 2 ? 'fanfare' : 'boing'); w.status.textContent = `🐾 ${petNameOf(pets[0])}${pets.length > 1 ? '和大家' : ''}：${PET_SAY[stage]}`;
       if (stage >= 2 && !keyBtn) { keyBtn = el('button', 'big', '🔑 寵物們找到鑰匙了，開門！'); keyBtn.onclick = () => { live = false; jailRelease('pets'); }; w.btns.prepend(keyBtn); } }
-    if (pets.length && el2 >= PET_TRY_MS[0] - 3000) {
-      const k = Math.min(1, (el2 - (PET_TRY_MS[0] - 3000)) / 3000);
+    if (pets.length) {   // 家長 12/05：一被關進來，寵物們就已經在欄杆外面想辦法救你（開窗那一下從右邊跑過來）
+      const k = el2 < 2000 ? Math.min(1, Math.max(0, (t - .2) / 1.2)) : 1;
       pets.forEach((p, i) => { const sp = PET_SPECIES_BY_ID[p.species], bx = 214 + (i % 2) * 40 + (1 - k) * 120, by = H - 18 - Math.floor(i / 2) * 22;
         const push = stage === 0 ? Math.sin(t * 10 + i) * 3 : 0, dig = stage === 1 ? Math.abs(Math.sin(t * 8 + i)) * 4 : 0;
         g.save(); g.translate(bx + push, by + dig); g.scale(-.9, .9); try { drawCreature(g, sp, { happy: stage >= 2, blink: false, fx: 0, clean: 100, adult: lookStage(p) === 'adult', baby: lookStage(p) === 'baby' }); } catch (e) {} g.restore();

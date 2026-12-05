@@ -46,10 +46,10 @@ const path = require('path');
     document.querySelectorAll('#showcase').forEach(x => x.remove());
     // 🐾 寵物們來救：40 秒推、80 秒挖、2 分鐘找到鑰匙
     if (G.pet.stage === 'egg') G.pet.stage = 'kid';
-    startJail(); await w(300); o.petsComing = openJail.test.pets.length >= 1 && openJail.test.stage() === -1;
-    G.jail.until = Date.now() + JAIL_MS - 26000; await w(400); o.petPush = openJail.test.stage() === 0;
-    G.jail.until = Date.now() + JAIL_MS - 51000; await w(400); o.petDig = openJail.test.stage() === 1;
-    G.jail.until = Date.now() + JAIL_MS - 76000; await w(400); o.petKey = openJail.test.stage() === 2 && [...document.querySelectorAll('#modalCard button')].some(x => /鑰匙/.test(x.textContent));
+    startJail(); await w(300); o.petsComing = openJail.test.pets.length >= 1 && openJail.test.stage() === 0;   // 12/05：一被關寵物就在外面推欄杆
+    G.jail.until = Date.now() + JAIL_MS - 20000; await w(400); o.petPush = openJail.test.stage() === 0;
+    G.jail.until = Date.now() + JAIL_MS - 41000; await w(400); o.petDig = openJail.test.stage() === 1;
+    G.jail.until = Date.now() + JAIL_MS - 81000; await w(400); o.petKey = openJail.test.stage() === 2 && [...document.querySelectorAll('#modalCard button')].some(x => /鑰匙/.test(x.textContent));
     openJail.test.key(); await w(300); o.petsFree = !G.jail;
     document.querySelectorAll('#showcase').forEach(x => x.remove());
     startJail(); await w(300); openJail.test.kitten(); await w(100); const at = jailKitten.test.at; document.querySelectorAll('#modalCard .tkd-move')[at].click(); await w(1600); o.kittenFree = !G.jail;
