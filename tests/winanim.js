@@ -1,4 +1,4 @@
-// 警察局遊戲過關動畫（不拍紀念照）：抓小偷、打擊強盜、破案是 arrest、演習是 escape；高速公路沒有紀念照
+// 過關動畫（不拍紀念照）：滅火、賽車、開飛機也有；抓小偷、打擊強盜、破案是 arrest、演習是 escape；高速公路沒有紀念照
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -13,6 +13,9 @@ const path = require('path');
       robWin(0); await w(500); o.robAnim = winAnim.test.kind === 'arrest' && winAnim.test.t > .2 && winAnim.test.c.isConnected; close();
       let w1 = openGameWindow('x', ''); winAnim(w1, 'escape', {}); await w(300); o.escape = winAnim.test.kind === 'escape' && winAnim.test.t > .1; close();
       w1 = openGameWindow('x', ''); winAnim(w1, 'arrest', { thief: { nb: NEIGHBORS[0] }, bg: 'office' }); await w(300); o.nb = winAnim.test.t > .1; close();
+      ['fire', 'race', 'plane'].forEach(k => { const w2 = openGameWindow('x', ''); winAnim(w2, k, { place: 2 }); o['k_' + k] = winAnim.test.kind === k; closeGameWindow(); });
+      openFireFight(1); await w(200); openFireFight.test.win(); await w(300); o.fireHook = winAnim.test.kind === 'fire' && winAnim.test.c.isConnected; close();
+      { const w3 = openGameWindow('x', ''); airLevelWin(w3, 'fly', 1, 10, '降落成功', () => {}); await w(200); o.planeHook = winAnim.test.kind === 'plane'; close(); }
       o.noPhoto = !/紀念照/.test(String(openHighwayChase));
       document.querySelectorAll('#showcase').forEach(e => e.remove()); SC_QUEUE.length = 0;
       openHighwayChase(0); const C = openHighwayChase.test; C.th.swap = 99; C.obs.length = 0; C.th.lane = C.me.lane; C.th.y = C.me.y; C.gap = 31; await w(3800);

@@ -6204,6 +6204,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-06T02:30', title: '🎉 滅火、賽車、開飛機過關有動畫了', lines: [
+    ['🚒', '滅火成功：消防車噴出彩虹水花，大象消防員拍手'],
+    ['🏆', '賽車跑完：站上頒獎台拿獎盃，狐狸賽車手揮旗子'],
+    ['🛬', '開飛機過關：飛機降落到跑道，乘客下飛機拍手']
+  ] },
   { id: '2026-12-06T02:00', title: '🧸 照顧寵物多了好多事', lines: [
     ['🧸', '寵物卡片多了「🧸 照顧」：用湯匙餵、刷牙、梳毛剪指甲、檢查身體、哄睡覺'],
     ['🥄', '寵物張開嘴巴才餵得進去，每種寵物都有最喜歡和不喜歡的食物'],
@@ -14116,6 +14121,9 @@ function openBearFish() {
 /* 🎬 警察局遊戲過關的動畫（家長 12/05：抓到時要有動畫；不要紀念照）：放在遊戲畫面的位置，播大約 3 秒，播完停在最後一格。
    kind 'arrest'：警車停在旁邊閃警燈 → 小可愛走過來 → 壞人舉手說對不起 → 狗狗警官來把他帶走 →「抓到了！」
    kind 'escape'（演習當小偷）：小可愛拿著寶石從出口跑出去比 YA，警察在後面找不到人 →「逃出去了！」
+   kind 'fire'（滅火）：房子冒最後一點煙、消防車噴出彩虹水花，大象消防員和朋友拍手 →「火全部熄滅了！」
+   kind 'race'（賽車，o.place 名次）：頒獎台，小可愛站在自己的名次上、拿獎盃，狐狸賽車手揮旗子 →「第一名！」
+   kind 'plane'（開飛機）：飛機從天上降落到跑道，乘客下飛機拍手，鵜鶘機長敬禮 →「降落成功！」
    o = { thief: 'mouse' | { nb: 鄰居 } | { sp: 動物樣子 }, n: 幾個壞人, pet: 寵物一起來, line: 壞人說的話, title, bg: 'street' | 'bank' | 'market' | 'cave' | 'office' | 'museum' } */
 function winAnim(w, kind, o) {
   o = o || {};
@@ -14123,7 +14131,8 @@ function winAnim(w, kind, o) {
   [...w.stage.children].forEach(ch => { if (ch.tagName === 'CANVAS' || ch.querySelector && ch.querySelector('canvas')) ch.style.display = 'none'; });
   w.stage.prepend(wrap);
   const { c, g } = gameCanvas(wrap, W, H); let t = 0, last = performance.now();
-  const bg = () => { const b = o.bg || (kind === 'escape' ? 'museum' : 'street');
+  const bg = () => { const b = o.bg || (kind === 'escape' ? 'museum' : kind === 'race' ? 'race' : kind === 'plane' ? 'sky' : 'street');
+    if (b === 'race' || b === 'sky') { const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#8fd3ff'); sk.addColorStop(1, '#e7f5ff'); g.fillStyle = sk; g.fillRect(0, 0, W, H); for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(((i * 140 + t * 12) % (W + 60)) - 30, 40 + i * 18, 16, 0, 7); g.arc(((i * 140 + t * 12) % (W + 60)) - 12, 36 + i * 18, 20, 0, 7); g.fill(); } if (b === 'race') { g.fillStyle = '#7cc46a'; g.fillRect(0, 170, W, 50); } return; }
     if (b === 'cave') { g.fillStyle = '#2a2630'; g.fillRect(0, 0, W, H); g.fillStyle = '#4a4252'; g.beginPath(); g.moveTo(0, 60); g.quadraticCurveTo(W / 2, -30, W, 60); g.lineTo(W, 0); g.lineTo(0, 0); g.fill(); g.fillStyle = '#5a5048'; g.fillRect(0, 170, W, 50); return; }
     if (b === 'museum') { g.fillStyle = '#3a3552'; g.fillRect(0, 0, W, H); g.fillStyle = '#4a4466'; for (let i = 0; i < 6; i++) g.fillRect(i * 64 + 10, 30, 40, 50); g.fillStyle = '#6b5a8a'; g.fillRect(0, 170, W, 50); g.fillStyle = '#7bd389'; g.fillRect(W - 46, 92, 36, 78); g.font = '13px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.fillText('出口', W - 28, 86); return; }
     const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, b === 'market' ? '#2a2a50' : '#bfe3f5'); sky.addColorStop(1, b === 'market' ? '#5a4a7a' : '#eef8fb'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
@@ -14138,7 +14147,36 @@ function winAnim(w, kind, o) {
       else drawThiefMouse(g, s, -1, t, { caught: true });
     } catch (e) {} g.restore(); };
   const tick = now => { if (!c.isConnected) return; requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; bg();
-    if (kind === 'escape') {
+    if (kind === 'fire') {
+      g.fillStyle = '#e9d5b6'; g.fillRect(150, 70, 150, 100); g.fillStyle = '#b5574a'; g.beginPath(); g.moveTo(140, 74); g.lineTo(225, 30); g.lineTo(310, 74); g.fill();
+      [[175, 100], [245, 100]].forEach(([x, y]) => { g.fillStyle = '#6a7fa0'; g.fillRect(x - 14, y - 12, 28, 22); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(x - 14, y - 12, 28, 22); });
+      for (let i = 0; i < 4; i++) { const k = (t * .5 + i / 4) % 1; g.fillStyle = `rgba(150,150,160,${.5 * (1 - k) * Math.max(0, 1 - t / 3)})`; g.beginPath(); g.arc(200 + i * 18, 60 - k * 50, 8 + k * 12, 0, 7); g.fill(); }
+      g.save(); g.translate(70, 186); drawVehicle(g, 'firetruck', .8, t, false, null); g.restore();
+      const k1 = Math.min(1, t / 1.2); if (t < 2.4) { g.strokeStyle = 'rgba(120,190,240,.85)'; g.lineWidth = 5; g.beginPath(); g.moveTo(96, 150); g.quadraticCurveTo(150, 40, 150 + 90 * k1, 60 + 40 * k1); g.stroke(); }
+      if (t > 1.2) { ['#e8505b', '#ffb02e', '#ffd23f', '#7bd389', '#6fb7e8', '#b18cff'].forEach((col, i) => { g.strokeStyle = col; g.lineWidth = 3; g.globalAlpha = Math.min(1, (t - 1.2) * 1.5) * .8; g.beginPath(); g.arc(200, 150, 110 - i * 4, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }); g.globalAlpha = 1; }
+      try { g.save(); g.translate(320, 182); g.scale(-1.15, 1.15); drawNeighbor(g, HOSTS.fireman, { happy: true, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
+      copDrawKid(g, 130, 180, .62, t, false, 1, 'joy');
+      if (t > 1) { g.font = '16px sans-serif'; g.textAlign = 'center'; g.fillText('👏', 300 + Math.sin(t * 12) * 3, 110); }
+      if (t > 1.4) { const msg = o.line || '謝謝小小消防員！大家都平安！'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; const tw = g.measureText(msg).width + 16; g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(W - tw - 8, 194, tw, 22, 9); g.fill(); g.fillStyle = '#3a3240'; g.fillText(msg, W - tw / 2 - 8, 209); }
+    } else if (kind === 'race') {
+      const pl = Math.max(1, Math.min(4, o.place || 1)), spots = { 1: [180, 120], 2: [120, 140], 3: [240, 152] };
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#26232a' : '#ffffff'; g.fillRect(i * 12, 20 + j * 12, 12, 12); }
+      [[1, 152, 56, 50, '#ffd23f'], [2, 92, 56, 30, '#c9ccd0'], [3, 212, 56, 18, '#d9a066']].forEach(([n, x, wd, hh, col]) => { g.fillStyle = col; g.fillRect(x, 170 - hh, wd, hh); g.fillStyle = '#3a3240'; g.font = '900 16px sans-serif'; g.textAlign = 'center'; g.fillText(String(n), x + wd / 2, 170 - hh / 2 + 6); });
+      const others = NEIGHBORS.filter(Boolean).slice(0, 3); let oi = 0;
+      [1, 2, 3].forEach(n => { const [x, y] = spots[n], drop = Math.max(0, 1 - t / .8) * 40; if (n === pl) { copDrawKid(g, x, y - drop, .6, t, false, 1, 'joy'); if (t > 1) { g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText(n === 1 ? '🏆' : n === 2 ? '🥈' : '🥉', x + 18, y - 52 - Math.abs(Math.sin(t * 4)) * 4); } }
+        else { const nb = others[oi++]; if (nb) try { g.save(); g.translate(x, y - drop); g.scale(.95, .95); drawNeighbor(g, nb, { happy: true, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {} } });
+      if (pl === 4) copDrawKid(g, 310, 180, .6, t, false, -1, 'joy');
+      try { g.save(); g.translate(40, 182); g.scale(1.1, 1.1); drawNeighbor(g, HOSTS.racer, { happy: true, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
+      g.save(); g.translate(58, 120); g.rotate(Math.sin(t * 8) * .4); g.fillStyle = '#8a5a33'; g.fillRect(-1, -30, 3, 30); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#26232a' : '#ffffff'; g.fillRect(2 + i * 6, -30 + j * 6, 6, 6); } g.restore();
+      if (!o.title) o.title = ['第一名！', '第二名！', '第三名！', '跑完了！下次加油！'][pl - 1];
+    } else if (kind === 'plane') {
+      g.fillStyle = '#6a7080'; g.fillRect(0, 170, W, 50); g.fillStyle = '#ffffff'; for (let i = 0; i < 8; i++) g.fillRect(i * 50 + 10, 192, 26, 4);
+      const k = Math.min(1, t / 1.6), px = 40 + k * 190, py = 40 + (1 - Math.pow(1 - k, 2)) * 120; g.save(); g.translate(px, py); g.rotate(k < 1 ? .18 * (1 - k) : 0); drawVehicle(g, 'plane', .95, t, k < 1, null); g.restore();
+      if (k >= 1) { const k2 = Math.min(1, (t - 1.6) / .8); NEIGHBORS.filter(Boolean).slice(0, 3).forEach((nb, i) => { try { g.save(); g.translate(250 - k2 * (60 + i * 40), 182); g.scale(.8, .8); drawNeighbor(g, nb, { happy: true, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {} });
+        copDrawKid(g, 300, 180, .6, t, false, -1, 'joy'); if (t > 2.2) { g.font = '15px sans-serif'; g.textAlign = 'center'; g.fillText('👏', 170 + Math.sin(t * 12) * 3, 120); } }
+      try { g.save(); g.translate(40, 182); g.scale(1.05, 1.05); drawNeighbor(g, HOSTS.airport, { happy: true, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
+      if (t > 1.8) { const msg = o.line || '各位乘客，我們平安降落了！'; g.font = '700 12px sans-serif'; g.textAlign = 'left'; const tw = g.measureText(msg).width + 16; g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(8, 194, tw, 22, 9); g.fill(); g.fillStyle = '#3a3240'; g.fillText(msg, 16, 209); }
+    } else if (kind === 'escape') {
       const kx = 40 + Math.min(1, t / 1.8) * (W - 80), kk = Math.min(1, t / 1.8);
       try { g.save(); g.translate(70, 170); g.scale(-1.3, 1.3); drawNeighbor(g, HOSTS.police, { happy: false, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
       if (t > .8) { g.font = '900 20px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffd23f'; g.fillText('？？', 70 + Math.sin(t * 6) * 4, 92); }
@@ -14157,7 +14195,7 @@ function winAnim(w, kind, o) {
       try { const cx = W + 40 - k2 * 72; g.save(); g.translate(cx, 182); g.scale(-1.15, 1.15); drawNeighbor(g, HOSTS.police, { happy: true, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
       if (t > 1.1) { const msg = o.line || '對不起！我再也不敢了！'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; const tw = g.measureText(msg).width + 16, bx = Math.min(W - tw / 2 - 4, 262); g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(bx - tw / 2, 194, tw, 22, 9); g.fill(); g.fillStyle = '#3a3240'; g.fillText(msg, bx, 209); }
     }
-    if (t > 2.1) { const s2 = Math.min(1, (t - 2.1) / .3), title = o.title || (kind === 'escape' ? '逃出去了！' : '抓到了！'); g.save(); g.translate(W / 2, 40); g.scale(.6 + s2 * .4, .6 + s2 * .4); g.font = '900 28px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.strokeText(title, 0, 10); g.fillStyle = '#e8505b'; g.fillText(title, 0, 10); g.restore();
+    if (t > 2.1) { const s2 = Math.min(1, (t - 2.1) / .3), title = o.title || (kind === 'escape' ? '逃出去了！' : kind === 'fire' ? '火全部熄滅了！' : kind === 'plane' ? '降落成功！' : '抓到了！'); g.save(); g.translate(W / 2, 40); g.scale(.6 + s2 * .4, .6 + s2 * .4); g.font = '900 28px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.strokeText(title, 0, 10); g.fillStyle = '#e8505b'; g.fillText(title, 0, 10); g.restore();
       if (t < 6) for (let i = 0; i < 16; i++) { const ph = (t * .7 + i / 16) % 1; g.fillStyle = ['#ffd23f', '#ff8fb3', '#7bd389', '#6fb7e8'][i % 4]; g.fillRect((i * 47) % W, ph * H, 5, 8); } }
   };
   requestAnimationFrame(tick); Sound.play('whoosh');
@@ -33617,7 +33655,8 @@ function playKart(w, L, car) {
     Sound.play(place === 1 ? 'fanfare' : 'coin'); say(place === 1 ? '🏆 第一名！' : `第 ${place} 名！`, 3);
     setTimeout(() => { if (!live) return; gameCleanup(); const bells = payReward(w, KART_PRIZE[place - 1] * L.mul + coins * 3);
       w.status.textContent = `${['🥇 第一名！', '🥈 第二名！', '🥉 第三名！', '第四名，下次加油！'][place - 1]}　撿到 ${coins} 枚金幣　💰 +${fmt(bells)}`;
-      try { speak(place === 1 ? '第一名！好厲害！' : `第${place}名！`); } catch (e) {} kidMoodUp(place === 1 ? 12 : 6); saveGame(); gameButtons(w, openKart); }, 2200);
+      try { speak(place === 1 ? '第一名！好厲害！' : `第${place}名！`); } catch (e) {} kidMoodUp(place === 1 ? 12 : 6); saveGame(); gameButtons(w, openKart);
+      try { winAnim(w, 'race', { place }); } catch (e) {} }, 2200);
   };
   const proj = (wx, wz, camX, camZ) => { const cz = wz - camZ, sc = DEPTH / Math.max(1, cz); return { sx: Math.round(W / 2 + sc * (wx - camX) * W / 2), sy: Math.round(H / 2 + sc * CAM_H * H / 2), sw: Math.round(sc * ROAD * W / 2), sc, cz }; };
   const quad = (x1, y1, w1, x2, y2, w2, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x1 - w1, y1); g.lineTo(x2 - w2, y2); g.lineTo(x2 + w2, y2); g.lineTo(x1 + w1, y1); g.closePath(); g.fill(); };
@@ -38809,6 +38848,7 @@ function airLevelPick(key, title, intro, labels, icon, open) {
 }
 function airLevelWin(w, key, lv, bells, msg, open) {
   const tr = tripState(); if ((tr[key] || 0) < lv) tr[key] = lv;
+  if (key === 'fly') try { winAnim(w, 'plane', {}); } catch (e) {}
   const got = payReward(w, bells); Sound.play('fanfare');
   w.status.textContent = `${msg}　💰 +${fmt(got)}`; saveGame(); refreshTop();
   w.btns.innerHTML = '';
@@ -41137,6 +41177,7 @@ function openFireFight(lv) {
     const first = fs.lv < lv; fs.lv = Math.max(fs.lv, lv);
     const got = payReward(w, 80 + lv * 50); Sound.play('fanfare'); kidMoodUp(5);
     w.status.textContent = `🎉 火全部熄滅了！第 ${lv} 關過關！　💰 +${fmt(got)}`;
+    try { winAnim(w, 'fire', {}); } catch (e) {}
     if (fs.lv >= 3) giveVehicle('firetruck', '大象消防員送你一台消防車！', '三關的火都澆熄了，你是小小消防員！到大地圖點「🚲 交通工具」就可以開消防車。');
     saveGame(); w.btns.innerHTML = '';
     if (lv < 3) { const nb = el('button', 'big', `🚒 下一關（第 ${lv + 1} 關）`); nb.onclick = () => openFireFight(lv + 1); w.btns.appendChild(nb); }
@@ -41186,6 +41227,7 @@ const FIRE_IN_PLAN = [
   { name: '整棟大火災', icon: '🏚️', limit: 110, rooms: [{ kind: 'living', n: 6, spread: 3.8 }, { kind: 'kitchen', n: 6, spread: 3.8, rescue: true }, { kind: 'bed', n: 7, spread: 3.5, rescue: true }] }
 ];
 function openFireIndoor(lv) {
+  openFireIndoor.animDone = false;
   const fs = fireState(), P = FIRE_IN_PLAN[lv - 1], W = 360, H = 240, COLS = 5, ROWS = 3;
   const w = openGameWindow(`🔥 衝進屋子・第 ${lv} 關 ${P.name}`, '按住畫面（或方向鍵瞄準、按住空白鍵）對著火噴水！地上的火會蔓延，快點澆熄；大象消防員和朋友也會一起噴！');
   w.stage.innerHTML = ''; w.btns.innerHTML = ''; leaveButton(w);
@@ -41286,7 +41328,7 @@ function openFireIndoor(lv) {
     if (walk > 0) { g.fillStyle = '#ffffff'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = 'rgba(40,30,50,.7)'; g.strokeText('往裡面走！', W / 2, 70); g.fillText('往裡面走！', W / 2, 70); }
     if (win) { const s2 = Math.min(1, endT / .3); g.save(); g.translate(W / 2, 74); g.scale(.6 + s2 * .4, .6 + s2 * .4); g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.strokeText('火全部熄滅了！', 0, 0); g.fillStyle = '#2f7fd0'; g.fillText('火全部熄滅了！', 0, 0); g.restore();
       for (let i = 0; i < 14; i++) { const ph = (endT * .7 + i / 14) % 1; g.fillStyle = ['#ffd23f', '#ff8fb3', '#7bd389', '#6fb7e8'][i % 4]; g.fillRect((i * 53) % W, ph * H, 5, 8); }
-      if (endT > 5) { gameCleanup(); } }
+      if (endT > 3.2 && !openFireIndoor.animDone) { openFireIndoor.animDone = true; gameCleanup(); try { winAnim(w, 'fire', { line: trapped ? '謝謝你救了大家！' : '謝謝小小消防員！' }); } catch (e) {} } }
   };
   raf = requestAnimationFrame(tick);
   openFireIndoor.test = { get room() { return room; }, get cells() { return cells; }, get trapped() { return trapped; }, setAim: (x, y) => { aim = { x, y }; }, press: v => { down = v; }, cellXY, clearRoom: () => { cells.forEach(q => { q.hp = 0; }); }, lose: () => { t = P.limit; }, get done() { return done; }, get walk() { return walk; } };
