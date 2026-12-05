@@ -10,7 +10,7 @@ const path = require('path');
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
     try {
       G.guide = 'done'; $('#modal').hidden = true; if (G.pet.stage === 'egg') G.pet.stage = 'kid'; G.pet.clean = 10;
-      openPetBathGame(); await w(200); const B = openPetBathGame.test;
+      openPetBathGame(); await w(200); const B = openPetBathGame.test; B.setSit('none');
       o.scentRow = /沐浴乳：/.test(document.querySelector('.game-card').textContent); B.setScent(1); o.scent = B.scent === 1;
       B.cells.forEach(c => B.rub(c.x, c.y)); B.cells.forEach(c => B.rub(c.x, c.y)); o.toRinse = B.step === 2 && !B.tempOk && /先調水溫/.test(document.querySelector('.game-card').textContent);
       const f0 = B.cells.filter(c => c.foam).length; B.cells.forEach(c => B.rub(c.x, c.y)); o.needTemp = B.cells.filter(c => c.foam).length === f0;
