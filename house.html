@@ -6248,6 +6248,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-06T13:00', title: '🎬 好多小遊戲結束都有動畫了', lines: [
+    ['🏥', '小醫生、收銀台、洗車、空服員、安檢、塔台、救援任務'],
+    ['🏀', '投籃、跑步、飛輪、跳水、桌球、躲避球、跆拳道、瑜珈、跳箱'],
+    ['🎄', '釣魚、拍蝴蝶、潛水、照顧小牛小羊、麋鹿、薑餅人、包禮物、聖誕樹、雪橇'],
+    ['💪', '沒過關的時候，主人會拍拍你說「差一點點！再試一次一定可以！」']
+  ] },
   { id: '2026-12-06T12:00', title: '😨 受困的動物會害怕了', lines: [
     ['🚒', '救援任務、衝進屋子裡滅火：被困住的小動物一開始會緊張發抖、冒冷汗'],
     ['😊', '被救出來以後才會開心地笑']
@@ -14205,11 +14211,59 @@ function openBearFish() {
    o = { thief: 'mouse' | { nb: 鄰居 } | { sp: 動物樣子 }, n: 幾個壞人, pet: 寵物一起來, line: 壞人說的話, title, bg: 'street' | 'bank' | 'market' | 'cave' | 'office' | 'museum' } */
 function winAnim(w, kind, o) {
   o = o || {};
-  const W = 360, H = 220, wrap = el('div', ''); wrap.style.cssText = 'display:flex;justify-content:center';
+  const W = 360, H = 220, wrap = el('div', 'win-anim'); wrap.style.cssText = 'display:flex;justify-content:center';
   [...w.stage.children].forEach(ch => { if (ch.tagName === 'CANVAS' || ch.querySelector && ch.querySelector('canvas')) ch.style.display = 'none'; });
   w.stage.prepend(wrap);
   const { c, g } = gameCanvas(wrap, W, H); let t = 0, last = performance.now();
-  const bg = () => { const b = o.bg || (kind === 'escape' ? 'museum' : kind === 'race' ? 'race' : kind === 'plane' ? 'sky' : 'street');
+  const showBg = b => {   // 🎬 其他小遊戲的場景背景
+    const C = { hospital: ['#e9f6fb', '#ffffff', '#cfe8f0'], shop: ['#fff4e6', '#ffe0c2', '#d9b48a'], garage: ['#dfe3ea', '#c9ced8', '#8a94a6'], cabin: ['#eef2f8', '#d6dde8', '#9aa6b8'], airport: ['#dff1fb', '#c9e4f2', '#b8b0a0'],
+      sky: ['#8fd3ff', '#e7f5ff', '#7cc46a'], park: ['#bfe6f2', '#eef8fb', '#8cc47a'], arena: ['#f3e3c4', '#f9efdc', '#d9a066'], track: ['#bfe6f2', '#eef8fb', '#d9785a'], pool: ['#cfeefb', '#e9f8ff', '#5cc4ec'], dojo: ['#f6ead2', '#fff4e2', '#d9b48a'],
+      gym: ['#eae6f6', '#f6f2ff', '#b8a8d8'], lake: ['#bfe6f2', '#eef8fb', '#4fa3d9'], sea: ['#2f7fb8', '#7fc6ea', '#e8d6a8'], farm: ['#cfeaf7', '#eef8fb', '#9ccc6a'], snow: ['#dbe8f5', '#f4f9ff', '#ffffff'], kitchen: ['#fff1dc', '#fff8ec', '#e0b478'],
+      factory: ['#f6e6f0', '#fff2f8', '#d9b0c8'], xmas: ['#2f5a3a', '#4f7a4f', '#e8d6b0'], night: ['#0e1430', '#2b3d73', '#dfe8f5'] }[b] || ['#bfe6f2', '#eef8fb', '#b8b0a0'];
+    const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, C[0]); sk.addColorStop(1, C[1]); g.fillStyle = sk; g.fillRect(0, 0, W, H); g.fillStyle = C[2]; g.fillRect(0, 170, W, 50);
+    if (b === 'night') { g.fillStyle = '#fff6c9'; g.beginPath(); g.arc(280, 50, 26, 0, 7); g.fill(); }
+    if (b === 'hospital') { g.fillStyle = '#e8505b'; g.fillRect(24, 24, 10, 30); g.fillRect(14, 34, 30, 10); }
+    if (b === 'xmas') { g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(0, 0, W, 170); } };
+  const kidJ = (x, s2) => copDrawKid(g, x, 182 - Math.abs(Math.sin(t * 5)) * (t > 1 ? 10 : 0), s2 || .74, t, false, 1, 'joy');
+  const emo = (e2, x, y, sz) => { g.font = `${sz || 26}px sans-serif`; g.textAlign = 'center'; g.fillText(e2, x, y); };
+  const nb = (n, x, y, sc, look) => { try { g.save(); g.translate(x, y); g.scale(sc * 1.35, sc * 1.35); drawNeighbor(g, n, Object.assign({ happy: true, blink: false, fx: 0, clean: 100 }, look || {})); g.restore(); } catch (e) {} };
+  const drawShow = () => { const sp = o.sp, friends = NEIGHBORS.filter(Boolean);
+    if (sp === 'patient') { g.fillStyle = '#ffffff'; g.fillRect(150, 150, 110, 18); g.fillStyle = '#8a94a6'; g.fillRect(150, 168, 6, 12); g.fillRect(254, 168, 6, 12); const up = Math.min(1, t / 1.2); nb(friends[1], 205, 150 - up * 26 - (t > 1.2 ? Math.abs(Math.sin(t * 6)) * 8 : 0), 1.1); kidJ(100); }
+    else if (sp === 'customer') { g.fillStyle = '#b07a48'; g.fillRect(40, 130, 120, 40); emo('🧾', 100, 126, 22); const k = Math.min(1, t / 2); nb(friends[2], 190 + k * 60, 182, 1.05); emo('🛍️', 214 + k * 60, 160, 20); kidJ(100); }
+    else if (sp === 'car') { g.save(); g.translate(180, 186); drawVehicle(g, (G.vehicles || []).find(v => ['suv', 'sports', 'truck', 'bus'].includes(v)) || 'suv', 1.2, t, false, null); g.restore(); kidJ(70); }
+    else if (sp === 'passengers') { for (let i = 0; i < 3; i++) { g.fillStyle = '#6fa8dc'; g.fillRect(150 + i * 60, 140, 46, 36); nb(friends[i], 173 + i * 60, 160, .8); emo(i % 2 ? '🍱' : '🥤', 190 + i * 60, 132 - Math.abs(Math.sin(t * 4 + i)) * 6, 16); } kidJ(80); }
+    else if (sp === 'planes') { for (let i = 0; i < 3; i++) { const k = Math.max(0, Math.min(1.4, t - i * .7)); g.save(); g.translate(40 + k * 220, 176 - k * k * 90); g.rotate(-k * .25); drawVehicle(g, 'plane', .55, t, true, null); g.restore(); } kidJ(320); }
+    else if (sp === 'rescued') { ['tree', 'roof', 'pole'].forEach((k2, i) => { g.save(); g.translate(150 + i * 50, 182 - Math.abs(Math.sin(t * 6 + i)) * 12); g.scale(1.2, 1.2); try { drawCreature(g, RESCUE_SP[k2], { happy: true, clean: 100 }); } catch (e) {} g.restore(); }); kidJ(90); }
+    else if (sp === 'hoop') { g.fillStyle = '#ffffff'; g.fillRect(250, 50, 50, 34); g.fillStyle = '#e8505b'; g.fillRect(258, 84, 34, 4); g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(260 + i * 7, 88); g.lineTo(264 + i * 5, 106); g.stroke(); }
+      const k = Math.min(1, t / 1.2); emo('🏀', 110 + k * 165, 150 - Math.sin(k * Math.PI) * 120 + (k >= 1 ? Math.min(40, (t - 1.2) * 60) : 0), 22); kidJ(100); }
+    else if (sp === 'ribbon') { g.fillStyle = '#ffffff'; for (let i = 0; i < 6; i++) g.fillRect(i * 60, 196, 30, 3); const k = Math.min(1, t / 1.4), x = 40 + k * 200; if (k < .9) { g.strokeStyle = '#e8505b'; g.lineWidth = 3; g.beginPath(); g.moveTo(260, 120); g.lineTo(260, 170); g.stroke(); } else { g.strokeStyle = '#e8505b'; g.lineWidth = 3; g.beginPath(); g.moveTo(260, 120); g.quadraticCurveTo(250, 150, 238, 168); g.moveTo(260, 170); g.quadraticCurveTo(272, 150, 282, 128); g.stroke(); } copDrawKid(g, x, 182, .62, t, k < 1, 1, 'joy'); }
+    else if (sp === 'judges') { ['10', '10', '9'].forEach((n2, i) => { nb(friends[i], 210 + i * 46, 176, .8); if (t > 1.2 + i * .3) { g.fillStyle = '#ffffff'; g.fillRect(196 + i * 46, 106, 28, 22); g.fillStyle = '#2f7fd0'; g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.fillText(n2, 210 + i * 46, 123); } }); kidJ(90); }
+    else if (sp === 'handshake') { kidJ(150); nb(friends[3] || friends[0], 210, 182, 1.05); if (t > .8) emo('🤝', 182, 140, 22); }
+    else if (sp === 'bow') { g.save(); g.translate(150, 180); g.rotate(t > .6 && t < 1.6 ? .5 : 0); g.translate(-150, -180); copDrawKid(g, 150, 180, .66, t, false, 1, 'joy'); g.restore(); }
+    else if (sp === 'fish') { g.fillStyle = '#4fa3d9'; g.fillRect(0, 160, W, 60); for (let i = 0; i < 3; i++) { const ph = (t * .8 + i / 3) % 1; emo('🐟', 160 + i * 50, 170 - Math.sin(ph * Math.PI) * 70, 22); } kidJ(80); emo('🎣', 106, 140, 22); }
+    else if (sp === 'butterfly') { for (let i = 0; i < 5; i++) { const a = t * 1.5 + i * 1.3; emo('🦋', 180 + Math.cos(a) * (60 + i * 8), 110 + Math.sin(a * 1.3) * 40, 20); } kidJ(110); emo('📷', 134, 150, 20); }
+    else if (sp === 'chest') { g.fillStyle = '#8a5a33'; g.fillRect(170, 150, 60, 30); g.save(); g.translate(170, 150); g.rotate(-Math.min(1, t / 1) * .9); g.fillStyle = '#a8703f'; g.fillRect(0, -16, 60, 16); g.restore(); if (t > .8) { const gr = g.createRadialGradient(200, 146, 2, 200, 146, 60); gr.addColorStop(0, 'rgba(255,230,120,.9)'); gr.addColorStop(1, 'rgba(255,230,120,0)'); g.fillStyle = gr; g.beginPath(); g.arc(200, 146, 60, 0, 7); g.fill(); emo('💎', 190, 144, 18); emo('💰', 214, 140, 18); } kidJ(100); }
+    else if (sp === 'farm') { emo('🐮', 180, 176 - Math.abs(Math.sin(t * 4)) * 6, 36); emo('🐑', 240, 176 - Math.abs(Math.sin(t * 4 + 1)) * 6, 32); kidJ(100); }
+    else if (sp === 'deer') { emo('🦌', 200, 176 - Math.abs(Math.sin(t * 3)) * 5, 44); kidJ(110); }
+    else if (sp === 'ginger') { for (let i = 0; i < 3; i++) { g.save(); g.translate(170 + i * 50, 170); g.rotate(Math.sin(t * 6 + i) * .3); g.fillStyle = '#c98d5a'; g.beginPath(); g.arc(0, -36, 9, 0, 7); g.fill(); g.fillRect(-8, -28, 16, 22); g.fillRect(-16, -26, 8, 6); g.fillRect(8, -26, 8, 6); g.fillRect(-8, -6, 6, 10); g.fillRect(2, -6, 6, 10); g.fillStyle = '#ffffff'; g.fillRect(-4, -22, 8, 2); g.fillRect(-4, -16, 8, 2); g.fillStyle = '#3a3240'; g.beginPath(); g.arc(-3, -38, 1.4, 0, 7); g.arc(3, -38, 1.4, 0, 7); g.fill(); g.restore(); } kidJ(90); }
+    else if (sp === 'tree') { g.fillStyle = '#8a5a33'; g.fillRect(193, 160, 14, 20); [[200, 70, 34], [200, 96, 46], [200, 124, 58]].forEach(([x, y, r]) => { g.fillStyle = '#2f8a4e'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - r, y + 40); g.lineTo(x + r, y + 40); g.closePath(); g.fill(); }); for (let i = 0; i < 10; i++) { g.fillStyle = Math.sin(t * 6 + i) > 0 ? ['#ffd23f', '#e8505b', '#6fb7e8'][i % 3] : 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(170 + (i * 37) % 60, 104 + (i * 23) % 56, 3.4, 0, 7); g.fill(); } emo('⭐', 200, 76, 24); kidJ(100); }
+    else if (sp === 'sleigh') { const k = (t * .25) % 1, x = -40 + k * (W + 80), y = 90 - Math.sin(k * Math.PI) * 30; emo('🦌', x + 40, y, 26); emo('🛷', x, y + 4, 30); if (t > 1) emo('🎁', 160, 170, 22); kidJ(90); }
+    else kidJ(120);
+    (o.props || []).forEach((e2, i) => emo(e2, 150 + i * 40, 130 - Math.abs(Math.sin(t * 4 + i)) * 14, 26));
+    const fx2 = o.fx; if (fx2 === 'coins' && t > .6) for (let i = 0; i < 8; i++) { const ph = (t * .9 + i / 8) % 1; emo('💰', 40 + i * 40, ph * 160, 14); }
+    if (fx2 === 'shine') { const sx = ((t * 160) % (W + 120)) - 60; const gr = g.createLinearGradient(sx - 30, 0, sx + 30, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(sx - 30, 120, 60, 80); emo('✨', 220 + Math.sin(t * 5) * 20, 126, 18); }
+    if (fx2 === 'hearts') for (let i = 0; i < 4; i++) { const ph = (t * .6 + i / 4) % 1; emo('💗', 170 + i * 30, 150 - ph * 90, 14); }
+    if (fx2 === 'stars') for (let i = 0; i < 6; i++) { const a = t * 2 + i; emo('⭐', 130 + Math.cos(a) * 50, 120 + Math.sin(a) * 30, 14); }
+    if (fx2 === 'splash' && t < 1.6) for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i - 4.5) * .2; g.fillStyle = 'rgba(160,215,255,.9)'; g.beginPath(); g.arc(120 + Math.cos(a) * t * 60, 170 + Math.sin(a) * t * 70 + t * t * 40, 3, 0, 7); g.fill(); }
+    if (fx2 === 'flash' && (t % 1.5) < .12) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(0, 0, W, H); }
+    if (fx2 === 'snow') { g.fillStyle = '#ffffff'; for (let i = 0; i < 30; i++) { g.beginPath(); g.arc((i * 61 + t * 10) % W, (i * 37 + t * 30) % H, 1.6, 0, 7); g.fill(); } }
+    const H2 = o.host && HOSTS[o.host]; if (H2) nb(H2, 322, 184, 1.05); if (t > 1) emo('👏', 340 + Math.sin(t * 12) * 3, 150, 16);
+    if (t > 1.3) { const msg = o.line || '好棒！'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; const tw = g.measureText(msg).width + 16; g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(W - tw - 8, 194, tw, 22, 9); g.fill(); g.fillStyle = '#3a3240'; g.fillText(msg, W - tw / 2 - 8, 209); } };
+  const drawCheer = () => {   // 💪 沒過關：主人拍拍肩膀、小可愛握拳說再來一次
+    copDrawKid(g, 150, 180, .64, t, false, 1, t > 1 ? 'joy' : null); if (t > 1) emo('💪', 176, 128 + Math.sin(t * 6) * 3, 22);
+    const H2 = o.host && HOSTS[o.host]; if (H2) nb(H2, 230 - Math.min(1, t / .8) * 20, 182, 1.05);
+    if (t > .9) { const msg = '差一點點！再試一次一定可以！'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; const tw = g.measureText(msg).width + 16; g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(W / 2 - tw / 2, 194, tw, 22, 9); g.fill(); g.fillStyle = '#3a3240'; g.fillText(msg, W / 2, 209); } };
+  const bg = () => { if (kind === 'show' || kind === 'cheer') { showBg(o.bg); return; } const b = o.bg || (kind === 'escape' ? 'museum' : kind === 'race' ? 'race' : kind === 'plane' ? 'sky' : 'street');
     if (b === 'race' || b === 'sky') { const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#8fd3ff'); sk.addColorStop(1, '#e7f5ff'); g.fillStyle = sk; g.fillRect(0, 0, W, H); for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(((i * 140 + t * 12) % (W + 60)) - 30, 40 + i * 18, 16, 0, 7); g.arc(((i * 140 + t * 12) % (W + 60)) - 12, 36 + i * 18, 20, 0, 7); g.fill(); } if (b === 'race') { g.fillStyle = '#7cc46a'; g.fillRect(0, 170, W, 50); } return; }
     if (b === 'cave') { g.fillStyle = '#2a2630'; g.fillRect(0, 0, W, H); g.fillStyle = '#4a4252'; g.beginPath(); g.moveTo(0, 60); g.quadraticCurveTo(W / 2, -30, W, 60); g.lineTo(W, 0); g.lineTo(0, 0); g.fill(); g.fillStyle = '#5a5048'; g.fillRect(0, 170, W, 50); return; }
     if (b === 'museum') { g.fillStyle = '#3a3552'; g.fillRect(0, 0, W, H); g.fillStyle = '#4a4466'; for (let i = 0; i < 6; i++) g.fillRect(i * 64 + 10, 30, 40, 50); g.fillStyle = '#6b5a8a'; g.fillRect(0, 170, W, 50); g.fillStyle = '#7bd389'; g.fillRect(W - 46, 92, 36, 78); g.font = '13px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.fillText('出口', W - 28, 86); return; }
@@ -14225,7 +14279,9 @@ function winAnim(w, kind, o) {
       else drawThiefMouse(g, s, -1, t, { caught: true });
     } catch (e) {} g.restore(); };
   const tick = now => { if (!c.isConnected) return; requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; bg();
-    if (kind === 'fire') {
+    if (kind === 'show') drawShow();
+    else if (kind === 'cheer') drawCheer();
+    else if (kind === 'fire') {
       g.fillStyle = '#e9d5b6'; g.fillRect(150, 70, 150, 100); g.fillStyle = '#b5574a'; g.beginPath(); g.moveTo(140, 74); g.lineTo(225, 30); g.lineTo(310, 74); g.fill();
       [[175, 100], [245, 100]].forEach(([x, y]) => { g.fillStyle = '#6a7fa0'; g.fillRect(x - 14, y - 12, 28, 22); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(x - 14, y - 12, 28, 22); });
       for (let i = 0; i < 4; i++) { const k = (t * .5 + i / 4) % 1; g.fillStyle = `rgba(150,150,160,${.5 * (1 - k) * Math.max(0, 1 - t / 3)})`; g.beginPath(); g.arc(200 + i * 18, 60 - k * 50, 8 + k * 12, 0, 7); g.fill(); }
@@ -14273,10 +14329,10 @@ function winAnim(w, kind, o) {
       try { const cx = W + 40 - k2 * 72; g.save(); g.translate(cx, 182); g.scale(-1.15, 1.15); drawNeighbor(g, HOSTS.police, { happy: true, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
       if (t > 1.1) { const msg = o.line || '對不起！我再也不敢了！'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; const tw = g.measureText(msg).width + 16, bx = Math.min(W - tw / 2 - 4, 262); g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(bx - tw / 2, 194, tw, 22, 9); g.fill(); g.fillStyle = '#3a3240'; g.fillText(msg, bx, 209); }
     }
-    if (t > 2.1) { const s2 = Math.min(1, (t - 2.1) / .3), title = o.title || (kind === 'escape' ? '逃出去了！' : kind === 'fire' ? '火全部熄滅了！' : kind === 'plane' ? '降落成功！' : '抓到了！'); g.save(); g.translate(W / 2, 40); g.scale(.6 + s2 * .4, .6 + s2 * .4); g.font = '900 28px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.strokeText(title, 0, 10); g.fillStyle = '#e8505b'; g.fillText(title, 0, 10); g.restore();
-      if (t < 6) for (let i = 0; i < 16; i++) { const ph = (t * .7 + i / 16) % 1; g.fillStyle = ['#ffd23f', '#ff8fb3', '#7bd389', '#6fb7e8'][i % 4]; g.fillRect((i * 47) % W, ph * H, 5, 8); } }
+    if (t > 2.1) { const s2 = Math.min(1, (t - 2.1) / .3), title = o.title || (kind === 'cheer' ? '加油！' : kind === 'show' ? '完成了！' : kind === 'escape' ? '逃出去了！' : kind === 'fire' ? '火全部熄滅了！' : kind === 'plane' ? '降落成功！' : '抓到了！'); g.save(); g.translate(W / 2, 40); g.scale(.6 + s2 * .4, .6 + s2 * .4); g.font = '900 28px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.strokeText(title, 0, 10); g.fillStyle = '#e8505b'; g.fillText(title, 0, 10); g.restore();
+      if (t < 6 && kind !== 'cheer') for (let i = 0; i < 16; i++) { const ph = (t * .7 + i / 16) % 1; g.fillStyle = ['#ffd23f', '#ff8fb3', '#7bd389', '#6fb7e8'][i % 4]; g.fillRect((i * 47) % W, ph * H, 5, 8); } }
   };
-  requestAnimationFrame(tick); Sound.play('whoosh');
+  requestAnimationFrame(tick); Sound.play(kind === 'cheer' ? 'click' : 'whoosh');
   winAnim.test = { kind, get t() { return t; }, c };
   return c;
 }
@@ -22538,6 +22594,7 @@ function closeGameWindow() {
   $('#modal').hidden = true;
 }
 function gameButtons(w, again) {
+  if (w && w.stage) setTimeout(() => endAnimFor(w), 120);   // 🎬 結束動畫（沒拿錢的結束也有）
   w.btns.innerHTML = '';
   const replay = el('button', 'big', '再玩一次');
   replay.onclick = again;
@@ -22580,7 +22637,45 @@ function gameTimeBonus() { return Math.round(Math.min(GAME_PAY.maxSec, gamePlay.
 }));
 function plainModalCard() { const c = $('#modalCard'); c.classList.remove('game-card', 'in-game', 'game-big'); return c; }
 setInterval(() => { const c = document.getElementById('modalCard'), m = document.getElementById('modal'); if (c && m && !m.hidden && c.classList.contains('in-game') && Date.now() - gamePlay.last < 8000) gamePlay.sec++; }, 1000);
+/* 🎬 其他小遊戲的結束動畫（家長 12/06：學習類不做，其他都做）
+   接在 payReward／gameButtons 後面：看遊戲視窗的標題找到這個遊戲的設定，
+   成功 → 慶祝動畫（每個遊戲不一樣的場景、道具、主人說的話）；狀態文字像「再試一次、時間到、差一點」→ 鼓勵動畫。
+   已經有自己動畫的遊戲（抓小偷、滅火、賽車、開飛機…）不會重複播。 */
+const END_ANIM = [
+  [/小醫生|病房/, { bg: 'hospital', host: 'hospital', sp: 'patient', props: ['💊', '💉'], line: '謝謝醫生，我好了！', title: '病人都好起來了！' }],
+  [/收銀/, { bg: 'shop', host: 'restaurant', sp: 'customer', props: ['🛍️', '💰'], fx: 'coins', line: '謝謝！下次再來喔！', title: '找錢都找對了！' }],
+  [/洗車/, { bg: 'garage', host: 'garage', sp: 'car', fx: 'shine', line: '車子亮晶晶的！', title: '洗好了！' }],
+  [/空服員|送餐/, { bg: 'cabin', host: 'airport', sp: 'passengers', props: ['🥤', '🍱'], line: '謝謝空服員！好好吃！', title: '送餐完成！' }],
+  [/安檢/, { bg: 'airport', host: 'airport', props: ['🧳', '✅'], line: '安檢完成，祝大家旅途愉快！', title: '安檢完成！' }],
+  [/塔台/, { bg: 'sky', host: 'airport', sp: 'planes', line: '每一架飛機都平安起飛了！', title: '指揮成功！' }],
+  [/救援任務/, { bg: 'park', host: 'fireman', sp: 'rescued', fx: 'hearts', line: '謝謝消防員救了我們！', title: '小動物都救下來了！' }],
+  [/投籃/, { bg: 'arena', host: 'arena', sp: 'hoop', line: '好球！你是投籃高手！', title: '好球！' }],
+  [/跑步大會|跑步機|飛輪/, { bg: 'track', host: 'gym', sp: 'ribbon', line: '好快！衝過終點了！', title: '衝線！' }],
+  [/跳水/, { bg: 'pool', host: 'swim', sp: 'judges', fx: 'splash', line: '好漂亮的跳水！', title: '漂亮的跳水！' }],
+  [/桌球|躲避球/, { bg: 'arena', host: 'arena', sp: 'handshake', props: ['🏆'], line: '比賽好精彩！我們握握手～', title: '比賽結束！好棒！' }],
+  [/跆拳|踢板|跟著做|節奏/, { bg: 'dojo', host: 'tkd', sp: 'bow', props: ['🥋'], line: '敬禮！你越來越厲害了！', title: '好厲害！' }],
+  [/瑜珈|跳箱/, { bg: 'gym', host: 'gym', fx: 'stars', props: ['⭐'], line: '動作好標準！', title: '完成了！' }],
+  [/釣魚/, { bg: 'lake', host: 'ranger', sp: 'fish', line: '哇，釣到好多魚！', title: '大豐收！' }],
+  [/拍蝴蝶/, { bg: 'park', host: 'ranger', sp: 'butterfly', fx: 'flash', line: '拍到好漂亮的蝴蝶！', title: '拍到了！' }],
+  [/潛水/, { bg: 'sea', host: 'swim', sp: 'chest', line: '找到寶藏了！', title: '撿到寶藏了！' }],
+  [/小牛小羊/, { bg: 'farm', host: 'grandma', sp: 'farm', fx: 'hearts', line: '小牛小羊吃飽飽了！', title: '照顧得好好！' }],
+  [/麋鹿/, { bg: 'snow', host: 'santa', sp: 'deer', fx: 'hearts', line: '麋鹿好開心，可以去送禮物了！', title: '麋鹿好開心！' }],
+  [/薑餅人/, { bg: 'kitchen', host: 'santa', sp: 'ginger', line: '薑餅人在跳舞耶！', title: '薑餅人做好了！' }],
+  [/包禮物|做玩具/, { bg: 'factory', host: 'santa', props: ['🎁', '🧸', '🎁'], fx: 'stars', line: '小朋友收到一定很開心！', title: '完成了！' }],
+  [/聖誕樹/, { bg: 'xmas', host: 'santa', sp: 'tree', fx: 'snow', line: '聖誕樹好漂亮！', title: '聖誕樹亮起來了！' }],
+  [/雪橇/, { bg: 'night', host: 'santa', sp: 'sleigh', fx: 'snow', line: '禮物都送到了！呵呵呵～', title: '禮物送完了！' }]
+];
+const END_LOSE = /再試|差一點|時間到|可惜|沒有過|沒過|輸了|跑掉|溜走/;
+function endAnimFor(w) {
+  try {
+    const card = $('#modalCard'); if (!card || card.querySelector('.win-anim')) return;
+    const h2 = card.querySelector('h2'), title = h2 ? h2.textContent : ''; const hit = END_ANIM.find(([re]) => re.test(title)); if (!hit) return;
+    const st = (w && w.status && w.status.textContent) || '';
+    if (END_LOSE.test(st)) winAnim(w, 'cheer', { host: hit[1].host, bg: hit[1].bg }); else winAnim(w, 'show', hit[1]);
+  } catch (e) {}
+}
 function payReward(w, bells, extra) {
+  if (w && w.stage) setTimeout(() => endAnimFor(w), 120);   // 🎬 結束動畫
   const tb = gameTimeBonus(), mins = Math.floor(gamePlay.sec / 60); gamePlayReset();
   bells = Math.max(0, Math.round(bells || 0)) * GAME_PAY.mul + tb;
   if (tb > 0 && mins >= 1) setTimeout(() => toast(`⏱️ 認真玩了 ${mins} 分鐘，多拿 ${fmt(tb)} 元！`), 1200);
