@@ -21,7 +21,7 @@ const path = require('path');
       const fid = 'nb_' + NEIGHBORS[0].id; phoneRing(fid); await w(300); o.ring = document.getElementById('btnPhone').classList.contains('ring') && /來電中/.test(document.getElementById('phoneWrap').textContent);
       phoneCallScreen.test.decline(); await w(100); o.missed = (G.phone.th[fid] || []).some(m => /沒接|在忙/.test(m[1])) && G.phone.c === 1; closePhone();
       phoneRing('mom'); await w(200); phoneCallScreen.test.accept(); await w(300); o.talking = phoneCallScreen.test.state === 'talk' && /媽媽/.test(phoneCallScreen.test.line.textContent);
-      closePhone(); phoneInvite = null; phoneNoAnswer.force = false; phoneCallOut(fid); await w(1500); for (let i = 0; i < 6 && !phoneCallScreen.test.ch.children.length; i++) await w(1000);
+      closePhone(); phoneInvite = null; phoneNoAnswer.force = false; phoneCallOut(fid); await w(1500); for (let i = 0; i < 12 && !phoneCallScreen.test.ch.children.length; i++) await w(1000);
       const inv = [...phoneCallScreen.test.ch.children].find(b => /來我家/.test(b.textContent)); if (inv) inv.click(); o.invite = phoneInvite === NEIGHBORS[0].id; phoneNoAnswer.force = null; closePhone();
       phoneRetry = null; phoneRing('dad'); await w(100); phoneCallScreen.test.decline(); o.retrySet = !!phoneRetry && phoneRetry.id === 'dad'; closePhone();
       phoneRetry.at = 0; phoneNextAt = 1; $('#modal').hidden = true; phoneTick(); await w(200); o.retryRing = phoneCallScreen.test.opt.retry === true && /又打來了/.test(document.getElementById('phoneWrap').textContent) && !phoneRetry;

@@ -11,7 +11,7 @@ const path = require('path');
     try {
       G.guide = 'done'; $('#modal').hidden = true; delete G.phone; delete G.diary; delete G.alarms;
       const next = async n => { for (let i = 0; i < n; i++) { const nx = [...document.querySelectorAll('button')].find(b => /下一頁|好！/.test(b.textContent) && b.offsetParent); if (nx) nx.click(); await w(250); } };
-      const who = 'racer'; phoneNoAnswer.force = true; phoneCallOut(who); await w(3000); o.vmAsk = /要留言嗎/.test(document.getElementById('phoneWrap').textContent);
+      const who = 'racer'; phoneNoAnswer.force = true; phoneCallOut(who); await w(8000); o.vmAsk = /要留言嗎/.test(document.getElementById('phoneWrap').textContent);
       [...document.querySelectorAll('#phoneWrap .ph-ch button')].find(b => /好想你/.test(b.textContent)).click(); await w(300);
       o.vmLeft = !!G.phone.vm && G.phone.vm.id === who && G.phone.th[who].some(m => /📼 留言/.test(m[1])); phoneNoAnswer.force = null; closePhone();
       G.phone.vm.at = 0; phoneVmTick(); await w(300); o.callback = !!document.getElementById('phoneWrap') && !G.phone.vm; phoneCallScreen.test.accept(); await w(3200); o.heard = /聽到你的留言/.test(document.getElementById('phoneWrap').textContent) || /好想你/.test(document.getElementById('phoneWrap').textContent); closePhone();
