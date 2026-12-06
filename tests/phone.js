@@ -16,7 +16,7 @@ const path = require('path');
       openPhoneThread('police'); await w(100); o.read = phoneUnread() === 0 && document.getElementById('phoneDot').hidden;
       const T = openPhoneThread.test; o.goBtn = !!T.foot.querySelector('button.go');
       T.foot.querySelector('.ph-opts button').click(); await w(1200); o.reply = G.phone.th.police.length === 3 && G.phone.th.police[1][0] === 1 && G.phone.th.police[2][0] === 0;
-      document.querySelectorAll('.ph-stk button')[0].click(); await w(1100); o.sticker = G.phone.th.police.length === 5 && PH_STK.includes(G.phone.th.police[3][1]);
+      document.querySelectorAll('.ph-stk button')[0].click(); await w(1100); o.sticker = G.phone.th.police.some(m => m[0] === 1 && PH_STK.includes(m[1]));   // 12/06 起會接話，則數不固定
       closePhone();
       const fid = 'nb_' + NEIGHBORS[0].id; phoneRing(fid); await w(300); o.ring = document.getElementById('btnPhone').classList.contains('ring') && /來電中/.test(document.getElementById('phoneWrap').textContent);
       phoneCallScreen.test.decline(); await w(100); o.missed = (G.phone.th[fid] || []).some(m => /沒接|在忙/.test(m[1])) && G.phone.c === 1; closePhone();
@@ -41,7 +41,7 @@ const path = require('path');
       try { vevCancel(); } catch (e) {} homeArrive(); await w(300);
       const bad = JSON.parse(JSON.stringify(G)); bad.phone = { th: { police: [[0, 'hi', 1], ['x'], [1, 5, 2]], ['z'.repeat(40)]: [] }, un: { police: 'x', mom: 2 }, n: 999, evil: 1 };
       const nn = normalizeSave(bad).phone; o.saveClean = nn.th.police.length === 1 && !nn.th['z'.repeat(40)] && !('police' in nn.un) && nn.un.mom === 2 && !('n' in nn) && !('evil' in nn);
-      o.saveKeep = normalizeSave(JSON.parse(JSON.stringify(G))).phone.th.police.length === 5;
+      o.saveKeep = normalizeSave(JSON.parse(JSON.stringify(G))).phone.th.police.length >= 5;   // 12/06 起會接話，訊息可能更多
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
   });

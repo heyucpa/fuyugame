@@ -614,6 +614,7 @@ button.pass { font: inherit; }
 .phone-btn { position: absolute; right: 10px; bottom: 198px; z-index: 6; width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--line); background: #fffaf0; font-size: 22px; box-shadow: 0 3px 10px rgba(0,0,0,.12); }
 .phone-btn.ring { animation: phRing .5s ease-in-out infinite; border-color: #e8505b; }
 .stage.holding .phone-btn { display: none; }
+.phone-btn { display: flex; align-items: center; justify-content: center; padding: 0; }
 .phone-dot { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #e8505b; color: #fff; font: 800 11px/18px system-ui, sans-serif; padding: 0 4px; }
 @keyframes phRing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
 /* 📱 小手機（家長 12/06：可以跟居民聊天、打電話；來電可以選接或不接） */
@@ -6254,6 +6255,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-06T21:00', title: '📱 可以換手機殼了！', lines: [
+    ['🛍️', '商店多了「📱 手機殼」：粉紅愛心、草莓、兔兔耳朵、貓咪耳朵、小熊、星空、彩虹獨角獸、閃亮金色…'],
+    ['🎨', '手機裡的「🎨 換手機殼」可以隨時換回別的']
+  ] },
   { id: '2026-12-06T14:00', title: '📱 手機更好玩、🏢 服務處開幕了', lines: [
     ['⌨️', '手機可以打字聊天了！朋友會照你說的話回答'],
     ['💬', '大家會更常傳訊息、聊天內容多好多，還會一直接話聊下去'],
@@ -7838,6 +7843,9 @@ function normalizeSave(g) {
         q.legacy = leg; q.rev = 2;
       } else q.legacy = legOk(q.legacy); } }
   if (out.introBig != null && out.introBig !== 1) delete out.introBig;   // 🎬 看過主島變大的介紹
+  { const SK = ['pink', 'mint', 'berry', 'bunny', 'cat', 'bear', 'star', 'rainbow', 'gold'];   // 📱 買過的手機殼（跟 PHONE_SKINS 一樣；寫在這裡是因為讀檔的時候 PHONE_SKINS 可能還沒準備好）
+    if (out.phoneSkins != null) { if (!Array.isArray(out.phoneSkins)) delete out.phoneSkins; else out.phoneSkins = [...new Set(out.phoneSkins.filter(id => typeof id === 'string' && SK.includes(id)))]; }
+    if (out.phoneSkin != null && !(typeof out.phoneSkin === 'string' && (out.phoneSkin === 'basic' || (SK.includes(out.phoneSkin) && (out.phoneSkins || []).includes(out.phoneSkin))))) delete out.phoneSkin; }
   if (out.quarrel != null) { const q = out.quarrel; if (!isObj(q) || typeof q.a !== 'string' || typeof q.b !== 'string' || q.a.length > 40 || q.b.length > 40 || !(Number.isInteger(q.t) && q.t >= 0 && q.t < 10) || typeof q.d !== 'string') delete out.quarrel; else out.quarrel = { a: q.a, b: q.b, t: q.t, d: q.d }; }   // 💢 檢舉了還沒處理的吵架
   if (out.phone != null) { if (!isObj(out.phone)) delete out.phone; else { const ph = out.phone;   // 📱 小手機：聊天紀錄（每人最多 40 則）、未讀、今天收到幾則／幾通
     ['n', 'c'].forEach(k => { if (ph[k] != null && !(Number.isInteger(ph[k]) && ph[k] >= 0 && ph[k] < 100)) delete ph[k]; }); if (ph.d != null && typeof ph.d !== 'string') delete ph.d;
@@ -20399,7 +20407,7 @@ function tabShop(body) {
   // 第一排：她在想的事（我要一張床）。第二排：想湊風格加成的時候才用
   const f = el('div', 'filter kinds'), nw = shopNewItems();
   if (shopKind === 'new' && !nw.n) shopKind = 'all';
-  [['all', '', '全部']].concat(nw.n ? [['new', '🆕', `新東西 ${nw.n}`]] : []).concat([['food', '🍎', '食物'], ['paper', '🎨', '壁紙地板'], ['car', '🚗', '交通工具']])
+  [['all', '', '全部']].concat(nw.n ? [['new', '🆕', `新東西 ${nw.n}`]] : []).concat([['food', '🍎', '食物'], ['paper', '🎨', '壁紙地板'], ['car', '🚗', '交通工具'], ['phone', '📱', '手機殼']])
     .concat(FURN_KINDS.map(k => [k.id, k.icon, k.name]))
     .forEach(([k, icon, n]) => {
       const b = el('button', (k === shopKind ? 'on' : '') + (k === 'new' ? ' new-kind' : ''));
@@ -20431,6 +20439,7 @@ function tabShop(body) {
   }
   if (shopKind === 'paper') { shopDeco(body); return; }
   if (shopKind === 'car') { shopVehicles(body); return; }
+  if (shopKind === 'phone') { shopPhones(body); return; }   // 📱 手機殼
   /* 在「全部」選了風格：食物沒有風格，不要再把食物擺最上面——
      不然點了風格，畫面看起來完全沒變（家具在很下面） */
   if (shopKind === 'food' || (shopKind === 'all' && shopTheme === 'all')) {
@@ -41244,6 +41253,80 @@ function openPetSleep() {
   raf = requestAnimationFrame(frame); w.status.textContent = '按住被子往上拉，幫寵物蓋好～';
   openPetSleep.test = { get step() { return step; }, cover: () => { blanketY = COVER; step = 'light'; }, lightOff: () => { step = 'song'; }, notes, sing: () => { sung = 4; notes.push({ x: 100, y: 100, got: 0, ph: 0 }); }, get done() { return done; } };
 }
+/* ===== 📱 手機殼（家長 12/06：手機圖案可以換，在商店買）=====
+   商店「📱 手機殼」買；手機裡的「🎨 換手機殼」換。右邊的手機按鈕、打開的手機外框都會變成那個手機殼。
+   G.phoneSkins＝買過的手機殼、G.phoneSkin＝正在用的（沒買過就是基本黑） */
+const PHONE_SKINS = [
+  { id: 'basic', name: '基本黑', price: 0, body: '#26232a', edge: '#4a4652' },
+  { id: 'pink', name: '粉紅愛心', price: 3000, body: '#ff8fb3', edge: '#e8709a', deco: 'heart' },
+  { id: 'mint', name: '薄荷點點', price: 3000, body: '#7bd3a8', edge: '#4fae80', deco: 'dots' },
+  { id: 'berry', name: '草莓', price: 5000, body: '#e8505b', edge: '#c43a45', deco: 'berry' },
+  { id: 'bunny', name: '兔兔耳朵', price: 8000, body: '#fff4f8', edge: '#ffb3c7', deco: 'bunny' },
+  { id: 'cat', name: '貓咪耳朵', price: 8000, body: '#f4b77e', edge: '#c98d5a', deco: 'cat' },
+  { id: 'bear', name: '小熊', price: 8000, body: '#b07a48', edge: '#8a5a33', deco: 'bear' },
+  { id: 'star', name: '星空', price: 10000, body: '#2b3d73', edge: '#1a2550', deco: 'stars' },
+  { id: 'rainbow', name: '彩虹獨角獸', price: 15000, body: 'rainbow', edge: '#b18cff', deco: 'unicorn' },
+  { id: 'gold', name: '閃亮金色', price: 30000, body: '#ffd23f', edge: '#d9a400', deco: 'shine' }
+];
+const PHONE_SKIN_BY_ID = Object.fromEntries(PHONE_SKINS.map(k => [k.id, k]));
+function phoneSkin() { const id = G.phoneSkin; return (id && PHONE_SKIN_BY_ID[id] && (id === 'basic' || (G.phoneSkins || []).includes(id))) ? PHONE_SKIN_BY_ID[id] : PHONE_SKINS[0]; }
+function phoneSkinFill(g, k, x, y, w, h) { if (k.body !== 'rainbow') return k.body; const gr = g.createLinearGradient(x, y, x + w, y + h); ['#ff8fb3', '#ffd23f', '#7bd389', '#6fb7e8', '#b18cff'].forEach((c, i) => gr.addColorStop(i / 4, c)); return gr; }
+function drawPhoneSkin(g, k, x, y, w, h, t) {   // 畫一支手機（含手機殼），x,y 是左上角
+  t = t || 0; const r = w * .22;
+  if (k.deco === 'bunny') { [[.28, -.2], [.72, -.2]].forEach(([px, py]) => { g.fillStyle = '#fff4f8'; g.beginPath(); g.ellipse(x + w * px, y + h * .02 + h * py * .5, w * .11, h * .16, 0, 0, 7); g.fill(); g.fillStyle = '#ffb3c7'; g.beginPath(); g.ellipse(x + w * px, y + h * .02 + h * py * .5, w * .05, h * .1, 0, 0, 7); g.fill(); }); }
+  if (k.deco === 'cat') { [[.22, 1], [.78, -1]].forEach(([px, s]) => { g.fillStyle = '#f4b77e'; g.beginPath(); g.moveTo(x + w * (px - .14), y + h * .08); g.lineTo(x + w * px, y - h * .1); g.lineTo(x + w * (px + .14), y + h * .08); g.closePath(); g.fill(); g.fillStyle = '#ff9fb2'; g.beginPath(); g.moveTo(x + w * (px - .07), y + h * .06); g.lineTo(x + w * px, y - h * .04); g.lineTo(x + w * (px + .07), y + h * .06); g.closePath(); g.fill(); }); }
+  if (k.deco === 'bear') { [.2, .8].forEach(px => { g.fillStyle = '#b07a48'; g.beginPath(); g.arc(x + w * px, y + h * .04, w * .14, 0, 7); g.fill(); g.fillStyle = '#e8c49a'; g.beginPath(); g.arc(x + w * px, y + h * .04, w * .07, 0, 7); g.fill(); }); }
+  if (k.deco === 'unicorn') { g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(x + w * .42, y + h * .04); g.lineTo(x + w * .5, y - h * .14); g.lineTo(x + w * .58, y + h * .04); g.closePath(); g.fill(); }
+  g.fillStyle = phoneSkinFill(g, k, x, y, w, h); g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.strokeStyle = k.edge; g.lineWidth = Math.max(1, w * .04); g.stroke();
+  const sx = x + w * .12, sy = y + h * .1, sw = w * .76, sh = h * .8;
+  g.fillStyle = '#eef6ff'; g.beginPath(); g.roundRect(sx, sy, sw, sh, r * .6); g.fill();
+  const cols = ['#ff8fb3', '#6fb7e8', '#7bd389', '#ffd23f', '#b18cff', '#ff9f43']; let n = 0;
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) { g.fillStyle = cols[n++ % cols.length]; g.beginPath(); g.roundRect(sx + sw * (.14 + i * .42), sy + sh * (.1 + j * .28), sw * .3, sh * .2, sw * .06); g.fill(); }
+  if (k.deco === 'heart') { g.fillStyle = '#ffffff'; g.font = `${Math.round(w * .3)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💗', x + w * .86, y + h * .9); g.textBaseline = 'alphabetic'; }
+  if (k.deco === 'dots') { g.fillStyle = 'rgba(255,255,255,.85)'; [[.06, .3], [.06, .6], [.94, .45], [.94, .75], [.5, .96]].forEach(([px, py]) => { g.beginPath(); g.arc(x + w * px, y + h * py, w * .035, 0, 7); g.fill(); }); }
+  if (k.deco === 'berry') { g.fillStyle = '#ffe066'; [[.05, .25], [.05, .5], [.05, .75], [.95, .35], [.95, .6], [.95, .85]].forEach(([px, py]) => { g.beginPath(); g.ellipse(x + w * px, y + h * py, w * .02, w * .035, 0, 0, 7); g.fill(); }); g.fillStyle = '#4f9a58'; g.beginPath(); g.ellipse(x + w * .5, y + h * .04, w * .16, h * .03, 0, 0, 7); g.fill(); }
+  if (k.deco === 'stars') { g.fillStyle = '#fff6c9'; [[.05, .3], [.95, .5], [.05, .8], [.95, .15], [.5, .96]].forEach(([px, py], i) => { g.globalAlpha = .5 + .5 * Math.abs(Math.sin(t * 3 + i)); g.beginPath(); g.arc(x + w * px, y + h * py, w * .03, 0, 7); g.fill(); }); g.globalAlpha = 1; }
+  if (k.deco === 'shine') { const sxx = x + ((t * .6) % 1.6 - .3) * w; const gr = g.createLinearGradient(sxx - w * .2, 0, sxx + w * .2, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip(); g.fillStyle = gr; g.fillRect(x, y, w, h); g.restore(); }
+}
+function phoneSkinCanvas(k, W, H) { const dpr = window.devicePixelRatio || 1, c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); const pw = W * .5, ph = H * .78; drawPhoneSkin(g, k, (W - pw) / 2, H * .16, pw, ph, 0); return c; }
+let phoneBtnRaf = 0;
+function phoneBtnRender() {   // 右邊的手機按鈕：畫目前的手機殼（金色的會閃）
+  const b = document.getElementById('btnPhone'); if (!b) return; let c = b.querySelector('canvas.ph-btn-c');
+  const dot = document.getElementById('phoneDot'); if (!c) { [...b.childNodes].forEach(n => { if (n !== dot) n.remove(); }); c = document.createElement('canvas'); c.className = 'ph-btn-c'; b.insertBefore(c, dot); }
+  const dpr = window.devicePixelRatio || 1, S = 34; c.width = c.height = S * dpr; c.style.width = c.style.height = S + 'px'; const g = c.getContext('2d');
+  cancelAnimationFrame(phoneBtnRaf); const k = phoneSkin();
+  const draw = now => { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S); drawPhoneSkin(g, k, 9, 6, 16, 26, now / 1000); if (k.deco === 'shine' || k.deco === 'stars') phoneBtnRaf = requestAnimationFrame(draw); };
+  draw(performance.now());
+}
+function phoneFrameStyle(fr) {   // 打開的手機外框也換成手機殼
+  const k = phoneSkin(); fr.style.background = k.body === 'rainbow' ? 'linear-gradient(135deg,#ff8fb3,#ffd23f,#7bd389,#6fb7e8,#b18cff)' : k.body; fr.style.boxShadow = `0 0 0 4px ${k.edge}, 0 12px 40px rgba(0,0,0,.4)`;
+  if (['bunny', 'cat', 'bear', 'unicorn'].includes(k.deco)) { const c = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, W = 160, H = 46; c.width = W * dpr; c.height = H * dpr; c.style.cssText = `position:absolute;left:50%;top:-34px;transform:translateX(-50%);width:${W}px;height:${H}px;pointer-events:none`; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); drawPhoneSkin(g, Object.assign({}, k, { body: 'rgba(0,0,0,0)', edge: 'rgba(0,0,0,0)' }), 20, 36, 120, 200, 0); fr.style.position = 'relative'; fr.appendChild(c); }
+}
+function buyPhoneSkin(id) { const k = PHONE_SKIN_BY_ID[id]; if (!k) return false; const own = (G.phoneSkins || []);
+  if (id === 'basic' || own.includes(id)) { G.phoneSkin = id; Sound.play('click'); commit(); phoneBtnRender(); return true; }
+  if (!spend(k.price)) { toast('錢不夠，去賺一點吧！'); Sound.play('miss'); return false; }
+  G.phoneSkins = own.concat(id); G.phoneSkin = id; Sound.play('coin'); commit(); phoneBtnRender();
+  try { showcase(phoneSkinCanvas(k, 160, 160), `買了「${k.name}」手機殼！`, '右邊的小手機已經換上去了，在手機裡的「🎨 換手機殼」可以換回別的喔！', { head: '📱 新手機殼' }); } catch (e) { toast(`📱 買了${k.name}手機殼！`); }
+  return true; }
+function shopPhones(body) {
+  body.appendChild(note('幫小手機換一個漂亮的手機殼！買了會馬上換上，在手機裡的「🎨 換手機殼」可以換回別的。'));
+  const grid = el('div', 'grid'), cur = phoneSkin().id;
+  PHONE_SKINS.forEach(k => { const own = k.id === 'basic' || (G.phoneSkins || []).includes(k.id), card = el('div', 'card' + (own ? ' owned' : ''));
+    card.appendChild(phoneSkinCanvas(k, 110, 110)); card.appendChild(el('div', 'name', `📱 ${k.name}`));
+    card.appendChild(el('div', 'price', k.id === cur ? '✅ 使用中' : own ? '👉 點一下換上' : `💰 ${fmt(k.price)}`));
+    card.onclick = () => { if (k.id === cur) { toast('📱 已經在用這個手機殼了'); return; } if (buyPhoneSkin(k.id)) renderTab(); };
+    grid.appendChild(card); });
+  body.appendChild(grid);
+}
+function openPhoneSkins() {
+  const sc = phoneShell(); phoneTop(sc, '🎨 換手機殼', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body);
+  const grid = el('div', ''); grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px'; const cur = phoneSkin().id;
+  PHONE_SKINS.filter(k => k.id === 'basic' || (G.phoneSkins || []).includes(k.id)).forEach(k => { const b = el('button', ''); b.style.cssText = `border:3px solid ${k.id === cur ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:14px;padding:4px;cursor:pointer;font-weight:800;color:#4a3b2a;font-size:12px`;
+    b.append(phoneSkinCanvas(k, 80, 80), el('div', '', k.id === cur ? `✅ ${k.name}` : k.name)); b.onclick = () => { buyPhoneSkin(k.id); openPhoneSkins(); }; grid.appendChild(b); });
+  body.appendChild(grid);
+  const more = el('button', ''); more.textContent = '🛍️ 去商店買更多手機殼'; more.style.cssText = 'margin:12px auto;display:block;border:0;background:#5aae7a;color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px;cursor:pointer';
+  more.onclick = () => { closePhone(); shopKind = 'phone'; openTab('shop'); }; body.appendChild(more);
+}
 /* ===== 🏢 服務處＋💢 居民吵架（家長 12/06：要有服務處；小島上居民吵架，可以去服務處檢舉）=====
    小島地圖上偶爾（一天最多一次）兩位居民會停下來吵架：頭上冒 💢、互相大聲說話、臉氣呼呼的。
    走過去點他們 →「📢 去服務處檢舉」或「先不要管」。檢舉：到服務處跟長頸鹿服務員說發生什麼事（選對了才算），
@@ -41548,14 +41631,14 @@ function phAvatar(P, size) { const box = el('div', 'ph-av'); box.style.width = b
     else box.appendChild(renderNeighborPortrait(n, size, size, false)); } catch (e) { box.textContent = '🙂'; } return box; }
 function closePhone() { const o = document.getElementById('phoneWrap'); if (o) o.remove(); if (phoneRun) { phoneRun.dead = true; cancelAnimationFrame(phoneRun.raf || 0); clearInterval(phoneRun.ring || 0); clearTimeout(phoneRun.tm || 0); phoneRun = null; } const b = document.getElementById('btnPhone'); if (b) b.classList.remove('ring'); phoneBadge(); }
 function phoneShell() { closePhone(); const wrap = el('div', 'phone-wrap'); wrap.id = 'phoneWrap'; wrap.onclick = e => { if (e.target === wrap) closePhone(); };
-  const fr = el('div', 'phone-frame'), sc = el('div', 'phone-screen'); fr.appendChild(sc); wrap.appendChild(fr); document.body.appendChild(wrap); return sc; }
+  const fr = el('div', 'phone-frame'), sc = el('div', 'phone-screen'); fr.appendChild(sc); wrap.appendChild(fr); document.body.appendChild(wrap); try { phoneFrameStyle(fr); } catch (e) {} return sc; }
 function phoneTop(sc, title, back) { const top = el('div', 'phone-top'); if (back) { const b = el('button', '', '◀'); b.onclick = back; top.appendChild(b); } top.appendChild(el('span', 'sp', title)); const x = el('button', '', '✕'); x.onclick = closePhone; top.appendChild(x); sc.appendChild(top); return top; }
 function openPhone() {
   const sc = phoneShell(); phoneTop(sc, '📱 我的小手機');
   const now = new Date(); sc.appendChild(el('div', '', '')).style.cssText = 'height:0';
   const clock = el('div', ''); clock.style.cssText = 'text-align:center;font:900 38px system-ui,sans-serif;color:#4a3b2a;margin-top:14px'; clock.textContent = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`; sc.appendChild(clock);
   const apps = el('div', 'ph-apps');
-  [['💬', '聊天', '#8fd19e', () => openPhoneChats(), phoneUnread()], ['📞', '打電話', '#6fb7e8', () => openPhoneDial(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
+  [['💬', '聊天', '#8fd19e', () => openPhoneChats(), phoneUnread()], ['📞', '打電話', '#6fb7e8', () => openPhoneDial(), 0], ['🎨', '換手機殼', '#ffb3c7', () => openPhoneSkins(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
   sc.appendChild(apps);
   const tip = el('div', ''); tip.style.cssText = 'text-align:center;color:#8a7a6a;font-size:13px;padding:0 16px'; tip.textContent = '朋友會傳訊息、打電話給你喔！'; sc.appendChild(tip);
   openPhone.test = { open: true };
@@ -41682,7 +41765,7 @@ function phoneTick() {
   } catch (e) {}
 }
 setInterval(phoneTick, 5000);
-setTimeout(() => { try { const b = document.getElementById('btnPhone'); if (b) b.onclick = e => { e.stopPropagation(); Sound.play('click'); openPhone(); }; phoneBadge(); } catch (e) {} }, 0);
+setTimeout(() => { try { const b = document.getElementById('btnPhone'); if (b) b.onclick = e => { e.stopPropagation(); Sound.play('click'); openPhone(); }; phoneBadge(); phoneBtnRender(); } catch (e) {} }, 0);
 
 /* ===== 💧 澆花（家長 11/22：第一人稱）=====
    在花盆旁邊「澆花」：手拿著澆水壺，按住就把壺斜斜的倒水，水珠一顆一顆掉下來。
