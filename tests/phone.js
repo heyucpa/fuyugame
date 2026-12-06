@@ -1,4 +1,4 @@
-// 小手機：沒接會再打一次（只一次）、求救電話（沒接收進信箱）、主人任務電話（答應就過去）、按鈕和紅點、聊天（收訊息、選項回覆、貼圖、出發按鈕）、來電接／不接（不接留未接訊息）、自己打電話邀朋友、存檔檢查
+// 小手機：沒接主人任務電話、自己走去也會當面再問、沒接會再打一次（只一次）、求救電話（沒接收進信箱）、主人任務電話（答應就過去）、按鈕和紅點、聊天（收訊息、選項回覆、貼圖、出發按鈕）、來電接／不接（不接留未接訊息）、自己打電話邀朋友、存檔檢查
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -33,6 +33,12 @@ const path = require('path');
       o.misLines = /今天想請你幫一個忙/.test(phoneCallScreen.test.C.lines.join('')) && phoneCallScreen.test.opt.mis === 'librarian';
       phoneCallScreen.test.accept(); for (let i = 0; i < 25 && !phoneCallScreen.test.ch.children.length; i++) await w(600);
       [...phoneCallScreen.test.ch.children].find(b => /馬上過去/.test(b.textContent)).click(); await w(2800); o.misGo = phoneMisPending === 'librarian' || (G.away && G.away.place === phoneHostPlace('librarian')); closePhone();
+      try { if (typeof vev !== 'undefined' && vev) vevCancel(); } catch (e) {} homeArrive(); await w(300); $('#modal').hidden = true; phoneMisPending = null; phoneRetry = null;
+      const hm2 = hmisState(); if (hm2.done) delete hm2.done.librarian; phoneMisCall('librarian'); await w(100); phoneCallScreen.test.decline(); closePhone();
+      o.missMis = phoneMisMissed === 'librarian' && !!phoneRetry;
+      travelArrive(phoneHostPlace('librarian'), 0); await w(1800); o.askInPerson = /剛剛打電話給你/.test(document.getElementById('modalCard').textContent) && !document.getElementById('modal').hidden && !phoneRetry && !phoneMisMissed;
+      phoneMisAsk.test.ok(); await w(300); o.misStarted = typeof vev !== 'undefined' && !!vev && vev.subj === 'host';
+      try { vevCancel(); } catch (e) {} homeArrive(); await w(300);
       const bad = JSON.parse(JSON.stringify(G)); bad.phone = { th: { police: [[0, 'hi', 1], ['x'], [1, 5, 2]], ['z'.repeat(40)]: [] }, un: { police: 'x', mom: 2 }, n: 999, evil: 1 };
       const nn = normalizeSave(bad).phone; o.saveClean = nn.th.police.length === 1 && !nn.th['z'.repeat(40)] && !('police' in nn.un) && nn.un.mom === 2 && !('n' in nn) && !('evil' in nn);
       o.saveKeep = normalizeSave(JSON.parse(JSON.stringify(G))).phone.th.police.length === 5;

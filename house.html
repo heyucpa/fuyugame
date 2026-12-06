@@ -6248,6 +6248,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-06T11:30', title: '📞 沒接到電話，走過去也可以', lines: [
+    ['📜', '主人打電話來沒接到，自己走到那個地方，主人會當面再問一次要不要幫忙'],
+    ['🆘', '求救電話沒接到，留言會在求救信箱，走到那裡一樣會再問一次']
+  ] },
   { id: '2026-12-06T11:00', title: '📞 沒接到會再打來、任務也會打電話來', lines: [
     ['🔁', '電話沒接到，過一下子會再打來一次'],
     ['🆘', '遠方朋友有時候會打電話來求救，可以馬上去或等一下再去（沒接到就收進求救信箱）'],
@@ -41158,8 +41162,25 @@ function phonePeople() { return PHONE_PEOPLE.concat(phoneFriends()); }
 const phTemp = {};   // 打電話來求救的動物（不在通訊錄裡）
 function phonePerson(id) { return phTemp[id] || phonePeople().find(q => q.id === id); }
 function phoneHostPlace(hid) { return Object.keys(PLACES).find(k => PLACES[k] && PLACES[k].host === hid) || null; }
-let phoneMisPending = null, phoneRetry = null;
-function phoneOnArrive(place) { if (!phoneMisPending || phoneHostPlace(phoneMisPending) !== place) return; const hid = phoneMisPending; phoneMisPending = null; setTimeout(() => { try { hmisStart(hid); } catch (e) {} }, 1400); }
+let phoneMisPending = null, phoneRetry = null, phoneMisMissed = null;
+/* 走到某個地方：① 電話裡答應的任務 → 開始；② 沒接到主人的任務電話、剛好走來這裡（家長 12/06）→ 主人當面再問一次，也不會再打電話來 */
+function phoneOnArrive(place) {
+  if (phoneMisPending && phoneHostPlace(phoneMisPending) === place) { const hid = phoneMisPending; phoneMisPending = null; phoneMisMissed = null; if (phoneRetry && phoneRetry.id === hid) phoneRetry = null; setTimeout(() => { try { hmisStart(hid); } catch (e) {} }, 1400); return; }
+  if (phoneMisMissed && phoneHostPlace(phoneMisMissed) === place) { const hid = phoneMisMissed; phoneMisMissed = null; if (phoneRetry && phoneRetry.id === hid) phoneRetry = null;
+    const M = hmisPick(hid); if (!M || hmisState().done[hid]) return; setTimeout(() => { try { phoneMisAsk(hid); } catch (e) {} }, 1400); } }
+function phoneMisAsk(hid) {
+  const H = HOSTS[hid], M = hmisPick(hid); if (!H || !M) return; if (!$('#modal').hidden) { setTimeout(() => phoneMisAsk(hid), 3000); return; }
+  const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game');
+  card.appendChild(el('h2', '', `📞 ${H.name}`));
+  try { const pv = renderNeighborPortrait(H, 110, 100, false); pv.style.display = 'block'; pv.style.margin = '0 auto'; card.appendChild(pv); } catch (e) {}
+  card.appendChild(note(`${H.name}：「你來啦！剛剛打電話給你，你沒接到～今天想請你幫一個忙：${M.name}，可以嗎？」`));
+  try { hostSay('剛剛打電話給你，你沒接到～', 3000); } catch (e) {}
+  const ok = el('button', 'big', '📜 好！我來幫忙'), later = el('button', 'big alt', '等一下再說');
+  ok.onclick = () => { $('#modal').hidden = true; Sound.play('click'); hmisStart(hid); };
+  later.onclick = () => { $('#modal').hidden = true; Sound.play('click'); toast(`📜 想幫忙的時候，點${H.short}就可以接任務喔！`); };
+  card.append(ok, later); $('#modal').hidden = false; Sound.play('petHappy');
+  phoneMisAsk.test = { ok: () => ok.click(), later: () => later.click() };
+}
 function phoneMisCandidates() { return Object.keys(HOST_MIS || {}).filter(hid => HOSTS[hid] && phoneHostPlace(hid) && !hmisState().done[hid]); }
 function phoneMisCall(hid) { if (!phonePerson(hid)) phTemp[hid] = { id: hid, name: HOSTS[hid].name, who: () => HOSTS[hid], topics: [] }; phoneRing(hid, { mis: hid }); }
 function phoneHelpCall(helpId) { const R = HELP_REQS[helpId]; if (!R) return; const id = 'help_' + helpId;
@@ -41279,12 +41300,12 @@ function phoneCallScreen(id, out, opt) {
   if (out) { Sound.play('click'); run.tm = setTimeout(talk, 1300); const end = el('button', 'ph-no', '📴'); end.onclick = () => hang('取消了'); btns.appendChild(end); }
   else { let k = 0;
     const missed = (txt, how) => { if (opt.help) { const h = helpState(); if (!h.list.includes(opt.help)) h.list.push(opt.help); saveGame(); try { helpChip(); } catch (e) {} setTimeout(() => toast(`📬 ${P.name}的求救留言放進信箱了`), 400); }
-      else { if (phonePeople().some(q => q.id === id)) phoneAdd(id, 0, opt.retry ? '又打給你了，你還在忙嗎？沒關係，有空回我喔！' : txt); if (!opt.retry) phoneRetry = { id, at: performance.now() + 120000 + Math.random() * 60000, mis: opt.mis || null }; }
+      else { if (phonePeople().some(q => q.id === id)) phoneAdd(id, 0, opt.retry ? '又打給你了，你還在忙嗎？沒關係，有空回我喔！' : txt); if (!opt.retry) phoneRetry = { id, at: performance.now() + 120000 + Math.random() * 60000, mis: opt.mis || null }; if (opt.mis) phoneMisMissed = opt.mis; }
       hang(how); };
     if (opt.retry) sub.textContent = '又打來了…';
     run.ring = setInterval(() => { if (run.dead) { clearInterval(run.ring); return; } Sound.play('note', k++ % 4); if (k > 24) { clearInterval(run.ring); missed('剛剛打電話給你，你沒接到～等一下再打給你喔！', '未接來電'); } }, 500);
     const no = el('button', 'ph-no', '❌'), ok = el('button', 'ph-ok', '✅'); no.title = '不接'; ok.title = '接聽';
-    no.onclick = () => missed('剛剛打電話給你，你在忙嗎？等一下再打給你喔！', '沒有接'); ok.onclick = () => { Sound.play('coin'); phoneRetry = phoneRetry && phoneRetry.id === id ? null : phoneRetry; talk(); };
+    no.onclick = () => missed('剛剛打電話給你，你在忙嗎？等一下再打給你喔！', '沒有接'); ok.onclick = () => { Sound.play('coin'); phoneRetry = phoneRetry && phoneRetry.id === id ? null : phoneRetry; if (opt.mis && phoneMisMissed === opt.mis) phoneMisMissed = null; talk(); };
     btns.append(no, ok); const lb = el('div', ''); lb.className = 'ph-lb'; lb.style.cssText = 'display:flex;gap:56px;font-size:13px;opacity:.85'; lb.append(el('span', '', '不接'), el('span', '', '接聽')); box.appendChild(lb); }
   phoneCallScreen.test = { opt, C, accept: () => { const b = btns.querySelector('.ph-ok'); if (b) b.click(); }, decline: () => { const b = btns.querySelector('.ph-no'); if (b) b.click(); }, get state() { return state; }, get li() { return li; }, ch, line };
 }
@@ -41294,7 +41315,7 @@ function phoneTick() {
     if (typeof G === 'undefined' || !G || G.guide !== 'done' || document.hidden) return;
     const now = performance.now(); if (!phoneNextAt) { phoneNextAt = now + 90000; return; } if (now < phoneNextAt) return;
     if (!$('#modal').hidden || document.getElementById('phoneWrap') || document.getElementById('vevScene') || (typeof isl !== 'undefined' && isl)) { phoneNextAt = now + 20000; return; }
-    if (phoneRetry && now > phoneRetry.at) { const r = phoneRetry; phoneRetry = null; phoneNextAt = now + 120000; phoneRing(r.id, { retry: true, mis: r.mis }); return; }   // 沒接到的再打一次
+    if (phoneRetry && now > phoneRetry.at) { const r = phoneRetry; phoneRetry = null; phoneNextAt = now + 120000; if (r.mis && G.away && G.away.place === phoneHostPlace(r.mis)) { phoneMisMissed = null; phoneMisAsk(r.mis); return; } phoneRing(r.id, { retry: true, mis: r.mis }); return; }   // 沒接到的再打一次
     phoneNextAt = now + 180000 + Math.random() * 120000;
     const ph = phoneState(), people = phonePeople(), P = people[Math.floor(Math.random() * people.length)];
     const mc = phoneMisCandidates(); if ((ph.c || 0) < 3 && mc.length && Math.random() < .3) { const hid = mc[Math.floor(Math.random() * mc.length)]; phoneMisCall(hid); return; }   // 📜 主人打電話來請你幫忙
