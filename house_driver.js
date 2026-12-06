@@ -1381,7 +1381,7 @@
     G.friends = keepF;
     if (!seenNew) fails.push('沒見過的朋友不會優先來');
 
-    /* 61 拍照：拍得出照片、留下來、最多 12 張（滿了要先刪）、可以刪、每個存檔格分開、壞掉／空間不夠不當掉 */
+    /* 61 拍照：拍得出照片、留下來、最多 PHOTO_MAX（100）張（滿了要先刪）、可以刪、每個存檔格分開、壞掉／空間不夠不當掉 */
     localStorage.removeItem(photoKey());
     $('#modal').hidden = true;
     var shot = takePhoto();
@@ -1423,7 +1423,7 @@
     $('#modal').hidden = true;
     localStorage.removeItem(photoKey()); keepPhoto(shot);
     if (shot.length > 120000) fails.push('一張照片太大了（' + Math.round(shot.length / 1024) + ' KB）');
-    for (var ph = 0; ph < 15; ph++) keepPhoto(shot);
+    for (var ph = 0; ph < PHOTO_MAX + 3; ph++) keepPhoto(ph % 10 ? 'data:image/jpeg;base64,AAAA' : shot);   // 塞滿（多塞 3 張看會不會超過）
     if (loadPhotos().length !== PHOTO_MAX) fails.push('相簿超過 ' + PHOTO_MAX + ' 張（' + loadPhotos().length + '）');
     if (keepPhoto(shot) !== 'full') fails.push('相簿滿了還說可以留');
     // 滿了：從相簿刪一張，剛剛拍的自動放進去

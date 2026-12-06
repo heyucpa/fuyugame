@@ -30,7 +30,7 @@ const path = require('path');
       for (let i = 0; i < 6; i++) { const nx = [...document.querySelectorAll('button')].find(b => /下一頁|好！/.test(b.textContent) && b.offsetParent); if (nx) nx.click(); await w(250); }
       const f0 = G.friends[nb.id] || 0, m0 = G.bells; visitorLeave(performance.now()); await w(1200);
       for (let i = 0; i < 3; i++) { const nx = [...document.querySelectorAll('button')].find(b => /下一頁|好！/.test(b.textContent) && b.offsetParent); if (nx) nx.click(); await w(250); }
-      o.morning = (G.friends[nb.id] || 0) === f0 + 2 && G.bells === m0 + 200;
+      o.morning = (G.friends[nb.id] || 0) >= f0 + 2 && G.bells >= m0 + 200 && !vis.stay;   // 零用錢、別的訪客可能同時加一點
       vis.who = null; vis.state = null; closeGameWindow(); document.querySelectorAll('.guestbook,#modal').forEach(x => { if (x.id === 'modal') x.hidden = true; });
       phoneStayInvite('mom', () => {}); visitorArrive(performance.now()); o.mom = vis.who === HOSTS.mom && vis.stay === 1;
       const far = phonePerson('grandma'), s2 = []; if (far) { phoneStay = null; vis.who = null; phoneStayInvite('grandma', (w2, x) => s2.push(x)); o.far = !phoneStay && s2.length === 1; } else o.far = true;
