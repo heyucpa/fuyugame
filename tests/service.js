@@ -11,7 +11,7 @@ const path = require('path');
     try {
       G.guide = 'done'; $('#modal').hidden = true; delete G.quarrel;
       o.place = !!PLACES.service && !!HOSTS.service && ISL_BLD.some(b => b.id === 'service') && placeKind('service') === 'help';
-      const c1 = document.createElement('canvas'); c1.width = c1.height = 80; const c2 = c1.cloneNode(); [[c1, { angry: true }], [c2, {}]].forEach(([c, lk]) => { const g = c.getContext('2d'); g.translate(40, 70); g.scale(2, 2); drawCreature(g, NEIGHBORS[0], lk); }); o.angryFace = c1.toDataURL() !== c2.toDataURL();
+      const c1 = document.createElement('canvas'); c1.width = c1.height = 80; const c2 = c1.cloneNode(); [[c1, { angry: true }], [c2, {}]].forEach(([c, lk]) => { const g = c.getContext('2d'); g.translate(40, 70); g.scale(2, 2); drawCreature(g, NEIGHBORS[0], lk); }); o.angryFace = c1.toDataURL() !== c2.toDataURL(); const c3 = c1.cloneNode(); { const g = c3.getContext('2d'); g.translate(40, 70); g.scale(2, 2); drawCreature(g, NEIGHBORS[0], { angry: true, happy: true }); } o.happyAfter = c3.toDataURL() !== c1.toDataURL(); o.noSmileSrc = /angry: true, fx: 0/.test(String(quarrelAsk)) && /angry: true \}\); vevNb\(g, B/.test(String(serviceResolve));
       openIsland(); await w(1200); o.start = islQuarrelStart() === true && islQuarrel.a.doing === 'quarrel' && islQuarrel.b.doing === 'quarrel';
       await w(3200); o.arguing = !!(islQuarrel.a.say || islQuarrel.b.say);
       quarrelAsk(); await w(100); o.ask = /在吵架/.test(document.getElementById('modalCard').textContent);

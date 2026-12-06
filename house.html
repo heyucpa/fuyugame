@@ -6262,6 +6262,9 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-06T22:00', title: '😠 吵架的時候是生氣的臉', lines: [
+    ['💢', '居民吵架的時候皺眉、大聲說話，不會再笑咪咪；和好以後才會笑']
+  ] },
   { id: '2026-12-06T21:30', title: '🔧 手機上連點不會放大畫面了', lines: [
     ['📱', '用手機、平板玩的時候，連續點兩三下不會再把畫面放大']
   ] },
@@ -13208,7 +13211,7 @@ function drawCreature(ctx, sp, look) {
     [-4.5, 4.5].forEach(ex => { ctx.beginPath(); ctx.arc(ex + fx + .7, ey - .8, 1.15, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(ex + fx - .7, ey + .9, .5, 0, Math.PI * 2); ctx.fill(); });
     ctx.fillStyle = '#3a3240'; ctx.beginPath(); ctx.ellipse(fx, -8.3, 1.5, 1, 0, 0, Math.PI * 2); ctx.fill();
   }
-  if (!(sp.fierce && !look.happy)) { ctx.fillStyle = 'rgba(255,110,140,.5)';
+  if (!(sp.fierce && !look.happy) && !(look.angry && !look.happy)) { ctx.fillStyle = 'rgba(255,110,140,.5)';
   [-9, 9].forEach(cx => { ctx.beginPath(); ctx.arc(cx + fx, ey + 4, 2.2, 0, Math.PI * 2); ctx.fill(); }); }
   if (sp.fierce === 'mild' && !look.happy) {   // 😏 強盜：歪一邊的壞壞笑，沒有尖牙
     ctx.strokeStyle = '#4a2f35'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(fx - 3, ey + 5); ctx.quadraticCurveTo(fx + 1, ey + 7, fx + 4, ey + 4); ctx.stroke();
@@ -14638,7 +14641,7 @@ function vevBg(g, W, H, kind, t) {
 }
 function vevNb(g, n, x, y, k, o) {   // 畫一位動物朋友（o.lie 躺下、o.cry 哭哭、o.sway 搖搖晃晃）
   o = o || {}; g.save(); g.translate(x, y); if (o.lie) g.rotate(-1.45); if (o.sway) g.rotate(o.sway); g.scale(k, k);
-  try { drawNeighbor(g, n, { happy: !!o.happy, blink: !!o.blink, fx: 0, clean: 100 }); } catch (e) {}
+  try { drawNeighbor(g, n, { happy: !!o.happy, angry: !!o.angry, blink: !!o.blink, fx: 0, clean: 100 }); } catch (e) {}
   g.restore();
   if (o.cry) { const tt = performance.now() / 1000; g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText('💧', x - 16 * k / 2, y - 44 * k / 2 + (tt * 30) % 16); g.fillText('💧', x + 16 * k / 2, y - 44 * k / 2 + (tt * 30 + 8) % 16); }
 }
@@ -41373,7 +41376,8 @@ function quarrelAsk() {
   const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game');
   card.appendChild(el('h2', '', `💢 ${A.short}和${B.short}在吵架！`));
   const row = el('div', ''); row.style.cssText = 'display:flex;justify-content:center;gap:16px';
-  [A, B].forEach(n => { try { row.appendChild(renderNeighborPortrait(n, 90, 82, false)); } catch (e) {} }); card.appendChild(row);
+  [A, B].forEach((n, i) => { try { const dpr = window.devicePixelRatio || 1, W = 90, H = 82, c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; const g = c.getContext('2d'); const k = (H - 6) / 46 * dpr;
+      g.setTransform(i ? -k : k, 0, 0, k, c.width / 2, c.height - 4 * dpr); drawNeighbor(g, n, { angry: true, fx: 0, clean: 100 }); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('💢', i ? 16 : W - 16, 20); row.appendChild(c); } catch (e) {} }); card.appendChild(row);   // 😠 吵架中：生氣的臉（家長：吵架不應該笑咪咪）
   card.appendChild(note(`${A.short}：「${T.a}」　${B.short}：「${T.b}」`));
   card.appendChild(note('吵架不好處理的時候，可以去🏢 服務處請服務員幫忙！'));
   const rep = el('button', 'big', '📢 去服務處檢舉'), no = el('button', 'big alt', '先不要管');
@@ -41410,8 +41414,8 @@ function serviceReport(w) {
 function serviceResolve(A, B, T) {
   const H = HOSTS.service;
   vevScene([
-    { text: `${H.name}：「好，我們一起過去看看！」`, draw: (g, W, H2, t) => { vevBg(g, W, H2, 'yard', t); const k = Math.min(1, t / 1.6); vevNb(g, H, 40 + k * 100, 196, 1.9, { happy: true }); copDrawKid(g, 10 + k * 90, 198, .95, t, k < 1, 1, 'joy'); vevNb(g, A, 250, 196, 1.8); vevNb(g, B, 310, 196, 1.8); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💢', 250, 110); g.fillText('💢', 310, 110); } },
-    { text: `${H.name}：「${A.short}、${B.short}，你們都說說看，好好講不要吵喔。」`, draw: (g, W, H2, t) => { vevBg(g, W, H2, 'yard', t); vevNb(g, H, 180, 196, 2, { happy: true }); copDrawKid(g, 110, 198, .95, t, false, 1, null); vevNb(g, A, 250, 196, 1.8); vevNb(g, B, 310, 196, 1.8); } },
+    { text: `${H.name}：「好，我們一起過去看看！」`, draw: (g, W, H2, t) => { vevBg(g, W, H2, 'yard', t); const k = Math.min(1, t / 1.6); vevNb(g, H, 40 + k * 100, 196, 1.9, { happy: true }); copDrawKid(g, 10 + k * 90, 198, .95, t, k < 1, 1, 'joy'); vevNb(g, A, 250, 196, 1.8, { angry: true }); vevNb(g, B, 310, 196, 1.8, { angry: true }); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💢', 250, 110); g.fillText('💢', 310, 110); } },
+    { text: `${H.name}：「${A.short}、${B.short}，你們都說說看，好好講不要吵喔。」`, draw: (g, W, H2, t) => { vevBg(g, W, H2, 'yard', t); vevNb(g, H, 180, 196, 2, { happy: true }); copDrawKid(g, 110, 198, .95, t, false, 1, null); vevNb(g, A, 250, 196, 1.8, { angry: true }); vevNb(g, B, 310, 196, 1.8, { angry: true }); } },
     { text: `${A.short}：「我剛剛太大聲了，對不起……」${B.short}：「我也有不對，對不起！」`, draw: (g, W, H2, t) => { vevBg(g, W, H2, 'yard', t); vevNb(g, A, 220 - Math.min(1, t) * 10, 196, 1.9, { happy: t > 1 }); vevNb(g, B, 300 + Math.min(1, t) * -10, 196, 1.9, { happy: t > 1 }); if (t > 1) { g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('🤝', 260, 150); } copDrawKid(g, 100, 198, .95, t, false, 1, 'joy'); vevNb(g, H, 40, 196, 1.6, { happy: true }); } },
     { text: `兩個人和好了！${H.name}：「謝謝你來反映，你是好市民！」`, draw: (g, W, H2, t) => { vevBg(g, W, H2, 'yard', t); vevNb(g, A, 220, 196 - Math.abs(Math.sin(t * 5)) * 8, 1.9, { happy: true }); vevNb(g, B, 290, 196 - Math.abs(Math.sin(t * 5 + 1)) * 8, 1.9, { happy: true }); vevHearts(g, 255, 110, t); copDrawKid(g, 120, 198, .95, t, false, 1, 'joy'); vevNb(g, H, 50, 196, 1.6, { happy: true }); } }
   ], () => { G.quarrel = null; [A, B].forEach(n => { G.friends[n.id] = (G.friends[n.id] || 0) + 1; }); addBells(200); kidMoodUp(6); Sound.play('fanfare'); saveGame(); refreshTop(); toast('📢 謝謝你當個好市民！💰 +200'); });
