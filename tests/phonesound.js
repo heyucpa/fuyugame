@@ -1,4 +1,4 @@
-// 電話聲：打出去有嘟——嘟——的等待聲、接起來嗶一聲、掛掉嘟嘟嘟；沒接會響好幾聲；有人打來是鈴鈴鈴的鈴聲
+// 電話聲：打出去有嘟——嘟——的等待聲、接起來嗶一聲、掛掉嘟嘟嘟；沒接會響好幾聲；有人打來是鈴鈴鈴的鈴聲；打電話時背景音樂先停、掛掉放回來
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -16,6 +16,10 @@ const path = require('path');
       [...document.querySelectorAll('#phoneWrap .ph-no')].slice(-1)[0].click(); await w(100); o.hangup = heard.includes('hangup'); closePhone();
       heard.length = 0; phoneNoAnswer.force = true; phoneCallOut('racer'); await w(3300); o.twoRings = heard.filter(k => k === 'ringback').length >= 2; closePhone(); phoneNoAnswer.force = null;
       heard.length = 0; phoneRing('mom'); await w(600); o.ringtone = heard.includes('phoneRing') && !heard.includes('note'); phoneCallScreen.test.accept(); o.answer = heard.includes('pickup'); closePhone();
+      Sound.duck(false); phoneNoAnswer.force = false; phoneCallOut('racer'); await w(100); o.musicOff = Sound.isDucked() === true; await w(3500);
+      [...document.querySelectorAll('#phoneWrap .ph-no')].slice(-1)[0].click(); await w(900); o.musicBack = Sound.isDucked() === false; closePhone();
+      phoneRing('mom'); await w(100); o.ringOff = Sound.isDucked(); closePhone(); o.closeBack = !Sound.isDucked();
+      Sound.duck(true); phoneRing('mom'); await w(100); closePhone(); o.keepGameDuck = Sound.isDucked() === true; Sound.duck(false); phoneNoAnswer.force = null;
       Sound.play = real;
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;

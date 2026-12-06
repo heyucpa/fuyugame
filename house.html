@@ -5010,7 +5010,7 @@ const Sound = (() => {
   const setShuffle = on => { prefs.shuffle = !!on; savePrefs(); };
   // ⏸️ 沒在玩自動暫停：整個聲音先停（音樂、音效都不跑），回來再繼續
   function pause(on) { try { if (!ac) return; if (on) ac.suspend(); else if (!document.hidden) ac.resume(); } catch (e) {} }
-  return { setShuffle, onAutoSong: f => { onAutoSong = f; }, play, setPref, duck, pause, prefs, nextSong, pickSong, songName, setSpecial, special: () => special, songNames: () => SONGS.map(x => x.name), songCount: SONGS.length,
+  return { setShuffle, onAutoSong: f => { onAutoSong = f; }, play, setPref, duck, isDucked: () => ducked, pause, prefs, nextSong, pickSong, songName, setSpecial, special: () => special, songNames: () => SONGS.map(x => x.name), songCount: SONGS.length,
            _t: { songAge: () => (ac ? ac.currentTime - songT0 : 0), ageSong: sec => { songT0 -= sec; }, shuffleNow: () => { songT0 = -1e9; maybeShuffle(); }, bgmGain: () => (bgmBus ? bgmBus.gain.value : null), getAc: () => ac, setAc: v => { ac = v; }, songs: SONGS, notes: N } }; // _t：測試用
 })();
 </script>
@@ -42996,7 +42996,7 @@ function phMoodLook(P) { return phoneFight(P.id) ? { angry: true } : phMood[P.id
 function phAvatar(P, size) { const box = el('div', 'ph-av'); box.style.width = box.style.height = size + 'px'; const n = P.who(); if (!n) { box.textContent = P.icon || '📞'; box.style.fontSize = Math.round(size * .6) + 'px'; return box; }
   try { if (phParentWho(n)) { const dpr = window.devicePixelRatio || 1, c = document.createElement('canvas'); c.width = c.height = size * dpr; c.style.width = c.style.height = size + 'px'; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.translate(size / 2, size * 1.55); g.scale(size / 36, size / 36); phDrawWho(g, n, phMoodLook(P)); box.appendChild(c); }
     else { const ml = phMoodLook(P); box.appendChild(renderNeighborPortrait(n, size, size, false, ml.angry || ml.sad ? Object.assign({ clean: 100 }, ml) : null)); } } catch (e) { box.textContent = '🙂'; } return box; }
-function closePhone() { const o = document.getElementById('phoneWrap'); if (o) o.remove(); if (phoneRun) { phoneRun.dead = true; cancelAnimationFrame(phoneRun.raf || 0); clearInterval(phoneRun.ring || 0); clearTimeout(phoneRun.tm || 0); phoneRun = null; } const b = document.getElementById('btnPhone'); if (b) b.classList.remove('ring'); phoneBadge(); }
+function closePhone() { const o = document.getElementById('phoneWrap'); if (o) o.remove(); if (phoneRun) { if (phoneRun.duck) { phoneRun.duck = false; try { Sound.duck(false); } catch (e) {} } phoneRun.dead = true; cancelAnimationFrame(phoneRun.raf || 0); clearInterval(phoneRun.ring || 0); clearTimeout(phoneRun.tm || 0); phoneRun = null; } const b = document.getElementById('btnPhone'); if (b) b.classList.remove('ring'); phoneBadge(); }
 function phoneShell() { closePhone(); const wrap = el('div', 'phone-wrap'); wrap.id = 'phoneWrap'; wrap.onclick = e => { if (e.target === wrap) closePhone(); };
   const fr = el('div', 'phone-frame'), sc = el('div', 'phone-screen'); fr.appendChild(sc); wrap.appendChild(fr); document.body.appendChild(wrap); try { phoneFrameStyle(fr); } catch (e) {} return sc; }
 function phoneTop(sc, title, back) { const top = el('div', 'phone-top'); if (back) { const b = el('button', '', '◀'); b.onclick = back; top.appendChild(b); } top.appendChild(el('span', 'sp', title)); const x = el('button', '', '✕'); x.onclick = closePhone; top.appendChild(x); sc.appendChild(top); return top; }
@@ -43103,6 +43103,7 @@ function phoneCallScreen(id, out, opt) {
   const line = el('div', 'ph-line', ''); line.style.visibility = 'hidden'; box.appendChild(line); const ch = el('div', 'ph-ch'); box.appendChild(ch); const btns = el('div', 'ph-btns'); box.appendChild(btns);
   let state = 'ring', t = 0, last = performance.now(), talkT = 0, li = 0;
   const run = phoneRun = { raf: 0, ring: 0, tm: 0, dead: false };
+  try { if (!Sound.isDucked()) { Sound.duck(true); run.duck = true; } } catch (e) {}   // 📞 打電話的時候背景音樂先停，掛掉再放回來（像真的手機）
   const draw = now => { if (run.dead) return; run.raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; talkT = Math.max(0, talkT - dt);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S); g.fillStyle = '#fff1e2'; g.fillRect(0, 0, S, S);
     const shake = state === 'ring' ? Math.sin(t * 30) * .08 : 0, bob = state === 'talk' ? Math.abs(Math.sin(t * 6)) * 2 : 0;
@@ -43112,7 +43113,7 @@ function phoneCallScreen(id, out, opt) {
     g.save(); g.translate(S / 2, isPar ? S * 1.38 - bob : S - 8 - bob); g.rotate(shake); g.scale(isPar ? 3.3 : 2.6, isPar ? 3.3 : 2.6); try { phDrawWho(g, P.who(), { happy: !mouth, talk: mouth, blink: false, fx: 0, clean: 100 }, t); } catch (e) {} g.restore(); }
     if (state === 'ring') { g.strokeStyle = `rgba(232,80,91,${.5 + Math.sin(t * 10) * .4})`; g.lineWidth = 3; [0, 1].forEach(i => { g.beginPath(); g.arc(S / 2, S / 2, 50 + i * 12 + (t * 30) % 12, -.6, .6); g.stroke(); g.beginPath(); g.arc(S / 2, S / 2, 50 + i * 12 + (t * 30) % 12, Math.PI - .6, Math.PI + .6); g.stroke(); }); } };
   run.raf = requestAnimationFrame(draw);
-  const hang = (msg) => { if (run.dead) return; clearInterval(run.ring); clearTimeout(run.tm); Sound.play(state === 'talk' ? 'hangup' : 'click'); state = 'end'; sub.textContent = msg || '通話結束'; btns.innerHTML = ''; ch.innerHTML = ''; const lb1 = box.querySelector('.ph-lb'); if (lb1) lb1.remove(); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
+  const hang = (msg) => { if (run.dead) return; clearInterval(run.ring); clearTimeout(run.tm); Sound.play(state === 'talk' ? 'hangup' : 'click'); if (run.duck) { run.duck = false; setTimeout(() => { try { Sound.duck(false); } catch (e) {} }, 700); } state = 'end'; sub.textContent = msg || '通話結束'; btns.innerHTML = ''; ch.innerHTML = ''; const lb1 = box.querySelector('.ph-lb'); if (lb1) lb1.remove(); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
     const ok = el('button', 'ph-no', '📴'); ok.style.background = '#8a94a6'; ok.onclick = () => openPhone(); btns.appendChild(ok); };
   const talk = () => { state = 'talk'; sub.textContent = '通話中'; btns.innerHTML = ''; const lb0 = box.querySelector('.ph-lb'); if (lb0) lb0.remove(); line.style.visibility = 'visible'; clearInterval(run.ring); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
     const next = () => { if (run.dead || state !== 'talk') return; if (li < C.lines.length) { const tx = phoneFill(C.lines[li++], P); line.textContent = tx; talkT = 2; try { speak(tx); } catch (e) {} run.tm = setTimeout(next, 2600); }
