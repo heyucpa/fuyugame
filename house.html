@@ -6248,6 +6248,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-06T12:00', title: '😨 受困的動物會害怕了', lines: [
+    ['🚒', '救援任務、衝進屋子裡滅火：被困住的小動物一開始會緊張發抖、冒冷汗'],
+    ['😊', '被救出來以後才會開心地笑']
+  ] },
   { id: '2026-12-06T11:30', title: '📞 沒接到電話，走過去也可以', lines: [
     ['📜', '主人打電話來沒接到，自己走到那個地方，主人會當面再問一次要不要幫忙'],
     ['🆘', '求救電話沒接到，留言會在求救信箱，走到那裡一樣會再問一次']
@@ -13130,6 +13134,12 @@ function drawCreature(ctx, sp, look) {
     if (look.hurt === 'pain') { ctx.moveTo(ex + fx - 2.1, ey - 1.3); ctx.lineTo(ex + fx, ey + 1.3); ctx.lineTo(ex + fx + 2.1, ey - 1.3); ctx.stroke(); }
     else if (look.hurt === 'stars') star(ctx, ex + fx, ey, 3.4, '#ffd23f');
     else if (look.hurt === 'tears') { ctx.arc(ex + fx, ey + 1.5, 1.9, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); }
+    else if (look.scared && !look.happy) {   // 😨 受困、害怕（家長 12/06：受困的動物一開始要緊張害怕）：眼睛睜大有眼白、小小的黑眼珠在發抖、眉毛八字往上皺
+      const inn = ex < 0 ? 1 : -1, jit = Math.sin((look.t || 0) * 30 + ex) * .35;
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(ex + fx, ey, 2.5, 2.9, 0, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = .9; ctx.stroke();
+      ctx.fillStyle = '#4a2f35'; ctx.beginPath(); ctx.arc(ex + fx + jit, ey + .5, 1.15, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ex + fx - inn * 2.4, ey - 3.6); ctx.lineTo(ex + fx + inn * 2.2, ey - 5.6); ctx.stroke(); ctx.lineWidth = 1.3;
+    }
     else if (look.hurt === 'crook') {
       if (ex < 0) { ctx.arc(ex + fx, ey, 1.7, 0, Math.PI * 2); ctx.stroke(); }
       else { ctx.moveTo(ex + fx - 1.9, ey - 1.5); ctx.lineTo(ex + fx + 1.9, ey + 1.6); ctx.moveTo(ex + fx + 1.9, ey - 1.5); ctx.lineTo(ex + fx - 1.9, ey + 1.6); ctx.stroke(); }
@@ -13181,9 +13191,13 @@ function drawCreature(ctx, sp, look) {
     if (look.hurt === 'pain' || look.hurt === 'tears') { ctx.arc(fx, ey + 6.2, 2.3, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke(); }
     else if (look.hurt === 'stars') { ctx.fillStyle = '#c94f6d'; ctx.ellipse(fx, ey + 4.2, 1.6, 2.1, .4, 0, Math.PI * 2); ctx.fill(); }
     else if (look.hurt === 'crook') { ctx.moveTo(fx - 2.5, ey + 3.2); ctx.quadraticCurveTo(fx, ey + 6.2, fx + 2.7, ey + 2.8); ctx.stroke(); }
+    else if (look.scared && !look.happy) { ctx.fillStyle = '#7a2e3a'; ctx.ellipse(fx, ey + 5.2, 1.6, 2.1, 0, 0, Math.PI * 2); ctx.fill(); }   // 😨 嚇到張開的小嘴巴
     else if (look.happy) { ctx.fillStyle = '#c94f6d'; ctx.arc(fx, ey + 4, 2.4, 0, Math.PI); ctx.fill(); }
     else if (look.sad) { ctx.arc(fx, ey + 6, 2, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
     else { ctx.arc(fx, ey + 3.5, 1.8, .15 * Math.PI, .85 * Math.PI); ctx.stroke(); }
+  }
+  if (look.scared && !look.happy) {   // 😨 冒冷汗
+    ctx.fillStyle = 'rgba(110,190,240,.95)'; [[9.5, -8, 1.2, 2.2], [-10.5, -4, .9, 1.7]].forEach(([dx, dy, rx, ry]) => { ctx.beginPath(); ctx.ellipse(fx + dx, ey + dy + ((look.t || 0) * 6 % 3), rx, ry, .2, 0, Math.PI * 2); ctx.fill(); });
   }
   if (look.hurt === 'tears' || look.hurt === 'pain') {
     ctx.fillStyle = 'rgba(80,170,230,.95)';
@@ -41587,8 +41601,8 @@ function openFireIndoor(lv) {
     drawRoom(R.kind);
     const order = cells.slice().sort((a, b) => a.rz - b.rz);
     order.forEach(q => { const p = cellXY(q.cx, q.rz);
-      if (trapped && trapped.cx === q.cx && trapped.rz === q.rz) { const run = trapped.free ? Math.min(1, trapped.free / 1.2) : 0; try { g.save(); g.translate(p.x + run * (W - p.x + 40), p.y + 4 + run * 60); g.scale(p.s * 1.9, p.s * 1.9); drawNeighbor(g, trapped.n, { happy: !!trapped.free, sad: !trapped.free, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
-        if (!trapped.free) { g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffffff'; const tw = 44; g.beginPath(); g.roundRect(p.x - tw / 2, p.y - 62 * p.s - 18, tw, 18, 7); g.fill(); g.fillStyle = '#c4313a'; g.fillText('救命！', p.x, p.y - 62 * p.s - 5); } }
+      if (trapped && trapped.cx === q.cx && trapped.rz === q.rz) { const run = trapped.free ? Math.min(1, trapped.free / 1.2) : 0; try { g.save(); g.translate(p.x + run * (W - p.x + 40) + (trapped.free ? 0 : Math.sin(t * 40) * 1.2), p.y + 4 + run * 60); g.scale(p.s * 1.9, p.s * 1.9); drawNeighbor(g, trapped.n, { happy: !!trapped.free, scared: !trapped.free, t, blink: false, fx: 0, clean: 100 }); g.restore(); } catch (e) {}
+        if (!trapped.free) { g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#ffffff'; const tw = 44; g.beginPath(); g.roundRect(p.x - tw / 2, p.y - 62 * p.s - 18, tw, 18, 7); g.fill(); g.fillStyle = '#c4313a'; g.fillText(Math.sin(t * 2) > 0 ? '救命！' : '好可怕！', p.x, p.y - 62 * p.s - 5); } }
       if (q.hp > 0) { const glow = g.createRadialGradient(p.x, p.y - 6, 2, p.x, p.y - 6, 38 * q.hp * p.s); glow.addColorStop(0, 'rgba(255,160,60,.5)'); glow.addColorStop(1, 'rgba(255,160,60,0)'); g.fillStyle = glow; g.beginPath(); g.arc(p.x, p.y - 6, 38 * q.hp * p.s, 0, 7); g.fill(); drawBigFlame(g, p.x, p.y, (.55 + q.hp * .55) * p.s * 1.3, t, q.seed); }
       else if (q.seed) { g.fillStyle = 'rgba(40,40,40,.28)'; g.beginPath(); g.ellipse(p.x, p.y + 4, 22 * p.s, 7 * p.s, 0, 0, 7); g.fill(); } });
     for (let i = smoke.length - 1; i >= 0; i--) { const s2 = smoke[i]; s2.t += dt; if (s2.t > 1.2) { smoke.splice(i, 1); continue; } g.fillStyle = `rgba(150,150,160,${.45 * (1 - s2.t / 1.2)})`; g.beginPath(); g.arc(s2.x, s2.y - s2.t * 40, 6 + s2.t * 10, 0, 7); g.fill(); }
@@ -41616,6 +41630,9 @@ function openFireIndoor(lv) {
 }
 /* 🐱 救援任務：按住讓雲梯伸長，剛好到小動物那裡時放開。太短可以再按住繼續伸；太長會縮回去重來。三隻都救下來就完成。 */
 const RESCUE_LIST = [['🐱', '小貓', '困在樹上下不來', 'tree'], ['🐶', '小狗', '跑到屋頂上下不來', 'roof'], ['🐥', '小雞', '停在電線桿上下不來', 'pole']];
+const RESCUE_SP = { tree: { id: 'rs_cat', body: '#f4b77e', edge: '#c98d5a', belly: '#fff1e2', inner: '#ff9fb2', ears: 'pointy', stripes: true, acc: 'none' },
+  roof: { id: 'rs_dog', body: '#e8d2b0', edge: '#b89a78', belly: '#fff6ea', inner: '#c98d5a', ears: 'long', acc: 'scarf', accColor: '#e8505b' },
+  pole: { id: 'rs_chick', body: '#ffe066', edge: '#e0b020', belly: '#fff6b0', inner: '#ffb02e', ears: 'none', beak: '#ff9f43', acc: 'none' } };
 function openFireRescue() {
   const W = 320, H = 240, BASE = 196;
   const w = openGameWindow('🐱 救援任務', '按住畫面（或空白鍵）讓雲梯往上伸，伸到剛好碰到小動物的時候放開！太短可以再按住，太長會縮回去重來。');
@@ -41649,8 +41666,9 @@ function openFireRescue() {
     else if (R[3] === 'roof') { g.fillStyle = '#e9d5b6'; g.fillRect(150, ty + 6, 140, BASE - ty - 6); g.fillStyle = '#b5574a'; g.beginPath(); g.moveTo(136, ty + 8); g.lineTo(220, ty - 30); g.lineTo(304, ty + 8); g.closePath(); g.fill(); g.fillRect(136, ty, 40, 8); }
     else { g.fillStyle = '#7a7f88'; g.fillRect(206, ty - 4, 8, BASE - ty + 4); g.fillRect(140, ty, 90, 5); g.strokeStyle = '#3a3240'; g.lineWidth = 1; g.beginPath(); g.moveTo(230, ty + 2); g.quadraticCurveTo(280, ty + 20, 320, ty + 4); g.stroke(); }
     const ax = LX + 34, ay = state === 'climb' && st > 1.4 ? BASE - 34 - Math.max(0, target - (st - 1.4) * 140) : ty - 2;   // 小動物（被抱下來）
-    if (state !== 'climb' || st < 2.4) { g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText(R[0], state === 'climb' && st > 1.4 ? LX + 8 : ax + Math.sin(t * 6) * (state === 'aim' ? 1.5 : 0), ay); }
-    if (state === 'aim' && Math.sin(t * 6) > 0) { g.fillStyle = '#ffffff'; g.font = '700 11px sans-serif'; g.fillText('救命～', ax, ay - 22); }
+    if (state !== 'climb' || st < 2.4) { const safe = state === 'climb' && st > 1.4, x0 = safe ? LX + 8 : ax + (state !== 'climb' ? Math.sin(t * 40) * 1.2 : 0);   // 😨 被困住：害怕發抖；抱下來：笑了
+      g.save(); g.translate(x0, ay + 10); g.scale(1.2, 1.2); try { drawCreature(g, RESCUE_SP[R[3]], { scared: !safe && state !== 'climb', happy: safe, t, clean: 100 }); } catch (e) { g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText(R[0], 0, -10); } g.restore(); }
+    if (state !== 'climb') { g.fillStyle = '#ffffff'; g.font = '700 11px sans-serif'; g.textAlign = 'center'; const tx = Math.sin(t * 2) > 0 ? '救命～' : '好高好可怕…'; const tw = g.measureText(tx).width + 12; const by = Math.max(34, ay - 56); g.beginPath(); g.roundRect(ax + 18, by, tw, 16, 6); g.fill(); g.fillStyle = '#c4313a'; g.textAlign = 'left'; g.fillText(tx, ax + 24, by + 12); }
     // 消防車和雲梯
     g.fillStyle = '#d63b3b'; g.beginPath(); g.roundRect(20, BASE - 34, 110, 30, 6); g.fill(); g.beginPath(); g.roundRect(90, BASE - 46, 40, 20, 5); g.fill(); g.fillStyle = '#bfe6f2'; g.fillRect(98, BASE - 42, 24, 12);
     g.fillStyle = '#26232a'; [44, 110].forEach(x => { g.beginPath(); g.arc(x, BASE - 4, 10, 0, 7); g.fill(); });
