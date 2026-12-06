@@ -11,7 +11,7 @@ const path = require('path');
     try {
       G.guide = 'done'; $('#modal').hidden = true; delete G.phone;
       o.btn = !!document.getElementById('btnPhone');
-      phoneSendTopic('police'); o.badge = !document.getElementById('phoneDot').hidden && phoneUnread() === 1;
+      phoneSendTopic('police', 'topic'); o.badge = !document.getElementById('phoneDot').hidden && phoneUnread() === 1;
       document.getElementById('btnPhone').click(); await w(200); o.home = /我的小手機/.test(document.getElementById('phoneWrap').textContent);
       openPhoneThread('police'); await w(100); o.read = phoneUnread() === 0 && document.getElementById('phoneDot').hidden;
       const T = openPhoneThread.test; o.goBtn = !!T.foot.querySelector('button.go');
