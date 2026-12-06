@@ -6262,6 +6262,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-07T01:00', title: '🎂 生日派對可以辦一整個禮拜！', lines: [
+    ['🗓️', '生日當天沒空也沒關係！生日後一個禮拜內，到 🏢 服務處都可以補辦派對'],
+    ['📱', '手機的「📅 生日」會寫還可以辦派對幾天'],
+    ['🎁', '叔叔 2 月 13 日、阿婆 12 月 24 日生日']
+  ] },
   { id: '2026-12-07T00:30', title: '🎂 生日派對、🛏️ 來家裡住', lines: [
     ['🎂', '大家都有生日了！手機的「📅 生日」看得到誰快生日了'],
     ['🏢', '有人生日那天，可以到服務處幫他辦生日派對（自己生日也可以！）'],
@@ -7879,7 +7884,7 @@ function normalizeSave(g) {
   { const SK = ['pink', 'mint', 'berry', 'bunny', 'cat', 'bear', 'star', 'rainbow', 'gold'];   // 📱 買過的手機殼（跟 PHONE_SKINS 一樣；寫在這裡是因為讀檔的時候 PHONE_SKINS 可能還沒準備好）
     if (out.phoneSkins != null) { if (!Array.isArray(out.phoneSkins)) delete out.phoneSkins; else out.phoneSkins = [...new Set(out.phoneSkins.filter(id => typeof id === 'string' && SK.includes(id)))]; }
     if (out.phoneSkin != null && !(typeof out.phoneSkin === 'string' && (out.phoneSkin === 'basic' || (SK.includes(out.phoneSkin) && (out.phoneSkins || []).includes(out.phoneSkin))))) delete out.phoneSkin; }
-  if (out.bday != null) { const b = out.bday; if (!isObj(b) || typeof b.d !== 'string') delete out.bday; else out.bday = { d: b.d, sent: b.sent === 1 ? 1 : 0, party: Array.isArray(b.party) ? b.party.filter(x => typeof x === 'string' && x.length <= 30).slice(0, 30) : [] }; }   // 🎂 今天的生日消息、派對
+  if (out.bday != null) { const b = out.bday; if (!isObj(b) || typeof b.d !== 'string') delete out.bday; else out.bday = { d: b.d, sent: b.sent === 1 ? 1 : 0, party: Array.isArray(b.party) ? b.party.filter(x => typeof x === 'string' && x.length <= 30).slice(0, 30) : [], gift: Array.isArray(b.gift) ? b.gift.filter(x => typeof x === 'string' && x.length <= 30).slice(0, 5) : [] }; }   // 🎂 今天的生日消息、派對
   if (out.quarrel != null) { const q = out.quarrel; if (!isObj(q) || typeof q.a !== 'string' || typeof q.b !== 'string' || q.a.length > 40 || q.b.length > 40 || !(Number.isInteger(q.t) && q.t >= 0 && q.t < 10) || typeof q.d !== 'string') delete out.quarrel; else out.quarrel = { a: q.a, b: q.b, t: q.t, d: q.d }; }   // 💢 檢舉了還沒處理的吵架
   if (out.phone != null) { if (!isObj(out.phone)) delete out.phone; else { const ph = out.phone;   // 📱 小手機：聊天紀錄（每人最多 40 則）、未讀、今天收到幾則／幾通
     ['n', 'c'].forEach(k => { if (ph[k] != null && !(Number.isInteger(ph[k]) && ph[k] >= 0 && ph[k] < 100)) delete ph[k]; }); if (ph.d != null && typeof ph.d !== 'string') delete ph.d;
@@ -16433,7 +16438,7 @@ function hostMenuEntries() {
   if (host.n.id === 'chef_food') { list.push(['🍜 點東西吃', () => openFoodCourt()]); list.push(['🚂 坐小火車（50 元）', () => openKidTrain()]); list.push(['🎰 扭蛋機', () => deptGacha()]); list.push(['🏬 樓層介紹・集點卡・抽獎', () => openDeptStore()]); list.push(['⬆️⬇️ 搭電梯', () => openDeptLift('lift')]); }
   if (host.n.id === 'clerk') { list.push(['🏬 樓層介紹・集點卡・抽獎', () => openDeptStore()]); list.push(['👗 1F 試衣間', () => openBoutique()]); list.push(['🛋️ 2F 家具', () => openDeptCounter('furn')]); list.push(['🧸 3F 玩具', () => openDeptCounter('toys')]); list.push(['🍜 頂樓美食街', () => openFoodCourt()]); list.push(['🚂 坐小火車（50 元）', () => openKidTrain()]); list.push(['🎰 扭蛋機', () => deptGacha()]); }
   if (host.n.id === 'realtor') { list.push(['🏡 看房子・買房子', () => openRealty()]); }
-  if (host.n.id === 'service') { list.unshift([G.quarrel ? '📢 檢舉居民吵架' : bdayToday().length ? '🎂 辦生日派對' : '🙋 到櫃台辦事', () => openServiceDesk()]); }
+  if (host.n.id === 'service') { list.unshift([G.quarrel ? '📢 檢舉居民吵架' : bdayWeek().some(x => !bdayDone(x)) ? '🎂 辦生日派對' : '🙋 到櫃台辦事', () => openServiceDesk()]); }
   if (host.n.id === 'ship_chef') { list.push(['🍽️ 吃自助餐（免費吃到飽）', () => openFoodCourt('ship')]); list.push(['🚶 下船回碼頭', () => shipLeave()]); }
   if (host.n.id === 'ship_mc') { list.push(['🎪 看舞台表演', () => shipShow()]); list.push(['🚶 下船回碼頭', () => shipLeave()]); }
   if (host.n.id === 'bank_guard') { list.push(['💰 看看金條', () => bankGoldTalk()]); list.push(['🎭 演習：金庫（第 3 關）', () => openThiefDrill((copState().dlv || 0) >= 2 ? 3 : undefined)]); list.push(['🐷 回大廳存錢', () => openBank()]); }
@@ -41421,11 +41426,11 @@ function openServiceDesk() {
   try { const pv = renderNeighborPortrait(H, 120, 110, false); pv.style.display = 'block'; pv.style.margin = '0 auto'; w.stage.appendChild(pv); } catch (e) {}
   const row = el('div', 'invite-row'), Q = G.quarrel;
   if (Q && quarrelNb(Q.a) && quarrelNb(Q.b)) { const b = el('button', 'big', `📢 檢舉：${quarrelNb(Q.a).short}和${quarrelNb(Q.b).short}在吵架`); b.onclick = () => serviceReport(w); row.appendChild(b); }
-  try { bdayToday().forEach(x => { if (bdayState().party.includes(x.id)) return; const b = el('button', 'big', x.kid ? '🎂 辦我自己的生日派對！' : `🎂 幫${x.name}辦生日派對`); b.onclick = () => { closeGameWindow(); bdayPartyScene(x); }; row.appendChild(b); }); } catch (e) {}   // 🎂 生日派對
+  try { bdayWeek().forEach(x => { if (bdayDone(x)) return; const late = x.ago > 0 ? `（${x.ago === 1 ? '昨天' : x.ago + ' 天前'}生日，補辦）` : ''; const b = el('button', 'big', x.kid ? `🎂 辦我自己的生日派對！${late}` : `🎂 幫${x.name}辦生日派對${late}`); b.onclick = () => { closeGameWindow(); bdayPartyScene(x); }; row.appendChild(b); }); } catch (e) {}   // 🎂 生日派對
   const tip = el('button', 'big alt', '📋 服務處可以幫什麼？'); tip.onclick = () => { Sound.play('click'); w.status.textContent = `${H.name}：${SVC_TIPS[Math.floor(Math.random() * SVC_TIPS.length)]}`; }; row.appendChild(tip);
   const road = el('button', 'big alt', '🗺️ 問路'); road.onclick = () => { closeGameWindow(); try { openTravelMenu(); } catch (e) {} }; row.appendChild(road);
   w.stage.appendChild(row); leaveButton(w);
-  w.status.textContent = Q ? `${H.name}：你是來反映事情的嗎？請說！` : (bdayToday().length ? `${H.name}：今天有人生日喔！要辦派對嗎？` : `${H.name}：有問題都可以來找我喔！`);
+  w.status.textContent = Q ? `${H.name}：你是來反映事情的嗎？請說！` : (bdayWeek().some(x => !bdayDone(x)) ? `${H.name}：${bdayToday().length ? '今天' : '這幾天'}有人生日喔！要辦派對嗎？` : `${H.name}：有問題都可以來找我喔！`);
   openServiceDesk.test = { w };
 }
 function serviceReport(w) {
@@ -41903,7 +41908,7 @@ function stayMorningScene(n) {
     () => { if (!isPar) G.friends[n.id] = (G.friends[n.id] || 0) + 2; addBells(200); kidMoodUp(8); Sound.play('fanfare'); saveGame(); refreshTop(); toast(`🛏️ ${nm}在家裡住了一晚！💰 +200`); });
 }
 /* 🎂 生日 */
-const BDAY_FIXED = { dad: [12, 7], mom: [2, 24], kid: [1, 16], sis: [7, 28], grandma: [10, 10], uncle: [9, 25], abu: [3, 15], mimi: [4, 8], lulu: [10, 31], qiqi: [9, 9], meme: [5, 20], wangwang: [8, 8], miaomiao: [6, 6], bobo: [11, 11] };
+const BDAY_FIXED = { dad: [12, 7], mom: [2, 24], kid: [1, 16], sis: [7, 28], grandma: [12, 24], uncle: [2, 13], abu: [3, 15], mimi: [4, 8], lulu: [10, 31], qiqi: [9, 9], meme: [5, 20], wangwang: [8, 8], miaomiao: [6, 6], bobo: [11, 11] };
 function bdayOfSlot(name) { return /妹妹/.test(name || '') ? BDAY_FIXED.sis : BDAY_FIXED.kid; }
 function bdayOf(id) { if (BDAY_FIXED[id]) return BDAY_FIXED[id]; const h = [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 11); return [1 + h % 12, 1 + (h >> 4) % 28]; }
 function bdayPeople() {   // 生日名單：自己、家人（其他存檔）、爸爸媽媽、阿婆叔叔、朋友
@@ -41914,19 +41919,27 @@ function bdayPeople() {   // 生日名單：自己、家人（其他存檔）、
   return L;
 }
 function bdayToday() { const d = new Date(), m = d.getMonth() + 1, dd = d.getDate(); return bdayPeople().filter(x => x.md[0] === m && x.md[1] === dd); }
+const BDAY_WEEK = 7;   // 🎂 生日派對可以辦一個禮拜（家長 12/06：以免生日當天玩不到）：生日當天到 6 天後都可以辦，每年一次
+function bdayAgo(md) { const now = new Date(), y = now.getFullYear(), t0 = new Date(y, now.getMonth(), now.getDate()).getTime(); let t = new Date(y, md[0] - 1, md[1]).getTime(), yy = y; if (t > t0) { yy = y - 1; t = new Date(yy, md[0] - 1, md[1]).getTime(); } return { ago: Math.round((t0 - t) / 864e5), year: yy }; }
+function bdayWeek() { return bdayPeople().map(x => { const a = bdayAgo(x.md); return Object.assign(x, { ago: a.ago, key: `${x.id}@${a.year}` }); }).filter(x => x.ago < BDAY_WEEK); }
+function bdayDone(x) { return bdayState().party.includes(x.key || x.id); }
 function bdayDaysTo(md) { const now = new Date(), y = now.getFullYear(), t0 = new Date(y, now.getMonth(), now.getDate()).getTime(); let t = new Date(y, md[0] - 1, md[1]).getTime(); if (t < t0) t = new Date(y + 1, md[0] - 1, md[1]).getTime(); return Math.round((t - t0) / 864e5); }
-function bdayState() { if (!G.bday || typeof G.bday !== 'object' || G.bday.d !== today()) G.bday = { d: today(), sent: 0, party: [] }; if (!Array.isArray(G.bday.party)) G.bday.party = []; return G.bday; }
-function bdayCheck() {   // 生日當天：手機收到消息（一天一次）
-  if (G.guide !== 'done') return; const B = bdayState(); if (B.sent) return; const L = bdayToday(); if (!L.length) return; B.sent = 1; saveGame();
+function bdayState() { if (!G.bday || typeof G.bday !== 'object') G.bday = { d: today(), sent: 0, party: [] }; if (G.bday.d !== today()) { G.bday.d = today(); G.bday.sent = 0; } if (!Array.isArray(G.bday.party)) G.bday.party = []; if (!Array.isArray(G.bday.gift)) G.bday.gift = []; G.bday.party = G.bday.party.filter(k => /@\d{4}$/.test(k)).slice(-30); G.bday.gift = G.bday.gift.slice(-5); return G.bday; }
+function bdayCheck() {   // 生日當天：手機收到消息；生日後一個禮拜內每天提醒一次還可以辦派對（一天一次）
+  if (G.guide !== 'done') return; const B = bdayState(); if (B.sent) return; const L = bdayWeek(); if (!L.length) return; B.sent = 1; saveGame();
   L.forEach(x => {
-    if (x.kid) { ['mom', 'dad'].forEach(id => phoneAdd(id, 0, `🎂 ${charName()}，生日快樂！${id === 'mom' ? '媽媽' : '爸爸'}最愛你了！`)); NEIGHBORS.filter(Boolean).slice(0, 3).forEach(n => phoneAdd('nb_' + n.id, 0, `🎉 ${charName()}生日快樂！要辦派對要找我喔！`));
-      addBells(2000); toast(`🎂 今天是${charName()}的生日！爸爸媽媽送你 💰 2000！到🏢 服務處可以辦生日派對喔！`); return; }
-    if (x.id === 'dad' || x.id === 'mom') { const other = x.id === 'dad' ? 'mom' : 'dad'; phoneAdd(other, 0, `🎂 今天是${x.name}的生日喔！我們去🏢 服務處幫${x.id === 'dad' ? '他' : '她'}辦派對好不好？`); }
-    else if (x.P) phoneAdd(x.P.id, 0, '🎂 今天是我的生日！你可以到服務處幫我辦派對嗎？');
-    toast(`🎂 今天是${x.name}的生日！到🏢 服務處可以辦生日派對！`); });
+    const left = BDAY_WEEK - x.ago, late = x.ago > 0;
+    if (x.kid && !B.gift.includes(x.key)) { B.gift.push(x.key); ['mom', 'dad'].forEach(id => phoneAdd(id, 0, `🎂 ${charName()}，生日快樂！${id === 'mom' ? '媽媽' : '爸爸'}最愛你了！`)); NEIGHBORS.filter(Boolean).slice(0, 3).forEach(n => phoneAdd('nb_' + n.id, 0, `🎉 ${charName()}生日快樂！要辦派對要找我喔！`));
+      addBells(2000); saveGame(); toast(`🎂 ${late ? '' : '今天是'}${charName()}的生日${late ? '快樂' : ''}！爸爸媽媽送你 💰 2000！到🏢 服務處可以辦生日派對喔！`); return; }
+    if (bdayDone(x)) return;
+    if (late) { if (x.kid) toast(`🎂 ${charName()}的生日派對還沒辦喔！這禮拜到🏢 服務處都可以辦（還有 ${left} 天）`); else { if (x.P && x.ago === 1) phoneAdd(x.P.id, 0, '🎂 我昨天生日喔！這禮拜到服務處幫我補辦派對好不好？'); toast(`🎂 ${x.name}前幾天生日，這禮拜到🏢 服務處還可以辦派對（還有 ${left} 天）`); } return; }
+    if (x.kid) return;
+    if (x.id === 'dad' || x.id === 'mom') { const other = x.id === 'dad' ? 'mom' : 'dad'; phoneAdd(other, 0, `🎂 今天是${x.name}的生日喔！我們去🏢 服務處幫${x.id === 'dad' ? '他' : '她'}辦派對好不好？這個禮拜去都可以喔！`); }
+    else if (x.P) phoneAdd(x.P.id, 0, '🎂 今天是我的生日！你可以到服務處幫我辦派對嗎？這禮拜都可以喔！');
+    toast(`🎂 今天是${x.name}的生日！這個禮拜到🏢 服務處都可以辦生日派對！`); });
 }
 function bdayPartyScene(x) {
-  const B = bdayState(); if (B.party.includes(x.id)) { toast(`🎂 今天已經幫${x.name}辦過派對了！`); return; }
+  const B = bdayState(); if (!x.key) { const a = bdayAgo(x.md); x.key = `${x.id}@${a.year}`; x.ago = a.ago; } if (B.party.includes(x.key)) { toast(`🎂 今年已經幫${x.name}辦過派對了！`); return; }
   const guest = x.n || (x.id === 'dad' ? HOSTS.dad : x.id === 'mom' ? HOSTS.mom : x.id === 'grandma' ? HOSTS.grandma : x.id === 'uncle' ? HOSTS.uncle : null);
   const friends = NEIGHBORS.filter(n => n && n !== x.n).slice(0, 3), H = HOSTS.service;
   const hall = (g, W, H2, t) => { vevBg(g, W, H2, 'room', t); ['#ff8fb3', '#ffd23f', '#6fb7e8', '#7bd389', '#b18cff'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.ellipse(30 + i * 70, 40 + Math.sin(t * 2 + i) * 4, 12, 15, 0, 0, 7); g.fill(); g.strokeStyle = '#8a7a6a'; g.beginPath(); g.moveTo(30 + i * 70, 55); g.lineTo(30 + i * 70, 80); g.stroke(); });
@@ -41936,13 +41949,13 @@ function bdayPartyScene(x) {
     { text: `🏢 ${H.name}：「歡迎來服務處！我們幫${x.name}佈置好派對了！」`, draw: (g, W, H2, t) => { hall(g, W, H2, t); drawStar(g, 196, 1.9, { happy: true }); vevNb(g, H, 300, 196, 1.6, { happy: true }); if (!x.kid) copDrawKid(g, 80, 198, .95, t, false, 1, 'joy'); } },
     { text: `大家一起唱：祝${x.name}生日快樂～祝你生日快樂～`, draw: (g, W, H2, t) => { hall(g, W, H2, t); drawStar(g, 196, 1.9, { happy: true }); friends.forEach((n, i) => vevNb(g, n, 50 + i * 40 + (i > 1 ? 200 : 0), 196, 1.3, { happy: true })); if (!x.kid) copDrawKid(g, 110, 198, .9, t, false, 1, 'joy'); g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText('🎂', 180, 120); ['🎵', '🎶'].forEach((e, i) => { g.font = '18px sans-serif'; g.fillText(e, 140 + i * 80, 110 - ((t * 30 + i * 20) % 30)); }); } },
     { text: x.kid ? '吹蠟燭、許願！大家送了好多禮物給你！' : `${charName()}送上禮物！${x.name}：「謝謝你！這是最棒的生日！」`, draw: (g, W, H2, t) => { hall(g, W, H2, t); drawStar(g, 196 - Math.abs(Math.sin(t * 5)) * 8, 1.9, { happy: true }); if (!x.kid) copDrawKid(g, 110, 198, .9, t, false, 1, 'joy'); g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('🎁', 240, 170); g.fillText('🎁', 120, 172); vevHearts(g, 180, 110, t); for (let i = 0; i < 14; i++) { const ph = (t * .7 + i / 14) % 1; g.fillStyle = ['#ffd23f', '#ff8fb3', '#7bd389', '#6fb7e8'][i % 4]; g.fillRect((i * 47) % W, ph * H2, 5, 8); } } }
-  ], () => { B.party.push(x.id); if (x.n) G.friends[x.n.id] = (G.friends[x.n.id] || 0) + 2; const r = x.kid ? 1000 : 300; addBells(r); kidMoodUp(10); Sound.play('fanfare'); saveGame(); refreshTop(); toast(`🎂 ${x.name}的生日派對好成功！💰 +${r}`); });
+  ], () => { B.party.push(x.key); if (x.n) G.friends[x.n.id] = (G.friends[x.n.id] || 0) + 2; const r = x.kid ? 1000 : 300; addBells(r); kidMoodUp(10); Sound.play('fanfare'); saveGame(); refreshTop(); toast(`🎂 ${x.name}的生日派對好成功！💰 +${r}`); });
 }
 function openPhoneBday() {
   const sc = phoneShell(); phoneTop(sc, '📅 大家的生日', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body);
   bdayPeople().map(x => Object.assign(x, { left: bdayDaysTo(x.md) })).sort((a, b) => a.left - b.left).forEach(x => { const row = el('div', 'ph-row');
     row.appendChild(el('span', '', x.left === 0 ? '🎂' : '🎈')).style.fontSize = '24px'; const tx = el('div', ''); tx.append(el('b', '', x.name + (x.kid ? '（我）' : '')), el('small', '', `${x.md[0]} 月 ${x.md[1]} 日`)); row.appendChild(tx);
-    row.appendChild(el('span', 'ph-un', x.left === 0 ? '今天！' : `還有 ${x.left} 天`)).style.background = x.left === 0 ? '#e8505b' : '#8a94a6'; body.appendChild(row); });
+    const A = bdayAgo(x.md), canP = A.ago > 0 && A.ago < BDAY_WEEK && !bdayState().party.includes(`${x.id}@${A.year}`); row.appendChild(el('span', 'ph-un', x.left === 0 ? '今天！' : canP ? `還能辦派對 ${BDAY_WEEK - A.ago} 天` : `還有 ${x.left} 天`)).style.background = x.left === 0 || canP ? '#e8505b' : '#8a94a6'; body.appendChild(row); });
 }
 setTimeout(() => { try { bdayCheck(); } catch (e) {} }, 15000);
 function phoneSiblings() {
