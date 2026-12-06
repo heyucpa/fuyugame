@@ -6248,6 +6248,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-06T11:00', title: '📞 沒接到會再打來、任務也會打電話來', lines: [
+    ['🔁', '電話沒接到，過一下子會再打來一次'],
+    ['🆘', '遠方朋友有時候會打電話來求救，可以馬上去或等一下再去（沒接到就收進求救信箱）'],
+    ['📜', '各地方的主人會打電話來請你幫忙今天的任務，答應了就直接過去']
+  ] },
   { id: '2026-12-06T10:00', title: '📱 小手機來了！', lines: [
     ['📱', '畫面右邊多了小手機，有新訊息會亮紅點'],
     ['💬', '爸爸媽媽、阿婆、狗狗警官和朋友們會傳訊息給你，點選項或貼圖回覆'],
@@ -14020,14 +14025,15 @@ function helpTick(now) {
   if (now < helpNext) return; helpNext = now + 90000;
   try { if (G.away || G.guide !== 'done' || !$('#modal').hidden || vev || vis.who || document.getElementById('vevScene') || document.getElementById('showcase') || resting || hold || decorMode || (typeof isl !== 'undefined' && isl)) return; } catch (e) { return; }
   const h = helpState(); if ((h.d === today() && (h.dn || 0) >= 2) || h.list.length >= 3 || Math.random() > .3) return;   // 家長 11/24：多一點事件帶小朋友去舊地方 → 一天最多兩封
-  helpNew();
+  helpNew(null, true);
 }
-function helpNew(id) {
+function helpNew(id, auto) {   // auto：遊戲自己寄的（才有一半改成打電話）
   const h = helpState(); if (!id) { const pool = Object.keys(HELP_REQS).filter(k => !h.list.includes(k) && (!HELP_REQS[k].place || PLACES[HELP_REQS[k].place]) && !h.list.some(j => helpWhere(HELP_REQS[j]) === helpWhere(HELP_REQS[k]))); if (!pool.length) return false;
     // 🗺️ 優先寄「很久沒去」的地方（沒去過的最優先），再來是還沒幫過的信
     const stale = k => { const R = HELP_REQS[k], at = (G.visitAt || {})[R.place || R.dest]; return (at ? Math.min(60, Math.round((Date.parse(today()) - Date.parse(at)) / 864e5)) : 99) + (h.done[k] ? 0 : 20) + Math.random() * 6; };
     const L = pool.sort((a, b) => stale(b) - stale(a)).slice(0, 4); id = L[Math.floor(Math.random() * L.length)]; }
   const R = HELP_REQS[id]; h.dn = h.d === today() ? (h.dn || 0) + 1 : 1; h.d = today(); saveGame();
+  if (auto && Math.random() < .5 && typeof phoneHelpCall === 'function' && !G.away) { phoneHelpCall(id); return true; }   // 📱 家長 12/06：求救也可以打電話來
   Sound.play('knock');
   vevScene([
     { text: '📬 咻～一封信飛進來了！', draw: (g, W, H, t) => { vevBg(g, W, H, 'room', t); const k = Math.min(1, t / 1.2); g.font = '44px sans-serif'; g.textAlign = 'center'; g.fillText('✉️', 60 + k * 120, 70 + Math.sin(k * Math.PI) * -30 + k * 40); copDrawKid(g, 280, 196, 1.05, t, false, -1, 'wow'); } },
@@ -16743,7 +16749,7 @@ function travelArrive(place, roomIdx) {
   toast(`🚗 出發去${PLACES[place].name}！`);
   Sound.play('jump');
   commit();
-  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
+  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
 }
 /* 🚪 同一個地方的不同房間：房間牆上有真的門（家長：畫面中間應該要有出入口，不是只有左上角有標示）。
    左邊牆的門通到上一間、右邊牆的門通到下一間；門上掛牌子寫要去哪一間。點門 → 走過去、開門、進到下一間，
@@ -41149,7 +41155,15 @@ const PH_FRIEND_TOPICS = [
 ];
 function phoneFriends() { return NEIGHBORS.filter(Boolean).slice(0, 4).map(n => ({ id: 'nb_' + n.id, who: () => n, name: n.name || n.short, nb: n, topics: PH_FRIEND_TOPICS })); }
 function phonePeople() { return PHONE_PEOPLE.concat(phoneFriends()); }
-function phonePerson(id) { return phonePeople().find(q => q.id === id); }
+const phTemp = {};   // 打電話來求救的動物（不在通訊錄裡）
+function phonePerson(id) { return phTemp[id] || phonePeople().find(q => q.id === id); }
+function phoneHostPlace(hid) { return Object.keys(PLACES).find(k => PLACES[k] && PLACES[k].host === hid) || null; }
+let phoneMisPending = null, phoneRetry = null;
+function phoneOnArrive(place) { if (!phoneMisPending || phoneHostPlace(phoneMisPending) !== place) return; const hid = phoneMisPending; phoneMisPending = null; setTimeout(() => { try { hmisStart(hid); } catch (e) {} }, 1400); }
+function phoneMisCandidates() { return Object.keys(HOST_MIS || {}).filter(hid => HOSTS[hid] && phoneHostPlace(hid) && !hmisState().done[hid]); }
+function phoneMisCall(hid) { if (!phonePerson(hid)) phTemp[hid] = { id: hid, name: HOSTS[hid].name, who: () => HOSTS[hid], topics: [] }; phoneRing(hid, { mis: hid }); }
+function phoneHelpCall(helpId) { const R = HELP_REQS[helpId]; if (!R) return; const id = 'help_' + helpId;
+  phTemp[id] = { id, name: `${helpWhere(R)}的${R.who}`, icon: R.icon, who: () => null, topics: [] }; phoneRing(id, { help: helpId }); }
 function phoneState() { if (!G.phone || typeof G.phone !== 'object') G.phone = {}; const ph = G.phone; if (!ph.th || typeof ph.th !== 'object') ph.th = {}; if (!ph.un || typeof ph.un !== 'object') ph.un = {};
   if (ph.d !== today()) { ph.d = today(); ph.n = 0; ph.c = 0; } return ph; }
 function phoneFill(txt, P) { return String(txt).replace(/\{名字\}/g, charName()).replace(/\{寵物\}/g, (() => { try { return petName(); } catch (e) { return '寵物'; } })()).replace(/\{朋友\}/g, P ? P.name : ''); }
@@ -41162,10 +41176,10 @@ function phDrawWho(g, n, look, t) {   // 爸爸媽媽畫成人（跟家裡看到
   if (pw) { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[pw.outfit[key]] || PARENT_CLOTHES[pw.outfit[key]]; }); drawGirl(g, { t: t || 0, walking: false, blink: !!look.blink, outfit, hair: pw.hair, glasses: pw.glasses, face: look.talk ? 'joy' : undefined }); return; }
   drawNeighbor(g, n, look);
 }
-function phAvatar(P, size) { const box = el('div', 'ph-av'); box.style.width = box.style.height = size + 'px'; const n = P.who();
+function phAvatar(P, size) { const box = el('div', 'ph-av'); box.style.width = box.style.height = size + 'px'; const n = P.who(); if (!n) { box.textContent = P.icon || '📞'; box.style.fontSize = Math.round(size * .6) + 'px'; return box; }
   try { if (phParentWho(n)) { const dpr = window.devicePixelRatio || 1, c = document.createElement('canvas'); c.width = c.height = size * dpr; c.style.width = c.style.height = size + 'px'; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.translate(size / 2, size * 1.55); g.scale(size / 36, size / 36); phDrawWho(g, n, {}); box.appendChild(c); }
     else box.appendChild(renderNeighborPortrait(n, size, size, false)); } catch (e) { box.textContent = '🙂'; } return box; }
-function closePhone() { const o = document.getElementById('phoneWrap'); if (o) o.remove(); if (phoneRun) { cancelAnimationFrame(phoneRun.raf || 0); clearInterval(phoneRun.ring || 0); clearTimeout(phoneRun.tm || 0); phoneRun = null; } const b = document.getElementById('btnPhone'); if (b) b.classList.remove('ring'); phoneBadge(); }
+function closePhone() { const o = document.getElementById('phoneWrap'); if (o) o.remove(); if (phoneRun) { phoneRun.dead = true; cancelAnimationFrame(phoneRun.raf || 0); clearInterval(phoneRun.ring || 0); clearTimeout(phoneRun.tm || 0); phoneRun = null; } const b = document.getElementById('btnPhone'); if (b) b.classList.remove('ring'); phoneBadge(); }
 function phoneShell() { closePhone(); const wrap = el('div', 'phone-wrap'); wrap.id = 'phoneWrap'; wrap.onclick = e => { if (e.target === wrap) closePhone(); };
   const fr = el('div', 'phone-frame'), sc = el('div', 'phone-screen'); fr.appendChild(sc); wrap.appendChild(fr); document.body.appendChild(wrap); return sc; }
 function phoneTop(sc, title, back) { const top = el('div', 'phone-top'); if (back) { const b = el('button', '', '◀'); b.onclick = back; top.appendChild(b); } top.appendChild(el('span', 'sp', title)); const x = el('button', '', '✕'); x.onclick = closePhone; top.appendChild(x); sc.appendChild(top); return top; }
@@ -41226,40 +41240,53 @@ function openPhoneDial() {
     row.onclick = () => phoneCallOut(P.id); body.appendChild(row); });
 }
 function phoneCallOut(id) { phoneCallScreen(id, true); }
-function phoneRing(id) {   // 有人打來：手機響、按鈕會晃
-  const P = phonePerson(id); if (!P) return; const ph = phoneState(); ph.c = (ph.c || 0) + 1; saveGame();
-  phoneCallScreen(id, false);
+function phoneRing(id, opt) {   // 有人打來：手機響、按鈕會晃（opt：retry 再打一次、help 求救、mis 主人的任務）
+  const P = phonePerson(id); if (!P) return; const ph = phoneState(); if (!opt || !opt.retry) { ph.c = (ph.c || 0) + 1; saveGame(); }
+  phoneCallScreen(id, false, opt);
   const b = document.getElementById('btnPhone'); if (b) b.classList.add('ring');
 }
-function phoneCallScreen(id, out) {
-  const P = phonePerson(id); if (!P) return; const C = PH_CALLS[phoneCallKey(id, out)];
+function phoneCallScreen(id, out, opt) {
+  opt = opt || {}; const P = phonePerson(id); if (!P) return; let C = PH_CALLS[phoneCallKey(id, out)];
+  if (opt.help) { const R = HELP_REQS[opt.help]; C = { lines: [`喂？是{名字}嗎？我是${helpWhere(R)}的${R.who}！`, R.letter, '你可以來幫我們嗎？拜託拜託！'], ch: [['🦸 我現在就去！', '真的嗎？太好了！我等你！', 'help_go'], ['📬 等一下再去', '好…那你有空一定要來喔！', 'help_later']] }; }
+  if (opt.mis) { const M = hmisPick(opt.mis); C = { lines: [`喂～{名字}，我是${HOSTS[opt.mis].name}！`, `今天想請你幫一個忙：${M ? M.name : '幫我一下'}。`, '你可以過來嗎？'], ch: [['好！我馬上過去', '太好了！我等你！', 'mis_go'], ['我等一下再去', '好，有空再來找我喔！']] }; }
   const sc = phoneShell(), box = el('div', 'ph-call'); sc.appendChild(box);
   const cv = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, S = 150; cv.width = cv.height = S * dpr; cv.style.width = cv.style.height = S + 'px'; cv.style.borderRadius = '50%'; cv.style.background = '#fff1e2';
   const g = cv.getContext('2d'); box.append(cv, el('h3', '', P.name)); const sub = el('div', 'ph-sub', out ? '撥號中…' : '來電中…'); box.appendChild(sub);
   const line = el('div', 'ph-line', ''); line.style.visibility = 'hidden'; box.appendChild(line); const ch = el('div', 'ph-ch'); box.appendChild(ch); const btns = el('div', 'ph-btns'); box.appendChild(btns);
   let state = 'ring', t = 0, last = performance.now(), talkT = 0, li = 0;
-  phoneRun = { raf: 0, ring: 0, tm: 0 };
-  const draw = now => { if (!phoneRun) return; phoneRun.raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; talkT = Math.max(0, talkT - dt);
+  const run = phoneRun = { raf: 0, ring: 0, tm: 0, dead: false };
+  const draw = now => { if (run.dead) return; run.raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; talkT = Math.max(0, talkT - dt);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S, S); g.fillStyle = '#fff1e2'; g.fillRect(0, 0, S, S);
     const shake = state === 'ring' ? Math.sin(t * 30) * .08 : 0, bob = state === 'talk' ? Math.abs(Math.sin(t * 6)) * 2 : 0;
     const isPar = !!phParentWho(P.who()), mouth = talkT > 0 && Math.sin(t * 18) > 0;
-    g.save(); g.translate(S / 2, isPar ? S * 1.38 - bob : S - 8 - bob); g.rotate(shake); g.scale(isPar ? 3.3 : 2.6, isPar ? 3.3 : 2.6); try { phDrawWho(g, P.who(), { happy: !mouth, talk: mouth, blink: false, fx: 0, clean: 100 }, t); } catch (e) {} g.restore();
+    if (!P.who()) { g.save(); g.translate(S / 2, S / 2 + 8 - bob); g.rotate(shake); g.font = '80px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.icon || '📞', 0, 0); g.restore(); g.textBaseline = 'alphabetic'; }
+    else {
+    g.save(); g.translate(S / 2, isPar ? S * 1.38 - bob : S - 8 - bob); g.rotate(shake); g.scale(isPar ? 3.3 : 2.6, isPar ? 3.3 : 2.6); try { phDrawWho(g, P.who(), { happy: !mouth, talk: mouth, blink: false, fx: 0, clean: 100 }, t); } catch (e) {} g.restore(); }
     if (state === 'ring') { g.strokeStyle = `rgba(232,80,91,${.5 + Math.sin(t * 10) * .4})`; g.lineWidth = 3; [0, 1].forEach(i => { g.beginPath(); g.arc(S / 2, S / 2, 50 + i * 12 + (t * 30) % 12, -.6, .6); g.stroke(); g.beginPath(); g.arc(S / 2, S / 2, 50 + i * 12 + (t * 30) % 12, Math.PI - .6, Math.PI + .6); g.stroke(); }); } };
-  phoneRun.raf = requestAnimationFrame(draw);
-  const hang = (msg) => { if (phoneRun) { clearInterval(phoneRun.ring); clearTimeout(phoneRun.tm); } Sound.play('click'); state = 'end'; sub.textContent = msg || '通話結束'; btns.innerHTML = ''; ch.innerHTML = ''; const lb1 = box.querySelector('.ph-lb'); if (lb1) lb1.remove(); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
+  run.raf = requestAnimationFrame(draw);
+  const hang = (msg) => { if (run.dead) return; clearInterval(run.ring); clearTimeout(run.tm); Sound.play('click'); state = 'end'; sub.textContent = msg || '通話結束'; btns.innerHTML = ''; ch.innerHTML = ''; const lb1 = box.querySelector('.ph-lb'); if (lb1) lb1.remove(); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
     const ok = el('button', 'ph-no', '📴'); ok.style.background = '#8a94a6'; ok.onclick = () => openPhone(); btns.appendChild(ok); };
-  const talk = () => { state = 'talk'; sub.textContent = '通話中'; btns.innerHTML = ''; const lb0 = box.querySelector('.ph-lb'); if (lb0) lb0.remove(); line.style.visibility = 'visible'; clearInterval(phoneRun.ring); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
-    const next = () => { if (!phoneRun || state !== 'talk') return; if (li < C.lines.length) { const tx = phoneFill(C.lines[li++], P); line.textContent = tx; talkT = 2; try { speak(tx); } catch (e) {} phoneRun.tm = setTimeout(next, 2600); }
+  const talk = () => { state = 'talk'; sub.textContent = '通話中'; btns.innerHTML = ''; const lb0 = box.querySelector('.ph-lb'); if (lb0) lb0.remove(); line.style.visibility = 'visible'; clearInterval(run.ring); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
+    const next = () => { if (run.dead || state !== 'talk') return; if (li < C.lines.length) { const tx = phoneFill(C.lines[li++], P); line.textContent = tx; talkT = 2; try { speak(tx); } catch (e) {} run.tm = setTimeout(next, 2600); }
       else { ch.innerHTML = ''; C.ch.forEach(([mine, theirs, act]) => { const b = el('button', '', phoneFill(mine, P)); b.onclick = () => { ch.innerHTML = ''; line.textContent = phoneFill(theirs, P); talkT = 1.6; try { speak(line.textContent); } catch (e) {} Sound.play('coin');
             if (act === 'invite' && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; setTimeout(() => toast(`🏠 ${P.name}等一下會來家裡玩！`), 600); }
-            setTimeout(() => { hang('通話結束'); if (act && act !== 'invite' && PH_GO[act]) setTimeout(() => PH_GO[act][1](), 700); }, 1800); }; ch.appendChild(b); }); } };
+            if (act === 'help_later') { const h = helpState(); if (!h.list.includes(opt.help)) h.list.push(opt.help); saveGame(); try { helpChip(); } catch (e) {} setTimeout(() => toast('📬 收進求救信箱了！有空再去幫忙'), 600); }
+            setTimeout(() => { if (run.dead) return; hang('通話結束');
+              if (act === 'help_go') setTimeout(() => { closePhone(); helpGo(opt.help); }, 700);
+              else if (act === 'mis_go') setTimeout(() => { closePhone(); const pl = phoneHostPlace(opt.mis); if (G.away && G.away.place === pl) hmisStart(opt.mis); else { phoneMisPending = opt.mis; travelTo(pl); } }, 700);
+              else if (act && act !== 'invite' && PH_GO[act]) setTimeout(() => PH_GO[act][1](), 700); }, 1800); }; ch.appendChild(b); }); } };
     const end = el('button', 'ph-no', '📴'); end.onclick = () => hang('通話結束'); btns.appendChild(end); next(); };
-  if (out) { Sound.play('click'); phoneRun.tm = setTimeout(talk, 1300); const end = el('button', 'ph-no', '📴'); end.onclick = () => hang('取消了'); btns.appendChild(end); }
-  else { let k = 0; phoneRun.ring = setInterval(() => { Sound.play('note', k++ % 4); if (k > 24) { clearInterval(phoneRun.ring); phoneAdd(id, 0, '剛剛打電話給你，你沒接到～有空回我喔！'); hang('未接來電'); } }, 500);
+  if (out) { Sound.play('click'); run.tm = setTimeout(talk, 1300); const end = el('button', 'ph-no', '📴'); end.onclick = () => hang('取消了'); btns.appendChild(end); }
+  else { let k = 0;
+    const missed = (txt, how) => { if (opt.help) { const h = helpState(); if (!h.list.includes(opt.help)) h.list.push(opt.help); saveGame(); try { helpChip(); } catch (e) {} setTimeout(() => toast(`📬 ${P.name}的求救留言放進信箱了`), 400); }
+      else { if (phonePeople().some(q => q.id === id)) phoneAdd(id, 0, opt.retry ? '又打給你了，你還在忙嗎？沒關係，有空回我喔！' : txt); if (!opt.retry) phoneRetry = { id, at: performance.now() + 120000 + Math.random() * 60000, mis: opt.mis || null }; }
+      hang(how); };
+    if (opt.retry) sub.textContent = '又打來了…';
+    run.ring = setInterval(() => { if (run.dead) { clearInterval(run.ring); return; } Sound.play('note', k++ % 4); if (k > 24) { clearInterval(run.ring); missed('剛剛打電話給你，你沒接到～等一下再打給你喔！', '未接來電'); } }, 500);
     const no = el('button', 'ph-no', '❌'), ok = el('button', 'ph-ok', '✅'); no.title = '不接'; ok.title = '接聽';
-    no.onclick = () => { phoneAdd(id, 0, '剛剛打電話給你，你在忙嗎？有空回我喔！'); hang('沒有接'); }; ok.onclick = () => { Sound.play('coin'); talk(); };
+    no.onclick = () => missed('剛剛打電話給你，你在忙嗎？等一下再打給你喔！', '沒有接'); ok.onclick = () => { Sound.play('coin'); phoneRetry = phoneRetry && phoneRetry.id === id ? null : phoneRetry; talk(); };
     btns.append(no, ok); const lb = el('div', ''); lb.className = 'ph-lb'; lb.style.cssText = 'display:flex;gap:56px;font-size:13px;opacity:.85'; lb.append(el('span', '', '不接'), el('span', '', '接聽')); box.appendChild(lb); }
-  phoneCallScreen.test = { accept: () => { const b = btns.querySelector('.ph-ok'); if (b) b.click(); }, decline: () => { const b = btns.querySelector('.ph-no'); if (b) b.click(); }, get state() { return state; }, get li() { return li; }, ch, line };
+  phoneCallScreen.test = { opt, C, accept: () => { const b = btns.querySelector('.ph-ok'); if (b) b.click(); }, decline: () => { const b = btns.querySelector('.ph-no'); if (b) b.click(); }, get state() { return state; }, get li() { return li; }, ch, line };
 }
 /* 有人主動傳訊息／打電話來：玩 90 秒以後，每 3～5 分鐘一次；一天最多 4 則訊息、2 通電話。在玩小遊戲、看動畫的時候不會來。 */
 function phoneTick() {
@@ -41267,9 +41294,11 @@ function phoneTick() {
     if (typeof G === 'undefined' || !G || G.guide !== 'done' || document.hidden) return;
     const now = performance.now(); if (!phoneNextAt) { phoneNextAt = now + 90000; return; } if (now < phoneNextAt) return;
     if (!$('#modal').hidden || document.getElementById('phoneWrap') || document.getElementById('vevScene') || (typeof isl !== 'undefined' && isl)) { phoneNextAt = now + 20000; return; }
+    if (phoneRetry && now > phoneRetry.at) { const r = phoneRetry; phoneRetry = null; phoneNextAt = now + 120000; phoneRing(r.id, { retry: true, mis: r.mis }); return; }   // 沒接到的再打一次
     phoneNextAt = now + 180000 + Math.random() * 120000;
     const ph = phoneState(), people = phonePeople(), P = people[Math.floor(Math.random() * people.length)];
-    if ((ph.c || 0) < 2 && Math.random() < .35 && (PH_CALLS[P.id] || P.nb)) { phoneRing(P.id); return; }
+    const mc = phoneMisCandidates(); if ((ph.c || 0) < 3 && mc.length && Math.random() < .3) { const hid = mc[Math.floor(Math.random() * mc.length)]; phoneMisCall(hid); return; }   // 📜 主人打電話來請你幫忙
+    if ((ph.c || 0) < 3 && Math.random() < .35 && (PH_CALLS[P.id] || P.nb)) { phoneRing(P.id); return; }
     if ((ph.n || 0) >= 4) return; ph.n = (ph.n || 0) + 1; phoneSendTopic(P.id); Sound.play('pop'); toast(`📱 ${P.name}傳訊息給你了！`);
   } catch (e) {}
 }

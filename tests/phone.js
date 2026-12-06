@@ -1,4 +1,4 @@
-// 小手機：按鈕和紅點、聊天（收訊息、選項回覆、貼圖、出發按鈕）、來電接／不接（不接留未接訊息）、自己打電話邀朋友、存檔檢查
+// 小手機：沒接會再打一次（只一次）、求救電話（沒接收進信箱）、主人任務電話（答應就過去）、按鈕和紅點、聊天（收訊息、選項回覆、貼圖、出發按鈕）、來電接／不接（不接留未接訊息）、自己打電話邀朋友、存檔檢查
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -23,6 +23,16 @@ const path = require('path');
       phoneRing('mom'); await w(200); phoneCallScreen.test.accept(); await w(300); o.talking = phoneCallScreen.test.state === 'talk' && /媽媽/.test(phoneCallScreen.test.line.textContent);
       closePhone(); phoneInvite = null; phoneCallOut(fid); await w(1500); for (let i = 0; i < 6 && !phoneCallScreen.test.ch.children.length; i++) await w(1000);
       const inv = [...phoneCallScreen.test.ch.children].find(b => /來我家/.test(b.textContent)); if (inv) inv.click(); o.invite = phoneInvite === NEIGHBORS[0].id; closePhone();
+      phoneRetry = null; phoneRing('dad'); await w(100); phoneCallScreen.test.decline(); o.retrySet = !!phoneRetry && phoneRetry.id === 'dad'; closePhone();
+      phoneRetry.at = 0; phoneNextAt = 1; $('#modal').hidden = true; phoneTick(); await w(200); o.retryRing = phoneCallScreen.test.opt.retry === true && /又打來了/.test(document.getElementById('phoneWrap').textContent) && !phoneRetry;
+      phoneCallScreen.test.decline(); o.noThird = !phoneRetry; closePhone();
+      const h = helpState(); h.list = []; phoneHelpCall('ice'); await w(100); o.helpCall = /企鵝/.test(document.getElementById('phoneWrap').textContent); phoneCallScreen.test.decline(); await w(500); o.helpMissMailbox = helpState().list.includes('ice'); closePhone();
+      h.list = []; phoneHelpCall('ice'); await w(100); phoneCallScreen.test.accept(); for (let i = 0; i < 25 && !phoneCallScreen.test.ch.children.length; i++) await w(600);
+      [...phoneCallScreen.test.ch.children].find(b => /等一下/.test(b.textContent)).click(); await w(300); o.helpLater = helpState().list.includes('ice'); closePhone();
+      const hm = hmisState(); if (hm.done) delete hm.done.librarian; o.misCand = phoneMisCandidates().includes('librarian'); phoneMisCall('librarian'); await w(100);
+      o.misLines = /今天想請你幫一個忙/.test(phoneCallScreen.test.C.lines.join('')) && phoneCallScreen.test.opt.mis === 'librarian';
+      phoneCallScreen.test.accept(); for (let i = 0; i < 25 && !phoneCallScreen.test.ch.children.length; i++) await w(600);
+      [...phoneCallScreen.test.ch.children].find(b => /馬上過去/.test(b.textContent)).click(); await w(2800); o.misGo = phoneMisPending === 'librarian' || (G.away && G.away.place === phoneHostPlace('librarian')); closePhone();
       const bad = JSON.parse(JSON.stringify(G)); bad.phone = { th: { police: [[0, 'hi', 1], ['x'], [1, 5, 2]], ['z'.repeat(40)]: [] }, un: { police: 'x', mom: 2 }, n: 999, evil: 1 };
       const nn = normalizeSave(bad).phone; o.saveClean = nn.th.police.length === 1 && !nn.th['z'.repeat(40)] && !('police' in nn.un) && nn.un.mom === 2 && !('n' in nn) && !('evil' in nn);
       o.saveKeep = normalizeSave(JSON.parse(JSON.stringify(G))).phone.th.police.length === 5;
