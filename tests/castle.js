@@ -1,4 +1,4 @@
-// 海底王子城堡：地點（兩間、潛水艇）、王子長得像爸爸（同髮型眼鏡＋皇冠披風）、跳舞（按對動作、星星、珍珠皇冠）、每天的活動一天領一次、找珍珠、存檔檢查
+// 海底王子城堡：地點（兩間、潛水艇）、王子是鯊魚王子（背鰭＋皇冠）、跳舞（按對動作、星星、珍珠皇冠）、每天的活動一天領一次、找珍珠、存檔檢查
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -11,8 +11,8 @@ const path = require('path');
     try {
       G.guide = 'done'; $('#modal').hidden = true; delete G.castle;
       const next = async n => { for (let i = 0; i < n; i++) { const nx = [...document.querySelectorAll('button')].find(b => /下一頁|好！/.test(b.textContent) && b.offsetParent); if (nx) nx.click(); await w(250); } };
-      o.place = !!PLACES.castle && PLACES.castle.rooms.length === 2 && HOSTS.prince.parentOf === 1 && placeIsle('castle') === '海底・坐潛水艇';
-      const pw = princeWho(); o.dadFace = pw.hair === PARENTS[1].hair && pw.glasses === PARENTS[1].glasses && pw.outfit.head === 'crown' && !!PARENT_CLOTHES.prince_cape;
+      o.place = !!PLACES.castle && PLACES.castle.rooms.length === 2 && HOSTS.prince.sharkFin === true && HOSTS.prince.parentOf == null && placeIsle('castle') === '海底・坐潛水艇';
+      const pw = princeWho(); o.dadFace = pw === HOSTS.prince && pw.crown === true && /鯊魚/.test(pw.name);
       travelArrive('castle', 0); await w(800); $('#modal').hidden = true; o.arrived = G.away && G.away.place === 'castle' && roomIcon(PLACES.castle.rooms[1], 1) === '💃';
       const ids = PLACES.castle.rooms[0].items.map(i => i.id); o.furn = ['castle_throne', 'castle_pillar', 'coral_red', 'seaweed', 'clam_shell'].every(id => ids.includes(id) && !!FURN_BY_ID[id]);
       openPrinceDance(); await w(300); const T = openPrinceDance.test; o.danceNotes = T.notes.length === 16;
