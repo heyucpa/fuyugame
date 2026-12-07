@@ -6304,6 +6304,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-07T23:00', title: '🏝️ 小島居民分成兩隊吵架', lines: [
+    ['🏝️', '島上的居民分成兩隊、插旗子吵起來了！去兩邊聽聽看，想一個公平的辦法'],
+    ['🏅', '也可以辦一場友誼賽，輸贏都要握手，最後開全島和好大會']
+  ] },
   { id: '2026-12-07T22:30', title: '🦹 壞蛋連續劇、😇 正義天使、🕊️ 和平小使者', lines: [
     ['🦹', '四個新壞蛋：搗蛋烏鴉幫、噴墨章魚、調皮影子怪、颱風小魔王！一天一章，最後幫他們變好人'],
     ['👭', '妹妹一直都在家裡，會跟你吵架、也會跟你和好'],
@@ -7994,6 +7998,7 @@ function normalizeSave(g) {
     if (out.phoneSkin != null && !(typeof out.phoneSkin === 'string' && (out.phoneSkin === 'basic' || (out.phoneSkin === 'custom' && typeof out.phoneArt === 'string') || (SK.includes(out.phoneSkin) && (out.phoneSkins || []).includes(out.phoneSkin))))) delete out.phoneSkin; }
   if (out.sq != null && !(isObj(out.sq) && typeof out.sq.d === 'string')) delete out.sq; if (out.angel != null && !(isObj(out.angel) && typeof out.angel.d === 'string' && Number.isInteger(out.angel.n) && out.angel.n >= 0 && out.angel.n < 999)) delete out.angel; if (out.angelBadge != null && out.angelBadge !== 1) delete out.angelBadge;
   if (out.vil != null) { if (!isObj(out.vil)) delete out.vil; else { const o2 = {}; Object.keys(out.vil).forEach(k => { const v = out.vil[k]; if (/^[a-z]{2,10}$/.test(k) && isObj(v) && Number.isInteger(v.ch) && v.ch >= 0 && v.ch <= 3) o2[k] = { ch: v.ch, d: typeof v.d === 'string' ? v.d.slice(0, 12) : '' }; }); out.vil = o2; } }   // 🦹 壞蛋連續劇
+  if (out.iwar != null) { if (!isObj(out.iwar)) delete out.iwar; else { const o2 = {}; Object.keys(out.iwar).forEach(k => { if (k.length <= 20 && out.iwar[k] === 'done') o2[k] = 'done'; }); out.iwar = o2; } }   // 🏝️ 小島居民和好
   if (out.peace != null) { if (!isObj(out.peace)) delete out.peace; else { const o2 = {}; Object.keys(out.peace).forEach(k => { if (k.length <= 20 && out.peace[k] === 'done') o2[k] = 'done'; }); out.peace = o2; } } if (out.peaceMedal != null && !(Number.isInteger(out.peaceMedal) && out.peaceMedal >= 0 && out.peaceMedal < 99)) delete out.peaceMedal;
   if (out.pq != null && !(isObj(out.pq) && typeof out.pq.d === 'string')) delete out.pq; if (out.cf != null && !(isObj(out.cf) && typeof out.cf.d === 'string' && Number.isInteger(out.cf.n) && out.cf.n >= 0 && out.cf.n < 20)) delete out.cf; if (out.rep != null && typeof out.rep !== 'string') delete out.rep;   // 😠 吵架場景
   ['tipSkip', 'giftDay'].forEach(k => { if (out[k] == null) return; if (!isObj(out[k])) { delete out[k]; return; } const o2 = {}; Object.keys(out[k]).forEach(id => { if (id.length <= 30 && typeof out[k][id] === 'string' && out[k][id].length <= 12) o2[id] = out[k][id]; }); out[k] = o2; });   // 🔔 小提醒／🎁 送禮物
@@ -42472,6 +42477,39 @@ function peacePlay(id) {
       () => { G.peace = Object.assign({}, G.peace, { [id]: 'done' }); G.peaceMedal = (G.peaceMedal || 0) + 1; addBells(500); fpalUp(A.a); fpalUp(A.b); kidMoodUp(10); try { buddyQuestDone('peace:' + id); qStampAdd(); } catch (e) {} saveGame(); refreshTop(); Sound.play('fanfare'); toast('🕊️ 兩國和好了！得到和平獎章 💰 +500'); });
   }));
 }
+/* ===== 🏝️ 小島居民分成兩隊吵起來（家長 12/07：小島居民之間的戰爭）=====
+   不畫武器、不打仗：居民分成兩隊插旗子、互不相讓，小可愛去兩邊聽聽看 → 選一個公平的辦法（或辦一場友誼賽、輸贏都握手）→ 全島和好大會。
+   手機「📋 任務」裡看得到，一件一件做。G.iwar = { 事件: 'done' } */
+const ISLAND_WARS = [
+  { id: 'tree', title: '東村和西村搶公園的大樹', a: '東村', b: '西村', aSay: '大樹下是我們野餐的地方！', bSay: '大樹是我們綁盪鞦韆的地方！', flagA: '#e8505b', flagB: '#3f86c0',
+    opts: [['🧺 早上給東村野餐，下午給西村盪鞦韆', true], ['🚧 把大樹圍起來誰都不准用', false, '這樣大家都不能用了，會更難過喔～'], ['🌳 一起再種一棵大樹，一村一棵', true], ['😤 誰的人多誰就贏', false, '人多不一定公平喔～']], contest: '野餐盪鞦韆大會', end: '東村在樹下鋪了野餐墊，西村在樹枝上綁了盪鞦韆——大家一邊野餐一邊盪鞦韆！' },
+  { id: 'pool', title: '海邊隊和山上隊搶游泳池', a: '海邊隊', b: '山上隊', aSay: '我們要在游泳池練習比賽！', bSay: '我們要在游泳池玩水球！', flagA: '#6fb7e8', flagB: '#7bd389',
+    opts: [['⏰ 一隊用一個小時，輪流', true], ['🏊 把游泳池分成兩半，一邊練習一邊玩', true], ['🔒 把游泳池鎖起來', false, '這樣誰都不能游了喔～'], ['😠 把對方趕走', false, '趕走別人，對方會好傷心喔～']], contest: '水上友誼賽', end: '海邊隊和山上隊一起辦了一場水上友誼賽，比完還一起玩水球！' },
+  { id: 'noise', title: '早起隊和晚睡隊吵得睡不著', a: '早起隊', b: '晚睡隊', aSay: '晚睡隊晚上唱歌好吵，我們睡不著！', bSay: '早起隊一大早就割草，吵醒我們了！', flagA: '#ffd23f', flagB: '#b18cff',
+    opts: [['🤫 晚上九點以後小聲、早上八點以前不割草', true], ['🎵 一起在下午辦音樂會、一起割草', true], ['🏠 叫對方搬家', false, '叫別人搬走，不是好辦法喔～'], ['📢 用更大聲的聲音吵回去', false, '這樣會越吵越大聲喔～']], contest: '下午音樂會', end: '大家約好時間：晚上小聲、早上晚一點割草，下午一起開音樂會！' }
+];
+function iwarQuests() { const L = []; ISLAND_WARS.forEach(A => { if ((G.iwar || {})[A.id] === 'done') return; L.push({ key: 'iwar:' + A.id, kind: 'iwar', id: A.id, icon: '🏝️', title: `小島和平：${A.title}`, where: '小島', who: '服務處' }); }); return L; }
+function iwarTeams(A) { const nb = NEIGHBORS.filter(Boolean), k = ISLAND_WARS.indexOf(A) * 2; const pick = i => nb[(k + i) % nb.length]; return [[pick(0), pick(1), pick(2)], [pick(3), pick(4), pick(5)]]; }
+function iwarDraw(g, W, H, t, A, look, side) {
+  vevBg(g, W, H, 'yard', t); const [TA, TB] = iwarTeams(A);
+  const flag = (x, c) => { g.fillStyle = '#8a7a6a'; g.fillRect(x, 70, 3, 60); g.fillStyle = c; g.beginPath(); g.moveTo(x + 3, 70); g.lineTo(x + 30 + Math.sin(t * 5) * 3, 80); g.lineTo(x + 3, 92); g.fill(); };
+  if (side !== 'b') { flag(20, A.flagA); TA.forEach((n, i) => vevNb(g, n, 40 + i * 42, 196 - (look.happy ? Math.abs(Math.sin(t * 6 + i)) * 6 : 0), 1.3, look)); }
+  if (side !== 'a') { flag(W - 50, A.flagB); TB.forEach((n, i) => vevNb(g, n, W - 40 - i * 42, 196 - (look.happy ? Math.abs(Math.sin(t * 6 + i)) * 6 : 0), 1.3, look)); }
+  copDrawKid(g, W / 2, 200, .95, t, false, 1, look.happy ? 'joy' : 'worried');
+}
+function iwarPlay(id) {
+  const A = ISLAND_WARS.find(x => x.id === id); if (!A) return; const H = HOSTS.service;
+  vevScene([
+    { text: `📞 ${H.name}：「不好了！${A.a}和${A.b}吵起來了，兩邊都插了旗子，誰也不讓誰！」`, draw: (g, W, Hh, t) => { iwarDraw(g, W, Hh, t, A, { angry: true }); g.font = '26px sans-serif'; g.textAlign = 'center'; g.fillText('💢', 180, 100 + Math.sin(t * 8) * 3); } },
+    { text: `先去聽聽${A.a}怎麼說：「${A.aSay}」`, draw: (g, W, Hh, t) => iwarDraw(g, W, Hh, t, A, { angry: true }, 'a') },
+    { text: `再去聽聽${A.b}怎麼說：「${A.bSay}」`, draw: (g, W, Hh, t) => iwarDraw(g, W, Hh, t, A, { angry: true }, 'b') }
+  ], () => choiceWindow('🏝️ 小島和平', `兩邊說的都有道理……要怎麼讓${A.a}和${A.b}和好？`, A.opts.concat([[`🏅 辦一場「${A.contest}」，輸贏都要握手`, true]]), o => {
+    const contest = o[0].startsWith('🏅');
+    const done = () => vevScene([{ text: `🎉 全島和好大會！${A.end}`, draw: (g, W, Hh, t) => { iwarDraw(g, W, Hh, t, A, { happy: true }); vevHearts(g, 180, 80, t); ['#ff8fb3', '#ffd23f', '#6fb7e8'].forEach((c, i) => { const r = (t * 40 + i * 25) % 50; g.strokeStyle = c; g.globalAlpha = 1 - r / 50; g.lineWidth = 2; g.beginPath(); g.arc(90 + i * 90, 50, r, 0, 7); g.stroke(); }); g.globalAlpha = 1; } }], () => {
+      G.iwar = Object.assign({}, G.iwar, { [id]: 'done' }); iwarTeams(A).flat().forEach(n => { let ok = false; try { ok = bondAdd('nb_' + n.id, 1, '小島和好大會'); } catch (e) {} if (!ok) G.friends[n.id] = (G.friends[n.id] || 0) + 1; }); addBells(500); kidMoodUp(10); try { buddyQuestDone('iwar:' + id); qStampAdd(); } catch (e) {} saveGame(); refreshTop(); Sound.play('fanfare'); toast(`🏝️ ${A.a}和${A.b}和好了！你是小島和平大使！💰 +500`); });
+    if (contest) tapQuest({ title: A.contest, how: '幫兩隊加油！點愛心💗和星星⭐，讓比賽好好玩！（輸贏都沒關係）', good: ['💗', '⭐'], bad: [], need: 10 }, done); else done();
+  }));
+}
 function serviceReport(w) {
   const Q = G.quarrel, A = quarrelNb(Q.a), B = quarrelNb(Q.b), T = QUARREL_TOPICS[Q.t] || QUARREL_TOPICS[0], H = HOSTS.service;
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
@@ -43966,7 +44004,7 @@ const PH_SECRET = {   // ❤️❤️❤️ 解鎖的心事聊天
 function questList() {
   const L = []; try { helpState().list.forEach(id => { const R = HELP_REQS[id]; if (R) L.push({ key: 'help:' + id, kind: 'help', id, icon: R.icon || '📬', title: R.title, where: helpWhere(R), who: R.who }); }); } catch (e) {}
   try { const k = wxToday(); if (k && !wxQuestDone()) L.unshift({ key: 'wx:' + today(), kind: 'wx', id: k, icon: WX_DAYS[k].name.split(' ')[0], title: WX_DAYS[k].quest, where: '小島', who: WX_DAYS[k].name }); } catch (e) {}
-  try { vilQuests().forEach(q => L.push(q)); peaceQuests().forEach(q => L.push(q)); } catch (e) {}
+  try { vilQuests().forEach(q => L.push(q)); peaceQuests().forEach(q => L.push(q)); iwarQuests().forEach(q => L.push(q)); } catch (e) {}
   try { phoneMisCandidates().forEach(hid => { const M = hmisPick(hid); if (M) L.push({ key: 'mis:' + hid, kind: 'mis', id: hid, icon: '📜', title: M.name, where: PLACES[phoneHostPlace(hid)].name, who: HOSTS[hid].name }); }); } catch (e) {}
   return L;
 }
@@ -43999,6 +44037,7 @@ function questStart(q) {
   if (q.kind === 'wx') { openWxGame(); return; }
   if (q.kind === 'vil') { vilPlay(q.id); return; }
   if (q.kind === 'peace') { peacePlay(q.id); return; }
+  if (q.kind === 'iwar') { iwarPlay(q.id); return; }
   if (q.kind === 'help') { helpGo(q.id); return; }
   const pl = phoneHostPlace(q.id); if (G.away && G.away.place === pl) hmisStart(q.id); else { phoneMisPending = q.id; travelTo(pl); }
 }
@@ -44089,7 +44128,7 @@ function weekKey(d) { d = d || new Date(); const m = new Date(d.getFullYear(), d
 function qStampState() { const wk = weekKey(); if (!G.qstamp || G.qstamp.wk !== wk) G.qstamp = { wk, n: 0, got: 0 }; return G.qstamp; }
 function qStampAdd() { const S = qStampState(); if (S.n >= 5) return; S.n++; if (S.n >= 5 && !S.got) { S.got = 1; addBells(800); setTimeout(() => toast('📅 這週的任務集點卡集滿 5 個章了！大禮物 💰 +800'), 1200); } else setTimeout(() => toast(`📅 任務集點卡蓋一個章（${S.n} / 5）`), 1200); saveGame(); }
 /* ===== 📔 一起做完任務，陪你的人會在日記裡留言（家長 12/07）===== */
-function questTitle(key) { const [k, id] = key.split(':'); try { if (k === 'vil') return VILLAINS.find(v => v.id === id).name; if (k === 'peace') return PEACE_ARCS.find(v => v.id === id).title; if (k === 'help') return HELP_REQS[id].title; if (k === 'mis') return hmisPick(id).name; if (k === 'wx') return WX_DAYS[wxToday()].quest; } catch (e) {} return '任務'; }
+function questTitle(key) { const [k, id] = key.split(':'); try { if (k === 'vil') return VILLAINS.find(v => v.id === id).name; if (k === 'peace') return PEACE_ARCS.find(v => v.id === id).title; if (k === 'iwar') return ISLAND_WARS.find(v => v.id === id).title; if (k === 'help') return HELP_REQS[id].title; if (k === 'mis') return hmisPick(id).name; if (k === 'wx') return WX_DAYS[wxToday()].quest; } catch (e) {} return '任務'; }
 function diaryBuddyNote(name, key, line) { const L = diaryList(); L.push({ d: today(), at: Date.now(), mood: '🤝', text: `今天跟${name}一起完成了「${questTitle(key)}」！`, by: 'mom', byName: name, re: line, reAt: 0 }); if (L.length > 60) L.splice(0, L.length - 60); saveGame(); }
 /* ===== 🌀 全島天氣日（家長 12/07）=====
    有些日子是特別的天氣日（大約 4 天一次）：🌀 颱風日、❄️ 下雪日（冬天）、🌈 彩虹日。
