@@ -43194,7 +43194,7 @@ const PH_CALLS = {
   out_dad: { lines: ['喂～爸爸在學校喔！', '你要乖乖的，爸爸下課就回家！'], ch: [['爸爸加油！', '謝謝！'], ['我等你回來', '好，等我！']] },
   out_police: { lines: ['這裡是警察局，我是狗狗警官！', '今天有案子要辦喔，要來幫忙嗎？'], ch: [['好！我去！', '警察局見！', 'police'], ['我先玩別的', '好，需要你再打給我！']] },
   out_friend: { lines: ['喂～是{名字}嗎？', '找我有什麼事呀？'], ch: [['來我家玩！', '好呀！我馬上過去！', 'invite'], ['只是想跟你說嗨', '嗨！嘻嘻～']] },
-  out_other: { lines: ['喂～你好呀！', '有什麼事嗎？'], ch: [['想跟你聊天', '好呀，我也很開心！'], ['沒事，掰掰～', '掰掰！']] },
+  out_other: { lines: ['喂～你好呀！', '有什麼事嗎？'], ch: [['想跟你聊天', '好呀！我們來聊天！', 'chat'], ['沒事，掰掰～', '掰掰！']] },
   sib: { lines: ['喂～{名字}！是我啦！', '我剛剛在玩，突然好想跟你說話！', '你在做什麼呀？'], ch: [['在玩遊戲！', '我也是！我們都好會玩！'], ['在想你', '嘻嘻，我也想你！']] },
   out_sib: { lines: ['喂？{名字}，怎麼了？', '要找我玩嗎？'], ch: [['對呀！一起玩', '好呀！等一下就去找你！'], ['只是想聽你的聲音', '嘻嘻，我也是～']] }
 };
@@ -43235,10 +43235,23 @@ function phoneCallScreen(id, out, opt) {
   const hang = (msg) => { if (run.dead) return; clearInterval(run.ring); clearTimeout(run.tm); Sound.play(state === 'talk' ? 'hangup' : 'click'); if (run.duck) { run.duck = false; setTimeout(() => { try { Sound.duck(false); } catch (e) {} }, 700); } state = 'end'; sub.textContent = msg || '通話結束'; btns.innerHTML = ''; ch.innerHTML = ''; const lb1 = box.querySelector('.ph-lb'); if (lb1) lb1.remove(); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
     const ok = el('button', 'ph-no', '📴'); ok.style.background = '#8a94a6'; ok.onclick = () => openPhone(); btns.appendChild(ok); };
   const talk = () => { state = 'talk'; sub.textContent = '通話中'; btns.innerHTML = ''; const lb0 = box.querySelector('.ph-lb'); if (lb0) lb0.remove(); line.style.visibility = 'visible'; clearInterval(run.ring); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
+    /* 💬 電話裡真的聊天（家長 12/07：按「想跟你聊天」結果沒有真的聊）：對方說一個話題、她選一句回答，可以「再聊一下」或「掰掰」，最多聊 4 輪 */
+    let rounds = 0; const used = new Set();
+    const say2 = tx => { line.textContent = tx; talkT = 1.8; try { speak(tx); } catch (e) {} };
+    const bye = () => { ch.innerHTML = ''; say2(phoneFill('掰掰～下次再聊喔！', P)); run.tm = setTimeout(() => hang('通話結束'), 1600); };
+    const more = () => { if (run.dead || state !== 'talk') return; ch.innerHTML = ''; const a = el('button', '', '💬 再聊一下'); a.onclick = chatRound; const b = el('button', '', '👋 掰掰'); b.onclick = () => { Sound.play('click'); bye(); }; ch.append(a, b); };
+    const chatRound = () => { if (run.dead || state !== 'talk') return; ch.innerHTML = ''; rounds++;
+      if (rounds > 4) { say2(phoneFill('我要去忙囉，跟你聊天好開心！下次再聊，掰掰～', P)); run.tm = setTimeout(() => hang('通話結束'), 2200); return; }
+      const pool = (P.topics || []).concat(P.more || []).filter(T => T && T.m && Array.isArray(T.r) && !used.has(T.m)); const T = pool[Math.floor(Math.random() * pool.length)];
+      if (!T) { bye(); return; } used.add(T.m); say2(phoneFill(T.m, P));
+      run.tm = setTimeout(() => { if (run.dead) return; T.r.forEach(([mine2, theirs2]) => { const b = el('button', '', phoneFill(mine2, P)); b.onclick = () => { ch.innerHTML = ''; Sound.play('coin'); say2(phoneFill(theirs2, P)); run.tm = setTimeout(more, 1700); }; ch.appendChild(b); }); }, 1400); };
+    talk.chat = chatRound;
     const next = () => { if (run.dead || state !== 'talk') return; if (li < C.lines.length) { const tx = phoneFill(C.lines[li++], P); line.textContent = tx; talkT = 2; try { speak(tx); } catch (e) {} run.tm = setTimeout(next, 2600); }
       else { ch.innerHTML = ''; C.ch.forEach(([mine, theirs, act]) => { const b = el('button', '', phoneFill(mine, P)); b.onclick = () => { ch.innerHTML = ''; line.textContent = phoneFill(theirs, P); talkT = 1.6; try { speak(line.textContent); } catch (e) {} Sound.play('coin');
             if (act === 'invite' && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; setTimeout(() => toast(`🏠 ${P.name}等一下會來家裡玩！`), 600); }
             if (act === 'help_later') { const h = helpState(); if (!h.list.includes(opt.help)) h.list.push(opt.help); saveGame(); try { helpChip(); } catch (e) {} setTimeout(() => toast('📬 收進求救信箱了！有空再去幫忙'), 600); }
+            if (act === 'chat') { run.tm = setTimeout(chatRound, 1500); return; }
+            if (!act && !opt.help && !opt.mis && !/掰|再見|拜拜/.test(mine)) { run.tm = setTimeout(more, 1500); return; }   // 💬 一般的電話：回完可以再聊一下
             setTimeout(() => { if (run.dead) return; hang('通話結束');
               if (act === 'help_go') setTimeout(() => { closePhone(); helpGo(opt.help); }, 700);
               else if (act === 'mis_go') setTimeout(() => { closePhone(); const pl = phoneHostPlace(opt.mis); if (G.away && G.away.place === pl) hmisStart(opt.mis); else { phoneMisPending = opt.mis; travelTo(pl); } }, 700);
