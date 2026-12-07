@@ -26,9 +26,9 @@ const path = require('path');
       angelTrigger(); await w(1000); o.angel3 = /搖搖手指/.test(document.getElementById('vevScene').textContent) && G.angel.n === 3; await nextAll();
       // 🦹 壞蛋
       o.vilQuests = vilQuests().length === 4 && questList().some(q => q.kind === 'vil');
-      vilPlay('crow'); await w(200); await nextAll(); await w(200); const T = tapQuest.test; T.S.n = T.S.n; for (let i = 0; i < 8; i++) { T.S.items.push({ x: 50 + i * 30, y: 100, vx: 0, life: 9, e: '✨', good: true }); T.tap(50 + i * 30, 100); } await w(400); btn(/繼續/).click(); await w(200);
+      vilPlay('crow'); await w(200); await nextAll(); await w(200); const T = tapQuest.test; T.S.n = T.S.n; for (let i = 0; i < 8; i++) { T.S.items.length = 0; T.S.items.push({ x: 50 + i * 30, y: 100, vx: 0, life: 9, e: '✨', good: true }); T.tap(50 + i * 30, 100); } await w(400); btn(/繼續/).click(); await w(200);
       o.ch1 = G.vil.crow.ch === 1 && !vilQuests().some(q => q.id === 'crow'); G.vil.crow.d = 'x'; G.vil.crow.ch = 2; o.ch3listed = vilQuests().some(q => q.id === 'crow' && /第 3 章/.test(q.title));
-      const b0 = G.bells; vilPlay('crow'); await w(200); await nextAll(); await w(200); const T2 = tapQuest.test; for (let i = 0; i < 6; i++) { T2.S.items.push({ x: 50 + i * 30, y: 100, vx: 0, life: 9, e: '🐚', good: true }); T2.tap(50 + i * 30, 100); } await w(400); btn(/繼續/).click(); await w(200);
+      const b0 = G.bells; vilPlay('crow'); await w(200); await nextAll(); await w(200); const T2 = tapQuest.test; for (let i = 0; i < 6; i++) { T2.S.items.length = 0; T2.S.items.push({ x: 50 + i * 30, y: 100, vx: 0, life: 9, e: '🐚', good: true }); T2.tap(50 + i * 30, 100); } await w(400); btn(/繼續/).click(); await w(200);
       o.vilDone = G.vil.crow.ch === 3 && G.bells >= b0 + 400;
       // 🕊️ 和平
       o.peaceQ = peaceQuests().length === 2; peacePlay('snow_fire'); await w(200); await nextAll(); await w(200); const bad = btn(/誰比較強/); bad.click(); o.peaceHint = bad.disabled; btn(/輪流用/).click(); await w(200); await nextAll(); o.peace = G.peace.snow_fire === 'done' && G.peaceMedal === 1;

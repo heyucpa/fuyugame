@@ -15,7 +15,7 @@ const path = require('path');
       o.quests = iwarQuests().length === 3 && questList().some(q => q.kind === 'iwar');
       iwarPlay('pool'); await w(200); await nextAll(); await w(200); const bad = btn(/鎖起來/); bad.click(); o.hint = bad.disabled; const team = iwarTeams(ISLAND_WARS[1]).flat(), f0 = team.map(n => G.friends[n.id] || 0), b0 = G.bells;
       btn(/輪流/).click(); await w(200); await nextAll(); o.done = G.iwar.pool === 'done' && G.bells >= b0 + 500 && team.every((n, i) => (G.friends[n.id] || 0) >= f0[i] + 1) && !iwarQuests().some(q => q.id === 'pool');
-      iwarPlay('noise'); await w(200); await nextAll(); await w(200); btn(/辦一場/).click(); await w(300); const T = tapQuest.test; for (let i = 0; i < 10; i++) { T.S.items.push({ x: 40 + i * 25, y: 100, vx: 0, life: 9, e: '💗', good: true }); T.tap(40 + i * 25, 100); } await w(400); btn(/繼續/).click(); await w(200); await nextAll();
+      iwarPlay('noise'); await w(200); await nextAll(); await w(200); btn(/辦一場/).click(); await w(300); const T = tapQuest.test; for (let i = 0; i < 10; i++) { T.S.items.length = 0; T.S.items.push({ x: 40 + i * 25, y: 100, vx: 0, life: 9, e: '💗', good: true }); T.tap(40 + i * 25, 100); } await w(400); btn(/繼續/).click(); await w(200); await nextAll();
       o.contest = G.iwar.noise === 'done';
       const badS = JSON.parse(JSON.stringify(G)); badS.iwar = { pool: 'done', x: 1 }; o.save = normalizeSave(badS).iwar.pool === 'done' && !('x' in normalizeSave(badS).iwar);
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
