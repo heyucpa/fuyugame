@@ -6308,6 +6308,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T02:30', title: '👶 寶寶在哭什麼？', lines: [
+    ['😭', '寶寶哭了！看看頭上的泡泡'],
+    ['🍼', '點對的東西：奶瓶、小熊、睡覺、洗澡'],
+    ['😊', '點對了寶寶就笑了，兩個寶寶輪流哭']
+  ] },
   { id: '2026-12-08T02:00', title: '🏡 家有很多種樣子', lines: [
     ['🏡', '扮家家酒可以選：舉辦婚禮、跟好朋友一起住、自己當家長'],
     ['👶', '寶寶變成雙胞胎，兩個都要取名字'],
@@ -42689,6 +42694,36 @@ function openPhoneLife() {
 }
 function lifeNextLabel() { const L = lifeState(); return ['💑 選一位王子', '🏡 要怎麼組一個家？', '🏡 搬進新家', '👶 家裡來了寶寶！', '💼 選一份工作賺錢'][L.ch] || (L.d !== today() ? '📅 今天的生活事件' : null); }
 function lifeNext(t) { const L = lifeState(); L.ch++; lifeLog(t); addBells(80); kidMoodUp(5); saveGame(); refreshTop(); Sound.play('fanfare'); }
+/* 👶 寶寶在哭什麼？（家長 12/07）：哭的寶寶頭上冒出泡泡，點下面對的東西；點對寶寶就笑了，兩個寶寶輪流哭，一共 6 次
+   妹妹看不懂字也能玩：泡泡裡的圖跟下面的按鈕一樣。點錯不扣分，寶寶繼續哭、溫柔提醒再想想 */
+const BABY_NEEDS = [['🍼', '餓了', '咕嚕咕嚕，喝光光！'], ['🧸', '想玩', '抱著小熊笑了！'], ['💤', '想睡覺', '打了一個哈欠，睡著了～'], ['🛁', '髒髒了', '洗得香香的！']];
+function babyCryGame(n1, n2, done) {
+  const w = openGameWindow('👶 寶寶在哭什麼？', '寶寶哭了！看看頭上的泡泡，點下面對的東西照顧寶寶！'); const { cv, g, W, H } = beaverCanvas(w, 220);
+  const ROUNDS = 6, names = [n1, n2], happyT = [0, 0]; let raf = 0, t0 = performance.now(), fin = false, round = 0, who = Math.random() < .5 ? 0 : 1, need = 0, lastNeed = -1, wrongT = 0;
+  const pickNeed = () => { do { need = Math.floor(Math.random() * BABY_NEEDS.length); } while (need === lastNeed); lastNeed = need; };
+  const say = () => { w.status.textContent = `😭 ${names[who]}哭了：「哇～哇～」${names[who]}是不是${BABY_NEEDS[need][1]}呢？（${round} / ${ROUNDS}）`; };
+  pickNeed(); say();
+  const row = el('div', 'invite-row'); w.stage.appendChild(row);
+  const pick = k => { if (fin) return;
+    if (k !== need) { Sound.play('miss'); wrongT = performance.now(); w.status.textContent = `${names[who]}還在哭……不是這個喔，看看泡泡裡畫的是什麼？`; return; }
+    Sound.play('coin'); happyT[who] = performance.now(); round++; w.status.textContent = `😊 ${names[who]}${BABY_NEEDS[need][2]}（${round} / ${ROUNDS}）`;
+    if (round >= ROUNDS) { fin = true; setTimeout(() => { cancelAnimationFrame(raf); w.status.textContent = `✨ ${n1}和${n2}都好開心，甜甜地睡著了～ 你是很棒的家長！`; w.btns.innerHTML = ''; const b = el('button', 'big', '做好了 →'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; done(); }; w.btns.appendChild(b); Sound.play('fanfare'); }, 700); return; }
+    setTimeout(() => { if (fin || !cv.isConnected) return; who = Math.random() < .65 ? 1 - who : who; pickNeed(); say(); }, 900); };
+  BABY_NEEDS.forEach((N, k) => { const b = el('button', 'big alt', `${N[0]} ${N[1]}`); b.style.fontSize = '18px'; b.onclick = () => pick(k); row.appendChild(b); });
+  const draw = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const t = (now - t0) / 1000;
+    vevBg(g, W, H, 'room', t);
+    const crying = !fin && now - happyT[who] > 850;
+    [0, 1].forEach(i => { const x = i ? W * .68 : W * .32, cry = crying && i === who, glad = now - happyT[i] < 850 || fin;
+      g.fillStyle = '#f7e3c8'; g.beginPath(); g.ellipse(x, 204, 46, 10, 0, 0, 7); g.fill();   // 小地墊
+      vevNb(g, lifeBabyLook(i === 1), x + (cry && now - wrongT < 400 ? Math.sin(t * 40) * 3 : 0), 200 - (glad ? Math.abs(Math.sin(t * 8)) * 8 : 0), 1.4, cry ? { cry: true } : fin ? { happy: true } : glad ? { happy: true } : {});
+      g.fillStyle = '#4a3b2a'; g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.fillText(names[i], x, 216);
+      if (cry) { const bx = x + 34, by = 92 + Math.sin(t * 3) * 3; g.fillStyle = '#fff'; g.strokeStyle = '#e2d3b8'; g.lineWidth = 2; g.beginPath(); g.arc(bx, by, 26, 0, 7); g.fill(); g.stroke(); [[bx - 16, by + 28, 6], [bx - 24, by + 40, 4]].forEach(([cx, cy, r]) => { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.stroke(); });
+        g.font = '28px sans-serif'; g.textBaseline = 'middle'; g.fillText(BABY_NEEDS[need][0], bx, by + 1); g.textBaseline = 'alphabetic'; }
+      if (glad && !cry) vevHearts(g, x, 120, t); });
+    g.fillStyle = '#4a3b2a'; g.font = '900 14px sans-serif'; g.textAlign = 'left'; g.fillText(`${round} / ${ROUNDS}`, 8, 18); };
+  raf = requestAnimationFrame(draw); leaveButton(w);
+  babyCryGame.test = { need: () => need, who: () => who, pick, round: () => round, fin: () => fin, btns: row };
+}
 function lifePlay() {
   const L = lifeState(), nm = charName();
   if (L.ch === 0) { const w = openGameWindow('💑 選一位王子', '要跟哪一位王子一起扮家家酒呢？'); const row = el('div', 'invite-row'); w.stage.appendChild(row);
@@ -42709,7 +42744,7 @@ function lifePlay() {
     const inp = mk('第一個寶寶的名字'), inp2 = mk('第二個寶寶的名字');
     const row = el('div', 'invite-row'); w.stage.appendChild(row); ['小可可', '小星星', '小糖糖', '小豆豆', '小米粒', '小布丁'].forEach(n => { const b = el('button', 'big alt', n); b.onclick = () => { const t = !inp.value.trim() ? inp : inp2; t.value = n; Sound.play('click'); }; row.appendChild(b); });
     const ok = el('button', 'big', '👶 就叫這個名字'); ok.onclick = () => { const n = inp.value.replace(/\s+/g, '').slice(0, 6), n2 = inp2.value.replace(/\s+/g, '').slice(0, 6); if (!n || !n2) { toast('兩個寶寶都要取名字喔！'); return; } if (n === n2) { toast('兩個寶寶取不一樣的名字吧！'); return; } L.baby = { name: n }; L.baby2 = { name: n2 }; saveGame(); closeGameWindow(); $('#modal').hidden = true;
-      repairGame({ title: `照顧${n}和${n2}`, how: `寶寶餓了、想睡覺了：點🍼、💤、🎵照顧寶寶！`, items: ['🍼', '💤', '🎵'], n: 6, okText: `${n}和${n2}吃飽了，甜甜地睡著了～`, bg: '#fff4f8' }, () => { L.ch = 4; lifeScene([`👶 歡迎${n}和${n2}來到這個家！`, `${lifeKind() === 'solo' ? charName() : lifePrince().short}：「我們會好好照顧你們，好好愛你們！」`], { jump: true }, () => { L.ch = 3; lifeNext(`${n}和${n2}來到這個家`); }); }); };
+      babyCryGame(n, n2, () => { L.ch = 4; lifeScene([`👶 歡迎${n}和${n2}來到這個家！`, `${lifeKind() === 'solo' ? charName() : lifePrince().short}：「我們會好好照顧你們，好好愛你們！」`], { jump: true }, () => { L.ch = 3; lifeNext(`${n}和${n2}來到這個家`); }); }); };
     w.btns.appendChild(ok); leaveButton(w); return; }
   if (L.ch === 4) { const w = openGameWindow('💼 選一份工作', '為了家庭，要做什麼工作賺錢呢？'); const row = el('div', 'invite-row'); w.stage.appendChild(row);
     LIFE_JOBS.forEach(J => { const b = el('button', 'big alt', J[1]); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; L.job = J[0]; saveGame();

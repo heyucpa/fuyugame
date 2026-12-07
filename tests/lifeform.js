@@ -23,7 +23,7 @@ const path = require('path');
       lifePlay(); await w(100); const ins = document.querySelectorAll('#modalCard input'); o.twoInputs = ins.length === 2;
       btn(/小星星/).click(); btn(/小布丁/).click(); o.fillBoth = ins[0].value === '小星星' && ins[1].value === '小布丁';
       ins[1].value = '小星星'; btn(/就叫這個名字/).click(); await w(100); o.sameName = lifeState().ch === 3 && !lifeState().baby;
-      ins[1].value = '小布丁'; btn(/就叫這個名字/).click(); await fix();
+      ins[1].value = '小布丁'; btn(/就叫這個名字/).click(); await w(300); for (let i = 0; i < 6; i++) { babyCryGame.test.pick(babyCryGame.test.need()); await w(950); } await w(300); btn(/做好了/).click(); await w(300); await nextAll();
       o.twins = lifeState().ch === 4 && lifeState().baby.name === '小星星' && lifeState().baby2.name === '小布丁';
       lifeState().ch = 5; lifeState().job = 'doctor';
       o.homeName = lifeHomeName() === `${charName()}的家・小星星、小布丁`;
