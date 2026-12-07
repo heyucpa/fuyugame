@@ -6304,6 +6304,13 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-07T22:30', title: '🦹 壞蛋連續劇、😇 正義天使、🕊️ 和平小使者', lines: [
+    ['🦹', '四個新壞蛋：搗蛋烏鴉幫、噴墨章魚、調皮影子怪、颱風小魔王！一天一章，最後幫他們變好人'],
+    ['👭', '妹妹一直都在家裡，會跟你吵架、也會跟你和好'],
+    ['😇', '說了不好聽的話，正義天使會飛來；說太多次會被帶去禮貌天使學校上課'],
+    ['🕊️', '兩個國家吵架了，去當和平小使者幫他們和好'],
+    ['🏫', '學校裡也會遇到同學吵架、取笑別人，想想看怎麼幫忙']
+  ] },
   { id: '2026-12-07T21:30', title: '😠 吵架了怎麼辦', lines: [
     ['📢', '服務處多了「我要反映事情」：有人說不好聽的話、亂丟垃圾、插隊、拿走東西，服務員陪你一起去談'],
     ['👨👩', '有時候會跟爸爸媽媽吵架（刷牙、睡覺、吃青菜…），可以發脾氣、說出感覺、或一起想辦法'],
@@ -7985,6 +7992,9 @@ function normalizeSave(g) {
     if (out.phoneArts != null) { if (!Array.isArray(out.phoneArts)) delete out.phoneArts; else out.phoneArts = out.phoneArts.filter(a => typeof a === 'string' && a.indexOf('data:image/jpeg;base64,') === 0 && a.length < 80000).slice(0, 6); }
     if (out.phoneArt != null && !(typeof out.phoneArt === 'string' && out.phoneArt.indexOf('data:image/jpeg;base64,') === 0 && out.phoneArt.length < 80000)) delete out.phoneArt;   // 🖌️ 自己畫的手機殼
     if (out.phoneSkin != null && !(typeof out.phoneSkin === 'string' && (out.phoneSkin === 'basic' || (out.phoneSkin === 'custom' && typeof out.phoneArt === 'string') || (SK.includes(out.phoneSkin) && (out.phoneSkins || []).includes(out.phoneSkin))))) delete out.phoneSkin; }
+  if (out.sq != null && !(isObj(out.sq) && typeof out.sq.d === 'string')) delete out.sq; if (out.angel != null && !(isObj(out.angel) && typeof out.angel.d === 'string' && Number.isInteger(out.angel.n) && out.angel.n >= 0 && out.angel.n < 999)) delete out.angel; if (out.angelBadge != null && out.angelBadge !== 1) delete out.angelBadge;
+  if (out.vil != null) { if (!isObj(out.vil)) delete out.vil; else { const o2 = {}; Object.keys(out.vil).forEach(k => { const v = out.vil[k]; if (/^[a-z]{2,10}$/.test(k) && isObj(v) && Number.isInteger(v.ch) && v.ch >= 0 && v.ch <= 3) o2[k] = { ch: v.ch, d: typeof v.d === 'string' ? v.d.slice(0, 12) : '' }; }); out.vil = o2; } }   // 🦹 壞蛋連續劇
+  if (out.peace != null) { if (!isObj(out.peace)) delete out.peace; else { const o2 = {}; Object.keys(out.peace).forEach(k => { if (k.length <= 20 && out.peace[k] === 'done') o2[k] = 'done'; }); out.peace = o2; } } if (out.peaceMedal != null && !(Number.isInteger(out.peaceMedal) && out.peaceMedal >= 0 && out.peaceMedal < 99)) delete out.peaceMedal;
   if (out.pq != null && !(isObj(out.pq) && typeof out.pq.d === 'string')) delete out.pq; if (out.cf != null && !(isObj(out.cf) && typeof out.cf.d === 'string' && Number.isInteger(out.cf.n) && out.cf.n >= 0 && out.cf.n < 20)) delete out.cf; if (out.rep != null && typeof out.rep !== 'string') delete out.rep;   // 😠 吵架場景
   ['tipSkip', 'giftDay'].forEach(k => { if (out[k] == null) return; if (!isObj(out[k])) { delete out[k]; return; } const o2 = {}; Object.keys(out[k]).forEach(id => { if (id.length <= 30 && typeof out[k][id] === 'string' && out[k][id].length <= 12) o2[id] = out[k][id]; }); out[k] = o2; });   // 🔔 小提醒／🎁 送禮物
   ['tipDay', 'wxDone', 'wxTold'].forEach(k => { if (out[k] != null && !(typeof out[k] === 'string' && out[k].length <= 12)) delete out[k]; });
@@ -42280,18 +42290,19 @@ function conflictPick(place, home) { const sibs = (() => { try { return phoneSib
 function conflictRun(c) {
   const nb = NEIGHBORS.filter(Boolean), A = nb[Math.floor(Math.random() * nb.length)]; let B = nb[Math.floor(Math.random() * nb.length)]; if (B === A) B = nb[(nb.indexOf(A) + 1) % nb.length];
   const sib = c.sib ? phoneSiblings()[0] : null, petSp = c.pets ? PET_SPECIES_BY_ID[G.pet.species] : null, other = c.pets ? PET_SPECIES.find(s => s.id !== G.pet.species) : null;
-  const nA = c.pets ? '你的寵物' : c.sib ? charName() : A.short, nB = c.pets ? '另一隻寵物' : c.sib ? sib.name : B.short, fill = s => s.replace(/\{A\}/g, nA).replace(/\{B\}/g, nB);
+  const nA = c.pets ? '你的寵物' : c.sib ? charName() : A.short, nB = c.pets ? '另一隻寵物' : c.sib ? sib.name : c.victim ? charName() : B.short, fill = s => phoneFill(s.replace(/\{A\}/g, nA).replace(/\{B\}/g, nB));
   G.cf = { d: today(), n: ((G.cf && G.cf.d === today()) ? G.cf.n : 0) + 1 }; saveGame();
   const actors = (g, t, look) => { const bg = c.home ? 'room' : 'yard'; vevBg(g, 360, 220, bg, t); const sh = c.push ? Math.sin(t * 8) * 8 : 0;
     if (c.pets) { [[petSp, 130 + sh], [other, 230 - sh]].forEach(([sp, x]) => { g.save(); g.translate(x, 196); g.scale(1.8, 1.8); try { drawCreature(g, sp, Object.assign({ clean: 100, fx: 0 }, look)); } catch (e) {} g.restore(); }); g.font = '26px sans-serif'; g.textAlign = 'center'; g.fillText('🦴', 180, 150); return; }
     if (c.sib) { copDrawKid(g, 130 + sh, 198, 1, t, false, 1, look.happy ? 'joy' : 'angry'); g.save(); g.translate(230 - sh, 198); g.scale(-1, 1); try { phDrawWho(g, sib.who(), Object.assign({ talk: !!look.happy }, look), t); } catch (e) {} g.restore(); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('📺', 180, 120); return; }
+    if (c.victim) { vevNb(g, A, 240 - sh, 196, 2, look); copDrawKid(g, 130 + sh, 198, 1, t, false, 1, look.happy ? 'joy' : 'worried'); return; }   // 🏫 她是被欺負的人
     vevNb(g, A, 130 + sh, 196, 2, look); vevNb(g, B, 240 - sh, 196, 2, look); copDrawKid(g, 40, 200, .8, t, false, 1, look.happy ? 'joy' : 'worried'); };
   vevScene([
-    { text: `😮 ${c.title}！${nA}：「${c.a}」`, draw: (g, W, H, t) => { actors(g, t, { angry: true }); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('💢', 180, 110); } },
-    { text: `${nB}：「${c.b}」`, draw: (g, W, H, t) => { actors(g, t, { angry: true }); g.fillStyle = '#e8505b'; g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.fillText('⚡', 180, 100 + Math.sin(t * 10) * 3); } }
+    { text: fill(`😮 ${c.title}！${nA}：「${c.a}」`), draw: (g, W, H, t) => { actors(g, t, { angry: true }); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('💢', 180, 110); } },
+    { text: c.victim ? fill(c.b) : fill(`${nB}：「${c.b}」`), draw: (g, W, H, t) => { actors(g, t, { angry: true }); g.fillStyle = '#e8505b'; g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.fillText('⚡', 180, 100 + Math.sin(t * 10) * 3); } }
   ], () => choiceWindow(`😠 ${c.title}`, `大家吵起來了！你要怎麼做？`, c.opts, o => {
     vevScene([{ text: `${o[0].replace(/^\S+\s/, '')}　${fill(c.end)}`, draw: (g, W, H, t) => { actors(g, t, { happy: true }); vevHearts(g, 180, 90, t); } }], () => {
-      if (!c.pets && !c.sib) { try { bondAdd('nb_' + A.id, 1, '幫忙和好'); bondAdd('nb_' + B.id, 1, '幫忙和好'); } catch (e) {} } kidMoodUp(5); Sound.play('fanfare'); toast('🤝 大家和好了！你好會幫忙解決吵架！'); try { qStampAdd(); } catch (e) {} });
+      if (!c.pets && !c.sib) { try { bondAdd('nb_' + A.id, 1, '幫忙和好'); if (!c.victim) bondAdd('nb_' + B.id, 1, '幫忙和好'); } catch (e) {} } kidMoodUp(5); Sound.play('fanfare'); toast('🤝 大家和好了！你好會幫忙解決吵架！'); try { qStampAdd(); } catch (e) {} });
   }));
 }
 function conflictOnArrive(place) { try { if ((G.cf && G.cf.d === today() && G.cf.n >= 2) || Math.random() > (conflictOnArrive.chance != null ? conflictOnArrive.chance : .2)) return; const L = conflictPick(place); if (!L.length) return; const c = L[Math.floor(Math.random() * L.length)];
@@ -42319,6 +42330,147 @@ function reportScene(K, n) {
     { text: `${n.short}：「${K[2]}」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'yard', t); vevNb(g, H, 300, 196, 1.5, { happy: true }); vevNb(g, n, 200, 196, 2, { sad: true }); copDrawKid(g, 90, 198, 1, t, false, 1, null); } },
     { text: `${charName()}：「沒關係，謝謝你跟我說對不起。」${H.name}：「你們都好棒！把話說清楚，就能和好了！」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'yard', t); vevNb(g, H, 300, 196, 1.5, { happy: true }); vevNb(g, n, 200, 196, 2, { happy: true }); copDrawKid(g, 110, 198, 1, t, false, 1, 'joy'); vevHearts(g, 155, 90, t); } }
   ], () => { G.rep = today(); try { bondAdd('nb_' + n.id, 1, '說清楚後和好'); } catch (e) {} if (first) addBells(50); kidMoodUp(5); saveGame(); refreshTop(); Sound.play('fanfare'); toast(`📢 謝謝你來反映！跟${n.short}和好了${first ? '　💰 +50' : ''}`); });
+}
+/* ===== 👭 跟妹妹（姊姊）吵架（家長 12/07：多一些跟妹妹吵架的劇情；妹妹一直都在）=====
+   在家玩的時候偶爾發生（一天最多一次），一樣三種做法：😠 發脾氣（冷靜時間→修補→互相道歉）、😢 說出感覺、🤝 一起想辦法。G.sq = { d } */
+const SIB_FIGHTS = [
+  { id: 'toy', ask: '那是我的玩具！還給我！', mad: '我先拿到的！不給你！', feel: '我也好想玩……可是你都不讓我玩。', idea: [['一人玩十分鐘，輪流', '好！我先玩十分鐘，再換你！'], ['一起玩，你當司機我當乘客', '好耶！一起玩比較好玩！']], repair: { title: '把玩具收好', how: '吵架的時候玩具掉了一地，一起收好：點它們！', items: ['🧸', '🚗', '🧱'], n: 5, okText: '收好了！', box: '🧺' } },
+  { id: 'bath', ask: '我要先洗澡！', mad: '不行！我要先洗！我先說的！', feel: '我好累，想快點洗完去睡覺……', idea: [['猜拳決定誰先洗', '剪刀石頭布！'], ['今天你先，明天我先', '好！我們每天輪流！']], repair: { title: '把浴室弄乾淨', how: '剛剛搶來搶去，水潑得到處都是：點水滴擦乾！', items: ['💧'], n: 6, okText: '浴室乾乾淨淨！', bg: '#e6f3f7', box: '🛁' } },
+  { id: 'cake', ask: '最後一塊蛋糕是我的！', mad: '我才要吃！你剛剛已經吃過了！', feel: '我也好想吃……我只吃了一小塊……', idea: [['把蛋糕切成兩半', '好！一人一半，剛剛好！'], ['一個人切、另一個人先選', '好公平的辦法！']], repair: { title: '清理桌子', how: '搶蛋糕的時候奶油沾到桌上了：點掉碎屑！', items: ['🍰', '🍓'], n: 5, okText: '桌子乾淨了！', box: '🍽️' } },
+  { id: 'drawing', ask: '你把我的畫弄破了！嗚嗚……', mad: '我又不是故意的！是你放在地上的！', feel: '對不起……我不是故意的，我也覺得好難過……', idea: [['一起用膠帶黏好', '黏好了！還多了一條亮亮的線！'], ['一起重畫一張更漂亮的', '好！這次我們一起畫！']], repair: { title: '把畫黏好', how: '找到畫的碎片，點它們拼回去！', items: ['🎨', '📄'], n: 5, okText: '畫黏好了，好像新的一樣！', box: '🖼️' } },
+  { id: 'diary', ask: '你是不是偷看我的日記！', mad: '我只是看一下而已！有什麼關係！', feel: '我只是好奇……我知道這樣不對……', idea: [['以後要看先問你', '好，說好了喔！'], ['我們一起寫交換日記', '好主意！寫給對方看的日記！']], repair: { title: '把日記收好', how: '幫她把日記和文具收回抽屜：點它們！', items: ['📔', '✏️', '🖍️'], n: 5, okText: '收好了，以後會尊重你的東西！', box: '🗄️' } },
+  { id: 'seat', ask: '我要坐前面！', mad: '每次都是你坐前面！不公平！', feel: '我也想看前面的風景……', idea: [['去的時候你坐，回來我坐', '好！這樣最公平！'], ['都坐後面一起唱歌', '好呀！後面比較好玩！']], repair: { title: '整理車子', how: '把車上掉下來的東西撿起來：點它們！', items: ['🎒', '🧸', '📚'], n: 4, okText: '車子整齊了，出發！', box: '🚗' } },
+  { id: 'favorite', ask: '爸媽比較疼你！', mad: '才沒有！是你比較愛撒嬌！', feel: '有時候我也會覺得爸媽比較疼你……', idea: [['一起去問爸媽', '爸媽說：「你們兩個我們都一樣愛！」'], ['我們一起抱爸媽', '爸媽笑著把兩個人都抱住了！']], repair: { title: '做一張卡片給對方', how: '一起做一張「我愛你」卡片：點愛心貼上去！', items: ['💗', '⭐', '🌸'], n: 5, okText: '卡片做好了，送給你！', box: '💌' } },
+  { id: 'copy', ask: '我也要！我也要跟你一樣！', mad: '不要一直學我！好煩喔！', feel: '你一直學我，我覺得有點煩……可是我知道你是喜歡我。', idea: [['教她一起玩', '妹妹好開心：「你是我最好的老師！」'], ['說好一起做，但各自選顏色', '好！我們都畫畫，可是顏色不一樣！']], repair: { title: '一起玩積木', how: '一起蓋一座城堡：點積木疊上去！', items: ['🧱'], n: 6, okText: '一起蓋好大城堡了！', box: '🏰' } }
+];
+function sibPerson() { try { return phoneSiblings()[0] || null; } catch (e) { return null; } }
+function sibFightStart(kindId) {
+  const S = sibPerson(); if (!S) return false; const F = SIB_FIGHTS.find(x => x.id === kindId) || SIB_FIGHTS[Math.floor(Math.random() * SIB_FIGHTS.length)];
+  G.sq = { d: today() }; saveGame(); const nm = S.name;
+  const sis = (g, x, y, look) => { g.save(); g.translate(x, y); g.scale(-1.15, 1.15); try { phDrawWho(g, S.who(), Object.assign({ talk: !!(look && look.happy) }, look || {}), performance.now() / 1000); } catch (e) {} g.restore(); };
+  vevScene([{ text: `${nm}：「${F.ask}」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'room', t); sis(g, 240, 198, { angry: true }); copDrawKid(g, 120, 198, 1, t, false, 1, null); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('💢', 210, 110); } }], () => {
+    choiceWindow(`👭 跟${nm}吵架了`, `${nm}：「${F.ask}」你要怎麼做？`, [['😠 發脾氣', true, ''], ['😢 說出我的感覺', true, ''], [`🤝 跟${nm}一起想辦法`, true, '']], o => {
+      const k = o[0].startsWith('😠') ? 'mad' : o[0].startsWith('😢') ? 'feel' : 'idea';
+      const makeUp = () => vevScene([{ text: k === 'mad' ? `${charName()}：「對不起，我剛剛太兇了。」${nm}：「我也對不起！我們和好！」` : `${nm}：「跟你一起想辦法，好開心！」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'room', t); sis(g, 220, 198, { happy: true }); copDrawKid(g, 150, 198, 1, t, false, 1, 'joy'); vevHearts(g, 185, 90, t); } }],
+        () => { try { bondAdd(S.id, k === 'mad' ? 1 : 2, '吵架後和好'); } catch (e) {} kidMoodUp(6); Sound.play('fanfare'); toast(`🤗 跟${nm}和好了！`); });
+      if (k === 'mad') vevScene([{ text: `${charName()}：「${F.mad}」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'room', t); sis(g, 240, 198, { sad: true }); copDrawKid(g, 120 + Math.sin(t * 20) * 2, 198, 1, t, false, 1, 'angry'); } },
+        { text: `${nm}哭了……爸爸媽媽說：「兩個人都先冷靜一下吧。」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'room', t); sis(g, 240, 198, { sad: true }); copDrawKid(g, 120, 198, 1, t, false, 1, 'worried'); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💧', 225, 120 + (t * 30) % 16); } }], () => calmGame(() => repairGame(F.repair, makeUp)));
+      else if (k === 'feel') vevScene([{ text: `${charName()}：「${F.feel}」${nm}：「原來你是這樣想的……」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'room', t); sis(g, 240, 198, {}); copDrawKid(g, 120, 198, 1, t, false, 1, 'worried'); } }], () => repairGame(Object.assign({}, F.repair, { n: Math.max(3, F.repair.n - 2) }), makeUp));
+      else choiceWindow('🤝 一起想辦法', `${nm}：「那要怎麼辦？」`, F.idea.map(x => [x[0], true, '']), o2 => { const rep = F.idea.find(x => x[0] === o2[0])[1]; vevScene([{ text: `${charName()}：「${o2[0]}！」${nm}：「${rep}」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'room', t); sis(g, 230, 198, { happy: true }); copDrawKid(g, 130, 198, 1, t, false, 1, 'joy'); g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('💡', 180, 100); } }], makeUp); });
+    }); });
+  return true;
+}
+setInterval(() => { try { if (G.guide !== 'done' || G.away || (G.sq && G.sq.d === today()) || !$('#modal').hidden || document.getElementById('vevScene') || document.getElementById('phoneWrap') || performance.now() < 7 * 60000 || (typeof vev !== 'undefined' && vev)) return; if (Math.random() > .03) return; sibFightStart(); } catch (e) {} }, 20000);
+
+/* ===== 😇 正義天使（家長 12/07：說吃大便之類的話）=====
+   在手機打字說了不雅的話（吃大便、臭屁、放屁給你吃……）：
+   今天第一次：正義天使飛出來搖搖手指「這句話要變成好聽的話喔！」
+   今天第二次：天使帶她去「☁️ 禮貌天使學校」玩配對遊戲（把不好聽的話配成好聽的話），第一次上完課得到「😇 禮貌小天使」徽章
+   今天第三次以後：天使只搖搖手指（沒有劇情、沒有獎勵），不會因為好玩一直說。G.angel = { d, n }，G.angelBadge */
+const POTTY_RE = /大便|吃屎|屎|臭屁|放屁|屁股|尿尿|噗噗|拉屎|臭臭的頭/;
+const ANGEL_PAIRS = [['你好臭', '我們一起去洗澡吧'], ['吃大便啦', '我不喜歡這樣，請你停下來'], ['你是笨蛋', '我們一起想想看'], ['走開啦', '我想自己靜一靜'], ['放屁給你吃', '對不起，我剛剛開玩笑太過分了'], ['我不要跟你好', '我有點生氣，等一下再一起玩']];
+function drawAngel(g, x, y, k, t) {
+  g.save(); g.translate(x, y - Math.sin(t * 3) * 6); g.scale(k, k);
+  g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = '#d8e6f3'; g.lineWidth = 1.5; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(s * 20, -22, 16, 9, s * .5 + Math.sin(t * 10) * .15 * s, 0, 7); g.fill(); g.stroke(); });
+  g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(0, -20, 16, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.ellipse(0, -42, 12, 4, 0, 0, 7); g.stroke();
+  g.fillStyle = '#4a2f35'; g.beginPath(); g.arc(-5, -22, 1.8, 0, 7); g.arc(5, -22, 1.8, 0, 7); g.fill(); g.strokeStyle = '#4a2f35'; g.lineWidth = 1.4; g.beginPath(); g.arc(0, -16, 4, .2, Math.PI - .2); g.stroke();
+  g.fillStyle = 'rgba(255,140,170,.5)'; g.beginPath(); g.arc(-10, -15, 2.5, 0, 7); g.arc(10, -15, 2.5, 0, 7); g.fill(); g.restore();
+}
+function angelTrigger() {
+  const d = today(); if (!G.angel || G.angel.d !== d) G.angel = { d, n: 0 }; G.angel.n++; saveGame(); const n = G.angel.n;
+  setTimeout(() => { try { closePhone(); } catch (e) {}
+    if (n === 2) { vevScene([{ text: '😇 正義天使：「又說不好聽的話了喔！跟我去「☁️ 禮貌天使學校」上一堂小課吧！」', draw: (g, W, H, t) => { const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#e8f0ff'); sk.addColorStop(1, '#ffffff'); g.fillStyle = sk; g.fillRect(0, 0, W, H); drawAngel(g, 230, 150, 2, t); copDrawKid(g, 120, 200 - Math.min(40, t * 30), 1, t, false, 1, 'worried'); g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('☁️', 60, 60); g.fillText('☁️', 300, 50); } }], () => angelSchool()); return; }
+    vevScene([{ text: n === 1 ? '😇 正義天使飛來了！「這句話不太好聽喔～把它變成好聽的話吧！」' : '😇 正義天使搖搖手指：「不可以喔～」', draw: (g, W, H, t) => { vevBg(g, W, H, 'room', t); drawAngel(g, 230, 140, 2, t); copDrawKid(g, 120, 198, 1, t, false, 1, 'worried'); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('☝️', 270 + Math.sin(t * 8) * 6, 110); } }], () => {}); }, 700);
+}
+function angelSchool() {
+  const w = openGameWindow('☁️ 禮貌天使學校', '把左邊不好聽的話，配上右邊好聽的說法！先點左邊一句，再點右邊一句。');
+  const pairs = ANGEL_PAIRS.slice().sort(() => Math.random() - .5).slice(0, 3), right = pairs.map(p => p[1]).sort(() => Math.random() - .5); let sel = null, done = 0;
+  const box = el('div', ''); box.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:0 auto'; w.stage.appendChild(box);
+  const L = pairs.map(p => { const b = el('button', 'big alt', `🙊 ${p[0]}`); b.onclick = () => { if (b.disabled) return; sel = p; L.forEach(x => { x.style.outline = x === b ? '3px solid #ffd23f' : 'none'; }); Sound.play('click'); }; return b; });
+  const R = right.map(r => { const b = el('button', 'big alt', `😇 ${r}`); b.onclick = () => { if (!sel || b.disabled) return; if (sel[1] === r) { b.disabled = true; L[pairs.indexOf(sel)].disabled = true; sel = null; done++; Sound.play('coin'); w.status.textContent = '答對了！這樣說大家都會開心！'; if (done >= 3) fin(); } else { Sound.play('miss'); w.status.textContent = '再想想看，哪一句是好聽的說法？'; } }; return b; });
+  L.forEach((b, i) => { box.append(b, R[i]); });
+  const fin = () => { const first = !G.angelBadge; G.angelBadge = 1; saveGame(); w.btns.innerHTML = '';
+    w.status.textContent = first ? '🎓 上完課了！天使送你「😇 禮貌小天使」徽章！' : '🎓 上完課了！記得用好聽的話說話喔～'; const b = el('button', 'big', '😇 天使送我回家'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; toast(first ? '😇 得到「禮貌小天使」徽章！' : '😇 天使送你回家了～'); }; w.btns.appendChild(b); };
+  angelSchool.test = { pairs, right, L, R };
+}
+
+/* ===== 🏫 跟同學吵架（家長 12/07）：在學校發生，貓頭鷹老師幫忙。有時候她是被欺負的人，有時候是旁邊看到的人 ===== */
+const CLASS_CONFLICTS = [
+  { id: 'group', where: ['school'], title: '分組沒人要跟他一組', a: '我不要跟他一組！', b: '……（大家都不理我……）', opts: [['🙋 說：「來跟我們一組吧！」', true], ['🤐 假裝沒看到', false, '他一個人好孤單喔……可以幫幫他嗎？'], ['📣 請老師幫忙分組', true]], end: '{B}好開心，加入了你們這一組！貓頭鷹老師：「大家都是好同學，要互相照顧喔！」' },
+  { id: 'eraser', where: ['school'], title: '借了橡皮擦不還', a: '你借我的橡皮擦怎麼還沒還！', b: '我……我忘記了，好像弄丟了……', opts: [['💬 說：「沒關係，我們一起找找看」', true], ['😠 說：「你是小偷！」', false, '這樣說他會很難過喔，他可能只是忘記了～'], ['📣 請老師幫忙', true]], end: '在{B}的鉛筆盒裡找到了！{B}：「對不起，下次我會記得還。」' },
+  { id: 'leftout', where: ['school', 'park'], title: '下課不讓他一起玩', a: '這個遊戲人夠了，你不能玩！', b: '可是我也想玩……', opts: [['🙋 說：「多一個人更好玩！一起來！」', true], ['😂 跟著一起不讓他玩', false, '被排擠的人會好傷心喔……'], ['🎲 想一個大家都能玩的遊戲', true]], end: '大家一起玩鬼抓人，{B}笑得好開心！' },
+  { id: 'tease', where: ['school'], victim: true, title: '被同學取笑', a: '你畫得好醜喔！跑得也好慢！', b: '（{名字}好難過……）', opts: [['💬 說：「我不喜歡你這樣說，請你停下來」', true], ['📣 找老師幫忙', true], ['😠 罵回去：「你才醜！」', false, '罵回去會讓吵架越來越大喔～'], ['😢 一個人躲起來哭', false, '難過的時候，可以找老師或好朋友說喔～']], end: '貓頭鷹老師：「每個人都有自己的進步速度。」{A}：「對不起，我不該笑你。」' },
+  { id: 'swing', where: ['school', 'park'], title: '搶盪鞦韆', a: '我先來的！下來！', b: '我才剛坐上來！', opts: [['⏰ 一人盪十下，輪流', true], ['💪 用力把他拉下來', false, '這樣很危險，會有人受傷喔！'], ['🎲 猜拳決定', true]], end: '大家數著「一、二、三……十！」輪流盪，好公平！' },
+  { id: 'duty', where: ['school'], title: '值日生偷懶', a: '你今天是值日生，怎麼都不掃地！', b: '我好累，不想掃……', opts: [['🧹 說：「我陪你一起掃，很快就好！」', true], ['😠 跟老師告狀他偷懶', false, '可以先好好跟他說喔～'], ['💬 說：「大家都有輪到，要負責任喔」', true]], end: '{B}：「好啦，我們一起掃！」教室一下子就乾乾淨淨了！' },
+  { id: 'cheat', where: ['school'], title: '考試有人想偷看', a: '借我看一下你的答案……', b: '（{名字}不知道該怎麼辦……）', victim: true, opts: [['✋ 說：「不可以喔，要自己寫」', true], ['📝 給他看', false, '給他看不是真的幫他喔，他會學不到～'], ['📣 舉手請老師過來', true]], end: '考完試，你教{A}不會的題目。{A}：「謝謝你，原來是這樣算！」' }
+];
+CONFLICTS.push(...CLASS_CONFLICTS);
+
+/* ===== 🦹 四個壞蛋連續劇（家長 12/07：更多壞蛋的劇情）=====
+   每個壞蛋三章，一天開一章（手機「📋 任務」裡看得到）：預告／找線索 → 設陷阱抓到他 → 知道他為什麼做壞事、幫他變好人（送一份禮物）。G.vil = { 壞蛋: { ch: 做到第幾章, d: 上次做的日期 } } */
+const VILLAINS = [
+  { id: 'crow', name: '搗蛋烏鴉幫', icon: '🐦', look: { id: 'v_crow', name: '烏鴉老大', short: '烏鴉', body: '#3a3f4a', edge: '#22262d', belly: '#6a6f7a', inner: '#22262d', ears: 'tuft', beak: '#ffb02e', wings: '#2a2e36', fierce: 'mild', acc: 'none' },
+    ch: [{ t: '亮晶晶的東西不見了', s: ['🚓 狗狗警官：「島上亮晶晶的東西都不見了！鈕扣、湯匙、阿婆的眼鏡……」', '地上掉了好多黑色的羽毛和亮亮的碎屑……'], g: { title: '找線索', how: '點亮晶晶的線索 ✨，把它們收集起來！', good: ['✨', '💎', '🥄'], bad: ['🍂'], need: 8 } },
+         { t: '設陷阱抓烏鴉', s: ['在公園放一顆亮亮的彈珠當誘餌……', '烏鴉幫飛來了！快點把牠們抓住！'], g: { title: '抓烏鴉', how: '烏鴉飛下來偷彈珠的時候，點牠們！', good: ['🐦'], bad: ['🦋'], need: 8 } },
+         { t: '烏鴉的心願', s: ['烏鴉老大：「對不起……我們只是想把巢佈置得漂亮一點……」', '大家把東西還回去，再一起用彈珠和貝殼佈置一個好漂亮的巢！'], g: { title: '佈置烏鴉的巢', how: '點彈珠和貝殼，把巢佈置漂亮！', good: ['🔵', '🐚', '⭐'], bad: [], need: 6 }, gift: '烏鴉幫送你一顆亮晶晶的玻璃珠！' }] },
+  { id: 'octo', name: '噴墨章魚', icon: '🐙', look: { id: 'v_octo', name: '章魚小黑', short: '章魚', body: '#8a6ad6', edge: '#5e48a8', belly: '#c9b8f0', inner: '#5e48a8', ears: 'none', fierce: 'mild', acc: 'none' },
+    ch: [{ t: '城堡變黑了', s: ['📞 海底王子：「城堡被噴得黑漆漆的！什麼都看不見！」', '牆上、地上都是黑黑的墨水……'], g: { title: '清掉墨水', how: '點黑黑的墨水把它擦掉！', good: ['⚫'], bad: ['🐠'], need: 10, bg: '#16507e' } },
+         { t: '跟著墨水找章魚', s: ['墨水一路滴到海底的山洞……', '章魚躲在洞裡噴墨！跟著墨點追過去！'], g: { title: '找到章魚', how: '點墨點，一路追到章魚！小魚不要點喔～', good: ['⚫'], bad: ['🐟', '🐠'], need: 8, bg: '#0f3a5e' } },
+         { t: '怕黑的章魚', s: ['章魚小黑：「對不起……我好怕黑，一害怕就會噴墨……」', '王子送牠一盞發光的水母燈，牠再也不怕黑了！'], g: { title: '點亮水母燈', how: '點水母燈，讓山洞亮起來！', good: ['💡', '✨'], bad: [], need: 6, bg: '#0f3a5e' }, gift: '章魚小黑送你一顆會發光的珍珠！' }] },
+  { id: 'shadow', name: '調皮影子怪', icon: '👤', look: { id: 'v_shadow', name: '影子怪', short: '影子', body: '#4a4a6a', edge: '#2e2e48', belly: '#6a6a8e', inner: '#2e2e48', ears: 'pointy', fierce: 'mild', acc: 'none' },
+    ch: [{ t: '燈一直被關掉', s: ['晚上，大家家裡的燈一盞一盞被關掉了……', '還有人的拖鞋不見了！'], g: { title: '把燈打開', how: '點燈泡 💡 把燈打開！', good: ['💡'], bad: [], need: 8, bg: '#2f3354' } },
+         { t: '找拖鞋、抓影子', s: ['拖鞋被藏到好多地方……', '影子怪跑來跑去！找到拖鞋就能找到牠！'], g: { title: '找回拖鞋', how: '點藏起來的鞋子 👟！', good: ['👟'], bad: ['📦'], need: 7, bg: '#2f3354' } },
+         { t: '寂寞的影子怪', s: ['影子怪：「對不起……晚上大家都睡了，都沒有人陪我玩……」', '大家約好：每天傍晚陪影子怪玩影子遊戲！'], g: { title: '一起玩手影', how: '點星星 ⭐，跟影子怪玩手影遊戲！', good: ['⭐', '🌙'], bad: [], need: 6, bg: '#2f3354' }, gift: '影子怪送你一個會發光的星星燈！' }] },
+  { id: 'storm', name: '颱風小魔王', icon: '🌀', look: { id: 'v_storm', name: '颱風小魔王', short: '小魔王', body: '#9fd8ff', edge: '#5aa6d6', belly: '#e7f5ff', inner: '#5aa6d6', ears: 'horns', fierce: 'mild', acc: 'none' },
+    ch: [{ t: '東西被吹得到處都是', s: ['呼～呼～一陣大風把島上的東西吹得到處都是！', '天上有一個小小的旋風在笑：「哈哈哈！」'], g: { title: '把東西撿回來', how: '點被吹走的東西，把它們撿回來！', good: ['🎈', '👒', '🧺', '🧸'], bad: [], need: 8, wind: true } },
+         { t: '讓旋風停下來', s: ['颱風小魔王越轉越快！', '在旋風轉過來的時候點它，讓它慢下來！'], g: { title: '讓旋風停下來', how: '點旋風 🌀 讓它慢下來！', good: ['🌀'], bad: ['🎈'], need: 8, wind: true } },
+         { t: '跟小魔王約好', s: ['颱風小魔王：「對不起……我只是好想跟大家玩……」', '大家跟牠約好：只在海上吹風、幫帆船吹帆，不要吹到小島！'], g: { title: '幫帆船吹風', how: '點帆船 ⛵，讓小魔王幫它們吹風！', good: ['⛵'], bad: [], need: 6 }, gift: '颱風小魔王送你一個會轉的風車！' }] }
+];
+function vilState(id) { G.vil = Object.assign({}, G.vil); if (!G.vil[id]) G.vil[id] = { ch: 0, d: '' }; return G.vil[id]; }
+function vilQuests() { const L = []; VILLAINS.forEach(V => { const S = (G.vil || {})[V.id] || { ch: 0, d: '' }; if (S.ch >= 3) return; if (S.d === today()) return; L.push({ key: 'vil:' + V.id, kind: 'vil', id: V.id, icon: V.icon, title: `${V.name}：第 ${S.ch + 1} 章「${V.ch[S.ch].t}」`, where: '小島', who: V.name }); }); return L; }
+function vilPlay(id) {
+  const V = VILLAINS.find(x => x.id === id), S = vilState(id); if (!V || S.ch >= 3) return; const C = V.ch[S.ch], last = S.ch === 2;
+  vevScene(C.s.map((tx, i) => ({ text: tx, draw: (g, W, H, t) => { if (C.g.bg) { g.fillStyle = C.g.bg; g.fillRect(0, 0, W, H); } else vevBg(g, W, H, 'yard', t); vevNb(g, V.look, 250, 196, 1.8, last && i === 1 ? { happy: true } : last ? { sad: true } : {}); copDrawKid(g, 110, 198, 1, t, false, 1, last ? 'joy' : 'worried'); } })), () =>
+    tapQuest(C.g, () => { S.ch++; S.d = today(); saveGame(); try { buddyQuestDone('vil:' + id); qStampAdd(); } catch (e) {}
+      if (S.ch >= 3) { addBells(400); toast(`🦹➡️😇 ${V.name}變成好朋友了！${C.gift} 💰 +400`); } else { addBells(120); toast(`🦹 ${V.name}第 ${S.ch} 章完成！明天繼續第 ${S.ch + 1} 章～ 💰 +120`); } saveGame(); refreshTop(); }));
+}
+function tapQuest(cfg, onWin) {   // 共用的點點看：點對的東西、不要點到壞的；時間內集滿就過關
+  const w = openGameWindow(`🦹 ${cfg.title}`, cfg.how); const { cv, g, W, H, pos } = beaverCanvas(w, 230); let raf = 0, last = performance.now();
+  const S = { t: 0, n: 0, bad: 0, items: [], next: .2, done: false }, LIMIT = 40;
+  const fin = ok => { if (S.done) return; S.done = true; cancelAnimationFrame(raf); w.btns.innerHTML = ''; w.status.textContent = ok ? '🎉 成功了！' : '時間到了，再試一次吧！';
+    if (ok) { const b = el('button', 'big', '繼續 →'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; onWin && onWin(); }; w.btns.appendChild(b); Sound.play('fanfare'); } else { const b = el('button', 'big', '再試一次'); b.onclick = () => tapQuest(cfg, onWin); w.btns.appendChild(b); leaveButton(w); } };
+  const tap = (x, y) => { if (S.done) return; const it = S.items.find(q => !q.gone && Math.hypot(q.x - x, q.y - y) < 26); if (!it) return; it.gone = 1; if (it.good) { S.n++; Sound.play('coin'); if (S.n >= cfg.need) setTimeout(() => fin(true), 300); } else { S.bad++; Sound.play('miss'); } };
+  cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); tap(x, y); });
+  const draw = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (!S.done) { S.t += dt; if (S.t > LIMIT) fin(false); if ((S.next -= dt) <= 0) { S.next = .65; const good = !cfg.bad.length || Math.random() < .72, L = good ? cfg.good : cfg.bad; S.items.push({ x: cfg.wind ? -20 : 25 + Math.random() * (W - 50), y: 35 + Math.random() * (H - 70), vx: cfg.wind ? 80 + Math.random() * 50 : 0, life: 2.4, e: L[Math.floor(Math.random() * L.length)], good }); }
+      S.items.forEach(q => { q.x += q.vx * dt; q.life -= dt; if (q.life <= 0 || q.x > W + 30) q.gone = 1; }); S.items = S.items.filter(q => !q.gone); }
+    g.fillStyle = cfg.bg || '#eef9e4'; g.fillRect(0, 0, W, H); if (cfg.wind) { g.strokeStyle = 'rgba(120,150,190,.4)'; g.lineWidth = 2; for (let i = 0; i < 8; i++) { const y = (i * 29) % H, x = (S.t * 200 + i * 70) % (W + 60) - 30; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 30, y); g.stroke(); } }
+    g.font = '28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; S.items.forEach(q => { g.globalAlpha = Math.min(1, q.life * 2); g.fillText(q.e, q.x, q.y); }); g.globalAlpha = 1; g.textBaseline = 'alphabetic';
+    g.fillStyle = cfg.bg ? '#ffffff' : '#4a3b2a'; g.font = '900 14px sans-serif'; g.textAlign = 'left'; g.fillText(`⏱️ ${Math.max(0, Math.ceil(LIMIT - S.t))}　✅ ${S.n} / ${cfg.need}`, 8, 18); };
+  raf = requestAnimationFrame(draw); tapQuest.test = { S, tap, fin };
+}
+
+/* ===== 🕊️ 和平小使者（家長 12/07：國家發生戰爭 → 改成兩個國家吵架、互不往來，小可愛去調解）=====
+   不畫打仗、武器或受傷。兩國吵架的時候，那兩國的朋友會打電話說好擔心；調解成功開和平大會、拿「🕊️ 和平獎章」。G.peace = { 事件: 'done' } */
+const PEACE_ARCS = [
+  { id: 'candy_cloud', a: 'f_candy', b: 'f_sheep', title: '糖果國和雲朵國吵架了', aSay: '雲朵國下的雨把我們的糖果都淋化了！', bSay: '糖果國的煙囪把我們的白雲都燻黑了！',
+    opts: [['🍬 請雲朵國改下「糖果雨」，糖果國把煙囪改成彩虹煙', true], ['🚧 把兩國中間蓋一道好高的牆', false, '這樣兩國永遠都見不到面了，會更難過喔～'], ['☂️ 糖果國撐大傘、雲朵國的雲不經過煙囪', true], ['😤 叫他們不要再吵了', false, '只叫他們不要吵，問題還是沒有解決喔～']], end: '兩國國王握手！雲朵國下起甜甜的糖果雨，糖果國冒出彩虹煙！' },
+  { id: 'snow_fire', a: 'f_bear', b: 'f_dino', title: '冰雪國和火山國搶一條河', aSay: '我們要冰冰涼涼的河水，才不會融化！', bSay: '我們要溫溫的河水，才不會冷到發抖！',
+    opts: [['📅 單數日給冰雪國、雙數日給火山國，輪流用', true], ['⚔️ 誰比較強誰就拿走', false, '用搶的會有人受傷，不是好辦法喔～'], ['🌊 把河分成兩條：一條冷、一條溫', true]], end: '兩國一起挖了兩條小河，冷河、溫河並排流，大家都好開心！' }
+];
+function peaceQuests() { const L = []; PEACE_ARCS.forEach(A => { if ((G.peace || {})[A.id] === 'done') return; L.push({ key: 'peace:' + A.id, kind: 'peace', id: A.id, icon: '🕊️', title: `和平小使者：${A.title}`, where: '國外', who: '和平小使者' }); }); return L; }
+function peacePlay(id) {
+  const A = PEACE_ARCS.find(x => x.id === id); if (!A) return; const fa = FOREIGN_BY_ID[A.a], fb = FOREIGN_BY_ID[A.b];
+  vevScene([
+    { text: `📞 ${fa.short}：「${fa.from.split(' ')[1]}和${fb.from.split(' ')[1]}吵架了，邊界都關起來了……我好擔心！」`, draw: (g, W, H, t) => { foreignBg(g, W, H, fa, t); vevNb(g, fa, 240, 196, 2, { sad: true }); copDrawKid(g, 110, 198, 1, t, false, 1, 'worried'); } },
+    { text: `✈️ 小可愛先去${fa.from.split(' ')[1]}聽聽看。國王：「${A.aSay}」`, draw: (g, W, H, t) => { foreignBg(g, W, H, fa, t); vevNb(g, fa, 240, 196, 2, { angry: true }); copDrawKid(g, 110, 198, 1, t, false, 1, null); g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('👑', 240, 120); } },
+    { text: `✈️ 再去${fb.from.split(' ')[1]}。國王：「${A.bSay}」`, draw: (g, W, H, t) => { foreignBg(g, W, H, fb, t); vevNb(g, fb, 240, 196, 2, { angry: true }); copDrawKid(g, 110, 198, 1, t, false, 1, null); g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('👑', 240, 120); } }
+  ], () => choiceWindow('🕊️ 和平小使者', '兩邊說的都有道理……想一個兩國都好的辦法！', A.opts, o => {
+    vevScene([{ text: `🕊️ 和平大會！${A.end}`, draw: (g, W, H, t) => { foreignBg(g, W, H, fa, t); vevNb(g, fa, 90, 196, 1.7, { happy: true }); vevNb(g, fb, 270, 196, 1.7, { happy: true }); copDrawKid(g, 180, 198 - Math.abs(Math.sin(t * 5)) * 6, 1, t, false, 1, 'joy'); ['#ff8fb3', '#ffd23f', '#6fb7e8'].forEach((c, i) => { const r = (t * 40 + i * 25) % 50; g.strokeStyle = c; g.globalAlpha = 1 - r / 50; g.lineWidth = 2; g.beginPath(); g.arc(80 + i * 100, 60, r, 0, 7); g.stroke(); }); g.globalAlpha = 1; g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🕊️', 180, 110); } },
+      { text: `兩國國王送${charName()}一枚「🕊️ 和平獎章」！${fa.short}和${fb.short}：「謝謝你！我們兩國都請你來玩！」`, draw: (g, W, H, t) => { foreignBg(g, W, H, fb, t); copDrawKid(g, 180, 198, 1.1, t, false, 1, 'joy'); g.font = '36px sans-serif'; g.textAlign = 'center'; g.fillText('🏅', 180, 110); vevHearts(g, 180, 70, t); } }],
+      () => { G.peace = Object.assign({}, G.peace, { [id]: 'done' }); G.peaceMedal = (G.peaceMedal || 0) + 1; addBells(500); fpalUp(A.a); fpalUp(A.b); kidMoodUp(10); try { buddyQuestDone('peace:' + id); qStampAdd(); } catch (e) {} saveGame(); refreshTop(); Sound.play('fanfare'); toast('🕊️ 兩國和好了！得到和平獎章 💰 +500'); });
+  }));
 }
 function serviceReport(w) {
   const Q = G.quarrel, A = quarrelNb(Q.a), B = quarrelNb(Q.b), T = QUARREL_TOPICS[Q.t] || QUARREL_TOPICS[0], H = HOSTS.service;
@@ -43181,7 +43333,10 @@ function phoneSiblings() {
   try { const cur = curSlotId(); return slots().filter(sl => sl.id !== cur).map(sl => { let d = null; try { d = JSON.parse(localStorage.getItem(slotSave(sl.id)) || 'null'); } catch (e) {}
       const nm = (sl.name && !/^存檔 \d+$/.test(sl.name) ? sl.name : '') || (d && d.charName) || sl.name || '家人', ol = d && d.outfit && typeof d.outfit === 'object' ? d.outfit : {};
       const look = { sibLook: true, outfit: Object.assign({ head: 'head_none', top: 'pink_tee', bottom: 'jeans', shoes: 'white_sneakers' }, ol), hair: d && d.hair };
-      return { id: 'sib_' + sl.id, sib: sl.id, who: () => look, name: nm, topics: PH_SIB_TOPICS, more: PH_FRIEND_MORE, love: '我也最喜歡你了！' }; }).slice(0, 4); } catch (e) { return []; } }
+      return { id: 'sib_' + sl.id, sib: sl.id, who: () => look, name: nm, topics: PH_SIB_TOPICS, more: PH_FRIEND_MORE, love: '我也最喜歡你了！' }; }).slice(0, 4).concat(phoneVirtualSib()).slice(0, 4); } catch (e) { return phoneVirtualSib(); } }
+/* 👭 妹妹一直都在（家長 12/07）：家裡沒有另外開妹妹的存檔時，也有一個妹妹（玩妹妹的存檔時就是姊姊） */
+const SIB_V_LOOK = { sibLook: true, outfit: { head: 'head_none', top: 'pink_tee', bottom: 'jeans', shoes: 'white_sneakers' }, hair: { style: 'twin', color: 'black' } };
+function phoneVirtualSib() { let others = 0; try { const cur = curSlotId(); others = slots().filter(sl => sl.id !== cur).length; } catch (e) {} if (others) return []; const younger = /妹妹/.test((() => { try { return curSlotName() || ''; } catch (e) { return ''; } })()); return [{ id: 'sib_v', sib: 'virtual', who: () => SIB_V_LOOK, name: younger ? '姊姊' : '妹妹', topics: PH_SIB_TOPICS, more: PH_FRIEND_MORE, love: '我也最喜歡你了！' }]; }
 function phoneFriends() { return NEIGHBORS.filter(Boolean).slice(0, 6).map(n => ({ id: 'nb_' + n.id, who: () => n, name: n.name || n.short, nb: n, topics: PH_FRIEND_TOPICS.concat(PH_FRIEND_OWN[n.id] || [], PH_FRIEND_OWN[n.id] || []), more: PH_FRIEND_MORE })); }
 function phoneGroup() { return { id: 'grp', group: true, who: () => grpMembers()[1] || NEIGHBORS[0], name: '👭 好朋友群組', topics: GRP_TOPICS, more: [] }; }
 function phonePeople() { let bv = []; try { if (G.beaver && G.beaver.party) bv = [beaverPhone()]; } catch (e) {} return [phoneGroup()].concat(PHONE_PEOPLE, phoneSiblings(), phoneFriends(), bv); }
@@ -43392,6 +43547,7 @@ function openPhoneThread(id) {
   const turn = { n: 0 };
   const follow = () => { const L = P.more || []; if (!L.length || turn.n >= 2 || Math.random() > .65) return; turn.n++; setTimeout(() => { if (!document.getElementById('phoneWrap')) { phPend[id] = L[Math.floor(Math.random() * L.length)]; phoneAdd(id, 0, phoneFill(phPend[id].m, P)); return; } typing(() => { const T2 = L[Math.floor(Math.random() * L.length)]; phPend[id] = T2; say(0, phoneFill(T2.m, P)); drawFoot(); }); }, 900); };
   const sendText = txt => { txt = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!txt) return; say(1, txt); Sound.play('click');
+    if (POTTY_RE.test(txt)) { angelTrigger(); return; }   // 😇 說了不雅的話：正義天使
     if (phoneFight(id)) { typing(() => { if (/對不起|抱歉|和好|原諒|我錯了/.test(txt)) { delete phPend[id]; phoneFightReply(id, 'ok', say); } else say(0, ['哼！', '我還在生氣！', '你要先跟我說對不起！'][Math.floor(Math.random() * 3)]); drawFoot(); }); return; }
     if (/來我家住|住一晚|過夜|來住/.test(txt)) { typing(() => phoneStayInvite(id, say)); return; }
     typing(() => { const R = phoneTypeReply(P, txt); if (R.mood === 'sad' || R.mood === 'angry') { if (R.mood === 'sad') phMood[id] = Date.now() + 60000; try { const av = sc.querySelector('.phone-top .ph-av'); if (av) av.replaceWith(phAvatar(P, 32)); } catch (e) {} } say(0, R.text); if (R.invite && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; toast(`🏠 ${P.name}等一下會來家裡玩！`); } if (R.fight) { say(0, '😠'); drawFoot(); } if (!R.mood && Math.random() < .35) follow(); }); };
@@ -43810,6 +43966,7 @@ const PH_SECRET = {   // ❤️❤️❤️ 解鎖的心事聊天
 function questList() {
   const L = []; try { helpState().list.forEach(id => { const R = HELP_REQS[id]; if (R) L.push({ key: 'help:' + id, kind: 'help', id, icon: R.icon || '📬', title: R.title, where: helpWhere(R), who: R.who }); }); } catch (e) {}
   try { const k = wxToday(); if (k && !wxQuestDone()) L.unshift({ key: 'wx:' + today(), kind: 'wx', id: k, icon: WX_DAYS[k].name.split(' ')[0], title: WX_DAYS[k].quest, where: '小島', who: WX_DAYS[k].name }); } catch (e) {}
+  try { vilQuests().forEach(q => L.push(q)); peaceQuests().forEach(q => L.push(q)); } catch (e) {}
   try { phoneMisCandidates().forEach(hid => { const M = hmisPick(hid); if (M) L.push({ key: 'mis:' + hid, kind: 'mis', id: hid, icon: '📜', title: M.name, where: PLACES[phoneHostPlace(hid)].name, who: HOSTS[hid].name }); }); } catch (e) {}
   return L;
 }
@@ -43840,6 +43997,8 @@ function questPickBuddy(q) {
 }
 function questStart(q) {
   if (q.kind === 'wx') { openWxGame(); return; }
+  if (q.kind === 'vil') { vilPlay(q.id); return; }
+  if (q.kind === 'peace') { peacePlay(q.id); return; }
   if (q.kind === 'help') { helpGo(q.id); return; }
   const pl = phoneHostPlace(q.id); if (G.away && G.away.place === pl) hmisStart(q.id); else { phoneMisPending = q.id; travelTo(pl); }
 }
@@ -43930,7 +44089,7 @@ function weekKey(d) { d = d || new Date(); const m = new Date(d.getFullYear(), d
 function qStampState() { const wk = weekKey(); if (!G.qstamp || G.qstamp.wk !== wk) G.qstamp = { wk, n: 0, got: 0 }; return G.qstamp; }
 function qStampAdd() { const S = qStampState(); if (S.n >= 5) return; S.n++; if (S.n >= 5 && !S.got) { S.got = 1; addBells(800); setTimeout(() => toast('📅 這週的任務集點卡集滿 5 個章了！大禮物 💰 +800'), 1200); } else setTimeout(() => toast(`📅 任務集點卡蓋一個章（${S.n} / 5）`), 1200); saveGame(); }
 /* ===== 📔 一起做完任務，陪你的人會在日記裡留言（家長 12/07）===== */
-function questTitle(key) { const [k, id] = key.split(':'); try { if (k === 'help') return HELP_REQS[id].title; if (k === 'mis') return hmisPick(id).name; if (k === 'wx') return WX_DAYS[wxToday()].quest; } catch (e) {} return '任務'; }
+function questTitle(key) { const [k, id] = key.split(':'); try { if (k === 'vil') return VILLAINS.find(v => v.id === id).name; if (k === 'peace') return PEACE_ARCS.find(v => v.id === id).title; if (k === 'help') return HELP_REQS[id].title; if (k === 'mis') return hmisPick(id).name; if (k === 'wx') return WX_DAYS[wxToday()].quest; } catch (e) {} return '任務'; }
 function diaryBuddyNote(name, key, line) { const L = diaryList(); L.push({ d: today(), at: Date.now(), mood: '🤝', text: `今天跟${name}一起完成了「${questTitle(key)}」！`, by: 'mom', byName: name, re: line, reAt: 0 }); if (L.length > 60) L.splice(0, L.length - 60); saveGame(); }
 /* ===== 🌀 全島天氣日（家長 12/07）=====
    有些日子是特別的天氣日（大約 4 天一次）：🌀 颱風日、❄️ 下雪日（冬天）、🌈 彩虹日。
