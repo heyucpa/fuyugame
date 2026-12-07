@@ -1,4 +1,4 @@
-// 王子生日（12/7 同爸爸、送禮物、大舞會一年一次）、潛水艇（撿珍珠、水母扣命、到城堡）、小可愛難過的臉（朋友生氣/比賽輸了/照片刪掉，抱寵物或吃點心就好）、寵物嘟嘴與照顧完轉圈
+// 王子生日（6/8 世界海洋日、不跟爸爸同一天、送禮物、大舞會一年一次）、潛水艇（撿珍珠、水母扣命、到城堡）、小可愛難過的臉（朋友生氣/比賽輸了/照片刪掉，抱寵物或吃點心就好）、寵物嘟嘴與照顧完轉圈
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -11,12 +11,12 @@ const path = require('path');
     try {
       G.guide = 'done'; $('#modal').hidden = true; delete G.castle; delete G.phone;
       const next = async n => { for (let i = 0; i < n; i++) { const nx = [...document.querySelectorAll('button')].find(b => /下一頁|好！/.test(b.textContent) && b.offsetParent); if (nx) nx.click(); await w(250); } };
-      o.princeDay = BDAY_FIXED.prince.join('/') === '12/7' && BDAY_FIXED.dad.join('/') === '12/7';
+      o.princeDay = BDAY_FIXED.prince.join('/') === '6/8' && BDAY_FIXED.dad.join('/') === '12/7';
       const d = new Date(); BDAY_FIXED.prince = [d.getMonth() + 1, d.getDate()]; o.on = princeBdayOn() && !princeBdayDone();
       travelArrive('castle', 0); await w(700); $('#modal').hidden = true; host.n = HOSTS.prince;
       princeBdayBall(); await w(100); const gb = [...document.querySelectorAll('#modalCard button')].find(b => /生日蛋糕/.test(b.textContent)); o.gifts = !!gb; const b0 = G.bells; gb.click(); await w(300); await next(3);
       o.ball = princeBdayDone() && G.bells === b0 + 500; princeBdayScene('💐', '一束花'); await w(200); await next(3); o.once = G.bells === b0 + 500;
-      BDAY_FIXED.prince = [12, 7];
+      BDAY_FIXED.prince = [6, 8];
       openSubmarine(true); await w(300); const T = openSubmarine.test; T.S.items.push({ x: 70, y: T.S.y, k: 'p' }); await w(150); o.pearl = T.S.pearls >= 1;
       T.S.items.push({ x: 70, y: T.S.y, k: 'j' }); await w(150); o.jelly = T.S.hp === 2 && T.S.hurt > 0; T.S.t = 40; await w(200);
       o.subDone = T.S.done && castleState().sub >= 1 && [...document.querySelectorAll('#modalCard button')].some(b => /進城堡/.test(b.textContent));
