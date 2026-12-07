@@ -1,4 +1,4 @@
-// 聊天聽不懂：第 2 次起換話題、第 4 次溫柔結束、休息時不能打字、打電話在忙；扮家家酒人生劇場：選王子、婚禮、新家、寶寶取名照顧、工作賺錢、每天一個生活事件、沒有離婚、家庭相簿、存檔檢查
+// 聊天聽不懂：第 2 次起換話題、第 4 次溫柔結束、休息時不能打字、打電話在忙；扮家家酒人生劇場：選王子、婚禮、新家、寶寶取名照顧、工作賺錢、每天一個生活事件、沒有離婚、家庭相簿、存檔檢查；新娘裝四套可以選（看穿起來的樣子、婚禮穿著、收進衣櫃）
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -22,7 +22,7 @@ const path = require('path');
       // 💒 扮家家酒
       openPhone(); await w(100); o.app = /扮家家酒/.test(document.getElementById('phoneWrap').textContent); closePhone();
       lifePlay(); await w(100); btn(/青蛙王子/).click(); await w(200); await nextAll(); o.ch1 = lifeState().ch === 1 && lifeState().prince === 'frog';
-      lifePlay(); await w(100); btn(/粉紅禮服/).click(); await w(200); await nextAll(); o.wed = lifeState().ch === 2 && lifeState().dress === 'pink';
+      lifePlay(); await w(100); o.fourDresses = document.querySelectorAll('#modalCard canvas').length === 4; btn(/粉紅公主婚紗/).click(); await w(200); await nextAll(); o.wed = lifeState().ch === 2 && lifeState().dress === 'pink' && G.wardrobe.includes('wed_pink');
       lifePlay(); await w(200); await nextAll(); o.home = lifeState().ch === 3;
       lifePlay(); await w(100); document.querySelector('#modalCard input').value = '小豆豆'; btn(/就叫這個名字/).click(); await w(300); repairGame.test.items.forEach(it => repairGame.test.tap(it.x, it.y)); await w(500); btn(/做好了/).click(); await w(300); await nextAll();
       o.baby = lifeState().ch === 4 && lifeState().baby.name === '小豆豆';
