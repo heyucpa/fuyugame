@@ -6304,6 +6304,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-07T20:30', title: '🖌️ 自己畫手機殼', lines: [
+    ['🖌️', '「🎨 換手機殼」可以自己畫手機殼了！有顏色、印章、橡皮擦'],
+    ['📱', '手機畫面用手指往上拖就可以往下滑，看到下面的 App']
+  ] },
   { id: '2026-12-07T12:30', title: '🔔 小提醒、🎁 送禮物、🌀 天氣日', lines: [
     ['🔔', '手機會提醒你還沒玩過的新功能，按「去看看」就帶你過去'],
     ['🎁', '聊天室可以把家裡的點心送給朋友，朋友會好開心'],
@@ -7972,7 +7976,8 @@ function normalizeSave(g) {
   if (out.introBig != null && out.introBig !== 1) delete out.introBig;   // 🎬 看過主島變大的介紹
   { const SK = ['pink', 'mint', 'berry', 'bunny', 'cat', 'bear', 'star', 'rainbow', 'gold'];   // 📱 買過的手機殼（跟 PHONE_SKINS 一樣；寫在這裡是因為讀檔的時候 PHONE_SKINS 可能還沒準備好）
     if (out.phoneSkins != null) { if (!Array.isArray(out.phoneSkins)) delete out.phoneSkins; else out.phoneSkins = [...new Set(out.phoneSkins.filter(id => typeof id === 'string' && SK.includes(id)))]; }
-    if (out.phoneSkin != null && !(typeof out.phoneSkin === 'string' && (out.phoneSkin === 'basic' || (SK.includes(out.phoneSkin) && (out.phoneSkins || []).includes(out.phoneSkin))))) delete out.phoneSkin; }
+    if (out.phoneArt != null && !(typeof out.phoneArt === 'string' && out.phoneArt.indexOf('data:image/jpeg;base64,') === 0 && out.phoneArt.length < 80000)) delete out.phoneArt;   // 🖌️ 自己畫的手機殼
+    if (out.phoneSkin != null && !(typeof out.phoneSkin === 'string' && (out.phoneSkin === 'basic' || (out.phoneSkin === 'custom' && typeof out.phoneArt === 'string') || (SK.includes(out.phoneSkin) && (out.phoneSkins || []).includes(out.phoneSkin))))) delete out.phoneSkin; }
   ['tipSkip', 'giftDay'].forEach(k => { if (out[k] == null) return; if (!isObj(out[k])) { delete out[k]; return; } const o2 = {}; Object.keys(out[k]).forEach(id => { if (id.length <= 30 && typeof out[k][id] === 'string' && out[k][id].length <= 12) o2[id] = out[k][id]; }); out[k] = o2; });   // 🔔 小提醒／🎁 送禮物
   ['tipDay', 'wxDone', 'wxTold'].forEach(k => { if (out[k] != null && !(typeof out[k] === 'string' && out[k].length <= 12)) delete out[k]; });
   if (out.tried != null && !isObj(out.tried)) delete out.tried;
@@ -41486,7 +41491,7 @@ const PHONE_SKINS = [
   { id: 'gold', name: '閃亮金色', price: 30000, body: '#ffd23f', edge: '#d9a400', deco: 'shine' }
 ];
 const PHONE_SKIN_BY_ID = Object.fromEntries(PHONE_SKINS.map(k => [k.id, k]));
-function phoneSkin() { const id = G.phoneSkin; return (id && PHONE_SKIN_BY_ID[id] && (id === 'basic' || (G.phoneSkins || []).includes(id))) ? PHONE_SKIN_BY_ID[id] : PHONE_SKINS[0]; }
+function phoneSkin() { const id = G.phoneSkin; if (id === 'custom' && G.phoneArt) { phoneArtLoad(); return { id: 'custom', name: '我畫的', price: 0, body: '#fffaf0', edge: '#e7d9c3', art: true }; } return (id && PHONE_SKIN_BY_ID[id] && (id === 'basic' || (G.phoneSkins || []).includes(id))) ? PHONE_SKIN_BY_ID[id] : PHONE_SKINS[0]; }
 function phoneSkinFill(g, k, x, y, w, h) { if (k.body !== 'rainbow') return k.body; const gr = g.createLinearGradient(x, y, x + w, y + h); ['#ff8fb3', '#ffd23f', '#7bd389', '#6fb7e8', '#b18cff'].forEach((c, i) => gr.addColorStop(i / 4, c)); return gr; }
 function drawPhoneSkin(g, k, x, y, w, h, t) {   // 畫一支手機（含手機殼），x,y 是左上角
   t = t || 0; const r = w * .22;
@@ -41494,7 +41499,8 @@ function drawPhoneSkin(g, k, x, y, w, h, t) {   // 畫一支手機（含手機�
   if (k.deco === 'cat') { [[.22, 1], [.78, -1]].forEach(([px, s]) => { g.fillStyle = '#f4b77e'; g.beginPath(); g.moveTo(x + w * (px - .14), y + h * .08); g.lineTo(x + w * px, y - h * .1); g.lineTo(x + w * (px + .14), y + h * .08); g.closePath(); g.fill(); g.fillStyle = '#ff9fb2'; g.beginPath(); g.moveTo(x + w * (px - .07), y + h * .06); g.lineTo(x + w * px, y - h * .04); g.lineTo(x + w * (px + .07), y + h * .06); g.closePath(); g.fill(); }); }
   if (k.deco === 'bear') { [.2, .8].forEach(px => { g.fillStyle = '#b07a48'; g.beginPath(); g.arc(x + w * px, y + h * .04, w * .14, 0, 7); g.fill(); g.fillStyle = '#e8c49a'; g.beginPath(); g.arc(x + w * px, y + h * .04, w * .07, 0, 7); g.fill(); }); }
   if (k.deco === 'unicorn') { g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(x + w * .42, y + h * .04); g.lineTo(x + w * .5, y - h * .14); g.lineTo(x + w * .58, y + h * .04); g.closePath(); g.fill(); }
-  g.fillStyle = phoneSkinFill(g, k, x, y, w, h); g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.strokeStyle = k.edge; g.lineWidth = Math.max(1, w * .04); g.stroke();
+  g.fillStyle = phoneSkinFill(g, k, x, y, w, h); g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); if (k.art && phoneArtImg && phoneArtImg.complete) { g.save(); g.clip(); g.drawImage(phoneArtImg, x, y, w, h); g.restore(); g.beginPath(); g.roundRect(x, y, w, h, r); } g.strokeStyle = k.edge; g.lineWidth = Math.max(1, w * .04); g.stroke();
+  if (k.art) return;   // 🖌️ 自己畫的：背面整片都是畫，不畫螢幕
   const sx = x + w * .12, sy = y + h * .1, sw = w * .76, sh = h * .8;
   g.fillStyle = '#eef6ff'; g.beginPath(); g.roundRect(sx, sy, sw, sh, r * .6); g.fill();
   const cols = ['#ff8fb3', '#6fb7e8', '#7bd389', '#ffd23f', '#b18cff', '#ff9f43']; let n = 0;
@@ -41516,7 +41522,8 @@ function phoneBtnRender() {   // 右邊的手機按鈕：畫目前的手機殼�
   draw(performance.now());
 }
 function phoneFrameStyle(fr) {   // 打開的手機外框也換成手機殼
-  const k = phoneSkin(); fr.style.background = k.body === 'rainbow' ? 'linear-gradient(135deg,#ff8fb3,#ffd23f,#7bd389,#6fb7e8,#b18cff)' : k.body; fr.style.boxShadow = `0 0 0 4px ${k.edge}, 0 12px 40px rgba(0,0,0,.4)`;
+  const k = phoneSkin(); if (k.art && G.phoneArt) { fr.style.background = `url(${G.phoneArt}) center / cover`; fr.style.padding = '22px 18px'; fr.style.boxShadow = '0 0 0 4px #e7d9c3, 0 12px 40px rgba(0,0,0,.4)'; return; }   // 🖌️ 自己畫的手機殼：外框寬一點才看得到
+  fr.style.background = k.body === 'rainbow' ? 'linear-gradient(135deg,#ff8fb3,#ffd23f,#7bd389,#6fb7e8,#b18cff)' : k.body; fr.style.boxShadow = `0 0 0 4px ${k.edge}, 0 12px 40px rgba(0,0,0,.4)`;
   if (['bunny', 'cat', 'bear', 'unicorn'].includes(k.deco)) { const c = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, W = 160, H = 46; c.width = W * dpr; c.height = H * dpr; c.style.cssText = `position:absolute;left:50%;top:-34px;transform:translateX(-50%);width:${W}px;height:${H}px;pointer-events:none`; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); drawPhoneSkin(g, Object.assign({}, k, { body: 'rgba(0,0,0,0)', edge: 'rgba(0,0,0,0)' }), 20, 36, 120, 200, 0); fr.style.position = 'relative'; fr.appendChild(c); }
 }
 function buyPhoneSkin(id) { const k = PHONE_SKIN_BY_ID[id]; if (!k) return false; const own = (G.phoneSkins || []);
@@ -41535,9 +41542,57 @@ function shopPhones(body) {
     grid.appendChild(card); });
   body.appendChild(grid);
 }
+/* ===== 🖌️ 自己畫手機殼（家長 12/07）=====
+   「🎨 換手機殼」最上面「🖌️ 自己畫手機殼」：在手機形狀的畫布上畫畫（10 種顏色、粗細、橡皮擦、蓋印章、整片塗滿、清掉重畫），
+   按「💾 用這個當手機殼」就換上：右邊的小手機按鈕、打開的手機外框都會變成自己畫的（外框會變寬一點，才看得到畫）。
+   G.phoneArt = 畫好的圖（小張的 jpeg）；G.phoneSkin = 'custom' */
+const ART_W = 180, ART_H = 300, ART_COLS = ['#26232a', '#ffffff', '#e8505b', '#ff8fb3', '#ff9f43', '#ffd23f', '#7bd389', '#6fb7e8', '#3f6fd1', '#b18cff'];
+const ART_STAMPS = ['⭐', '💗', '🌸', '🐾', '🌈', '🍓', '🎀', '✨'];
+let phoneArtImg = null;
+function phoneArtLoad() { if (!G.phoneArt) { phoneArtImg = null; return; } if (phoneArtImg && phoneArtImg.src === G.phoneArt) return; const im = new Image(); im.onload = () => { try { phoneBtnRender(); } catch (e) {} }; im.src = G.phoneArt; phoneArtImg = im; }
+function openPhoneArt() {
+  const sc = phoneShell(); phoneTop(sc, '🖌️ 自己畫手機殼', openPhoneSkins); const body = el('div', 'phone-body'); sc.appendChild(body);
+  const dpr = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas'); cv.width = ART_W * dpr; cv.height = ART_H * dpr;
+  cv.style.cssText = `display:block;margin:0 auto;width:${ART_W * .8}px;height:${ART_H * .8}px;border-radius:28px;border:4px solid #4a4652;touch-action:none;background:#fff;cursor:crosshair`;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.fillStyle = '#fffaf0'; g.fillRect(0, 0, ART_W, ART_H);
+  if (G.phoneArt) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, ART_W, ART_H); im.src = G.phoneArt; }
+  body.appendChild(cv);
+  let col = '#e8505b', size = 8, tool = 'pen', stamp = '⭐', last = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * ART_W / r.width, (e.clientY - r.top) * ART_H / r.height]; };
+  const dot = (x, y) => { if (tool === 'stamp') { g.font = `${size * 3 + 10}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(stamp, x, y); g.textBaseline = 'alphabetic'; return; } g.fillStyle = tool === 'erase' ? '#fffaf0' : col; g.beginPath(); g.arc(x, y, size / 2, 0, 7); g.fill(); };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture && cv.setPointerCapture(e.pointerId); last = pt(e); dot(...last); if (tool === 'stamp') { Sound.play('pop'); last = null; } });
+  cv.addEventListener('pointermove', e => { if (!last) return; const p = pt(e); g.strokeStyle = tool === 'erase' ? '#fffaf0' : col; g.lineWidth = size; g.beginPath(); g.moveTo(...last); g.lineTo(...p); g.stroke(); last = p; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => cv.addEventListener(t, () => { last = null; }));
+  const row = (label) => { const r = el('div', ''); r.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;margin:6px 0'; if (label) r.appendChild(el('span', '', label)).style.cssText = 'font-size:12px;color:#8a7a6a'; body.appendChild(r); return r; };
+  const cRow = row('顏色'); const sel = () => { cRow.querySelectorAll('button').forEach(b => { b.style.outline = b.dataset.c === col && tool === 'pen' ? '3px solid #4a3b2a' : 'none'; }); };
+  ART_COLS.forEach(c => { const b = el('button', ''); b.dataset.c = c; b.style.cssText = `width:26px;height:26px;border-radius:50%;border:2px solid #e7d9c3;background:${c};cursor:pointer;outline-offset:1px`; b.onclick = () => { col = c; tool = 'pen'; Sound.play('click'); sel(); }; cRow.appendChild(b); }); sel();
+  const tRow = row('');
+  const btn = (t, fn) => { const b = el('button', '', t); b.style.cssText = 'border:2px solid #e7d9c3;background:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px;color:#4a3b2a;cursor:pointer'; b.onclick = () => { Sound.play('click'); fn(b); }; tRow.appendChild(b); return b; };
+  [['細', 4], ['中', 8], ['粗', 16]].forEach(([n, s]) => btn(`✏️ ${n}`, () => { size = s; if (tool === 'stamp') tool = 'pen'; sel(); }));
+  btn('🧽 橡皮擦', () => { tool = 'erase'; sel(); });
+  btn('🎨 整片塗滿', () => { g.fillStyle = col; g.fillRect(0, 0, ART_W, ART_H); });
+  btn('🗑️ 清掉重畫', b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '再按一次清掉'; return; } delete b.dataset.sure; b.textContent = '🗑️ 清掉重畫'; g.fillStyle = '#fffaf0'; g.fillRect(0, 0, ART_W, ART_H); });
+  const sRow = row('印章'); ART_STAMPS.forEach(s => { const b = el('button', '', s); b.style.cssText = 'font-size:20px;border:2px solid #e7d9c3;background:#fff;border-radius:10px;padding:1px 5px;cursor:pointer'; b.onclick = () => { stamp = s; tool = 'stamp'; Sound.play('click'); sel(); }; sRow.appendChild(b); });
+  const save = el('button', '', '💾 用這個當手機殼'); save.style.cssText = 'display:block;margin:10px auto 16px;border:0;border-radius:999px;background:#5aae7a;color:#fff;font-weight:900;font-size:16px;padding:10px 20px;cursor:pointer';
+  save.onclick = () => { const out = document.createElement('canvas'); out.width = 120; out.height = 200; out.getContext('2d').drawImage(cv, 0, 0, 120, 200); G.phoneArt = out.toDataURL('image/jpeg', .78); G.phoneSkin = 'custom'; phoneArtLoad(); commit(); Sound.play('fanfare'); toast('📱 換上自己畫的手機殼了！'); try { phoneBtnRender(); } catch (e) {} openPhoneSkins(); };
+  body.appendChild(save);
+  openPhoneArt.test = { g, cv, setTool: t => { tool = t; }, save: () => save.click() };
+}
+/* 📱 手機裡往下滑（家長 12/07：iPhone 上滑不動）：手指在手機畫面裡上下拖，就自己捲動能捲的那一塊（不靠瀏覽器原本的捲動） */
+(function () {
+  let st = null;
+  const scroller = t => { let n = t; while (n && n.id !== 'phoneWrap') { if (n.nodeType === 1) { const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 2) return n; } n = n.parentNode; } return null; };
+  document.addEventListener('touchstart', e => { const w = document.getElementById('phoneWrap'); if (!w || !w.contains(e.target) || e.touches.length !== 1 || (e.target.closest && e.target.closest('canvas,input,textarea'))) { st = null; return; } const s = scroller(e.target); st = s ? { s, y: e.touches[0].clientY, top: s.scrollTop, moved: false } : null; }, { passive: true });
+  document.addEventListener('touchmove', e => { if (!st || e.touches.length !== 1) return; const dy = e.touches[0].clientY - st.y; if (!st.moved && Math.abs(dy) < 6) return; st.moved = true; st.s.scrollTop = st.top - dy; if (e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('click', e => { if (st && st.moved) { e.stopPropagation(); e.preventDefault(); st = null; } }, true);   // 拖過就不算點
+  document.addEventListener('touchend', () => { if (st && !st.moved) st = null; else if (st) setTimeout(() => { st = null; }, 50); }, { passive: true });
+})();
 function openPhoneSkins() {
   const sc = phoneShell(); phoneTop(sc, '🎨 換手機殼', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body);
+  const draw = el('button', '', G.phoneArt ? '🖌️ 修改我畫的手機殼' : '🖌️ 自己畫手機殼'); draw.style.cssText = 'display:block;margin:4px auto 10px;border:0;border-radius:999px;background:#ff8fb3;color:#fff;font-weight:900;font-size:15px;padding:8px 18px;cursor:pointer'; draw.onclick = () => { Sound.play('click'); openPhoneArt(); }; body.appendChild(draw);
   const grid = el('div', ''); grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px'; const cur = phoneSkin().id;
+  if (G.phoneArt) { const k = phoneSkin().id === 'custom' ? phoneSkin() : { id: 'custom', name: '我畫的', body: '#fffaf0', edge: '#e7d9c3', art: true }; const b = el('button', ''); b.style.cssText = `border:3px solid ${cur === 'custom' ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:14px;padding:4px;cursor:pointer;font-weight:800;color:#4a3b2a;font-size:12px`; const im = document.createElement('img'); im.src = G.phoneArt; im.style.cssText = 'display:block;margin:4px auto;width:44px;height:74px;object-fit:cover;border-radius:10px;border:2px solid #e7d9c3'; b.append(im, el('div', '', cur === 'custom' ? '✅ 我畫的' : '我畫的')); b.onclick = () => { G.phoneSkin = 'custom'; Sound.play('click'); commit(); phoneBtnRender(); openPhoneSkins(); }; grid.appendChild(b); }
   PHONE_SKINS.filter(k => k.id === 'basic' || (G.phoneSkins || []).includes(k.id)).forEach(k => { const b = el('button', ''); b.style.cssText = `border:3px solid ${k.id === cur ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:14px;padding:4px;cursor:pointer;font-weight:800;color:#4a3b2a;font-size:12px`;
     b.append(phoneSkinCanvas(k, 80, 80), el('div', '', k.id === cur ? `✅ ${k.name}` : k.name)); b.onclick = () => { buyPhoneSkin(k.id); openPhoneSkins(); }; grid.appendChild(b); });
   body.appendChild(grid);
