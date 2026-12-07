@@ -11,7 +11,7 @@ const path = require('path');
     try {
       G.guide = 'done'; $('#modal').hidden = true; delete G.bond; delete G.bondLog; delete G.bondBest; delete G.bondDay; delete G.buddy; delete G.phone; G.friends = {};
       const next = async n => { for (let i = 0; i < n; i++) { const nx = [...document.querySelectorAll('button')].find(b => /下一頁|好！/.test(b.textContent) && b.offsetParent); if (nx) nx.click(); await w(250); } };
-      o.start = bondHearts('mom') === 1 && bondHearts('nb_mimi') === 1 && bondHeartStr('mom') === '❤️🤍🤍🤍🤍';
+      o.start = bondHearts('mom') === 1 && bondHearts('nb_mimi') === 1 && bondHeartStr('mom') === '❤️♡♡♡♡';
       bondAdd('mom', 5, '測試'); o.up = bondHearts('mom') === 2 && G.bondLog.mom.length === 1; bondAdd('nb_mimi', 15); o.nb = (G.friends.mimi || 0) === 15 && bondHearts('nb_mimi') === 3;
       o.chatCap = [1, 2, 3, 4].map(() => bondChat('dad')).filter(Boolean).length === 3;
       phoneFightStart('nb_lulu'); o.fightPause = bondAdd('nb_lulu', 3) === false; G.phone.fight = null; delete phPend.nb_lulu;
