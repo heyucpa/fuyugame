@@ -6304,6 +6304,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-07T21:30', title: '😠 吵架了怎麼辦', lines: [
+    ['📢', '服務處多了「我要反映事情」：有人說不好聽的話、亂丟垃圾、插隊、拿走東西，服務員陪你一起去談'],
+    ['👨👩', '有時候會跟爸爸媽媽吵架（刷牙、睡覺、吃青菜…），可以發脾氣、說出感覺、或一起想辦法'],
+    ['🌬️', '發脾氣以後要先「冷靜時間」深呼吸，再把事情做好，最後互相說對不起（不會扣零用錢）'],
+    ['🤝', '出門也會遇到大家吵架、推來推去，想想看怎麼幫他們和好']
+  ] },
   { id: '2026-12-07T20:30', title: '🖌️ 自己畫手機殼', lines: [
     ['🖌️', '「🎨 換手機殼」可以自己畫手機殼了！有顏色、印章、橡皮擦'],
     ['📱', '手機畫面用手指往上拖就可以往下滑，看到下面的 App']
@@ -7979,6 +7985,7 @@ function normalizeSave(g) {
     if (out.phoneArts != null) { if (!Array.isArray(out.phoneArts)) delete out.phoneArts; else out.phoneArts = out.phoneArts.filter(a => typeof a === 'string' && a.indexOf('data:image/jpeg;base64,') === 0 && a.length < 80000).slice(0, 6); }
     if (out.phoneArt != null && !(typeof out.phoneArt === 'string' && out.phoneArt.indexOf('data:image/jpeg;base64,') === 0 && out.phoneArt.length < 80000)) delete out.phoneArt;   // 🖌️ 自己畫的手機殼
     if (out.phoneSkin != null && !(typeof out.phoneSkin === 'string' && (out.phoneSkin === 'basic' || (out.phoneSkin === 'custom' && typeof out.phoneArt === 'string') || (SK.includes(out.phoneSkin) && (out.phoneSkins || []).includes(out.phoneSkin))))) delete out.phoneSkin; }
+  if (out.pq != null && !(isObj(out.pq) && typeof out.pq.d === 'string')) delete out.pq; if (out.cf != null && !(isObj(out.cf) && typeof out.cf.d === 'string' && Number.isInteger(out.cf.n) && out.cf.n >= 0 && out.cf.n < 20)) delete out.cf; if (out.rep != null && typeof out.rep !== 'string') delete out.rep;   // 😠 吵架場景
   ['tipSkip', 'giftDay'].forEach(k => { if (out[k] == null) return; if (!isObj(out[k])) { delete out[k]; return; } const o2 = {}; Object.keys(out[k]).forEach(id => { if (id.length <= 30 && typeof out[k][id] === 'string' && out[k][id].length <= 12) o2[id] = out[k][id]; }); out[k] = o2; });   // 🔔 小提醒／🎁 送禮物
   ['tipDay', 'wxDone', 'wxTold'].forEach(k => { if (out[k] != null && !(typeof out[k] === 'string' && out[k].length <= 12)) delete out[k]; });
   if (out.tried != null && !isObj(out.tried)) delete out.tried;
@@ -17075,7 +17082,7 @@ function travelArrive(place, roomIdx) {
   toast(`🚗 出發去${PLACES[place].name}！`);
   Sound.play('jump');
   commit();
-  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
+  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
 }
 /* 🚪 同一個地方的不同房間：房間牆上有真的門（家長：畫面中間應該要有出入口，不是只有左上角有標示）。
    左邊牆的門通到上一間、右邊牆的門通到下一間；門上掛牌子寫要去哪一間。點門 → 走過去、開門、進到下一間，
@@ -41971,6 +41978,7 @@ function openServiceDesk() {
   if (Q && quarrelNb(Q.a) && quarrelNb(Q.b)) { const b = el('button', 'big', `📢 檢舉：${quarrelNb(Q.a).short}和${quarrelNb(Q.b).short}在吵架`); b.onclick = () => serviceReport(w); row.appendChild(b); }
   try { bdayWeek().filter(x => bdayDone(x)).forEach(x => { const b1 = el('button', 'big alt', `🎉 再幫${x.kid ? '我自己' : x.name}遊行一次`); b1.onclick = () => openParade(x); const b2 = el('button', 'big alt', `🎆 再幫${x.kid ? '我自己' : x.name}放一次煙火`); b2.onclick = () => openFireworks(x); row.append(b1, b2); }); } catch (e) {}   // 🎉🎆 辦過派對的壽星：可以再遊行、再放煙火
   try { bdayWeek().forEach(x => { if (bdayDone(x)) return; const late = x.ago > 0 ? `（${x.ago === 1 ? '昨天' : x.ago + ' 天前'}生日，補辦）` : ''; const b = el('button', 'big', x.kid ? `🎂 辦我自己的生日派對！${late}` : `🎂 幫${x.name}辦生日派對${late}`); b.onclick = () => { closeGameWindow(); bdayPartyScene(x); }; row.appendChild(b); }); } catch (e) {}   // 🎂 生日派對
+  const rp = el('button', 'big', '📢 我要反映事情'); rp.onclick = () => { Sound.play('click'); openServiceReport(w); }; row.appendChild(rp);
   const pc = el('button', 'big', G.parcel ? '📦 包裹還在路上……' : '📦 寄包裹到國外'); pc.onclick = () => { Sound.play('click'); openParcel(w); }; row.appendChild(pc);
   const fi = el('button', 'big', fgGuest() ? `🛬 ${fgGuest().short}正在陪你玩` : '🛬 邀請國外的朋友來玩'); fi.onclick = () => { Sound.play('click'); openFInvite(w); }; row.appendChild(fi);
   const ct = el('button', 'big', `✈️ 去國外朋友家玩（📮 ${Object.keys(postcardState()).length} / ${FOREIGN.length}）`); ct.onclick = () => { Sound.play('click'); openCountryPick(w); }; row.appendChild(ct);
@@ -42185,6 +42193,132 @@ function openPhonePostcards() {
   const grid = el('div', ''); grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px';
   FOREIGN.forEach(f => { const got = !!postcardState()[f.id], card = el('div', ''); card.appendChild(postcardCanvas(f, got)); card.appendChild(el('div', '', got ? `${f.short}寄來的` : '還沒去過')).style.cssText = 'text-align:center;font-size:12px;color:#8a7a6a'; grid.appendChild(card); });
   body.appendChild(grid); body.appendChild(el('div', '', '到 🏢 服務處「✈️ 去國外朋友家玩」可以拿到明信片喔！')).style.cssText = 'text-align:center;font-size:12px;color:#8a7a6a;margin-top:8px';
+}
+/* ===== 😠 吵架、生氣的場景＋怎麼和好（家長 12/07）=====
+   不扣零用錢、不處罰：吵架以後是「冷靜時間」（深呼吸小遊戲）→「修補的行動」（把事情做好）→ 互相說對不起、和好。
+   ① 📢 服務處「我要反映事情」：有人說不好聽的話、亂丟垃圾、插隊搶玩具、拿走我的東西 → 服務員先問「有沒有先好好跟他說？」→ 陪你一起去談 → 和好
+   ② 👨👩 跟爸爸媽媽吵架：刷牙、睡覺、吃青菜、收房間、買玩具 → 她選「😠 發脾氣」「😢 說出感覺」「🤝 一起想辦法」，後面不一樣
+      發脾氣：冷靜時間 → 修補 → 和好（爸媽如果太大聲也會道歉）；說感覺：爸媽聽了 → 修補（短一點）→ 和好；想辦法：選一個辦法 → 和好
+   ③ 更多吵架場景（出門到公園、遊樂園、學校……，在家裡也有）：插隊、輸了不服氣、推來推去、寵物搶骨頭、說壞話被聽到、姊妹搶遙控器
+      都是畫推來推去、搶東西，不畫打人；她選怎麼做（選不好的會溫柔提醒再選一次），最後和好。
+   G.pq = { d: 今天跟爸媽吵過了（一天最多一次）}；G.cf = { d, n: 今天遇到幾次吵架場景（最多 2）}；G.rep = 今天反映過的日期 */
+function calmGame(done) {   // 🌬️ 冷靜時間：跟著圓圈吸氣、吐氣三次
+  const w = openGameWindow('🌬️ 冷靜時間', '生氣的時候，先跟著圓圈深呼吸：圓圈變大的時候吸氣，變小的時候吐氣。做三次就會比較舒服喔。');
+  const { cv, g, W, H } = beaverCanvas(w, 220); let raf = 0, t0 = performance.now(), fin = false; const CYC = 6, N = 3;
+  const end = () => { if (fin) return; fin = true; cancelAnimationFrame(raf); w.btns.innerHTML = ''; w.status.textContent = '😌 冷靜下來了！現在可以好好說話了。'; const b = el('button', 'big', '好，我冷靜了 →'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; done && done(); }; w.btns.appendChild(b); kidMoodUp(3); };
+  const draw = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const t = (now - t0) / 1000, k = t % CYC, inh = k < CYC / 2, p = inh ? k / (CYC / 2) : 1 - (k - CYC / 2) / (CYC / 2), n = Math.floor(t / CYC);
+    g.fillStyle = '#eef6ff'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(111,183,232,.35)'; g.beginPath(); g.arc(W / 2, H / 2 - 10, 30 + p * 55, 0, 7); g.fill(); g.strokeStyle = '#6fb7e8'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#3f6fa8'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.fillText(n >= N ? '😌 很好！' : inh ? '吸氣～' : '吐氣～', W / 2, H / 2 - 2);
+    g.font = '900 14px sans-serif'; g.fillText(`${Math.min(n, N)} / ${N}`, W / 2, H - 14); copDrawKid(g, 40, H - 8, .8, t, false, 1, n >= N ? 'joy' : null);
+    if (n >= N) end(); };
+  raf = requestAnimationFrame(draw); calmGame.test = { end };
+}
+function repairGame(R, done) {   // 🧹 修補的行動：點東西把事情做好
+  const w = openGameWindow(`🛠️ ${R.title}`, R.how); const { cv, g, W, H, pos } = beaverCanvas(w, 220); let raf = 0, t0 = performance.now(), fin = false;
+  const items = []; for (let i = 0; i < R.n; i++) items.push({ x: 30 + Math.random() * (W - 60), y: 50 + Math.random() * (H - 100), e: R.items[i % R.items.length], done: 0 });
+  const end = () => { if (fin) return; fin = true; cancelAnimationFrame(raf); w.status.textContent = `✨ ${R.okText}`; w.btns.innerHTML = ''; const b = el('button', 'big', '做好了 →'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; done && done(); }; w.btns.appendChild(b); Sound.play('fanfare'); };
+  const tap = (x, y) => { const it = items.find(q => !q.done && Math.hypot(q.x - x, q.y - y) < 26); if (!it) return; it.done = 1; Sound.play('coin'); if (items.every(q => q.done)) setTimeout(end, 300); };
+  cv.addEventListener('pointerdown', e => { const [x, y] = pos(e); tap(x, y); });
+  const draw = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const t = (now - t0) / 1000; g.fillStyle = R.bg || '#fff7ee'; g.fillRect(0, 0, W, H);
+    if (R.box) { g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText(R.box, W - 40, H - 20); }
+    g.font = '28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; items.forEach(q => { if (!q.done) g.fillText(q.e, q.x, q.y + Math.sin(t * 3 + q.x) * 2); }); g.textBaseline = 'alphabetic';
+    g.fillStyle = '#4a3b2a'; g.font = '900 14px sans-serif'; g.textAlign = 'left'; g.fillText(`${items.filter(q => q.done).length} / ${items.length}`, 8, 18); };
+  raf = requestAnimationFrame(draw); leaveButton(w); repairGame.test = { items, tap, end };
+}
+function choiceWindow(title, q, opts, onPick) {   // 選一個做法；選不好的會被溫柔提醒、再選一次
+  const w = openGameWindow(title, q); const row = el('div', 'invite-row'); w.stage.appendChild(row);
+  opts.forEach(o => { const b = el('button', 'big alt', o[0]); b.onclick = () => { if (!o[1]) { Sound.play('miss'); b.disabled = true; w.status.textContent = o[2]; return; } Sound.play('click'); closeGameWindow(); $('#modal').hidden = true; onPick(o); }; row.appendChild(b); });
+  choiceWindow.test = { pick: i => row.children[i].click() }; return w;
+}
+/* ② 👨👩 跟爸爸媽媽吵架 */
+const PARENT_FIGHTS = [
+  { id: 'teeth', ask: '{名字}，要睡覺了，先去刷牙喔！', mad: '我不要刷牙！我還要玩！', feel: '我覺得刷牙好無聊，牙膏也好辣……', idea: [['邊刷牙邊唱歌', '好主意！我們一起唱「刷刷刷」～'], ['換草莓口味的牙膏', '好！明天去買不辣的牙膏！']], repair: { title: '把細菌刷掉', how: '牙齒上有好多細菌🦠，點它們把它們刷掉！', items: ['🦠'], n: 6, okText: '牙齒亮晶晶了！', bg: '#fffaf0' } },
+  { id: 'sleep', ask: '已經好晚了，該睡覺囉～', mad: '我不要睡！我一點都不睏！', feel: '我還想玩，覺得睡覺好浪費時間……', idea: [['再玩五分鐘就睡', '好，我們設個鬧鐘，五分鐘後就睡！'], ['睡前讀一本故事書', '好！選一本你最喜歡的！']], repair: { title: '準備睡覺', how: '把燈關掉、把玩具收好：點一點它們！', items: ['💡', '🧸', '📚', '🎮'], n: 5, okText: '房間暗暗的、好舒服，晚安～', bg: '#2f3354', box: '🛏️' } },
+  { id: 'veggie', ask: '來，把青菜吃完才可以吃點心喔！', mad: '我不要吃青菜！好難吃！', feel: '青菜苦苦的，我真的不喜歡……', idea: [['先吃一小口就好', '好！吃一小口也很棒，慢慢來！'], ['把青菜切成小星星', '好可愛的主意！媽媽來切！']], repair: { title: '吃青菜', how: '一口一口把青菜吃掉：點它們！', items: ['🥦', '🥕', '🌽'], n: 6, okText: '吃完了！身體變得好有力氣！', bg: '#fffaf0', box: '🍽️' } },
+  { id: 'mess', ask: '房間好亂喔，要收好才能出去玩！', mad: '我不要收！是玩具自己亂跑的！', feel: '東西好多，我不知道要從哪裡開始收……', idea: [['一起收，比賽誰快', '好！預備——開始！'], ['先收積木，再收娃娃', '對，一樣一樣收就不會亂了！']], repair: { title: '收拾房間', how: '把地上的玩具收進箱子裡：點它們！', items: ['🧸', '🚗', '🧱', '🎨', '📚'], n: 7, okText: '房間好乾淨！', bg: '#fff7ee', box: '📦' } },
+  { id: 'toy', ask: '這個玩具今天不能買喔，家裡已經有很多了。', mad: '我就是要！不買我就哭！', feel: '我好想要那個玩具……真的好想要……', idea: [['自己存錢買', '好主意！存到錢就可以自己買了！'], ['生日的時候再買', '好，我們把它記在生日的願望清單上！']], repair: { title: '把舊玩具整理好', how: '先把家裡的玩具整理好，看看有哪些好朋友：點它們！', items: ['🧸', '🚗', '🎨', '⚽'], n: 5, okText: '原來家裡有這麼多好玩的玩具！', bg: '#fff7ee', box: '🧺' } }
+];
+function parentFightStart(pid, kindId) {
+  const who = pid === 'dad' ? 'dad' : 'mom', H = HOSTS[who], F = PARENT_FIGHTS.find(x => x.id === kindId) || PARENT_FIGHTS[Math.floor(Math.random() * PARENT_FIGHTS.length)], nm = who === 'dad' ? '爸爸' : '媽媽';
+  G.pq = { d: today() }; saveGame();
+  const par = (g, x, y, look) => stayGuestDraw(g, H, x, y, 2, look);
+  vevScene([{ text: `${nm}：「${phoneFill(F.ask)}」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'room', t); par(g, 240, 196, {}); copDrawKid(g, 120, 198, 1, t, false, 1, null); } }], () => {
+    choiceWindow(`👨👩 ${nm}說……`, `${nm}：「${phoneFill(F.ask)}」你要怎麼回答？`, [['😠 發脾氣', true, ''], ['😢 說出我的感覺', true, ''], ['🤝 跟' + nm + '一起想辦法', true, '']], o => {
+      const k = o[0].startsWith('😠') ? 'mad' : o[0].startsWith('😢') ? 'feel' : 'idea'; parentFightRun(who, F, k); }); });
+}
+function parentFightRun(who, F, k) {
+  const H = HOSTS[who], nm = who === 'dad' ? '爸爸' : '媽媽', par = (g, x, y, look) => stayGuestDraw(g, H, x, y, 2, look);
+  const makeUp = (extra) => vevScene([
+    { text: k === 'mad' ? `${charName()}：「${nm}，對不起，我剛剛發脾氣了。」${nm}：「${nm}剛剛也太大聲了，對不起。我們抱一下好不好？」` : `${nm}：「謝謝你跟${nm}好好說，我們一起做到了！」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'room', t); par(g, 220, 196, { happy: true }); copDrawKid(g, 150, 198, 1, t, false, 1, 'joy'); vevHearts(g, 185, 90, t); } }
+  ], () => { try { bondAdd(who, k === 'mad' ? 1 : 2, '吵架後和好'); } catch (e) {} kidMoodUp(6); Sound.play('fanfare'); toast(k === 'mad' ? `🤗 跟${nm}和好了！下次生氣的時候，先深呼吸、說出感覺喔` : `🤗 跟${nm}一起解決了！`); if (extra) extra(); });
+  if (k === 'mad') {
+    vevScene([
+      { text: `${charName()}：「${F.mad}」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'room', t); par(g, 240, 196, { sad: true }); copDrawKid(g, 120 + Math.sin(t * 20) * 2, 198, 1, t, false, 1, 'angry'); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('💢', 145, 120); } },
+      { text: `${nm}：「${nm}知道你不開心，可是大吼大叫沒有辦法解決事情。我們先冷靜一下。」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'room', t); par(g, 240, 196, { sad: true }); copDrawKid(g, 120, 198, 1, t, false, 1, 'worried'); } }
+    ], () => calmGame(() => repairGame(F.repair, () => makeUp())));
+  } else if (k === 'feel') {
+    vevScene([
+      { text: `${charName()}：「${F.feel}」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'room', t); par(g, 240, 196, {}); copDrawKid(g, 120, 198, 1, t, false, 1, 'worried'); } },
+      { text: `${nm}：「原來是這樣，謝謝你告訴${nm}你的感覺。那我們一起做，${nm}陪你！」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'room', t); par(g, 230, 196, { happy: true }); copDrawKid(g, 130, 198, 1, t, false, 1, 'joy'); } }
+    ], () => repairGame(Object.assign({}, F.repair, { n: Math.max(3, F.repair.n - 3) }), () => makeUp()));
+  } else {
+    choiceWindow(`🤝 一起想辦法`, `${nm}：「好呀！你覺得怎麼做比較好？」`, F.idea.map(x => [x[0], true, '']), o => { const reply = F.idea.find(x => x[0] === o[0])[1];
+      vevScene([{ text: `${charName()}：「${o[0]}！」${nm}：「${reply}」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'room', t); par(g, 230, 196, { happy: true }); copDrawKid(g, 130, 198 - Math.abs(Math.sin(t * 5)) * 5, 1, t, false, 1, 'joy'); g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('💡', 180, 100); } }], () => makeUp()); });
+  }
+}
+setInterval(() => { try { if (G.guide !== 'done' || G.away || (G.pq && G.pq.d === today()) || !$('#modal').hidden || document.getElementById('vevScene') || document.getElementById('phoneWrap') || performance.now() < 6 * 60000 || (typeof vev !== 'undefined' && vev)) return; if (Math.random() > .035) return; parentFightStart(Math.random() < .5 ? 'mom' : 'dad'); } catch (e) {} }, 20000);
+/* ③ 更多吵架場景 */
+const CONFLICTS = [
+  { id: 'slide', where: ['park', 'amusement', 'school'], title: '溜滑梯插隊', a: '是我先排的！', b: '我才先！讓我先溜！', opts: [['🗣️ 跟他們說：「大家排隊輪流溜！」', true], ['🙈 走開不要管', false, '他們會一直吵下去喔……可以幫忙想個辦法嗎？'], ['😠 我也插隊', false, '這樣大家會更生氣喔～'], ['🎲 猜拳決定誰先', true]], end: '{A}：「好吧，我們輪流！」{B}：「對不起，我插隊了。」' },
+  { id: 'lose', where: ['amusement', 'arena', 'park', 'gym'], title: '遊戲輸了不服氣', a: '你作弊！我才沒有輸！', b: '我沒有作弊！你輸了就生氣！', opts: [['🤝 說：「輸贏都沒關係，再玩一次吧！」', true], ['😂 笑輸的人', false, '被笑會很難過喔，換個做法吧～'], ['📏 一起把規則說清楚再玩', true], ['🏃 我也不玩了', false, '這樣大家都不開心喔～']], end: '{A}：「對不起，我輸了有點不開心……」{B}：「沒關係，我們再玩一次！」' },
+  { id: 'push', where: ['park', 'amusement', 'school', 'restaurant', 'dept', 'service'], title: '推來推去', a: '不要推我！', b: '是你先推我的！', push: true, opts: [['📣 去叫大人來幫忙', true], ['✋ 說：「停！先分開！」', true], ['🌬️ 說：「我們一起深呼吸！」', true], ['👊 我也去推', false, '這樣會有人受傷喔！不可以推人～']], end: '大人來了。{A}：「對不起，我不該推你。」{B}：「我也對不起。」兩個人握握手。' },
+  { id: 'gossip', where: ['school', 'library', 'park'], title: '說壞話被聽到', a: '你剛剛是不是在說我壞話？', b: '我……我只是說你今天的帽子很奇怪……', opts: [['💬 說：「當面說出來會比較好，也要說得好聽」', true], ['🤫 跟著一起說壞話', false, '說別人壞話，對方會很傷心喔～'], ['🙇 請他跟對方道歉', true]], end: '{B}：「對不起，我不應該在背後說你。」{A}：「沒關係，其實我也覺得帽子有點奇怪，哈哈！」' },
+  { id: 'petbone', home: true, title: '寵物搶骨頭', pets: true, a: '嗚～！（這根骨頭是我的！）', b: '哼！（我也要！）', opts: [['🦴 再拿一根骨頭，一人一根', true], ['✋ 把牠們分開，等一下再輪流', true], ['📢 大聲罵牠們', false, '大聲罵牠們會嚇到喔，溫柔一點～']], end: '兩隻寵物各咬一根骨頭，開心地搖尾巴！' },
+  { id: 'remote', home: true, sib: true, title: '姊妹搶遙控器', a: '我要看卡通！', b: '我要看動物節目！', opts: [['⏰ 輪流看，一人看一集', true], ['🎲 猜拳決定先看哪個', true], ['📺 搶過來自己看', false, '搶東西會讓對方好難過喔～'], ['😭 大哭', false, '哭也沒有辦法解決喔，想想別的辦法～']], end: '「好，我們輪流看！」兩個人一起坐在沙發上，笑嘻嘻的。' }
+];
+function conflictPick(place, home) { const sibs = (() => { try { return phoneSiblings(); } catch (e) { return []; } })(), petOk = G.pet && G.pet.stage !== 'egg'; return CONFLICTS.filter(c => home ? c.home && (!c.sib || sibs.length) && (!c.pets || petOk) : (c.where || []).includes(place)); }
+function conflictRun(c) {
+  const nb = NEIGHBORS.filter(Boolean), A = nb[Math.floor(Math.random() * nb.length)]; let B = nb[Math.floor(Math.random() * nb.length)]; if (B === A) B = nb[(nb.indexOf(A) + 1) % nb.length];
+  const sib = c.sib ? phoneSiblings()[0] : null, petSp = c.pets ? PET_SPECIES_BY_ID[G.pet.species] : null, other = c.pets ? PET_SPECIES.find(s => s.id !== G.pet.species) : null;
+  const nA = c.pets ? '你的寵物' : c.sib ? charName() : A.short, nB = c.pets ? '另一隻寵物' : c.sib ? sib.name : B.short, fill = s => s.replace(/\{A\}/g, nA).replace(/\{B\}/g, nB);
+  G.cf = { d: today(), n: ((G.cf && G.cf.d === today()) ? G.cf.n : 0) + 1 }; saveGame();
+  const actors = (g, t, look) => { const bg = c.home ? 'room' : 'yard'; vevBg(g, 360, 220, bg, t); const sh = c.push ? Math.sin(t * 8) * 8 : 0;
+    if (c.pets) { [[petSp, 130 + sh], [other, 230 - sh]].forEach(([sp, x]) => { g.save(); g.translate(x, 196); g.scale(1.8, 1.8); try { drawCreature(g, sp, Object.assign({ clean: 100, fx: 0 }, look)); } catch (e) {} g.restore(); }); g.font = '26px sans-serif'; g.textAlign = 'center'; g.fillText('🦴', 180, 150); return; }
+    if (c.sib) { copDrawKid(g, 130 + sh, 198, 1, t, false, 1, look.happy ? 'joy' : 'angry'); g.save(); g.translate(230 - sh, 198); g.scale(-1, 1); try { phDrawWho(g, sib.who(), Object.assign({ talk: !!look.happy }, look), t); } catch (e) {} g.restore(); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('📺', 180, 120); return; }
+    vevNb(g, A, 130 + sh, 196, 2, look); vevNb(g, B, 240 - sh, 196, 2, look); copDrawKid(g, 40, 200, .8, t, false, 1, look.happy ? 'joy' : 'worried'); };
+  vevScene([
+    { text: `😮 ${c.title}！${nA}：「${c.a}」`, draw: (g, W, H, t) => { actors(g, t, { angry: true }); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('💢', 180, 110); } },
+    { text: `${nB}：「${c.b}」`, draw: (g, W, H, t) => { actors(g, t, { angry: true }); g.fillStyle = '#e8505b'; g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.fillText('⚡', 180, 100 + Math.sin(t * 10) * 3); } }
+  ], () => choiceWindow(`😠 ${c.title}`, `大家吵起來了！你要怎麼做？`, c.opts, o => {
+    vevScene([{ text: `${o[0].replace(/^\S+\s/, '')}　${fill(c.end)}`, draw: (g, W, H, t) => { actors(g, t, { happy: true }); vevHearts(g, 180, 90, t); } }], () => {
+      if (!c.pets && !c.sib) { try { bondAdd('nb_' + A.id, 1, '幫忙和好'); bondAdd('nb_' + B.id, 1, '幫忙和好'); } catch (e) {} } kidMoodUp(5); Sound.play('fanfare'); toast('🤝 大家和好了！你好會幫忙解決吵架！'); try { qStampAdd(); } catch (e) {} });
+  }));
+}
+function conflictOnArrive(place) { try { if ((G.cf && G.cf.d === today() && G.cf.n >= 2) || Math.random() > (conflictOnArrive.chance != null ? conflictOnArrive.chance : .2)) return; const L = conflictPick(place); if (!L.length) return; const c = L[Math.floor(Math.random() * L.length)];
+  setTimeout(() => { if (!$('#modal').hidden || document.getElementById('vevScene') || (typeof vev !== 'undefined' && vev)) return; conflictRun(c); }, 3500); } catch (e) {} }
+setInterval(() => { try { if (G.guide !== 'done' || G.away || (G.cf && G.cf.d === today() && G.cf.n >= 2) || !$('#modal').hidden || document.getElementById('vevScene') || document.getElementById('phoneWrap') || performance.now() < 8 * 60000 || (typeof vev !== 'undefined' && vev)) return; if (Math.random() > .02) return; const L = conflictPick(null, true); if (L.length) conflictRun(L[Math.floor(Math.random() * L.length)]); } catch (e) {} }, 20000);
+/* ① 📢 服務處：我要反映事情 */
+const REPORT_KINDS = [['有人說不好聽的話', '說了不好聽的話', '我剛剛心情不好，說話太兇了……對不起。'], ['有人亂丟垃圾', '亂丟垃圾', '我以為沒有人看到……我現在就撿起來，下次會丟垃圾桶！'], ['有人插隊、搶玩具', '插隊、搶玩具', '我太想玩了……對不起，下次我會排隊、輪流。'], ['有人拿走我的東西', '拿走了東西', '我只是想借來看看，忘記先問了……還給你，對不起！']];
+function openServiceReport(w) {
+  const H = HOSTS.service; w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  w.stage.appendChild(el('div', 'tkd-say', `${H.name}：發生什麼事了？慢慢說，我在聽。`)); const row = el('div', 'invite-row'); w.stage.appendChild(row);
+  REPORT_KINDS.forEach(K => { const b = el('button', 'big alt', K[0]); b.onclick = () => { Sound.play('click'); reportAsk(w, K); }; row.appendChild(b); }); leaveButton(w);
+}
+function reportAsk(w, K) {
+  const H = HOSTS.service; w.stage.innerHTML = ''; w.btns.innerHTML = ''; w.stage.appendChild(el('div', 'tkd-say', `${H.name}：你有沒有先好好跟他說「我不喜歡這樣，請你停下來」？`)); const row = el('div', 'invite-row'); w.stage.appendChild(row);
+  [['有，可是他不聽', `${H.name}：你很勇敢！那我陪你一起去跟他談。`], ['還沒有', `${H.name}：下次可以先試試看好好說喔！這次我陪你一起去說。`]].forEach(([t, r]) => { const b = el('button', 'big alt', t); b.onclick = () => { Sound.play('click'); w.status.textContent = r; reportWho(w, K); }; row.appendChild(b); });
+}
+function reportWho(w, K) {
+  const H = HOSTS.service; w.stage.innerHTML = ''; w.btns.innerHTML = ''; w.stage.appendChild(el('div', 'tkd-say', `${H.name}：是誰${K[1]}呢？`)); const row = el('div', 'invite-row'); w.stage.appendChild(row);
+  NEIGHBORS.filter(Boolean).slice(0, 8).forEach(n => { const b = el('button', 'big alt', n.name); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; reportScene(K, n); }; row.appendChild(b); }); leaveButton(w);
+}
+function reportScene(K, n) {
+  const H = HOSTS.service, first = G.rep !== today();
+  vevScene([
+    { text: `${H.name}帶著${charName()}去找${n.short}。${charName()}：「你${K[1]}，我很不喜歡。」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'yard', t); vevNb(g, H, 300, 196, 1.5, {}); vevNb(g, n, 200, 196, 2, { angry: t < 1.5, sad: t >= 1.5 }); copDrawKid(g, 90, 198, 1, t, false, 1, 'worried'); } },
+    { text: `${n.short}：「${K[2]}」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'yard', t); vevNb(g, H, 300, 196, 1.5, { happy: true }); vevNb(g, n, 200, 196, 2, { sad: true }); copDrawKid(g, 90, 198, 1, t, false, 1, null); } },
+    { text: `${charName()}：「沒關係，謝謝你跟我說對不起。」${H.name}：「你們都好棒！把話說清楚，就能和好了！」`, draw: (g, W, Hh, t) => { vevBg(g, W, Hh, 'yard', t); vevNb(g, H, 300, 196, 1.5, { happy: true }); vevNb(g, n, 200, 196, 2, { happy: true }); copDrawKid(g, 110, 198, 1, t, false, 1, 'joy'); vevHearts(g, 155, 90, t); } }
+  ], () => { G.rep = today(); try { bondAdd('nb_' + n.id, 1, '說清楚後和好'); } catch (e) {} if (first) addBells(50); kidMoodUp(5); saveGame(); refreshTop(); Sound.play('fanfare'); toast(`📢 謝謝你來反映！跟${n.short}和好了${first ? '　💰 +50' : ''}`); });
 }
 function serviceReport(w) {
   const Q = G.quarrel, A = quarrelNb(Q.a), B = quarrelNb(Q.b), T = QUARREL_TOPICS[Q.t] || QUARREL_TOPICS[0], H = HOSTS.service;
@@ -42887,7 +43021,7 @@ function phoneStayInvite(id, say) {
   if (!G.away) { try { vis.nextAt = performance.now() + 3000; } catch (e) {} toast(`🛏️ ${P.name}等一下會來家裡住！`); } else toast(`🛏️ 回家以後，${P.name}就會來家裡住喔！`);
 }
 function stayNightBg(g, W, H, t) { vevBg(g, W, H, 'room', t); g.fillStyle = 'rgba(30,30,80,.35)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff6c9'; g.beginPath(); g.arc(W - 50, 40, 16, 0, 7); g.fill(); }
-function stayGuestDraw(g, n, x, y, k, look) { if (n.parentOf != null) { const pw = PARENTS[n.parentOf]; g.save(); g.translate(x, y); g.scale(k * .65, k * .65); try { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[pw.outfit[key]] || PARENT_CLOTHES[pw.outfit[key]]; }); drawGirl(g, { t: 0, walking: false, blink: !!(look && look.blink), outfit, hair: pw.hair, glasses: pw.glasses, face: look && look.happy ? 'joy' : undefined }); } catch (e) {} g.restore(); } else vevNb(g, n, x, y, k, look); }
+function stayGuestDraw(g, n, x, y, k, look) { if (n.parentOf != null) { const pw = PARENTS[n.parentOf]; g.save(); g.translate(x, y); g.scale(k * .65, k * .65); try { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[pw.outfit[key]] || PARENT_CLOTHES[pw.outfit[key]]; }); drawGirl(g, { t: 0, walking: false, blink: !!(look && look.blink), outfit, hair: pw.hair, glasses: pw.glasses, face: look && look.happy ? 'joy' : look && look.angry ? 'angry' : look && look.sad ? 'worried' : undefined }); } catch (e) {} g.restore(); } else vevNb(g, n, x, y, k, look); }
 function stayArriveScene(n) {
   const isPar = n.parentOf != null, nm = isPar ? n.short : n.name;
   vevScene([
