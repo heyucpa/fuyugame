@@ -6302,6 +6302,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-07T10:30', title: '🗨️ 小島新鮮事：會分岔的聊天', lines: [
+    ['🗨️', '大家會傳小島上發生的事來，選不同的回答，聊天會走到不同的結局'],
+    ['🎁', '有些結局有小獎勵、有些會約你去公園、遊樂園、河狸森林'],
+    ['🗑️', '點一下聊天泡泡可以刪訊息；上面的 🧹 可以清空聊天（都要按兩次）']
+  ] },
   { id: '2026-12-07T09:00', title: '🎉 生日遊行、🎆 生日煙火', lines: [
     ['🎉', '在服務處辦完生日派對，可以來個小島遊行！壽星坐花車，點路邊的居民拋彩帶'],
     ['🎆', '遊行完天黑了，點天空放煙火，放 15 朵會有一大波'],
@@ -7952,6 +7957,7 @@ function normalizeSave(g) {
   { const SK = ['pink', 'mint', 'berry', 'bunny', 'cat', 'bear', 'star', 'rainbow', 'gold'];   // 📱 買過的手機殼（跟 PHONE_SKINS 一樣；寫在這裡是因為讀檔的時候 PHONE_SKINS 可能還沒準備好）
     if (out.phoneSkins != null) { if (!Array.isArray(out.phoneSkins)) delete out.phoneSkins; else out.phoneSkins = [...new Set(out.phoneSkins.filter(id => typeof id === 'string' && SK.includes(id)))]; }
     if (out.phoneSkin != null && !(typeof out.phoneSkin === 'string' && (out.phoneSkin === 'basic' || (SK.includes(out.phoneSkin) && (out.phoneSkins || []).includes(out.phoneSkin))))) delete out.phoneSkin; }
+  if (out.phStory != null) { if (!isObj(out.phStory)) delete out.phStory; else { const o2 = {}; Object.keys(out.phStory).slice(-400).forEach(k => { if (k.length <= 40 && out.phStory[k] === 1) o2[k] = 1; }); out.phStory = o2; } }   // 🗨️ 聊天結局拿過的零用錢
   if (out.diary != null) { if (!Array.isArray(out.diary)) delete out.diary; else out.diary = out.diary.filter(e => isObj(e) && typeof e.text === 'string' && typeof e.d === 'string').slice(-60).map(e => ({ d: e.d.slice(0, 20), at: Number.isFinite(e.at) ? e.at : 0, mood: typeof e.mood === 'string' ? e.mood.slice(0, 4) : '🙂', text: e.text.slice(0, 100), by: e.by === 'dad' ? 'dad' : 'mom', re: typeof e.re === 'string' ? e.re.slice(0, 200) : '', reAt: Number.isFinite(e.reAt) ? e.reAt : 0 })); }   // 📔 日記
   if (out.grpParty != null && typeof out.grpParty !== 'string') delete out.grpParty;
   if (out.alarmPetUntil != null && !Number.isFinite(out.alarmPetUntil)) delete out.alarmPetUntil;
@@ -42118,6 +42124,7 @@ let phoneInvite = null, phoneNextAt = 0, phoneRun = null;
 const PH_STK = ['😆', '👍', '❤️', '😢', '🎉', '😮'];
 const PH_STK_REPLY = ['哈哈～', '嘻嘻！', '好可愛的貼圖！', '收到！', '😆', '👍'];
 const PH_GO = {
+  pool: ['🏊 去游泳池', () => { closePhone(); travelTo('pool'); }], library: ['📚 去圖書館', () => { closePhone(); travelTo('library'); }], amusement: ['🎡 去遊樂園', () => { closePhone(); travelTo('amusement'); }], museum: ['🏛️ 去博物館', () => { closePhone(); travelTo('museum'); }], beaver: ['🌲 去河狸森林', () => { closePhone(); travelTo('beaver'); }], garage: ['🔧 去改車店', () => { closePhone(); travelTo('garage'); }],
   beaverfire: ['🌲 去森林救河狸', () => { closePhone(); openBeaverFire(); }],
   police: ['🚓 馬上去幫忙', () => { closePhone(); openCopChase(); }], fireman: ['🚒 出發滅火', () => { closePhone(); openFireFight(); }], racer: ['🏎️ 去比賽', () => { closePhone(); openKart(); }],
   grandma: ['🐐 去阿婆家', () => { closePhone(); travelTo('grandma'); }], uncle: ['🦝 去叔叔家', () => { closePhone(); travelTo('uncle'); }], teacher: ['🏫 去學校', () => { closePhone(); travelTo('school'); }],
@@ -43140,14 +43147,20 @@ const phPend = {};   // 還沒回覆的話題（重新整理就不見，沒關�
 function openPhoneThread(id) {
   const P = phonePerson(id); if (!P) return; const ph = phoneState(); ph.un[id] = 0; saveGame(); phoneBadge();
   const sc = phoneShell(); const top = phoneTop(sc, P.name, openPhoneChats); top.insertBefore(phAvatar(P, 32), top.children[1]);
-  const call = el('button', '', '📞'); call.onclick = () => phoneCallOut(id); top.insertBefore(call, top.lastChild);
+  const call = el('button', '', '📞'); call.onclick = () => phoneCallOut(id); if (!P.group) top.insertBefore(call, top.lastChild);
+  const clr = el('button', '', '🧹'); clr.title = '清空聊天'; clr.onclick = () => { if (!clr.dataset.sure) { clr.dataset.sure = 1; clr.textContent = '再按清空'; clr.style.fontSize = '11px'; setTimeout(() => { if (clr.isConnected) { delete clr.dataset.sure; clr.textContent = '🧹'; clr.style.fontSize = ''; } }, 3000); return; } phoneState().th[id] = []; delete phPend[id]; saveGame(); Sound.play('click'); openPhoneThread(id); }; top.insertBefore(clr, top.lastChild);
   const body = el('div', 'phone-body'); sc.appendChild(body); const foot = el('div', 'ph-foot'); sc.appendChild(foot);
   const bub = (m, anim) => { const row = el('div', 'ph-msg' + (m[0] ? ' me' : '')); if (!anim) row.style.animation = 'none'; const isStk = PH_STK.includes(m[1]), isPic = /^\[\[(pic|img):/.test(m[1]);
     const b = isPic ? el('div', 'ph-bub') : el('div', 'ph-bub' + (isStk ? ' stk' : ''), m[1]); if (isPic) { b.style.padding = '4px'; const cv = /^\[\[img:/.test(m[1]) ? phoneImgCanvas(m[1]) : phonePicCanvas(m[1]); if (cv) b.appendChild(cv); else b.textContent = '📷（照片刪掉了）'; } row.appendChild(b);
-    if (!m[0] && !isStk && !isPic) { const sp = el('button', 'ph-say', '🔊'); sp.onclick = () => { try { speak(m[1]); } catch (e) {} }; row.appendChild(sp); } body.appendChild(row); body.scrollTop = body.scrollHeight; };
+    if (!m[0] && !isStk && !isPic) { const sp = el('button', 'ph-say', '🔊'); sp.onclick = () => { try { speak(m[1]); } catch (e) {} }; row.appendChild(sp); }
+    b.style.cursor = 'pointer'; b.onclick = e => { e.stopPropagation(); let del = row.querySelector('.ph-del'); if (del) { del.remove(); return; }   // 🗑️ 點泡泡：出現「刪除」，再按一次確認才刪
+      del = el('button', 'ph-del', '🗑️ 刪除'); del.style.cssText = 'border:0;border-radius:999px;background:#e8505b;color:#fff;font-size:12px;font-weight:800;padding:3px 9px;cursor:pointer;align-self:center;margin:0 4px';
+      del.onclick = e2 => { e2.stopPropagation(); if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = '再按一次刪掉'; return; } const th = phoneState().th[id] || [], k = th.indexOf(m); if (k >= 0) th.splice(k, 1); row.remove(); saveGame(); Sound.play('click'); };
+      if (m[0]) row.insertBefore(del, b); else row.appendChild(del); };
+    body.appendChild(row); body.scrollTop = body.scrollHeight; };
   (ph.th[id] || []).forEach(m => bub(m, false));
   const typing = (then) => { const row = el('div', 'ph-msg'); const b = el('div', 'ph-bub'); b.innerHTML = '<span class="ph-dots"><i></i><i></i><i></i></span>'; row.appendChild(b); body.appendChild(row); body.scrollTop = body.scrollHeight; setTimeout(() => { row.remove(); then(); }, 800); };
-  const say = (who, text) => { phoneAdd(id, who, text); const ph2 = phoneState(); ph2.un[id] = 0; bub([who, text], true); if (!who) Sound.play('pop'); };
+  const say = (who, text) => { phoneAdd(id, who, text); const ph2 = phoneState(); ph2.un[id] = 0; const th2 = ph2.th[id] || [], last = th2[th2.length - 1]; bub(last && last[1] === text ? last : [who, text], true); if (!who) Sound.play('pop'); };
   const turn = { n: 0 };
   const follow = () => { const L = P.more || []; if (!L.length || turn.n >= 2 || Math.random() > .65) return; turn.n++; setTimeout(() => { if (!document.getElementById('phoneWrap')) { phPend[id] = L[Math.floor(Math.random() * L.length)]; phoneAdd(id, 0, phoneFill(phPend[id].m, P)); return; } typing(() => { const T2 = L[Math.floor(Math.random() * L.length)]; phPend[id] = T2; say(0, phoneFill(T2.m, P)); drawFoot(); }); }, 900); };
   const sendText = txt => { txt = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!txt) return; say(1, txt); Sound.play('click');
@@ -43160,7 +43173,10 @@ function openPhoneThread(id) {
       const sorry = el('button', 'go', '💌 傳道歉'); sorry.onclick = () => { say(1, '對不起，我錯了。我們和好好不好？'); drawFoot(); typing(() => { phoneFightReply(id, 'ok', say); drawFoot(); }); };
       const gift = el('button', '', '🍪 送他一塊餅乾'); gift.onclick = () => { if (!(G.food && G.food.cookie > 0)) { toast('沒有餅乾了，去商店買一塊吧！'); Sound.play('miss'); return; } G.food.cookie--; if (!G.food.cookie) delete G.food.cookie; say(1, '🍪 這塊餅乾送給你，不要生氣了好不好？'); drawFoot(); typing(() => { phoneFightReply(id, 'gift', say); drawFoot(); }); };
       opts.append(sorry, gift); foot.appendChild(opts); }
-    if (T && !T.fight) { const opts = el('div', 'ph-opts'); T.r.forEach(([mine, theirs, act]) => { const b = el('button', '', phoneFill(mine, P)); b.onclick = () => { delete phPend[id]; say(1, phoneFill(mine, P)); drawFoot(); Sound.play('click');
+    if (T && !T.fight) { const opts = el('div', 'ph-opts'); T.r.forEach(([mine, theirs, act], oi) => { const b = el('button', '', phoneFill(mine, P)); b.onclick = () => { delete phPend[id]; say(1, phoneFill(mine, P)); drawFoot(); Sound.play('click');
+          if (Array.isArray(act) || (act && typeof act === 'object')) { typing(() => { say(0, phoneFill(theirs, P));   // 🗨️ 分岔的對話：下一層選項，或走到結局
+              if (Array.isArray(act)) { setTimeout(() => { phPend[id] = { m: '', r: act, sid: T.sid, path: (T.path || '') + oi }; drawFoot(); }, 500); return; }
+              const go = phoneStoryEnd(P, act, `${T.sid}:${(T.path || '') + oi}`, say); if (go) { phPend[id] = { m: '', r: [], go, sid: T.sid }; drawFoot(); } }); return; }
           typing(() => { say(0, phoneFill(theirs, P)); if (act === 'invite' && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; toast(`🏠 ${P.name}等一下會來家裡玩！`); } follow(); }); }; opts.appendChild(b); }); foot.appendChild(opts);
       const g2 = T.go && PH_GO[T.go]; if (g2) { const b = el('button', 'go', g2[0]); b.onclick = () => { delete phPend[id]; g2[1](P); }; foot.appendChild(b); } }
     const E = phoneState().err; if (E && E.id === id && FOOD_BY_ID[E.f]) { const f = FOOD_BY_ID[E.f], er = el('div', 'ph-opts');   // 🛍️ 幫忙買東西
@@ -43179,9 +43195,340 @@ function openPhoneThread(id) {
 function phoneSendTopic(id, kind) {   // kind：'topic' 一般話題、'dyn' 看狀況說話、'event' 對話事件；沒指定就隨機
   const P = phonePerson(id); if (!P) return null; const r = Math.random();
   if (P.group) { const T = P.topics[Math.floor(Math.random() * P.topics.length)]; phPend[id] = T; phoneAdd(id, 0, phoneFill(T.m, P)); return T; }   // 👭 群組只聊群組話題
+  if (kind === 'story' || (!kind && r > .5)) { const S = phoneStoryPick(P); if (S) { phPend[id] = S; phoneAdd(id, 0, phoneFill(S.m, P)); return S; } }   // 🗨️ 小島新鮮事（會分岔的對話）
   if (kind === 'event' || (!kind && r < .22)) { if (phoneEventSend(P)) return phPend[id] || true; }
   if (kind === 'dyn' || (!kind && r < .45)) { const D = phoneDynTopic(P); if (D) { phPend[id] = D; phoneAdd(id, 0, phoneFill(D.m, P)); return D; } }
   const T = P.topics[Math.floor(Math.random() * P.topics.length)]; phPend[id] = T; phoneAdd(id, 0, phoneFill(T.m, P)); return T; }
+/* ===== 🗨️ 小島新鮮事：會分岔的對話（家長 12/07：每個選項產生不同的對話，像聊天遊戲；主題是小島上會發生的事）=====
+   格式：{ m: 對方先說, r: [ [我說, 對方回, 下一層] ] }
+   「下一層」可以是：再一組選項（陣列）→ 繼續聊；或是結局（物件）：{ b: 零用錢, fr: 1 變更要好, go: 'park' 約去某個地方, stk: '❤️' 貼圖 }；沒有就是聊完了。
+   每個結局的零用錢只給第一次（G.phStory 記得拿過哪些）。 */
+const PH_STORIES = {
+  mom: [
+    { m: '颱風要來了！媽媽在想家裡要準備什麼……{名字}可以幫忙想嗎？', r: [
+      ['手電筒！', '對！停電的時候最需要。還要準備什麼呢？', [['水和餅乾', '答對了！你好會準備，媽媽好放心～', { b: 30 }], ['我的玩具', '帶一個玩具陪你可以喔！不過水和食物最重要～', {}]]],
+      ['把窗戶關好', '好聰明！媽媽回家我們一起檢查窗戶。', { b: 20 }],
+      ['我有點怕……', '別怕，媽媽會陪著你。準備好就不怕了！', [['抱抱', '抱抱！❤️', { stk: '❤️' }], ['{寵物}也要一起', '對，{寵物}也要好好保護！', {}]]]] },
+    { m: '今天銀行來了一隻小松鼠，說要存「松果」！', r: [
+      ['松果可以存嗎？', '銀行不收松果啦～媽媽教他先把松果賣給市場，再把錢存起來。', [['好聰明的方法！', '對呀，他開心地跑去市場了！', { b: 20 }], ['那他會有利息嗎？', '會喔！存在銀行，錢會慢慢變多一點點～', { b: 20 }]]],
+      ['好可愛喔！', '他的尾巴好蓬，大家都想摸摸看！', {}],
+      ['我也想存錢', '好呀！去銀行找媽媽，媽媽幫你開一個存錢筒～', { go: 'bank' }]] },
+    { m: '島上的市集明天開張，媽媽想去買菜，你想要買什麼？', r: [
+      ['水果！', '好！媽媽買草莓和香蕉，回家一起吃～', { stk: '🍓' }],
+      ['糖果……', '可以買一點點，吃完要刷牙喔！', [['我會刷牙！', '真乖！那買兩顆～', { b: 10 }], ['不刷可以嗎？', '不行喔，蛀牙會好痛！', {}]]],
+      ['我要一起去', '好呀！跟媽媽一起提菜籃，你是媽媽的小幫手！', { fr: 0 }]] },
+    { m: '下雨了，媽媽沒帶傘……', r: [
+      ['我拿傘去接你！', '{名字}好貼心！可是外面在下雨，在家等媽媽就好，媽媽借一把傘回去～', { stk: '❤️' }],
+      ['媽媽淋濕了嗎？', '還好，銀行的同事借媽媽一把傘了！', {}],
+      ['雨停了會有彩虹嗎？', '有可能喔！你在窗戶旁邊看看，有看到要拍照給媽媽！', [['我去看！', '好，媽媽等你的照片～', { b: 20 }], ['我想畫彩虹', '好呀，畫好了給媽媽看！', {}]]]] }
+  ],
+  dad: [
+    { m: '學校的小朋友問爸爸：「為什麼天空是藍色的？」你覺得呢？', r: [
+      ['因為海是藍色的！', '好有想像力！其實是太陽光裡的藍色光，被空氣彈來彈去，所以看起來藍藍的。', [['好神奇！', '對呀！下次我們一起看夕陽，會變成橘色喔！', { b: 20 }], ['聽不懂……', '沒關係，長大一點就懂了，先記得「天空是藍的」就好！', {}]]],
+      ['因為天空喜歡藍色', '哈哈，這個答案爸爸給一百分！', { stk: '💯' }],
+      ['我不知道', '不知道就問，是最棒的學習方法！', { b: 10 }]] },
+    { m: '爸爸今天在學校改作業，有一題 8 + 5，你會算嗎？', r: [
+      ['13！', '答對了！你比爸爸的學生還厲害！', { b: 30 }],
+      ['12？', '差一點點！8 再加 5，用手指數數看～', [['13！', '對了！就是這樣！', { b: 20 }], ['好難', '慢慢來，爸爸陪你練習！', {}]]],
+      ['爸爸考我別的', '好！那 3 + 3 等於多少？', [['6！', '太棒了！', { b: 20 }], ['7？', '再想一下，是 6 喔！', {}]]]] },
+    { m: '島上要辦「親子運動會」，爸爸想報名，你要一起嗎？', r: [
+      ['要！我要跑步', '好！我們每天練習跑一點點～', [['我們一定會贏！', '贏不贏沒關係，開心最重要！', { stk: '🏃' }], ['我跑得比爸爸快', '哈哈，那爸爸要加油了！', {}]]],
+      ['我想玩拔河', '拔河要大家一起用力，我們找媽媽一起！', { fr: 0 }],
+      ['我只想看', '也可以！當啦啦隊幫大家加油～', {}]] },
+    { m: '爸爸下課的時候，看到一隻小鳥卡在學校的樹上……', r: [
+      ['快救牠！', '爸爸找了消防員叔叔，用梯子把牠救下來了！', [['好棒！', '小鳥飛走前還叫了兩聲，好像在說謝謝！', { b: 20 }], ['我也想當消防員', '那去消防局看看，大象消防員會教你！', { go: 'fireman' }]]],
+      ['小鳥會怕嗎？', '一開始會怕，後來就不怕了，因為大家都很溫柔。', {}],
+      ['我要去學校看', '好呀！來學校找爸爸～', { go: 'teacher' }]] }
+  ],
+  grandma: [
+    { m: '乖孫呀～阿婆的果園今年的橘子好甜，要不要來摘？', r: [
+      ['要！我最喜歡橘子', '呵呵，阿婆幫你留最大顆的！', { go: 'grandma' }],
+      ['橘子怎麼種的？', '先種一棵小樹，每天澆水、曬太陽，等好幾年才會結果喔！', [['要等好久', '對呀，好東西都要慢慢等～', { b: 20 }], ['我也想種', '下次來，阿婆送你一棵小樹苗！', {}]]],
+      ['阿婆辛苦了', '乖孫好會說話，阿婆一點都不累了！', { stk: '❤️' }]] },
+    { m: '阿婆家的小羊今天跑出去了，在小島上走來走去……', r: [
+      ['我幫你找！', '謝謝乖孫！牠最喜歡去公園吃草～', [['我去公園看看！', '好！看到牠叫「咩咩」，牠就會過來！', { go: 'park' }], ['要叫警察嗎？', '呵呵，不用啦，牠自己會回家的～', {}]]],
+      ['小羊會迷路嗎？', '不會啦，牠認得回家的路，晚上就回來了。', {}],
+      ['好好笑！', '呵呵，牠就是愛玩！跟乖孫一樣～', {}]] },
+    { m: '阿婆在做糕糕，你喜歡什麼口味？', r: [
+      ['紅豆！', '阿婆也最喜歡紅豆！做好了留給你～', { b: 20 }],
+      ['草莓！', '草莓糕糕？阿婆試試看！好新鮮的想法～', { stk: '🍓' }],
+      ['我想學做', '好呀！來阿婆家，我們一起揉麵團！', { go: 'grandma' }]] },
+    { m: '晚上阿婆在院子看到好多星星，你有看過流星嗎？', r: [
+      ['有！我還許願了', '你許了什麼願呀？', [['希望大家都健康', '好乖的願望，一定會實現的！', { b: 30 }], ['這是秘密', '呵呵，好，阿婆不問～', {}]]],
+      ['沒有', '下次有流星雨，阿婆打電話叫你！', {}],
+      ['流星是什麼？', '是天上的小石頭掉下來，燒起來亮亮的，一下子就不見了！', {}]] }
+  ],
+  uncle: [
+    { m: '叔叔買了一台新的電動，可是一直卡關……', r: [
+      ['我來幫你！', '真的嗎？你一定比叔叔厲害！來叔叔家吧！', { go: 'uncle' }],
+      ['休息一下再玩', '你說得對，叔叔眼睛好累，先休息！', { b: 20 }],
+      ['卡在哪一關？', '最後一關的大魔王！他會噴火！', [['跳起來躲開！', '哇！叔叔試試看……成功了！你是天才！', { b: 30 }], ['叫朋友幫忙', '好主意，一起玩比較好玩！', {}]]]] },
+    { m: '叔叔在海邊撿到一個好漂亮的貝殼！', r: [
+      ['送給我好不好？', '好呀！叔叔下次拿給你～', { stk: '🐚' }],
+      ['貝殼裡有聲音嗎？', '放在耳朵旁邊，會聽到「嘩～嘩～」像海浪的聲音喔！', [['好神奇', '對呀，好像把大海帶回家！', { b: 20 }], ['真的嗎？', '不信你來叔叔家聽聽看！', { go: 'uncle' }]]],
+      ['海邊好玩嗎？', '好玩！還看到小螃蟹橫著走路～', {}]] },
+    { m: '叔叔的公仔不見了一個……是不是被小偷偷走了？', r: [
+      ['叫警察！', '對！叔叔打給狗狗警官～', [['我去幫忙找！', '小偵探出動！', { go: 'police' }], ['會不會掉在沙發下？', '咦……真的在沙發下！你好厲害！', { b: 30 }]]],
+      ['你有找過嗎？', '還沒仔細找……叔叔再找一下！', {}],
+      ['我送你一個', '你好好喔！叔叔好感動！', { stk: '❤️' }]] },
+    { m: '叔叔在想，小島上可以蓋一個「電動遊樂場」嗎？', r: [
+      ['好啊！我要玩', '哈哈，那叔叔去問服務處！', { go: 'service' }],
+      ['玩太久會近視', '你說得對……那每次只玩一下下！', { b: 20 }],
+      ['我比較想要游泳池', '游泳池也很棒！運動比較健康～', {}]] }
+  ],
+  police: [
+    { m: '報告！島上的郵筒被貼了好多貼紙，是誰做的呢？', r: [
+      ['我去調查！', '好！小偵探出動！注意看有沒有線索！', [['地上有貼紙的紙屑', '很好！紙屑往公園的方向掉……', { go: 'park' }], ['問附近的居民', '好主意，問問題也是偵探的工作！', { b: 20 }]]],
+      ['可能是小朋友在玩', '有可能，那我們要教他們：郵筒不能亂貼喔！', { b: 20 }],
+      ['要把貼紙撕掉', '對，一起把郵筒清乾淨！', {}]] },
+    { m: '有一位老奶奶迷路了，在路口找不到家……', r: [
+      ['帶她去警察局！', '好主意！我們幫她打電話給家人。', [['給她喝水', '你好貼心！老奶奶說謝謝你～', { b: 30 }], ['問她住哪裡', '她說住在大樹旁邊的藍色房子！找到了！', { b: 30 }]]],
+      ['陪她一起找', '好！我們一起慢慢走～', {}],
+      ['我會怕陌生人', '你說得對，遇到陌生人要找大人或警察幫忙，不能自己跟著走喔！', { stk: '👍' }]] },
+    { m: '今天的安全小考：過馬路要先做什麼？', r: [
+      ['看紅綠燈！', '答對了！綠燈才能走，還要左右看看！', { b: 30 }],
+      ['跑過去', '不行喔，太危險了！要看紅綠燈、慢慢走～', {}],
+      ['牽大人的手', '很棒！這樣最安全！', { b: 20 }]] },
+    { m: '島上的小偷鼠又出現了！他好像在找吃的……', r: [
+      ['抓他！', '出發！警察局見！', { go: 'police' }],
+      ['他是不是肚子餓？', '你好善良……也許我們可以分他一點食物，再教他不要偷東西。', [['我分他餅乾', '小偷鼠好感動，說以後不偷了！', { b: 30 }], ['要先抓到他', '對，安全第一，抓到再好好談！', {}]]],
+      ['我等一下再去', '好，需要你的時候再打給你！', {}]] }
+  ],
+  fireman: [
+    { m: '消防員小教室：如果家裡冒煙了，要怎麼辦？', r: [
+      ['趕快跑出去！', '對！要彎腰、用手帕摀住口鼻，趕快離開！', [['然後打 119', '答對了！你是小小消防員！', { b: 30 }], ['回去拿玩具', '不行喔！東西不重要，人最重要！', {}]]],
+      ['躲在床底下', '不行，躲起來消防員會找不到你！要跑出去！', {}],
+      ['叫大人', '很好！一邊叫大人一邊往外跑！', { b: 20 }]] },
+    { m: '今天消防局來了一隻爬到電線桿上的貓咪……', r: [
+      ['用雲梯救牠！', '對！大象消防員把雲梯升高，抱到牠了！', [['貓咪好可憐', '牠嚇得一直發抖，我們給牠抱抱～', { stk: '🐱' }], ['我也想爬雲梯', '下次來消防局，讓你試試看！', { go: 'fireman' }]]],
+      ['牠怎麼爬上去的？', '牠在追蝴蝶，一不小心就爬太高了！', {}],
+      ['貓咪會自己下來嗎？', '有時候會，可是太高了牠會怕，所以要幫牠！', {}]] },
+    { m: '島上的消防栓好像漏水了，噴出好大的水柱！', r: [
+      ['好像噴泉！', '哈哈，真的很像！可是要趕快修好，不然會浪費水～', { stk: '💦' }],
+      ['我去幫忙', '好！小小消防員一起來！', { go: 'fireman' }],
+      ['水要省著用', '說得好！水很珍貴，要好好珍惜！', { b: 20 }]] },
+    { m: '大象消防員今天好累……訓練跑了好多圈！', r: [
+      ['辛苦了！', '謝謝你！聽到你這樣說就不累了！', { stk: '❤️' }],
+      ['要多喝水喔', '你好貼心！我用鼻子喝了一大桶～', { b: 20 }],
+      ['你跑幾圈？', '二十圈！你猜我最快跑多快？', [['好快！', '比小火車還快！哈哈～', {}], ['我比你快', '哈哈，那下次來比賽！', {}]]]] }
+  ],
+  racer: [
+    { m: '賽車場明天要辦比賽，你要來幫我加油嗎？', r: [
+      ['我要參加！', '好啊！賽道上見，我不會放水喔！', { go: 'racer' }],
+      ['我幫你加油！', '有你的加油，我一定開得更快！', [['加油加油！', '咻～我感覺到力量了！', { stk: '🏁' }], ['要注意安全喔', '對！安全帶繫好才出發！', { b: 20 }]]],
+      ['賽車會不會很危險？', '所以要戴安全帽、繫好安全帶，在賽道上才可以開快喔！', {}]] },
+    { m: '我的賽車輪胎爆了！', r: [
+      ['去改車店修！', '好主意！改車店的老闆最會修了！', { go: 'garage' }],
+      ['你有受傷嗎？', '沒有，我慢慢停下來了，謝謝你關心！', { stk: '❤️' }],
+      ['換一個新的', '對！換好了又可以跑了～', {}]] },
+    { m: '猜猜看：賽車為什麼要排成一直線出發？', r: [
+      ['比較公平！', '答對了！大家一起出發才公平！', { b: 30 }],
+      ['比較好看', '哈哈，也滿好看的啦～不過主要是公平！', {}],
+      ['不知道', '因為要公平！大家同一條線出發～', {}]] },
+    { m: '我在想我的賽車要漆什麼顏色……', r: [
+      ['紅色！跑最快', '紅色好帥！就決定是你了！', { b: 20 }],
+      ['粉紅色', '粉紅色？好可愛……我試試看！', { stk: '💗' }],
+      ['彩虹色！', '彩虹賽車！全場最亮眼！', [['再加上星星', '太酷了！大家一定都看我！', {}], ['加我的名字', '好！車上寫「{名字}應援號」！', { b: 20 }]]]] }
+  ],
+  teacher: [
+    { m: '今天上課我們學了「謝謝、請、對不起」，你記得什麼時候要說嗎？', r: [
+      ['別人幫我的時候說謝謝', '很好！你好有禮貌！', { b: 30 }],
+      ['想借東西說請', '對！說「請」大家都會很樂意幫你！', { b: 30 }],
+      ['不小心撞到人說對不起', '答對了！三個都會，你是禮貌小達人！', { b: 30 }]] },
+    { m: '圖書館來了好多新書，你喜歡看什麼樣的書？', r: [
+      ['恐龍的書！', '有一本好大的恐龍圖鑑！去圖書館找找看！', { go: 'library' }],
+      ['公主的故事', '有好多童話故事，你一定會喜歡！', { stk: '👑' }],
+      ['我不太喜歡看書', '沒關係，可以先看圖畫多的書，慢慢就會喜歡了～', {}]] },
+    { m: '老師出一題：為什麼要早睡早起？', r: [
+      ['才會長高！', '對！睡覺的時候身體會長大喔！', { b: 30 }],
+      ['才不會遲到', '也對！早起就不用匆匆忙忙～', { b: 20 }],
+      ['我想晚睡', '晚睡會好累喔，隔天沒精神玩了！', {}]] },
+    { m: '班上有一個新同學很害羞，都不敢跟大家說話……', r: [
+      ['我去跟他說「嗨」', '你好勇敢！他一定會很開心！', [['問他喜歡什麼', '他說喜歡畫畫，你們可以一起畫！', { b: 30 }], ['邀他一起玩', '他笑了！你交到新朋友了！', { b: 30 }]]],
+      ['我也會害羞', '害羞很正常，慢慢來就好～', {}],
+      ['請老師幫忙', '好，老師幫你們介紹！', {}]] }
+  ],
+  service: [
+    { m: '島上的路燈壞了一盞，我們正在修理喔！', r: [
+      ['修好了嗎？', '還沒，晚上那條路會比較暗，要小心走喔！', [['我會帶手電筒', '好聰明！安全第一！', { b: 20 }], ['我可以幫忙嗎？', '你可以幫我們貼「小心」的告示！', { b: 20 }]]],
+      ['謝謝服務員', '不客氣，這是我們的工作！', {}],
+      ['我可以幫忙嗎？', '你好熱心！幫忙告訴大家晚上要小心就好～', { b: 20 }]] },
+    { m: '服務處收到一封信，寄錯地址了……', r: [
+      ['我幫你送！', '太好了！信要送給阿婆，地址是果園旁邊。', [['馬上出發！', '謝謝你，小小郵差！', { go: 'grandma' }], ['偷看一下內容', '不可以喔，別人的信要尊重，不能偷看～', {}]]],
+      ['寄給誰的？', '寫著「給阿婆」，應該是送去阿婆家！', {}],
+      ['退回去', '也可以，不過送到比較好，對方會很開心～', {}]] },
+    { m: '島上要辦「大掃除日」，大家一起撿垃圾！', r: [
+      ['我要參加！', '太好了！記得戴手套～', [['我負責撿海邊', '海邊乾淨了，小螃蟹好開心！', { b: 30 }], ['我負責公園', '公園的松鼠說謝謝你！', { b: 30 }]]],
+      ['垃圾要分類嗎？', '要喔！紙、塑膠、鐵罐要分開放～', { b: 20 }],
+      ['我不想參加', '沒關係，平常不亂丟垃圾就是幫大忙了！', {}]] },
+    { m: '有居民建議在小島上多蓋一座溜滑梯，你覺得要蓋在哪裡？', r: [
+      ['公園！', '好主意，大家都會去玩！', { b: 20 }],
+      ['我家旁邊', '哈哈，你好想要喔～我們會考慮！', {}],
+      ['海邊', '海邊溜滑梯，溜下來就到沙灘，好酷！', { stk: '🏖️' }]] }
+  ],
+  abu: [
+    { m: '海邊漂來一個玻璃瓶，裡面有一張紙條耶！', r: [
+      ['快打開看看！', '上面寫著：「寶藏在公園的大樹下……」', [['我們去挖！', '出發！帶上小鏟子！', { go: 'park' }], ['會不會是惡作劇？', '嗯……那我們先拿去問服務員～', { go: 'service' }]]],
+      ['可能是別人的信', '你好善良！我們拿去服務處，讓主人來領！', { fr: 1, b: 20 }],
+      ['好可怕，不要碰', '別怕啦，我陪你一起看！', [['好，一起看', '是一張畫！畫了一隻笑笑的熊！', { stk: '🐻' }], ['我還是不要', '好吧，那我自己看，等一下告訴你！', {}]]]] },
+    { m: '我找到一棵好大的蜂蜜樹！可是蜜蜂好多……', r: [
+      ['不要去拿！', '你說得對，被叮會好痛……我去商店買蜂蜜就好！', { fr: 1 }],
+      ['小心一點拿', '我試試……哎唷！被叮了一下！', [['我幫你擦藥', '謝謝你，不痛了！你真好！', { fr: 1, b: 20 }], ['去醫院！', '好，醫生幫我擦藥，好多了～', {}]]],
+      ['蜜蜂會做蜂蜜嗎？', '對呀！蜜蜂採花蜜，在家裡做成甜甜的蜂蜜！', {}]] },
+    { m: '颱風把公園的大樹吹倒了……', r: [
+      ['好可惜', '對呀……那是我最喜歡的樹。', [['我們再種一棵', '好主意！小樹慢慢長大，又是一棵大樹！', { fr: 1, b: 20 }], ['抱抱你', '謝謝你，我好多了。', { stk: '❤️' }]]],
+      ['有人受傷嗎？', '沒有，大家都躲在家裡，很安全！', {}],
+      ['可以拿樹枝玩嗎？', '可以撿小樹枝來做樹枝畫！', {}]] },
+    { m: '我在學游泳，可是我好怕水……', r: [
+      ['我教你！', '真的嗎？那我們一起去游泳池！', { go: 'pool' }],
+      ['先在淺的地方玩', '好主意，慢慢來就不怕了！', { fr: 1 }],
+      ['我也怕', '那我們一起練習，互相加油！', { stk: '💪' }]] }
+  ],
+  mimi: [
+    { m: '我昨天晚上看到天空有一道光咻地飛過去！', r: [
+      ['是流星！', '流星！那我要趕快許願！', [['許什麼願？', '我希望每天都有胡蘿蔔吃！哈哈～', { stk: '🥕' }], ['我也要許', '我們一起許：大家都要好好的！', { fr: 1 }]]],
+      ['是飛機吧', '咦……好像是耶！哈哈，我以為是流星～', {}],
+      ['是外星人！', '外星人？！我要躲起來……', [['騙你的啦', '哼～嚇我一跳！', {}], ['我保護你', '你最勇敢了！', { fr: 1 }]]]] },
+    { m: '我在花園種的胡蘿蔔發芽了！', r: [
+      ['好棒！', '我每天都有澆水喔！', { b: 20 }],
+      ['什麼時候可以吃？', '還要等好久……要很有耐心！', {}],
+      ['我也想種', '我分你種子！我們來比賽誰種得大！', { fr: 1, stk: '🌱' }]] },
+    { m: '我跳繩跳了一百下！你相信嗎？', r: [
+      ['好厲害！', '嘻嘻，我練習了好久！', { fr: 1 }],
+      ['我不信', '那你來看我跳！我們去公園！', { go: 'park' }],
+      ['教我！', '好呀！先從十下開始～', { b: 20 }]] },
+    { m: '我的蝴蝶結不見了……那是媽媽送我的。', r: [
+      ['我幫你找！', '謝謝你！最後一次是在遊樂園戴著……', [['我們去遊樂園找！', '好！你最好了！', { fr: 1, b: 20, go: 'amusement' }], ['問服務處有沒有人撿到', '對！服務處有失物招領！', { go: 'service' }]]],
+      ['別難過', '嗯……謝謝你陪我。', { stk: '❤️' }],
+      ['再買一個', '可是這個是媽媽送的，比較特別……', {}]] }
+  ],
+  lulu: [
+    { m: '我在練習一個魔術，你想看嗎？', r: [
+      ['想！', '看好喔……把硬幣變不見了！', [['在你的耳朵後面！', '被你發現了！你好聰明！', { b: 20 }], ['好厲害！怎麼做的？', '魔術師不能說秘密喔～嘻嘻！', {}]]],
+      ['我也會變魔術', '真的嗎？那我們來比賽！', { fr: 1 }],
+      ['魔術是假的吧', '是練習出來的技巧啦，不是真的魔法～', {}]] },
+    { m: '島上新開了一家冰淇淋店！', r: [
+      ['我們去吃！', '好！我要巧克力口味！', [['我要草莓', '我們可以交換吃一口！', { fr: 1, stk: '🍦' }], ['我要香草', '香草也好好吃！', {}]]],
+      ['開在哪裡？', '在百貨公司旁邊，有一隻大大的冰淇淋招牌！', {}],
+      ['冬天吃會冷吧', '哈哈，吃完喝一杯熱可可就好了！', {}]] },
+    { m: '我的眼鏡掉到池塘裡了……', r: [
+      ['用網子撈！', '好主意！撈到了！還撈到一條小魚～', [['把小魚放回去', '對，小魚要回家！你好溫柔。', { fr: 1, b: 20 }], ['小魚好可愛', '牠在對我們吐泡泡！', {}]]],
+      ['請河狸幫忙', '河狸游泳最厲害了！', { go: 'beaver' }],
+      ['你看得到嗎？', '看不清楚……一切都霧霧的！', {}]] },
+    { m: '我在畫一張「我們的小島」的地圖！', r: [
+      ['畫我家！', '好！畫一間大大的房子，寫上你的名字！', { fr: 1 }],
+      ['畫寶藏的位置', '那要畫一個大叉叉！', { stk: '🗺️' }],
+      ['借我看', '還沒畫完～畫好了第一個給你看！', {}]] }
+  ],
+  qiqi: [
+    { m: '我把松果藏在好多地方，可是我忘記藏在哪裡了……', r: [
+      ['我幫你找！', '謝謝！可能在公園……', [['去公園找！', '找到三顆了！你好厲害！', { go: 'park' }], ['你可以畫地圖', '好主意！下次藏的時候畫下來！', { b: 20 }]]],
+      ['忘記也沒關係', '對耶，說不定會長出松樹！', { stk: '🌲' }],
+      ['哈哈好好笑', '哼～松鼠都會這樣啦！', {}]] },
+    { m: '我在樹上看到好大的鳥巢，裡面有鳥蛋！', r: [
+      ['不要碰！', '對，鳥媽媽會擔心的，我們遠遠看就好。', { fr: 1, b: 20 }],
+      ['幾顆蛋？', '三顆！藍藍的好漂亮！', {}],
+      ['會孵出小鳥嗎？', '會！再過幾天就會聽到啾啾聲了！', [['我想看小鳥', '那我們每天來看！', { fr: 1 }], ['好期待', '我也是！', {}]]]] },
+    { m: '明天島上要辦爬樹比賽，你要參加嗎？', r: [
+      ['要！', '那我們一起練習！要抓穩喔～', { fr: 1 }],
+      ['爬樹好危險', '對，要有大人在旁邊，而且不要爬太高！', { b: 20 }],
+      ['我幫你加油', '有你加油，我一定第一名！', { stk: '🏆' }]] },
+    { m: '下雨天好無聊……', r: [
+      ['來我家玩！', '好呀！我帶我的松果收藏給你看！', { inv: 1 }],
+      ['我們用電話聊天', '好呀！那你今天做了什麼？', [['我在看書', '好棒！跟我說是什麼故事～', {}], ['我在玩遊戲', '好玩嗎？下次教我！', {}]]],
+      ['去踩水坑', '哈哈，穿雨鞋去踩！啪啪啪～', { stk: '☔' }]] }
+  ],
+  meme: [
+    { m: '我的毛太長了，要去剪毛了……', r: [
+      ['剪短會很涼', '對！夏天就不會熱了！', {}],
+      ['剪下來的毛去哪裡？', '可以做成毛線，織成溫暖的圍巾！', [['好神奇！', '我要織一條送你！', { fr: 1, stk: '🧣' }], ['我想學織圍巾', '好呀，我們一起學！', {}]]],
+      ['你會怕嗎？', '有一點……可是剪毛的叔叔很溫柔！', {}]] },
+    { m: '我在學唱歌，可是一直走音……', r: [
+      ['多練習就好了', '嗯！我每天唱一首！', { b: 20 }],
+      ['我們一起唱', '好呀！唱「小星星」！一閃一閃亮晶晶～', { fr: 1, stk: '🎵' }],
+      ['走音也很可愛', '真的嗎？謝謝你～', {}]] },
+    { m: '草地上開了好多小黃花！', r: [
+      ['我們去看！', '好！在公園旁邊～', { go: 'park' }],
+      ['可以摘嗎？', '最好不要，讓花開著，大家都可以看到～', { b: 20 }],
+      ['做成花圈', '撿掉在地上的花來做就可以！', [['我要戴！', '好！你戴起來一定很漂亮！', { fr: 1 }], ['送給媽媽', '你好貼心！', {}]]]] },
+    { m: '我昨天做了一個好可怕的夢……', r: [
+      ['夢到什麼？', '夢到我被大野狼追……', [['那只是夢', '對，醒來就沒事了！', {}], ['我保護你！', '謝謝你，我不怕了！', { fr: 1, stk: '❤️' }]]],
+      ['抱抱', '謝謝你，好多了！', { stk: '❤️' }],
+      ['我也會做惡夢', '那我們都抱著娃娃睡！', {}]] }
+  ],
+  wangwang: [
+    { m: '我在海邊挖到一根大骨頭！', r: [
+      ['是恐龍骨頭嗎？', '哇！說不定喔！拿去博物館問問看！', [['好！一起去！', '出發！', { go: 'museum' }], ['先洗乾淨', '對，洗乾淨比較好看清楚！', { b: 20 }]]],
+      ['要埋起來嗎？', '對！狗狗都喜歡把骨頭埋起來～', {}],
+      ['可以給我看嗎？', '好呀！等一下帶去你家！', { fr: 1 }]] },
+    { m: '有一隻小貓迷路了，一直在叫……', r: [
+      ['幫牠找主人！', '好！我用鼻子聞聞看……往這邊！', [['找到了嗎？', '找到了！是隔壁的貓咪奶奶！她好開心！', { fr: 1, b: 30 }], ['我去問警察', '好主意，警察會幫忙！', { go: 'police' }]]],
+      ['帶牠回家', '要先找主人喔，牠的家人一定很擔心！', {}],
+      ['給牠喝水', '你好細心！牠喝完不叫了！', { b: 20 }]] },
+    { m: '我們來玩丟球好不好？', r: [
+      ['好！我丟你接', '汪汪！接到了！再一次！', { fr: 1 }],
+      ['我想玩別的', '那我們玩捉迷藏！', [['你當鬼', '一、二、三……我來找你囉！', {}], ['我當鬼', '我躲好了！來找我！', {}]]],
+      ['等一下再玩', '好！我在公園等你！', { go: 'park' }]] },
+    { m: '我今天幫郵差先生送信！', r: [
+      ['好厲害！', '我跑好快，信一下子就送完了！', { b: 20 }],
+      ['有沒有送錯？', '有一封送錯了……我又跑回去送對！', {}],
+      ['我也想幫忙', '下次一起當小郵差！', { fr: 1, stk: '📮' }]] }
+  ],
+  sib: [
+    { m: '{名字}，我把房間弄得好亂……媽媽回來會生氣嗎？', r: [
+      ['我們一起收', '好！你收玩具，我收書～', [['比賽誰收得快', '耶！收好了！房間好乾淨！', { b: 30 }], ['邊收邊唱歌', '收拾收拾，啦啦啦～', {}]]],
+      ['你自己收啦', '好吧……那我加油！', {}],
+      ['媽媽不會生氣啦', '可是收乾淨媽媽會很開心！', {}]] },
+    { m: '我想吃點心，可是媽媽說吃完飯才可以……', r: [
+      ['那先吃飯', '好，吃完飯一起吃點心！', { b: 20 }],
+      ['偷吃一點點', '不好吧……被發現會被罵的！', {}],
+      ['我分你一半', '你最好了！', { stk: '❤️' }]] },
+    { m: '我們今天要玩什麼？', r: [
+      ['扮家家酒！', '好！我當媽媽，你當小孩～', {}],
+      ['出去玩！', '去遊樂園！', [['坐旋轉木馬', '好！我要坐白馬！', {}], ['坐雲霄飛車', '好刺激！我會尖叫！', {}]]],
+      ['照顧{寵物}', '好！幫牠洗澡，再陪牠玩～', { b: 20 }]] },
+    { m: '我做了一張卡片要送你！', r: [
+      ['謝謝！上面畫什麼？', '畫我們兩個手牽手！', { stk: '💌' }],
+      ['我也做一張給你', '好耶！我們交換！', { b: 20 }],
+      ['為什麼送我？', '因為你是我最好的家人呀！', { stk: '❤️' }]] }
+  ],
+  bv: [
+    { m: '大雨讓河水變多了，水壩好像有一點裂縫……', r: [
+      ['快去補！', '對！我們用木頭和泥巴補起來！', [['我來幫忙！', '謝謝你！我們在森林等你！', { go: 'beaver' }], ['叫村長', '村長帶大家一起來了！', { b: 20 }]]],
+      ['會不會很危險？', '不要靠近河邊，讓大人來處理比較安全！', {}],
+      ['河狸好辛苦', '還好有你常常來幫忙！', { stk: '❤️' }]] },
+    { m: '我在森林裡發現一棵小樹苗！', r: [
+      ['是我們種的嗎？', '對！你種的那一棵長高了！', { b: 20 }],
+      ['要澆水', '對！我每天幫它澆水！', {}],
+      ['可以啃嗎？', '哈哈，小樹苗不能啃啦，要讓它長大！', {}]] },
+    { m: '河裡又漂來一些垃圾……', r: [
+      ['我們去撿！', '好！小魚會很開心！', [['分類回收', '對！寶特瓶、鐵罐分開放！', { b: 30 }], ['寫一張「不要丟垃圾」的牌子', '好主意！大家看到就會記得！', { b: 20 }]]],
+      ['是誰丟的？', '不知道……我們一起告訴大家不要亂丟！', {}],
+      ['好可惜', '只要大家一起努力，河會變乾淨的！', {}]] },
+    { m: '今天晚上森林有螢火蟲！', r: [
+      ['好想看！', '那你晚上來，我們躲在草叢裡偷偷看！', [['要很安靜', '對！太吵牠們會飛走～', { b: 20 }], ['可以抓一隻嗎？', '不要抓喔，看就好，牠們要自由地飛！', {}]]],
+      ['螢火蟲為什麼會發光？', '牠們的屁股會發光，用來找朋友！', {}],
+      ['好浪漫', '對呀，像天上的星星掉下來！', { stk: '✨' }]] }
+  ]
+};
+PH_STORIES.nb_abu = PH_STORIES.abu; PH_STORIES.nb_mimi = PH_STORIES.mimi; PH_STORIES.nb_lulu = PH_STORIES.lulu; PH_STORIES.nb_qiqi = PH_STORIES.qiqi; PH_STORIES.nb_meme = PH_STORIES.meme; PH_STORIES.nb_wangwang = PH_STORIES.wangwang;
+function phStoriesFor(P) { return PH_STORIES[P.id] || (P.sib ? PH_STORIES.sib : P.nb && P.nb.beaver ? PH_STORIES.bv : null); }
+const phStorySeen = {};   // 這次打開遊戲講過的故事（先講沒講過的）
+function phoneStoryPick(P) {
+  const L = phStoriesFor(P); if (!L || !L.length) return null; const seen = phStorySeen[P.id] = phStorySeen[P.id] || new Set();
+  let pool = L.filter(T => !seen.has(T.m)); if (!pool.length) { seen.clear(); pool = L; } const T = pool[Math.floor(Math.random() * pool.length)]; seen.add(T.m);
+  return Object.assign({}, T, { sid: `${P.id}:${L.indexOf(T)}`, path: '' });
+}
+function phoneStoryEnd(P, end, key, say) {   // 🏁 故事的結局：零用錢（每個結局第一次才有）、更要好、貼圖、約去某個地方、邀請來家裡
+  if (!end || typeof end !== 'object') return null; let go = null;
+  if (!G.phStory || typeof G.phStory !== 'object') G.phStory = {};
+  if (end.b && !G.phStory[key]) { G.phStory[key] = 1; const ks = Object.keys(G.phStory); if (ks.length > 400) delete G.phStory[ks[0]]; addBells(end.b); setTimeout(() => toast(`💬 聊天結局：💰 +${end.b}`), 700); }
+  if (end.fr && P.nb) G.friends[P.nb.id] = (G.friends[P.nb.id] || 0) + 1;
+  if (end.stk) setTimeout(() => say(0, end.stk), 500);
+  if (end.inv && P.nb) { phoneInvite = P.nb.id; try { if (!G.away && !vis.who) vis.nextAt = performance.now() + 4000; } catch (e) {} setTimeout(() => toast(`🏠 ${P.name}等一下會來家裡玩！`), 600); }
+  if (end.go && PH_GO[end.go]) go = end.go;
+  saveGame(); refreshTop(); return go;
+}
 /* 📞 打電話 */
 const PH_CALLS = {
   mom: { lines: ['喂～{名字}嗎？我是媽媽！', '媽媽在銀行上班，好想你喔！', '晚上回家一起吃飯好不好？'], ch: [['好！媽媽快回來！', '好～媽媽愛你！'], ['我今天好乖喔', '真的嗎？媽媽好開心！']] },
@@ -43242,7 +43589,7 @@ function phoneCallScreen(id, out, opt) {
     const more = () => { if (run.dead || state !== 'talk') return; ch.innerHTML = ''; const a = el('button', '', '💬 再聊一下'); a.onclick = chatRound; const b = el('button', '', '👋 掰掰'); b.onclick = () => { Sound.play('click'); bye(); }; ch.append(a, b); };
     const chatRound = () => { if (run.dead || state !== 'talk') return; ch.innerHTML = ''; rounds++;
       if (rounds > 4) { say2(phoneFill('我要去忙囉，跟你聊天好開心！下次再聊，掰掰～', P)); run.tm = setTimeout(() => hang('通話結束'), 2200); return; }
-      const pool = (P.topics || []).concat(P.more || []).filter(T => T && T.m && Array.isArray(T.r) && !used.has(T.m)); const T = pool[Math.floor(Math.random() * pool.length)];
+      const pool = (P.topics || []).concat(P.more || [], ((typeof phStoriesFor === 'function' && phStoriesFor(P)) || []).map(T => ({ m: T.m, r: T.r.map(x => [x[0], x[1]]) }))).filter(T => T && T.m && Array.isArray(T.r) && !used.has(T.m)); const T = pool[Math.floor(Math.random() * pool.length)];   // 電話裡也會聊到小島新鮮事
       if (!T) { bye(); return; } used.add(T.m); say2(phoneFill(T.m, P));
       run.tm = setTimeout(() => { if (run.dead) return; T.r.forEach(([mine2, theirs2]) => { const b = el('button', '', phoneFill(mine2, P)); b.onclick = () => { ch.innerHTML = ''; Sound.play('coin'); say2(phoneFill(theirs2, P)); run.tm = setTimeout(more, 1700); }; ch.appendChild(b); }); }, 1400); };
     talk.chat = chatRound;
