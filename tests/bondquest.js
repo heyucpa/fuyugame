@@ -1,4 +1,4 @@
-// 友情度（愛心 1～5、聊天一天 3 次、吵架停住、5 顆送禮＋暱稱、3 顆心事故事）、手機任務 App、選人陪你去（跟著走、完成獎勵、回家、警官好處）、存檔檢查
+// 友情度（愛心 1～5、聊天一天 3 次、吵架停住、5 顆送禮＋暱稱、3 顆心事故事）、手機任務 App、選人陪你去（跟著走、完成獎勵、回家、警官好處）、存檔檢查；小主題併進任務（畫面按鈕收起來、任務裡看得到每一步）
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -30,6 +30,8 @@ const path = require('path');
       buddyStart('police', 'mis:x'); o.perkCop = buddyPerk('police') < 1 && buddyPerk('fireman') === 1; G.buddy = null;
       const bad = JSON.parse(JSON.stringify(G)); bad.bond = { mom: 5, x: -1 }; bad.bondLog = { mom: ['a', 3] }; bad.buddy = { id: 3 }; const nb = normalizeSave(bad);
       o.save = nb.bond.mom === 5 && !('x' in nb.bond) && nb.bondLog.mom.length === 1 && !('buddy' in nb);
+      o.themeBtnHidden = getComputedStyle(document.getElementById('btnTheme')).display === 'none';
+      startTheme(THEMES[0].id); openPhoneQuests(); await w(100); const tq = document.getElementById('phoneWrap').textContent; o.themeInQuest = tq.includes(THEMES[0].title) && /⬜|✅/.test(tq); closePhone();
       document.querySelectorAll('#vevScene').forEach(x => x.remove());
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;

@@ -527,6 +527,7 @@ button.pass { font: inherit; }
   border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 800; box-shadow: 0 3px 10px rgba(0,0,0,.12); max-width: 60%;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage.holding .theme-btn { display: none; }
+#btnTheme { display: none !important; }   /* 💡 小主題併進手機的「📋 任務」（家長 12/07），畫面上的按鈕收起來 */
 .theme-pick { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 8px 0; padding: 10px 12px;
   border: 2px solid var(--line); border-radius: 14px; background: #fff; }
 .theme-ic { font-size: 34px; flex: none; }
@@ -16047,6 +16048,8 @@ function refreshThemeBtn() {
   if (G.theme && THEME_BY_ID[G.theme.id]) {
     const t = THEME_BY_ID[G.theme.id], pr = themeProgress(t);
     const tx = `${t.icon} ${t.title} ${pr.done}/${pr.total}`; if (b.textContent !== tx) b.textContent = tx;
+    if (refreshThemeBtn.last && refreshThemeBtn.last.id === t.id && pr.done > refreshThemeBtn.last.done && pr.done < pr.total) toast(`💡 小主題「${t.title}」：還差 ${pr.total - pr.done} 步！（手機的「📋 任務」看得到）`);   // 做到一步就提醒
+    refreshThemeBtn.last = { id: t.id, done: pr.done };
   } else if (b.textContent !== '💡 小主題') b.textContent = '💡 小主題';
 }
 // 選主題：隨機三個（做過的比較少出現），大圖示；或看現在這個的進度
@@ -43598,7 +43601,9 @@ function openPhoneQuests() {
   const L = questList(); if (!L.length) body.appendChild(el('div', '', '現在沒有任務，休息一下吧！')).style.cssText = 'text-align:center;color:#8a7a6a;margin:10px';
   L.forEach(q => { const row = el('div', 'ph-row'); row.appendChild(el('span', '', q.icon)).style.fontSize = '24px'; const tx = el('div', ''); tx.append(el('b', '', q.title), el('small', '', `${q.who}・${q.where}`)); row.appendChild(tx);
     const go = el('button', '', '去幫忙'); go.style.cssText = 'margin-left:auto;border:0;border-radius:999px;background:#5aae7a;color:#fff;font-weight:800;padding:5px 10px;cursor:pointer'; go.onclick = e => { e.stopPropagation(); closePhone(); questPickBuddy(q); }; row.appendChild(go); body.appendChild(row); });
-  const th = el('div', 'ph-row'); th.appendChild(el('span', '', '💡')).style.fontSize = '24px'; const tx = el('div', ''); tx.append(el('b', '', '小主題'), el('small', '', G.theme && THEME_BY_ID[G.theme.id] ? `正在做：${THEME_BY_ID[G.theme.id].title}` : '佈置房間的小目標，慢慢做')); th.appendChild(tx); th.onclick = () => { closePhone(); openThemes(); }; body.appendChild(th);
+  const T0 = G.theme && THEME_BY_ID[G.theme.id];   // 💡 小主題（家長 12/07：併進任務）：做到哪一步直接看得到
+  const th = el('div', 'ph-row'); th.appendChild(el('span', '', T0 ? T0.icon : '💡')).style.fontSize = '24px'; const tx = el('div', ''); tx.append(el('b', '', T0 ? `小主題：${T0.title}` : '💡 小主題'), el('small', '', T0 ? `做到 ${themeProgress(T0).done} / ${themeProgress(T0).total} 步，點這裡可以換一個` : '佈置房間的小目標，點這裡選一個')); th.appendChild(tx); th.onclick = () => { closePhone(); openThemes(); }; body.appendChild(th);
+  if (T0) T0.steps.forEach(st => { let ok = false; try { ok = st.test(); } catch (e) {} const r = el('div', ''); r.style.cssText = `font-size:13px;margin:2px 0 2px 46px;color:${ok ? '#5aae7a' : '#4a3b2a'}`; r.textContent = `${ok ? '✅' : '⬜'} ${st.label}`; body.appendChild(r); });
 }
 function questBuddyCands(q) {
   const ids = []; const add = id => { if (!ids.includes(id) && phonePerson(id) && !phoneFight(id)) ids.push(id); };
