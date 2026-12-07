@@ -1,4 +1,4 @@
-// 手機打字變聰明（重複她的話、每個人自己的回法、不好的話溫柔提醒、顏色動物天氣學校家人）＋鬧鐘（設定、計時器、響、準時章、再睡 5 分鐘、最多 6 個、存檔檢查）
+// 手機打字變聰明（重複她的話、每個人自己的回法、不好的話溫柔提醒、顏色動物天氣學校家人）＋鬧鐘（設定、計時器、響、準時章、再睡 5 分鐘、最多 6 個、存檔檢查）；「不要跟你玩」不會被當成邀請、罵人第二次說好難過、第三次朋友真的生氣、不會連續回一樣的話
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -17,6 +17,13 @@ const path = require('path');
       o.weather = R('nb_abu', '今天下雨') === PH_WEATHER['下雨']; o.school = /學校|功課|認真/.test(R('teacher', '今天在學校上課'));
       o.family = /我就是媽媽/.test(R('mom', '媽媽')) || /媽媽/.test(R('mom', '媽媽')); o.animal = /老虎/.test(R('nb_abu', '老虎')); o.fear = /怕/.test(R('grandma', '老虎好可怕'));
       o.core = /我等一下去你家玩/.test(R('nb_abu', '我想跟你一起玩'));
+      const lu = phonePerson('nb_lulu'); delete phBad['nb_lulu'];
+      const h1 = phoneTypeReply(lu, '我不要跟你玩了'); o.notInvite = !/去你家玩/.test(h1.text) && h1.mood === 'sad';
+      const h2 = phoneTypeReply(lu, '你是笨蛋'); o.again = h2.mood === 'sad' && /又|傷心|不想聽/.test(h2.text);
+      const h3 = phoneTypeReply(lu, '你真的是笨蛋'); o.angryNow = h3.fight === true && !!phoneFight('nb_lulu'); G.phone.fight = null; delete phPend['nb_lulu'];
+      const rs = new Set(); for (let i = 0; i < 6; i++) rs.add(phoneTypeReply(phonePerson('racer'), '嗯').text); o.noRepeat = rs.size >= 2;
+      let same = 0, prev = ''; for (let i = 0; i < 8; i++) { const r = phoneTypeReply(phonePerson('grandma'), '嗯').text; if (r === prev) same++; prev = r; } o.noTwiceInRow = same === 0;
+      o.notPlay = !/去你家玩/.test(phoneTypeReply(phonePerson('nb_abu'), '我今天不能玩').text);
       openPhone(); await w(100); o.grid = /鬧鐘/.test(document.getElementById('phoneWrap').textContent);
       openPhoneAlarm(); await w(100); [...document.querySelectorAll('#phoneWrap button')].find(b => /設定鬧鐘/.test(b.textContent)).click(); await w(100);
       o.added = G.alarms.length === 1 && G.alarms[0].once === 0; [...document.querySelectorAll('#phoneWrap button')].find(b => /^5 分鐘後$/.test(b.textContent)).click(); await w(100);
