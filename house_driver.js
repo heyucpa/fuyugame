@@ -1443,6 +1443,10 @@
     // 照片不會跑進備份檔
     if (makeBackup().indexOf('data:image') >= 0) fails.push('照片跑進備份檔了（備份會變很肥）');
     // 壞掉的相簿資料不當掉；空間不夠要說
+    // IndexedDB 讀進來的照片壞掉，也要當成空的
+    if (typeof photoMem !== 'undefined') { var memKeep = photoMem[photoKey()]; photoMem[photoKey()] = '{壞掉'; if (photoDBReady && loadPhotos().length !== 0) fails.push('相簿（IndexedDB）資料壞掉時沒有當成空的'); photoMem[photoKey()] = memKeep; }
+    // 下面幾項是 localStorage 的情況（IndexedDB 不能用的機器）：先暫時當作沒有 IndexedDB
+    var dbKeep = typeof photoDB !== 'undefined' ? photoDB : null; try { photoDB = null; } catch (e) {}
     localStorage.setItem(photoKey(), '{壞掉');
     if (loadPhotos().length !== 0) fails.push('相簿資料壞掉時沒有當成空的');
     var realSet2 = Storage.prototype.setItem;
@@ -1457,6 +1461,7 @@
     if (localStorage.getItem('myHouse_photos:zzslot') !== null) fails.push('刪掉存檔格，那一格的照片沒有一起刪');
     saveSlots(sl0);
     localStorage.removeItem(photoKey()); sessionLog.photos = 0;
+    try { photoDB = dbKeep; if (dbKeep && photoDBReady) savePhotos([]); } catch (e) {}   // 還原 IndexedDB
     $('#modal').hidden = true;
     // 寵物卡的按鈕不要被擠成兩行
     if (getComputedStyle($('#btnFeed')).whiteSpace !== 'nowrap') fails.push('寵物卡的按鈕會被擠成兩行');
