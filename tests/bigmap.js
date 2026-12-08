@@ -18,7 +18,9 @@ const path = require('path');
       const k0 = T.K; T.zoom(1); await w(50); const k1 = T.K; T.zoom(-2); await w(50); o.zoom = k1 > k0 && T.K < k0;
       o.me = !!T.me.style.left && parseFloat(T.me.style.left) > 0;
       // 走過去
-      const lib = T.named.find(b => b.id === 'library'); T.pick(lib); await w(100); o.panel = /圖書館/.test(document.getElementById('modalCard').textContent) && [...document.querySelectorAll('#modalCard button')].some(b => /走過去/.test(b.textContent));
+      const lib = T.named.find(b => b.id === 'library'); T.pick(lib); await w(100); o.panel = /圖書館/.test(document.getElementById('modalCard').textContent) && [...document.querySelectorAll('#modalCard button')].some(b => /走過去/.test(b.textContent)); o.overlay = !T.panel.hidden && T.panel.getBoundingClientRect().bottom <= document.querySelector('#modalCard').getBoundingClientRect().bottom + 2 && Array.isArray(T.selPath) && T.selPath.length > 0;
+      o.estateName = T.named.filter(b => /^estate_/.test(b.id)).every(b => !/我買的房子/.test(islPlaceLabel(b)[1]));
+      T.pick(T.named.find(b => b.id === 'hospital')); await w(50); o.farPick = !T.panel.hidden; T.pick(lib); await w(50);
       [...document.querySelectorAll('#modalCard button')].find(b => /走過去/.test(b.textContent)).click(); await w(200);
       o.nav = $('#modal').hidden && isl.nav && isl.nav.id === 'library' && isl.path.length > 0 && isl.pending && isl.pending.id === 'library';
       let arrived = false; for (let i = 0; i < 80 && !arrived; i++) { await w(250); arrived = G.away && G.away.place === 'library'; } o.arrived = arrived;

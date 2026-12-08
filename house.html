@@ -26051,25 +26051,32 @@ function islTile(e) {
 function islPlaceLabel(b) {
   if (b.id === 'home') return ['🏠', '我的家']; if (b.id === 'helipad') return ['🚁', '停機坪（天空島）']; if (b.id === 'playground') return ['🏟️', '操場'];
   const fm = /^friend(\d)$/.exec(b.id); if (fm) { let nm = '朋友的家'; try { const inv = (isl && isl.invites || [])[+fm[1]]; if (inv && typeof inviteWho === 'function') nm = `${inviteWho(inv)}的家`; } catch (e) {} return ['🏡', nm]; }
-  const em = /^estate_(\w+)$/.exec(b.id); if (em) return ['🏘️', '我買的房子'];
+  const em = /^estate_(\w+)$/.exec(b.id); if (em) { const E = ESTATE_BY_ID[em[1]]; let own = false; try { own = estateOwned(em[1]); } catch (e) {} return [E ? E.icon : '🏘️', E ? E.name + (own ? '' : '（待售）') : '房子']; }
   const P = PLACES[b.id]; return P ? [P.emoji || '📍', P.name] : ['📍', b.id];
 }
 function islMapOpen() {
   if (typeof isl === 'undefined' || !isl) return; const m = isl.m, card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game');
   card.appendChild(el('h2', '', '🧭 小島地圖'));
-  card.appendChild(note('閃閃的🔴小紅點是你現在的位置！點一個地方，可以走過去或直接到。'));
+  card.appendChild(note('閃閃的🔴小紅點是你！點一個地方，會畫出要走的路。'));
   const zoomRow = el('div', 'invite-row'); card.appendChild(zoomRow);
-  const wrap = el('div', ''); wrap.style.cssText = 'position:relative;overflow:auto;max-height:min(48vh,440px);border-radius:14px;border:3px solid #e7d9c3;background:#8fd3f0;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y'; card.appendChild(wrap);
+  const box = el('div', ''); box.style.cssText = 'position:relative'; card.appendChild(box);   // 地圖＋浮在上面的「走過去」面板（家長 12/08：手機上按鈕被擠到下面看不到）
+  const wrap = el('div', ''); wrap.style.cssText = 'position:relative;overflow:auto;height:min(52vh,460px);border-radius:14px;border:3px solid #e7d9c3;background:#8fd3f0;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y'; box.appendChild(wrap);
   const inner = el('div', ''); inner.style.position = 'relative'; wrap.appendChild(inner);
   const cv = document.createElement('canvas'); cv.style.display = 'block'; inner.appendChild(cv);
-  const me = el('div', 'isl-map-me', ''); me.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none;z-index:2'; inner.appendChild(me);   // 🔴 閃爍的小紅點＝自己（家長 12/08）
+  const rt = document.createElement('canvas'); rt.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; inner.appendChild(rt);   // 路線那一層
+  const me = el('div', 'isl-map-me', ''); me.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none;z-index:2'; inner.appendChild(me);   // 🔴 閃爍的小紅點＝自己
   const ring = el('div', ''); ring.style.cssText = 'position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;background:rgba(232,40,60,.35);animation:islMapRing 1.2s ease-out infinite'; me.appendChild(ring);
   const dot = el('div', ''); dot.style.cssText = 'position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#e8283c;border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.4);animation:islMapBlink 1s steps(2,jump-none) infinite'; me.appendChild(dot);
   const tag = el('div', '', '我在這裡'); tag.style.cssText = 'position:absolute;left:0;top:-36px;transform:translateX(-50%);white-space:nowrap;background:#e8283c;color:#fff;font-weight:900;font-size:12px;padding:2px 8px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.3)'; me.appendChild(tag);
-  const panel = el('div', ''); panel.style.cssText = 'margin-top:8px;min-height:44px'; card.appendChild(panel);
+  const panel = el('div', ''); panel.style.cssText = 'position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,250,240,.97);border:3px solid #ffb04a;border-radius:16px;padding:8px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:3'; panel.hidden = true; box.appendChild(panel);
   const btns = el('div', 'invite-row'); card.appendChild(btns); const close = el('button', 'big alt', '關掉地圖'); close.onclick = () => { $('#modal').hidden = true; }; btns.appendChild(close);
-  const ZS = [5, 8, 11]; let zi = innerWidth < 600 ? 1 : 1, K = ZS[zi];
+  const ZS = [5, 8, 11]; let zi = 1, K = ZS[zi], sel = null, selPath = null;
   const named = m.blds.slice();
+  const drawRoute = () => { const dpr = Math.min(2, window.devicePixelRatio || 1), Wp = m.W * K, Hp = m.H * K; rt.width = Wp * dpr; rt.height = Hp * dpr; rt.style.width = Wp + 'px'; rt.style.height = Hp + 'px'; const g = rt.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, Wp, Hp);
+    const P = sel ? selPath : (isl.nav && isl.path && isl.path.length ? isl.path : null), B = sel || (isl.nav && isl.nav.b);
+    if (P && P.length) { g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(5, K * .9); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(isl.x * K, isl.y * K); P.forEach(q => g.lineTo((q[0] + .5) * K, (q[1] + .5) * K)); g.stroke(); g.strokeStyle = '#ff7a2f'; g.lineWidth = Math.max(3, K * .55); g.setLineDash([K * .9, K * .6]); g.stroke(); g.setLineDash([]); }
+    if (B) { g.strokeStyle = '#ff7a2f'; g.lineWidth = 3; g.beginPath(); g.roundRect(B.x * K - 4, B.y * K - 4, B.w * K + 8, B.h * K + 8, 6); g.stroke(); } };
+  const placeMe = () => { me.style.left = (isl.x * K) + 'px'; me.style.top = (isl.y * K) + 'px'; };
   const render = keepCenter => {
     const fx = keepCenter ? (wrap.scrollLeft + wrap.clientWidth / 2) / (m.W * K) : isl.x / m.W, fy = keepCenter ? (wrap.scrollTop + wrap.clientHeight / 2) / (m.H * K) : isl.y / m.H;
     K = ZS[zi]; const dpr = Math.min(2, window.devicePixelRatio || 1), Wp = m.W * K, Hp = m.H * K; cv.width = Wp * dpr; cv.height = Hp * dpr; cv.style.width = Wp + 'px'; cv.style.height = Hp + 'px';
@@ -26077,22 +26084,30 @@ function islMapOpen() {
     for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) { let c = null; if (m.bridge && m.bridge[y][x]) c = '#c79a63'; else if (m.path[y][x]) c = '#ead6a6'; else if (m.beach[y][x]) c = '#f3dfae'; else if (m.land[y][x]) c = m.tree[y][x] ? '#7fbf5e' : '#a8d672'; if (c) { g.fillStyle = c; g.fillRect(x * K, y * K, K + .5, K + .5); } }
     named.forEach(b => { g.fillStyle = '#fff3e0'; g.strokeStyle = '#b07f48'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(b.x * K, b.y * K, b.w * K, b.h * K, 3); g.fill(); g.stroke(); });
     const fs = Math.max(14, K * 2.2); named.forEach(b => { const [ic] = islPlaceLabel(b); g.font = `${fs}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ic, (b.x + b.w / 2) * K, (b.y + b.h / 2) * K); });
-    if (K >= 8) named.forEach(b => { const [, nm] = islPlaceLabel(b); const t = nm.length > 7 ? nm.slice(0, 7) + '…' : nm; g.font = '900 11px sans-serif'; const tw = g.measureText(t).width + 8, cx = (b.x + b.w / 2) * K, cy = (b.y + b.h) * K + 8; g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(cx - tw / 2, cy - 7, tw, 14, 7); g.fill(); g.fillStyle = '#4a3b2a'; g.textBaseline = 'middle'; g.fillText(t, cx, cy + .5); });
-    g.textBaseline = 'alphabetic';
-    me.style.left = (isl.x * K) + 'px'; me.style.top = (isl.y * K) + 'px';
+    if (K >= 8) { const used = []; named.forEach(b => { const [, nm] = islPlaceLabel(b); const max = K >= 11 ? 8 : 6, t = nm.length > max ? nm.slice(0, max) + '…' : nm; g.font = '900 11px sans-serif'; const tw = g.measureText(t).width + 8, cx = (b.x + b.w / 2) * K, cy = (b.y + b.h) * K + 8, R = [cx - tw / 2, cy - 7, tw, 14];
+      if (used.some(u => R[0] < u[0] + u[2] + 2 && u[0] < R[0] + R[2] + 2 && R[1] < u[1] + u[3] && u[1] < R[1] + R[3])) return;   // 名字疊在一起就先不寫（點了會在面板上看到全名）
+      used.push(R); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(R[0], R[1], R[2], R[3], 7); g.fill(); g.fillStyle = '#4a3b2a'; g.textBaseline = 'middle'; g.fillText(t, cx, cy + .5); }); }
+    g.textBaseline = 'alphabetic'; placeMe(); drawRoute();
     requestAnimationFrame(() => { wrap.scrollLeft = fx * Wp - wrap.clientWidth / 2; wrap.scrollTop = fy * Hp - wrap.clientHeight / 2; });
   };
   [['－ 縮小', -1], ['＋ 放大', 1], ['🔴 我在哪裡', 0]].forEach(([lb, d]) => { const b = el('button', 'big alt', lb); b.style.cssText = 'font-size:15px;padding:6px 14px'; b.onclick = () => { Sound.play('click'); if (d) { zi = Math.max(0, Math.min(ZS.length - 1, zi + d)); render(true); } else render(false); }; zoomRow.appendChild(b); });
-  const pick = b => { const [ic, nm] = islPlaceLabel(b); panel.innerHTML = ''; panel.appendChild(el('div', '', `${ic} ${nm}`)).style.cssText = 'text-align:center;font-weight:900;font-size:18px;color:#4a3b2a;margin-bottom:6px';
-    const row = el('div', 'invite-row'); panel.appendChild(row);
-    const walk = el('button', 'big', '🚶 走過去'); walk.onclick = () => { $('#modal').hidden = true; islNavGo(b); }; row.appendChild(walk);
-    const go = el('button', 'big alt', '🚗 直接到'); go.onclick = () => { $('#modal').hidden = true; isl.nav = null; try { islEnter(b.id); } catch (e) {} }; row.appendChild(go);
-    Sound.play('click'); islMapOpen.picked = b; };
+  const pick = b => { const [ic, nm] = islPlaceLabel(b); sel = b; selPath = islFindPath(m, Math.floor(isl.x), Math.floor(isl.y), (x, y) => x === b.door[0] && y === b.door[1]); drawRoute();
+    panel.innerHTML = ''; panel.hidden = false;
+    const head = el('div', ''); head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px'; panel.appendChild(head);
+    head.appendChild(el('div', '', `${ic} ${nm}`)).style.cssText = 'font-weight:900;font-size:18px;color:#4a3b2a';
+    const x = el('button', '', '✕'); x.style.cssText = 'border:0;background:#eee;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer'; x.onclick = () => { panel.hidden = true; sel = null; selPath = null; drawRoute(); }; head.appendChild(x);
+    panel.appendChild(el('div', '', selPath ? (selPath.length ? (selPath.length > 30 ? '👣 有一點遠喔！照著橘色的路走過去～' : '👣 照著橘色的路走過去～') : '👣 就在你旁邊！') : '⛵ 在別的島，走到碼頭坐船過去！')).style.cssText = 'font-size:13px;color:#8a6a4a;margin-bottom:6px;text-align:center';
+    const row = el('div', 'invite-row'); row.style.margin = '0'; panel.appendChild(row);
+    const walk = el('button', 'big', '🚶 走過去'); walk.onclick = () => { clearInterval(tick); $('#modal').hidden = true; islNavGo(b); }; row.appendChild(walk);
+    const go = el('button', 'big alt', '🚗 直接到'); go.onclick = () => { clearInterval(tick); $('#modal').hidden = true; isl.nav = null; try { islEnter(b.id); } catch (e) {} }; row.appendChild(go);
+    Sound.play('click'); islMapOpen.picked = b;
+    const tx = (b.x + b.w / 2) * K, ty = (b.y + b.h / 2) * K, vis = tx > wrap.scrollLeft + 20 && tx < wrap.scrollLeft + wrap.clientWidth - 20 && ty > wrap.scrollTop + 20 && ty < wrap.scrollTop + wrap.clientHeight - panel.offsetHeight - 20; if (!vis) { wrap.scrollLeft = tx - wrap.clientWidth / 2; wrap.scrollTop = ty - (wrap.clientHeight - panel.offsetHeight) / 2; } };   // 看不到目的地：捲過去
   cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / K, y = (e.clientY - r.top) / K;
     let best = null, bd = 9; named.forEach(b => { const dx = Math.max(b.x - x, 0, x - (b.x + b.w)), dy = Math.max(b.y - y, 0, y - (b.y + b.h + 1)), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = b; } });
     if (best && bd < 2.5) pick(best); });
+  const tick = setInterval(() => { if (!cv.isConnected || $('#modal').hidden) { clearInterval(tick); return; } placeMe(); if (!sel && isl.nav) drawRoute(); }, 300);   // 地圖開著的時候小紅點跟著她走
   $('#modal').hidden = false; render(false);
-  islMapOpen.test = { pick, named, zoom: d => { zi = Math.max(0, Math.min(ZS.length - 1, zi + d)); render(true); }, get K() { return K; }, me };
+  islMapOpen.test = { pick, named, zoom: d => { zi = Math.max(0, Math.min(ZS.length - 1, zi + d)); render(true); }, get K() { return K; }, me, panel, get selPath() { return selPath; } };
 }
 function islNavGo(b) {   // 走過去：自己走，地上有發亮的腳印；在別的島：坐船
   if (!isl) return false; const [, nm] = islPlaceLabel(b);
