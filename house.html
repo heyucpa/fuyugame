@@ -1054,6 +1054,7 @@ body.isl-out .rooms { visibility: hidden; }   /* 家長：都出門了，上面�
 .isl-fly { left: 140px; top: 108px; } .isl-fly.on { background: #ffe9b8 !important; } .isl-sos.on { background: #ffd6d6 !important; } .isl-xmas { left: 140px; top: 60px; background: #dff5e1 !important; } .isl-xmas.on { background: #ffe9b8 !important; }
 .isl-bigmap { right: 12px; top: 108px; background: #dff1ff !important; }
 @keyframes islMapBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes islMapBob { 0%, 100% { margin-top: 0; } 50% { margin-top: -5px; } }
 @keyframes islMapRing { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
 .isl-back { left: 12px; } .isl-fast { right: 12px; } .isl-quest { right: 12px; top: 60px; background: #ffe9b8 !important; } .isl-ride { left: 12px; top: 108px; } .isl-emo { left: 12px; top: 156px; } .isl-run { left: 12px; top: 60px; }
 .isl-tools { position: absolute; left: 12px; bottom: 60px; display: flex; flex-direction: column; gap: 6px; }
@@ -6311,6 +6312,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T05:30', title: '🗺️ 探險集章', lines: [
+    ['❗', '地圖上會標出現在有事的地方：任務、求救、生日派對、有人吵架'],
+    ['❓', '還沒去過的地方是灰色的，第一次去就會變彩色、蓋一個探險章'],
+    ['🏅', '全部的地方都去過，就是「小島探險家」！'],
+    ['🏠', '重新打開遊戲，會回到上次在的地方']
+  ] },
   { id: '2026-12-08T05:00', title: '🧭 小島地圖', lines: [
     ['🧭', '島上右邊多了「地圖」按鈕：整個小島都看得到，閃閃的🔴小紅點是你'],
     ['🔍', '可以放大、縮小、捲來捲去找地方'],
@@ -8211,7 +8218,10 @@ function normalizeSave(g) {
   if (out.kid.stageAt != null) { if (!isObj(out.kid.stageAt)) delete out.kid.stageAt; else out.kid.stageAt = Object.fromEntries(Object.entries(out.kid.stageAt).filter(([k, v]) => /^(kinder|school|big)$/.test(k) && typeof v === 'string' && v.length <= 12)); }   // 📸 長大相簿的日期
   if (out.kid.magicDex != null) { if (Array.isArray(out.kid.magicDex)) out.kid.magicDex = out.kid.magicDex.filter(id => magicFxList().some(m => m.id === id)); else delete out.kid.magicDex; }
   if (out.kid.lastMagic != null && typeof out.kid.lastMagic !== 'string') delete out.kid.lastMagic;
-  out.away = null; // 重新打開遊戲一律在自己家
+  if (out.visited != null) { if (isObj(out.visited)) out.visited = Object.fromEntries(Object.entries(out.visited).filter(([k, v]) => typeof k === 'string' && k.length <= 20 && v === 1).slice(0, 120)); else delete out.visited; }   // 🗺️ 探險集章：去過的地方
+  if (out.exploreDone != null && out.exploreDone !== 1) delete out.exploreDone;
+  { const a = out.away; out.away = null;   // 🏠 重新打開遊戲：回到上次在的地方（家長 12/08：iPhone 常常自己重新載入，回到家很奇怪）；資料不對、朋友家、在家裡的寵物屋就回家
+    try { if (isObj(a) && typeof a.place === 'string' && a.place !== 'friend' && Object.prototype.hasOwnProperty.call(PLACES, a.place) && !PLACES[a.place].inHouse && !PLACES[a.place].invite && Array.isArray(PLACES[a.place].rooms)) { const idx = Number.isInteger(a.idx) && a.idx >= 0 && a.idx < PLACES[a.place].rooms.length ? a.idx : 0; out.away = { place: a.place, idx }; if (a.ticket === 1) out.away.ticket = 1; } } catch (e) { out.away = null; } }
   if (!Number.isInteger(out.cur) || out.cur < 0 || out.cur >= out.rooms.length) out.cur = 0;
   // 衣服：補上預設款，穿著中的衣服若資料裡已不存在就換回預設
   out.wardrobe = Array.from(new Set((Array.isArray(g.wardrobe) ? g.wardrobe : []).concat(newGame().wardrobe))).filter(id => CLOTHES_BY_ID[id]);
@@ -17203,6 +17213,7 @@ function travelArrive(place, roomIdx) {
   if (typeof dailyHit === 'function') try { dailyHit('visit'); if (place === 'uncle' || place === 'grandma') dailyHit('family'); } catch (e) {}
   if (place === 'uncle' || place === 'grandma') { const lv0 = famLv(place); G.famVisit = Object.assign({}, G.famVisit); G.famVisit[place] = Math.min(9999, famVisits(place) + 1); if (famLv(place) > lv0) setTimeout(() => toast(`🏡 常常來玩，${PLACES[place].name}變得更漂亮了！出門看看～`), 2600); }   // ⑧
   themeOnTravel(place);
+  try { exploreStamp(place === 'school' && idx === 1 ? 'playground' : place === 'sky' ? 'helipad' : place); } catch (e) {}   // 🗺️ 探險集章
   host.n = null; // 讓 hostTick 重新迎接
   fufuSay(pickLine('travelGo', { 地點: PLACES[place].name }), 3000);
   toast(`🚗 出發去${PLACES[place].name}！`);
@@ -26054,11 +26065,33 @@ function islPlaceLabel(b) {
   const em = /^estate_(\w+)$/.exec(b.id); if (em) { const E = ESTATE_BY_ID[em[1]]; let own = false; try { own = estateOwned(em[1]); } catch (e) {} return [E ? E.icon : '🏘️', E ? E.name + (own ? '' : '（待售）') : '房子']; }
   const P = PLACES[b.id]; return P ? [P.emoji || '📍', P.name] : ['📍', b.id];
 }
+/* 🗺️ 探險集章（家長 12/08）：小島地圖上還沒去過的地方是灰色、有「？」；第一次進去就變彩色、蓋一個章（💰 50）；全部去過＝「小島探險家」（💰 1000）
+   ❗ 地圖上標出「現在有事的地方」：任務、求救信、生日派對（服務處）、居民吵架（服務處）、居民請你幫忙（那個居民頭上） */
+function exploreIds() { return ISL_BLD.filter(b => !b.season && b.id !== 'home').map(b => b.id); }
+function exploreVisited(id) { return !!(G.visited && G.visited[id] === 1); }
+function exploreCount() { const L = exploreIds(); return [L.filter(exploreVisited).length, L.length]; }
+function exploreStamp(id) {
+  if (!exploreIds().includes(id) || exploreVisited(id)) return false; if (!G.visited || typeof G.visited !== 'object') G.visited = {}; G.visited[id] = 1;
+  const [n, N] = exploreCount(), nm = (PLACES[id] && PLACES[id].name) || (id === 'playground' ? '操場' : id === 'helipad' ? '天空島' : id);
+  addBells(50); saveGame(); refreshTop(); setTimeout(() => { try { toast(`🗺️ 探險集章：第一次來${nm}！（${n} / ${N}）💰 +50`); Sound.play('coin'); } catch (e) {} }, 1600);
+  if (n >= N && !G.exploreDone) { G.exploreDone = 1; addBells(1000); saveGame(); setTimeout(() => { try { showcase(el('div', 'magic-pic', '🧭'), '🏅 小島探險家！', `小島上 ${N} 個地方都去過了！獎勵 💰 1000`, { head: '探險集章全部蓋滿了' }); Sound.play('fanfare'); } catch (e) { toast('🏅 小島探險家！全部的地方都去過了！💰 +1000'); } }, 3200); }
+  return true;
+}
+function islMapMarks() {   // { 房子 id: [圖示…] }
+  const out = {}, add = (id, ic) => { if (!id) return; (out[id] = out[id] || []).includes(ic) || out[id].push(ic); };
+  const byName = nm => { const b = ISL_BLD.find(b => PLACES[b.id] && PLACES[b.id].name === nm); return b && b.id; };
+  try { questList().forEach(q => { let id = null; if (q.kind === 'help') { const R = HELP_REQS[q.id]; id = R && ISL_BLD.some(b => b.id === R.place) ? R.place : byName(q.where); } else if (q.kind === 'mis') id = phoneHostPlace(q.id); else id = q.place || byName(q.where); if (id && ISL_BLD.some(b => b.id === id)) add(id, q.kind === 'help' ? '❗' : q.kind === 'mis' ? '📜' : '⭐'); }); } catch (e) {}
+  try { if (bdayWeek().some(x => !bdayDone(x))) add('service', '🎂'); } catch (e) {}
+  try { if (G.quarrel) add('service', '📢'); } catch (e) {}
+  return out;
+}
 function islMapOpen() {
+
   if (typeof isl === 'undefined' || !isl) return; const m = isl.m, card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game');
   const top = el('div', ''); top.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px'; card.appendChild(top);   // 家長 12/08：手機上字被切到 → 標題、關閉、放大縮小都擠在上面，地圖下面不放東西
   top.appendChild(el('h2', '', '🧭 小島地圖')).style.margin = '0';
   const xb = el('button', '', '✕'); xb.style.cssText = 'border:0;background:#f1e6d6;border-radius:50%;width:38px;height:38px;font-size:18px;font-weight:900;cursor:pointer;flex:none'; xb.onclick = () => { $('#modal').hidden = true; }; top.appendChild(xb);
+  const [vn, vN] = exploreCount(); const pill = el('div', '', `🗺️ 探險 ${vn}/${vN}`); pill.style.cssText = 'margin-left:auto;margin-right:6px;background:#fff1c9;border:2px solid #ffcf5a;border-radius:999px;padding:2px 10px;font-weight:900;font-size:13px;color:#8a5a00;white-space:nowrap'; top.insertBefore(pill, xb);
   card.appendChild(el('div', '', '🔴 是你！點一個地方，會畫出要走的路。')).style.cssText = 'font-size:13px;color:#8a6a4a;margin:4px 0 6px;text-align:center';
   const zoomRow = el('div', ''); zoomRow.style.cssText = 'display:flex;gap:6px;justify-content:center;margin-bottom:6px'; card.appendChild(zoomRow);
   const box = el('div', ''); box.style.cssText = 'position:relative'; card.appendChild(box);   // 地圖＋浮在上面的「走過去」面板（家長 12/08：手機上按鈕被擠到下面看不到）
@@ -26066,6 +26099,7 @@ function islMapOpen() {
   const inner = el('div', ''); inner.style.position = 'relative'; wrap.appendChild(inner);
   const cv = document.createElement('canvas'); cv.style.display = 'block'; inner.appendChild(cv);
   const rt = document.createElement('canvas'); rt.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; inner.appendChild(rt);   // 路線那一層
+  const marksLayer = el('div', ''); marksLayer.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:1'; inner.appendChild(marksLayer);   // ❗ 有事的地方
   const me = el('div', 'isl-map-me', ''); me.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none;z-index:2'; inner.appendChild(me);   // 🔴 閃爍的小紅點＝自己
   const ring = el('div', ''); ring.style.cssText = 'position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;background:rgba(232,40,60,.35);animation:islMapRing 1.2s ease-out infinite'; me.appendChild(ring);
   const dot = el('div', ''); dot.style.cssText = 'position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#e8283c;border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.4);animation:islMapBlink 1s steps(2,jump-none) infinite'; me.appendChild(dot);
@@ -26083,12 +26117,15 @@ function islMapOpen() {
     K = ZS[zi]; const dpr = Math.min(2, window.devicePixelRatio || 1), Wp = m.W * K, Hp = m.H * K; cv.width = Wp * dpr; cv.height = Hp * dpr; cv.style.width = Wp + 'px'; cv.style.height = Hp + 'px';
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#8fd3f0'; g.fillRect(0, 0, Wp, Hp);
     for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) { let c = null; if (m.bridge && m.bridge[y][x]) c = '#c79a63'; else if (m.path[y][x]) c = '#ead6a6'; else if (m.beach[y][x]) c = '#f3dfae'; else if (m.land[y][x]) c = m.tree[y][x] ? '#7fbf5e' : '#a8d672'; if (c) { g.fillStyle = c; g.fillRect(x * K, y * K, K + .5, K + .5); } }
-    named.forEach(b => { g.fillStyle = '#fff3e0'; g.strokeStyle = '#b07f48'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(b.x * K, b.y * K, b.w * K, b.h * K, 3); g.fill(); g.stroke(); });
-    const fs = Math.max(14, K * 2.2); named.forEach(b => { const [ic] = islPlaceLabel(b); g.font = `${fs}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ic, (b.x + b.w / 2) * K, (b.y + b.h / 2) * K); });
+    const unseen = b => exploreIds().includes(b.id) && !exploreVisited(b.id);   // 🗺️ 還沒去過：灰色＋「？」
+    named.forEach(b => { g.fillStyle = unseen(b) ? '#ddd6cc' : '#fff3e0'; g.strokeStyle = unseen(b) ? '#a59a8c' : '#b07f48'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(b.x * K, b.y * K, b.w * K, b.h * K, 3); g.fill(); g.stroke(); });
+    const fs = Math.max(14, K * 2.2); named.forEach(b => { const [ic] = islPlaceLabel(b), cx = (b.x + b.w / 2) * K, cy = (b.y + b.h / 2) * K; g.font = `${fs}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (unseen(b)) { g.globalAlpha = .3; g.fillText(ic, cx, cy); g.globalAlpha = 1; g.font = `900 ${Math.max(12, K * 1.8)}px sans-serif`; g.fillStyle = '#7a6a5a'; g.fillText('？', cx, cy); } else g.fillText(ic, cx, cy); });
     { const used = [], fz = K >= 8 ? 11 : 9, lh = fz + 3; named.forEach(b => { const [, nm] = islPlaceLabel(b); const max = K >= 11 ? 8 : K >= 8 ? 6 : 4, t = nm.length > max ? nm.slice(0, max) + '…' : nm; g.font = `900 ${fz}px sans-serif`; const tw = g.measureText(t).width + 6, cx = (b.x + b.w / 2) * K, cy = (b.y + b.h) * K + lh / 2 + 1, R = [cx - tw / 2, cy - lh / 2, tw, lh];
       if (used.some(u => R[0] < u[0] + u[2] + 2 && u[0] < R[0] + R[2] + 2 && R[1] < u[1] + u[3] && u[1] < R[1] + R[3])) return;   // 名字疊在一起就先不寫（點了會在面板上看到全名）
       used.push(R); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(R[0], R[1], R[2], R[3], lh / 2); g.fill(); g.fillStyle = '#4a3b2a'; g.textBaseline = 'middle'; g.fillText(t, cx, cy + .5); }); }
     g.textBaseline = 'alphabetic'; placeMe(); drawRoute();
+    marksLayer.innerHTML = ''; const MK = islMapMarks(); named.forEach(b => { const ics = MK[b.id]; if (!ics) return; const d = el('div', 'isl-map-mark', ics.join('')); d.style.cssText = `position:absolute;left:${(b.x + b.w / 2) * K}px;top:${b.y * K}px;transform:translate(-50%,-100%);font-size:${K >= 8 ? 22 : 17}px;pointer-events:none;animation:islMapBob .9s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));white-space:nowrap`; marksLayer.appendChild(d); });
+    try { const rq = G.islReq && G.islReq.d === today() && !G.islReq.done ? G.islReq : null, q = rq && isl.npcs.find(x => x.n.id === rq.npc); if (q) { const d = el('div', 'isl-map-mark', rq.have ? '🎁' : '🙋'); d.style.cssText = `position:absolute;left:${q.x * K}px;top:${q.y * K}px;transform:translate(-50%,-100%);font-size:${K >= 8 ? 22 : 17}px;pointer-events:none;animation:islMapBob .9s ease-in-out infinite`; marksLayer.appendChild(d); } } catch (e) {}
     requestAnimationFrame(() => { wrap.scrollLeft = fx * Wp - wrap.clientWidth / 2; wrap.scrollTop = fy * Hp - wrap.clientHeight / 2; });
   };
   [['－ 縮小', -1], ['＋ 放大', 1], ['🔴 我在哪裡', 0]].forEach(([lb, d]) => { const b = el('button', 'big alt', lb); b.style.cssText = 'font-size:14px;padding:6px 10px;margin:0;flex:1;min-width:0;white-space:nowrap'; b.onclick = () => { Sound.play('click'); if (d) { zi = Math.max(0, Math.min(ZS.length - 1, zi + d)); render(true); } else render(false); }; zoomRow.appendChild(b); });
@@ -26097,6 +26134,7 @@ function islMapOpen() {
     const head = el('div', ''); head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px'; panel.appendChild(head);
     head.appendChild(el('div', '', `${ic} ${nm}`)).style.cssText = 'font-weight:900;font-size:18px;color:#4a3b2a';
     const x = el('button', '', '✕'); x.style.cssText = 'border:0;background:#eee;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer'; x.onclick = () => { panel.hidden = true; sel = null; selPath = null; drawRoute(); }; head.appendChild(x);
+    const mk = islMapMarks()[b.id]; if (mk || (exploreIds().includes(b.id) && !exploreVisited(b.id))) panel.appendChild(el('div', '', [mk ? `${mk.join('')} 這裡現在有事情喔！` : '', exploreIds().includes(b.id) && !exploreVisited(b.id) ? '🗺️ 還沒去過！第一次去可以蓋探險章' : ''].filter(Boolean).join('　'))).style.cssText = 'font-size:13px;font-weight:800;color:#e8505b;margin-bottom:4px;text-align:center';
     panel.appendChild(el('div', '', selPath ? (selPath.length ? (selPath.length > 30 ? '👣 有一點遠喔！照著橘色的路走過去～' : '👣 照著橘色的路走過去～') : '👣 就在你旁邊！') : '⛵ 在別的島，走到碼頭坐船過去！')).style.cssText = 'font-size:13px;color:#8a6a4a;margin-bottom:6px;text-align:center';
     const row = el('div', 'invite-row'); row.style.margin = '0'; panel.appendChild(row);
     const walk = el('button', 'big', '🚶 走過去'); walk.onclick = () => { clearInterval(tick); $('#modal').hidden = true; islNavGo(b); }; row.appendChild(walk);
