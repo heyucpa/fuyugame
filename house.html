@@ -31,9 +31,20 @@
 @keyframes vevIn{from{opacity:0}to{opacity:1}}
 .alarm-shake{animation:alarmShake .25s ease-in-out infinite alternate}
 @keyframes alarmShake{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
-.vev-card{background:#fffaf0;border-radius:22px;padding:14px;max-width:560px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:10px}
-.vev-cv{width:100%;aspect-ratio:360/220;border-radius:14px;background:#fff;cursor:pointer}
-.vev-cap{font-size:19px;font-weight:800;color:#4a3f35;text-align:center;line-height:1.5;min-height:2.6em}
+.vev-card{background:#fffaf0;border-radius:22px;padding:12px;max-width:min(940px,calc((100dvh - 190px) * 360 / 220 + 24px));width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer}   /* 📖 繪本模式（家長 12/08：大圖帶動劇情）：畫面放大到差不多整個螢幕 */
+.vev-stage{position:relative;width:100%;perspective:1200px}
+.vev-cv{width:100%;aspect-ratio:360/220;border-radius:14px;background:#fff;cursor:pointer;display:block;transform-origin:left center}
+.vev-cv.turn{animation:vevTurn .42s ease}
+@keyframes vevTurn{0%{transform:rotateY(0)}45%{transform:rotateY(-70deg);filter:brightness(.8)}55%{transform:rotateY(70deg);filter:brightness(.8)}100%{transform:rotateY(0)}}
+.vev-bub{position:absolute;max-width:72%;background:#fff;border:3px solid #4a3f35;border-radius:18px;padding:6px 12px;font-weight:900;color:#3a3028;font-size:clamp(15px,2.6vw,22px);line-height:1.4;box-shadow:0 3px 0 rgba(0,0,0,.15);pointer-events:none;animation:vevBub .3s ease}
+.vev-bub b{display:block;font-size:.72em;color:#e8505b}
+.vev-bub::after{content:'';position:absolute;bottom:-14px;left:var(--tail,40%);border:9px solid transparent;border-top:12px solid #4a3f35}
+@keyframes vevBub{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.vev-card.big .vev-cap{position:absolute;left:12px;right:12px;bottom:58px;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;border-radius:0 0 14px 14px;padding:24px 14px 10px;text-shadow:0 2px 3px rgba(0,0,0,.6)}
+.vev-card.big{position:relative}
+@media (max-width:600px){.vev-scene{padding:6px}.vev-card{padding:8px;border-radius:16px}}
+.vev-cap.said{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);min-height:0}
+.vev-cap{font-size:clamp(18px,2.4vw,24px);font-weight:800;color:#4a3f35;text-align:center;line-height:1.5;min-height:2.6em}
 .vev-dots{color:#c9a227;letter-spacing:2px;font-size:12px}
 .vev-skip{position:absolute;top:14px;right:16px;border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.9);font-weight:800;color:#4a3f35;cursor:pointer}
 .vev-bar{overflow:visible;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;white-space:normal;max-width:94%;top:56px}
@@ -6312,6 +6323,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T06:00', title: '📖 繪本模式', lines: [
+    ['📖', '劇情畫面變大了，像看繪本一樣'],
+    ['👆', '點畫面任何地方就翻下一頁，有翻書的動畫'],
+    ['💬', '說話的人頭上會出現對話泡泡'],
+    ['🎬', '鏡頭會慢慢推近，緊張的時候畫面會晃一下']
+  ] },
   { id: '2026-12-08T05:30', title: '🗺️ 探險集章', lines: [
     ['❗', '地圖上會標出現在有事的地方：任務、求救、生日派對、有人吵架'],
     ['❓', '還沒去過的地方是灰色的，第一次去就會變彩色、蓋一個探險章'],
@@ -14988,24 +15005,39 @@ const VEV_SCENE = {
     { text: `${n.short}：太好了！謝謝你幫我找到！`, draw: (g, W, H, t) => { vevBg(g, W, H, 'room', t); vevNb(g, n, 150, 196, 2.2, { happy: true }); vevHearts(g, 150, 90, t); copDrawKid(g, 270, 196, 1.05, t, false, -1, 'joy'); } }
   ]
 };
-function vevScene(frames, done) {
+function vevScene(frames, done) {   // 📖 繪本模式（家長 12/08）：畫面放大、點畫面翻頁（翻書動畫）、鏡頭慢慢推近、緊張時晃一下、說話用對話泡泡
   const old = document.getElementById('vevScene'); if (old) old.remove();
   let i = 0, t0 = performance.now(), raf = 0, closed = false;
-  const W = 360, H = 220, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = 360, H = 220;   // 畫圖還是用 360×220 的座標，畫布照螢幕大小放大，畫起來才清楚
   const wrap = el('div', 'vev-scene'); wrap.id = 'vevScene';
-  const card = el('div', 'vev-card'), cv = document.createElement('canvas'); cv.width = W * dpr; cv.height = H * dpr; cv.className = 'vev-cv';
-  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const card = el('div', 'vev-card'), stage = el('div', 'vev-stage'), cv = document.createElement('canvas'); cv.className = 'vev-cv'; stage.appendChild(cv);
+  const g = cv.getContext('2d');
   const cap = el('div', 'vev-cap', ''), dots = el('div', 'vev-dots', ''), next = el('button', 'big', '▶ 下一頁'), skip = el('button', 'vev-skip', '跳過 ▶▶');
-  card.append(cv, cap, dots, next); wrap.append(card, skip); document.body.appendChild(wrap);
-  const show = () => { cap.textContent = frames[i].text; dots.textContent = frames.map((_, k) => k === i ? '●' : '○').join(' '); t0 = performance.now(); next.textContent = i === frames.length - 1 ? '好！' : '▶ 下一頁'; try { Sound.play('talk', frames[i].text); } catch (e) {} };
-  const close = () => { if (closed) return; closed = true; cancelAnimationFrame(raf); wrap.remove(); document.removeEventListener('keydown', kd, true); if (done) done(); };
-  const go = () => { if (closed) return; i++; if (i >= frames.length) { close(); return; } Sound.play('click'); show(); };
-  const frame = now => { if (closed) return; raf = requestAnimationFrame(frame); g.clearRect(0, 0, W, H); try { frames[i].draw(g, W, H, (now - t0) / 1000); } catch (e) {} };
+  card.append(stage, cap, dots, next); wrap.append(card, skip); document.body.appendChild(wrap);
+  let scale = 1; const fit = () => { const dpr = Math.min(2.5, window.devicePixelRatio || 1), cw = Math.max(200, cv.clientWidth || 360); scale = cw * dpr / W; const tw = Math.round(W * scale), th = Math.round(H * scale); if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; } };
+  let bub = null;
+  const SAY_RX = /^(.{1,10}?)(?:哭哭|大叫|小聲說|笑著說|說|問)?[：:]「([^」]+)」[！!？?。～~]*$/;
+  const show = () => { const F = frames[i]; let txt = F.text; if (bub) { bub.remove(); bub = null; }
+    const m = !F.noBubble && SAY_RX.exec(txt);   // 「誰：『說的話』」→ 對話泡泡
+    if (m) { bub = el('div', 'vev-bub'); bub.append(el('b', '', m[1]), document.createTextNode(m[2])); const at = F.say || null; bub.style.left = at ? `${Math.max(2, Math.min(60, at[0] / W * 100 - 20))}%` : '14%'; bub.style.top = at ? `${Math.max(2, at[1] / H * 100 - 30)}%` : '5%'; bub.style.setProperty('--tail', at ? '20%' : '30%'); stage.appendChild(bub); }
+    cap.textContent = txt; cap.classList.toggle('said', !!m);   // 說話的時候字幕藏起來（文字還在，給報讀用）
+    card.classList.toggle('big', !!F.big);
+    dots.textContent = frames.map((_, k) => k === i ? '●' : '○').join(' '); t0 = performance.now(); next.textContent = i === frames.length - 1 ? '好！' : '▶ 下一頁'; try { Sound.play('talk', txt); } catch (e) {} };
+  const close = () => { if (closed) return; closed = true; cancelAnimationFrame(raf); wrap.remove(); document.removeEventListener('keydown', kd, true); window.removeEventListener('resize', fit); if (done) done(); };
+  const go = () => { if (closed) return; i++; if (i >= frames.length) { close(); return; } Sound.play('click'); cv.classList.remove('turn'); void cv.offsetWidth; cv.classList.add('turn'); show(); };
+  const SHAKE_RX = /嚇一跳|轟|砰|碰！|咚|大叫|好大的|吹壞|警報|不好了|糟糕|哇——/;
+  const frame = now => { if (closed) return; raf = requestAnimationFrame(frame); const F = frames[i], t = (now - t0) / 1000;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    const cam = F.cam || {}, zEnd = cam.zoom || (F.big ? 1.1 : 1.06), z = 1 + (zEnd - 1) * Math.min(1, t / (cam.dur || 5)), fx = cam.x != null ? cam.x : W / 2, fy = cam.y != null ? cam.y : H / 2;   // 🎬 鏡頭：慢慢推近（可以指定推到誰身上）
+    const sh = (F.shake || (F.shake !== false && SHAKE_RX.test(F.text))) && t < .6 ? Math.sin(t * 60) * 3 * (1 - t / .6) : 0;   // 緊張的時候畫面晃一下
+    g.setTransform(scale * z, 0, 0, scale * z, scale * (fx - fx * z + sh), scale * (fy - fy * z));
+    try { F.draw(g, W, H, t); } catch (e) {}
+    g.setTransform(1, 0, 0, 1, 0, 0); if (t < .35) { g.globalAlpha = 1 - t / .35; g.fillStyle = F.fadeColor || '#fffaf0'; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; } };   // 換頁淡入
   const kd = e => { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) go(); } };
-  next.onclick = go; cv.onclick = go; skip.onclick = () => { Sound.play('click'); close(); };
-  document.addEventListener('keydown', kd, true);
-  show(); raf = requestAnimationFrame(frame);
-  vevScene.test = { go, close, get i() { return i; }, frames };
+  next.onclick = e => { e.stopPropagation(); go(); }; card.onclick = go; skip.onclick = () => { Sound.play('click'); close(); };   // 點畫面任何地方都翻下一頁
+  document.addEventListener('keydown', kd, true); window.addEventListener('resize', fit);
+  fit(); show(); requestAnimationFrame(fit); raf = requestAnimationFrame(frame);
+  vevScene.test = { go, close, get i() { return i; }, frames, get bubble() { return bub; }, cap, card };
 }
 /* 🐾 訪客簿也記動物朋友（家長：訪客簿是不是也可以有動物朋友？）
    鄰居回家的時候留一句話＋自己的小印章，看得出今天誰來過、一起做了什麼。
