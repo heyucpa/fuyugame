@@ -49,7 +49,7 @@ const path = require('path');
     const s1 = Sound.prefs.song; Sound.setShuffle(false); Sound._t.shuffleNow(); o.off = Sound.prefs.song === s1; Sound.setShuffle(true);
     Sound.setSpecial('quest'); Sound._t.shuffleNow(); o.questKeep = Sound.special() === 'quest'; Sound.setSpecial(null);
     toast = realToast;
-    openMusicMenu(); o.menu = [...document.querySelectorAll('#musicMenu button')].some(x => /自動換歌/.test(x.textContent)) && document.querySelectorAll('#musicMenu .music-song').length === 11; closeMusicMenu();
+    openMusicMenu(); o.menu = [...document.querySelectorAll('#musicMenu button')].some(x => /自動換歌/.test(x.textContent)) && document.querySelectorAll('#musicMenu .music-song').length === Sound.songCount + 2; closeMusicMenu();
     return o;
   });
   console.log(JSON.stringify(o));

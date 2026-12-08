@@ -58,7 +58,7 @@ const path = require('path');
     for (const [mode, bs] of [['normal', true], ['normal', true], ['easy', false]]) {
       questState().mode = mode; playQuest(skyBoss, bs ? { bossStart: true } : undefined); T = playQuest.test; gameCleanup && gameCleanup(); gameCleanup = null;
       if (!bs) { for (let i = 0; i < 60 * 120 && !T.bossZone() && T.state() === 'play'; i++) { T.keys.ArrowRight = true; const P = T.P, fx = Math.floor((P.x + P.w + 14) / QT), feet = Math.floor((P.y + P.h + 2) / QT); if (P.on && (!T.solid(T.tileAt(fx, feet)) || T.solid(T.tileAt(fx, Math.floor((P.y + P.h - 6) / QT))))) T.jump(); T.step(1 / 60); } }
-      const log = bot(T, 150); runs[mode + (bs ? 'B' : '')] = (runs[mode + (bs ? 'B' : '')] || []).concat([T.state() + ' hp' + (T.cloud() ? T.cloud().hp : '-') + ' hurt@' + log.join('')]);
+      const log = bot(T, bs ? 150 : 300); runs[mode + (bs ? 'B' : '')] = (runs[mode + (bs ? 'B' : '')] || []).concat([T.state() + ' hp' + (T.cloud() ? T.cloud().hp : '-') + ' hurt@' + log.join('')]);   // 簡單模式從頭走，多給一點時間
       if (T.state() === 'flag' || T.state() === 'win') { for (let i = 0; i < 400 && T.state() !== 'win'; i++) T.frameStep(1 / 60); }
       closeGameWindow();
     }

@@ -6394,7 +6394,8 @@ const OPEN_GIFT_BELLS = 100000;
 const NEWS = [
   { id: '2026-12-08T10:00', title: '🗺️ 闖關修好了', lines: [
     ['🧱', '貼著牆、一邊按右一邊跳，以前會被拉回地上跳不上去；現在可以跳上去了'],
-    ['🌸', '粉紅磚的拱門下面，右邊不會再被牆堵住，走得出去']
+    ['🌸', '粉紅磚的拱門下面，右邊不會再被牆堵住，走得出去'],
+    ['☁️', '打烏雲大王時退到最左邊躲雨，大王不會再停在天上不動了']
   ] },
   { id: '2026-12-08T09:30', title: '🎤 卡拉OK', lines: [
     ['🎤', '公園有卡拉OK小舞台了！'],
@@ -27677,6 +27678,7 @@ function homeChampion() { return !!((G.dbcup && G.dbcup.gold > 0) || (G.tkd && G
 function homeItem(kind, id) { return (HOME_KINDS[kind] || []).find(x => x[0] === id); }
 function homeParState() { const h = homeState(); if (!h.par || typeof h.par !== 'object') h.par = {}; const p = h.par; if (!p.wall) p.wall = 'cream'; if (!p.roof) p.roof = 'blue'; if (!p.door) p.door = 'wood'; if (!p.style) p.style = 'cottage'; if (!p.flag) p.flag = 'heart'; if (!p.decoL) p.decoL = 'flowerbed'; if (!p.decoR) p.decoR = 'none'; return p; }   // 👪 爸媽家（天空島）的外觀
 function homeLook(target) {
+  if (!(G.home && typeof G.home === 'object')) { const keep = G.home; G.home = {}; try { return homeLook(target); } finally { if (keep === undefined) delete G.home; else G.home = keep; } }   // 只是畫房子：還沒有房子資料就用預設值畫，不要順手寫進存檔（家長 12/08 測試發現）
   const h = target === 'par' ? homeParState() : homeState(), c = (k, id, d) => { const it = homeItem(k, id); return it ? it[2] : d; };
   return { style: h.style, wall: c('wall', h.wall, '#ffd9c9'), roof: c('roof', h.roof, '#ff7b7b'), door: c('door', h.door, '#7a4a2a'), flag: h.flag !== 'none' ? (homeItem('flag', h.flag) || [])[2] || '' : '', sign: target === 'par' ? '爸爸媽媽的家' : (typeof h.sign === 'string' && h.sign.trim()) || '', decoL: h.decoL, decoR: h.decoR, tier: target === 'par' ? 1 : homeTier(), wallAuto: h.wallPicked !== 1 };
 }
@@ -31631,7 +31633,8 @@ function playQuest(id, opt) {
     if (P.bubble > 0) { P.bubble -= dt; P.y += (11 * QT - P.h - P.y) * Math.min(1, dt * 3); return; }   // 泡泡慢慢把她放回地上
     // 左右
     let want = 0;
-    const inZone = !!(boss && boss.alive && P.x > (boss.zx != null ? boss.zx : boss.x) - 11 * QT);
+    const zEnter = (boss && (boss.zx != null ? boss.zx : boss.x)) - 11 * QT, zLeave = boss && boss.ax0 != null ? Math.min(zEnter, boss.ax0) - QT : zEnter - QT;   // 家長 12/08（測試發現）：走進大王的場地以後，退到場地最左邊躲雨也還算在場地裡，不然大王會停在天上不動
+    const inZone = !!(boss && boss.alive && P.x > (bossZone ? zLeave : zEnter));
     if (inZone !== bossZone) { bossZone = inZone;
       if (inZone) { say(boss.k === 'cloudking' ? '☁️ 烏雲大王來了！躲開雨滴，等牠下來休息再跳到頭上！' : easy ? '大魔王來了！用 ◀ ▶ 自己走，跳到牠頭上！' : '大魔王來了！跳到牠頭上！', 3); try { Sound.setSpecial('boss'); } catch (e) {} } }
     want = (keys.ArrowRight || keys.KeyD || keys.TouchR ? 1 : 0) - (keys.ArrowLeft || keys.KeyA || keys.TouchL ? 1 : 0);
