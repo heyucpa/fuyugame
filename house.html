@@ -4704,6 +4704,7 @@ const Sound = (() => {
     jump() { tone({ f0: 300, f1: 700, dur: .12, vol: .3 }); },
     // 「跟著唱」的四個音：Do Mi Sol 高Do
     note(i) { tone({ f0: [523, 659, 784, 1047][i] || 523, dur: .38, type: 'triangle', vol: .45 }); },
+    sing(o) { o = o || {}; tone({ f0: o.f || 523, dur: Math.max(.15, o.dur || .4), type: 'triangle', vol: .42, vib: 5 }); tone({ f0: (o.f || 523) * 2, dur: Math.max(.1, (o.dur || .4) * .6), type: 'sine', vol: .08 }); },   // 🎤 卡拉 OK：唱出那個音
     ringback() { [440, 480].forEach(f => tone({ f0: f, dur: 1.1, type: 'sine', vol: .22 })); },   // 📞 打出去：嘟————（等對方接）
     phoneRing() { for (let i = 0; i < 10; i++) tone({ f0: i % 2 ? 1180 : 940, dur: .07, type: 'square', vol: .16, at: i * .075 }); },   // 📱 有人打來：鈴鈴鈴鈴
     pickup() { tone({ f0: 660, f1: 990, dur: .12, type: 'triangle', vol: .35 }); },   // 接起來：嗶
@@ -6391,6 +6392,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T09:30', title: '🎤 卡拉OK', lines: [
+    ['🎤', '公園有卡拉OK小舞台了！'],
+    ['🎵', '歌詞的字飛到圈圈時點一下，就會唱出來'],
+    ['🎶', '三首歌：小島真好玩、怪盜狐狸之歌、生日快樂歌'],
+    ['🌟', '唱得越好，台下的大家螢光棒揮得越起勁！']
+  ] },
   { id: '2026-12-08T09:00', title: '✏️ 自己編故事', lines: [
     ['✏️', '故事書裡可以自己編故事了！'],
     ['🎨', '每一頁選背景、選角色、選表情，再寫一句話'],
@@ -16286,6 +16293,53 @@ function openMyBookEditor(B0) {   // 編輯一本：B0 沒給就是新的一本
   };
   draw(); $('#modal').hidden = false; openMyBookEditor.test = { B, get pi() { return pi; }, redraw: draw };
 }
+/* ===== 🎤 卡拉 OK 小舞台（家長 12/08）=====
+   公園的舞台：選一首歌，歌詞的每一個字是一顆音符，飛到左邊的圈圈時點一下（或按空白鍵），就會「唱」出那個音
+   歌詞照卡拉 OK 一樣一個字一個字亮起來；台下的居民揮螢光棒，連續唱對越多揮得越起勁。兩首歌詞曲自己寫的，生日快樂歌是公共領域的老歌 */
+const KARAOKE_SONGS = [
+  { id: 'island', name: '🏝️ 小島真好玩', bpm: 96, lines: [
+    ['小島的早晨好晴朗', 'C5 E5 G5 E5 F5 A5 G5 G5 -'], ['我和朋友去散步', 'E5 F5 G5 C5 D5 E5 D5 -'], ['大家一起唱歌囉', 'C5 E5 G5 A5 G5 E5 C5 -'], ['啦啦啦啦真快樂', 'D5 E5 F5 D5 G5 G5 C5 -']] },
+  { id: 'fox', name: '🦊 怪盜狐狸之歌', bpm: 92, lines: [
+    ['月亮高高掛天上', 'A4 C5 E5 E5 D5 C5 B4 -'], ['狐狸披著紫披風', 'A4 C5 E5 A5 G5 F5 E5 -'], ['我是小小名偵探', 'F5 E5 D5 C5 D5 E5 A4 -'], ['抓到你了嘿嘿嘿', 'B4 C5 D5 E5 A4 A4 A4 -']] },
+  { id: 'bday', name: '🎂 生日快樂歌', bpm: 88, lines: [
+    ['祝你生日快樂', 'G4 G4 A4 G4 C5 B4 -'], ['祝你生日快樂', 'G4 G4 A4 G4 D5 C5 -'], ['祝你生日快樂喔', 'G4 G4 G5 E5 C5 B4 A4 -'], ['祝你生日快樂', 'F5 F5 E5 C5 D5 C5 -']] }
+];
+const KARAOKE_HZ = (() => { const o = {}, NM = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']; for (let oc = 3; oc <= 6; oc++) NM.forEach((n, i) => { o[n + oc] = 440 * Math.pow(2, ((oc + 1) * 12 + i - 69) / 12); }); return o; })();
+function karaokeNotes(S) { const out = []; let beat = 0; S.lines.forEach((L, li) => { const chars = [...L[0]], notes = L[1].split(' '); let ci = 0; notes.forEach(nt => { if (nt === '-') { beat += 1; return; } out.push({ beat, hz: KARAOKE_HZ[nt] || 523, ch: chars[ci] || '♪', line: li, ci: ci++ }); beat += 1; }); beat += 1; }); return out; }
+function openKaraoke(pick) {
+  if (!pick) { const w = openGameWindow('🎤 卡拉OK小舞台', '選一首歌！歌詞的字飛到左邊的圈圈時，點一下就會唱出來喔～'); const row = el('div', 'invite-row'); w.stage.appendChild(row);
+    KARAOKE_SONGS.forEach(S => { const b = el('button', 'big alt', S.name); b.onclick = () => openKaraoke(S.id); row.appendChild(b); }); leaveButton(w); return; }
+  const S = KARAOKE_SONGS.find(z => z.id === pick) || KARAOKE_SONGS[0], NOTES = karaokeNotes(S), BEAT = 60 / S.bpm, LEAD = 2.4, HX = 70;
+  const w = openGameWindow(`🎤 ${S.name}`, '字飛到左邊的圈圈時，點畫面（或按空白鍵、按「🎤 唱！」）！'); w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  try { Sound.setSpecial(null); Sound.duck(true); } catch (e) {}
+  const W = 360, H = 240, { c, g } = gameCanvas(w.stage, W, H); let live = true, raf = 0, t = -1.2, last = performance.now(), combo = 0, best = 0, hit = 0, perfect = 0, fin = false, flash = null; const crowd = NEIGHBORS.filter(Boolean).slice(0, 5);
+  NOTES.forEach(n => { n.t = n.beat * BEAT; n.done = 0; });
+  gameCleanup = () => { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); try { Sound.duck(false); } catch (e) {} };
+  const sing = () => { if (fin) return; const n = NOTES.find(q => !q.done && Math.abs(q.t - t) < .32); if (!n) { combo = 0; flash = { txt: '再等一下～', c: '#8a7a6a', at: t }; return; }
+    const d = Math.abs(n.t - t); n.done = d < .12 ? 2 : 1; hit++; if (n.done === 2) perfect++; combo++; best = Math.max(best, combo); flash = { txt: n.done === 2 ? '太棒了！' : '好！', c: n.done === 2 ? '#e8505b' : '#ff9f43', at: t };
+    try { Sound.play('sing', { f: n.hz, dur: BEAT * .9 }); } catch (e) {} };
+  const kd = e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) sing(); } }; document.addEventListener('keydown', kd); c.addEventListener('pointerdown', e => { e.preventDefault(); sing(); });
+  const b = el('button', 'big', '🎤 唱！'); b.onclick = sing; w.btns.appendChild(b); leaveButton(w);
+  const end = () => { if (fin) return; fin = true; const acc = hit / NOTES.length, stars = acc >= .9 ? 3 : acc >= .7 ? 2 : acc >= .4 ? 1 : 0; Sound.play(stars ? 'fanfare' : 'miss');
+    w.btns.innerHTML = ''; const bells = stars ? payReward(w, 60 + stars * 50) : 0; kidMoodUp(stars * 3); saveGame(); refreshTop();
+    w.status.textContent = `${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}　唱對 ${hit} / ${NOTES.length}（最多連續 ${best}）${bells ? `　💰 +${fmt(bells)}` : '　再唱一次吧！'}`; gameButtons(w, () => openKaraoke(S.id)); };
+  const tick = now => { if (!live) return; raf = requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!fin) t += dt;
+    NOTES.forEach(n => { if (!n.done && t - n.t > .32) { n.done = -1; combo = 0; } }); if (!fin && t > NOTES[NOTES.length - 1].t + 1.2) end();
+    const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#2b2050'); sk.addColorStop(1, '#5a3d7a'); g.fillStyle = sk; g.fillRect(0, 0, W, H);
+    ['#ff8fb3', '#ffd23f', '#6fb7e8'].forEach((col, i) => { g.fillStyle = col; g.globalAlpha = .15 + .1 * Math.sin(t * 2 + i); g.beginPath(); g.moveTo(60 + i * 120, 0); g.lineTo(20 + i * 120 + Math.sin(t + i) * 30, 150); g.lineTo(100 + i * 120 + Math.sin(t + i) * 30, 150); g.fill(); }); g.globalAlpha = 1;   // 舞台燈
+    g.fillStyle = '#8a5a33'; g.fillRect(0, 128, W, 14); copDrawKid(g, 300, 128, 1.05, t, false, -1, combo >= 3 ? 'joy' : null); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('🎤', 286, 104);
+    const hype = Math.min(1, combo / 8); crowd.forEach((n, i) => { const x = 30 + i * 62, y = 236; vevNb(g, n, x, y - Math.abs(Math.sin(t * (3 + hype * 5) + i)) * (2 + hype * 6), 1, { happy: combo >= 2 }); g.save(); g.translate(x + 12, y - 34); g.rotate(Math.sin(t * (4 + hype * 6) + i) * (.3 + hype * .5)); g.fillStyle = ['#7bffb0', '#ffe14a', '#ff8fb3', '#7bd0ff', '#c89bff'][i % 5]; g.globalAlpha = .6 + .4 * hype; g.fillRect(-2, -18, 4, 18); g.restore(); g.globalAlpha = 1; });   // 台下揮螢光棒
+    const ly = 62; g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2; g.beginPath(); g.moveTo(HX, ly); g.lineTo(W, ly); g.stroke();
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); g.arc(HX, ly, 20, 0, 7); g.stroke();
+    NOTES.forEach(n => { const x = HX + (n.t - t) / LEAD * (W - HX); if (x < -20 || x > W + 20 || n.done > 0) return; g.fillStyle = n.done === -1 ? 'rgba(160,160,180,.5)' : '#fff'; g.beginPath(); g.arc(x, ly, 16, 0, 7); g.fill(); g.fillStyle = n.done === -1 ? '#999' : '#5a3d7a'; g.font = '900 17px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n.ch, x, ly + 1); g.textBaseline = 'alphabetic'; });
+    if (flash && t - flash.at < .6) { g.fillStyle = flash.c; g.font = '900 18px sans-serif'; g.textAlign = 'center'; g.fillText(flash.txt, HX, ly - 30 - (t - flash.at) * 20); }
+    if (combo >= 3) { g.fillStyle = '#ffd23f'; g.font = '900 14px sans-serif'; g.textAlign = 'right'; g.fillText(`連續 ${combo}！`, W - 10, 20); }
+    const cur = NOTES.find(n => n.t >= t - .3) || NOTES[NOTES.length - 1], L = S.lines[cur.line][0], chars = [...L];   // 卡拉 OK 歌詞：唱過的字變色
+    g.font = '900 20px sans-serif'; g.textAlign = 'left'; const tw = g.measureText(L).width; let x0 = (W - tw) / 2; chars.forEach((ch, i) => { const n = NOTES.find(q => q.line === cur.line && q.ci === i), sung = n && (n.done > 0 || n.t < t); g.fillStyle = sung ? (n.done > 0 ? '#ffd23f' : '#aaa') : '#fff'; g.fillText(ch, x0, 112); x0 += g.measureText(ch).width; });
+  };
+  raf = requestAnimationFrame(tick); w.status.textContent = '準備好囉……3、2、1！';
+  openKaraoke.test = { NOTES, sing, setT: v => { t = v; }, get t() { return t; }, get hit() { return hit; }, end, get fin() { return fin; } };
+}
 function isoWeek(d) { d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return d.getUTCFullYear() * 100 + Math.ceil(((d - y0) / 864e5 + 1) / 7); }
 function weekRecap(manual) {   // 🎬 本週回顧：這一週的故事封面＋照片，像小電影一樣放
   const since = Date.now() - 7 * 864e5, slides = [];
@@ -17159,6 +17213,7 @@ function hostMenuEntries() {
     list.push(['🔎 幫忙找書', openShelfGame]);
   }
   if (host.n.id === 'ranger') {
+    list.push(['🎤 卡拉OK小舞台', () => openKaraoke()]);
     list.push(['🎣 一起釣魚', openFishing]);
     list.push(['📷 一起拍蝴蝶', openButterflyGame]);
     list.push(['📖 蝴蝶相簿', openButterflyAlbum]);
@@ -33157,7 +33212,7 @@ const AWAY_GAMES = [
   ['🕹️', '打地鼠', 'uncle', () => openMoleGame()], ['🏎️', '賽車', 'uncle', () => openKart()], ['🖥️', '打磚塊', 'uncle', () => openBrickGame()],
   ['🐮', '照顧小牛小羊', 'grandma', () => openFarmGame()],
   ['📝', '小考', 'school', () => openQuizGame()], ['🔤', '注音小遊戲', 'school', () => openZhuyinGame()], ['🏃', '跑步大會', 'school', () => openRunMeet()],
-  ['🎣', '釣魚', 'park', () => openFishing()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
+  ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
   ['🔎', '幫忙找書', 'library', () => openShelfGame()],
   ['🚓', '一起抓小偷', 'police', () => openCopChase()], ['🛣️', '高速公路追小偷', 'police', () => openHighwayChase()], ['🔍', '小偵探破案', 'police', () => openDetective()], ['🛏️', '病房照顧', 'hospital', () => openWard()], ['👶', '新生兒室小護士', 'hospital', () => openNursery()],
   ['✈️', '搭飛機旅行', 'airport', () => openAirTravel()], ['🛩️', '開飛機', 'airport', () => openPlaneGame()], ['🧳', '行李安檢', 'airport', () => openSecurity()], ['🗼', '塔台指揮', 'airport', () => openTower()], ['🥤', '空服員送餐', 'airport', () => openMeal()],
