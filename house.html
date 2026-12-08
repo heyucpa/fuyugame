@@ -6323,6 +6323,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T07:00', title: '💰 銀行搶匪', lines: [
+    ['🚨', '去銀行的時候警報可能會響！看監視器，照線索找出搶匪'],
+    ['🔒', '搶匪想開金庫？照提示搶先換掉密碼！'],
+    ['🏃', '小島上也會有搶匪跑出來，問問大家他往哪邊跑'],
+    ['🏦', '銀行的選單裡隨時可以再玩']
+  ] },
   { id: '2026-12-08T06:30', title: '🦊 怪盜狐狸連續劇', lines: [
     ['🦊', '第一集破案以後，怪盜狐狸還會寄新的預告信來，一共再 4 集！'],
     ['🔍', '信上有暗號，要先解開才知道他要去哪裡'],
@@ -8138,6 +8144,7 @@ function normalizeSave(g) {
   if (out.fridgeAt != null && !(Number.isFinite(out.fridgeAt) && out.fridgeAt >= 0 && out.fridgeAt < 1e14)) delete out.fridgeAt;   // 🧃 冰箱免費點心上次吃的時間
   if (out.dept != null) { if (!isObj(out.dept)) delete out.dept; else { const d = out.dept; ['carry', 'stamps', 'day', 'got', 'tix'].forEach(k => { if (d[k] != null && !(Number.isInteger(d[k]) && d[k] >= 0 && d[k] < 1e7)) delete d[k]; }); if (d.stamps > 10) d.stamps = 10; if (d.got > 3) d.got = 3; if (d.tix > 99) d.tix = 99; if (d.d != null && !(typeof d.d === 'string' && d.d.length <= 12)) delete d.d; if (d.gift1 != null && d.gift1 !== 1) delete d.gift1; Object.keys(d).forEach(k => { if (!['carry', 'stamps', 'd', 'day', 'got', 'tix', 'gift1'].includes(k)) delete d[k]; }); } }   // 🛍️ 百貨公司集點卡、抽獎券
   if (out.cruise != null) { if (!isObj(out.cruise)) delete out.cruise; else { const c = out.cruise; c.st = isObj(c.st) ? Object.fromEntries(Object.entries(c.st).filter(([k, v]) => ['fruit', 'ice', 'pirate'].includes(k) && v === 1)) : {}; Object.keys(c).forEach(k => { if (k !== 'st') delete c[k]; }); } }   // 🛳️ 郵輪護照
+  if (out.rob != null) { if (!isObj(out.rob) || typeof out.rob.d !== 'string' || out.rob.d.length > 12) delete out.rob; else { const r = out.rob; out.rob = { d: r.d, n: Number.isInteger(r.n) && r.n >= 0 && r.n < 1000 ? r.n : 0 }; if (r.paid === 1) out.rob.paid = 1; if (r.auto === 1) out.rob.auto = 1; } }   // 💰 銀行搶匪：今天的狀況
   if (out.foxEp != null) { if (!isObj(out.foxEp)) delete out.foxEp; else { const e = out.foxEp, o2 = {}; o2.ep = Number.isInteger(e.ep) && e.ep >= 0 && e.ep <= 4 ? e.ep : 0; o2.st = Number.isInteger(e.st) && e.st >= 0 && e.st <= 3 ? e.st : 0; o2.clues = Array.isArray(e.clues) ? [...new Set(e.clues.filter(k => typeof k === 'string' && k.length <= 12))].slice(0, 4) : []; if (Number.isInteger(e.last) && e.last > 0 && e.last < 1e6) o2.last = e.last; out.foxEp = o2; } }   // 🦊 怪盜狐狸連續劇
   if (out.fox != null) { if (!isObj(out.fox)) delete out.fox; else { const f = out.fox; if (!(Number.isInteger(f.st) && f.st >= 0 && f.st <= 5)) f.st = 0; f.clues = Array.isArray(f.clues) ? [...new Set(f.clues.filter(k => ['library', 'museum', 'park'].includes(k)))] : []; if (f.d != null && !(typeof f.d === 'string' && f.d.length <= 12)) delete f.d; Object.keys(f).forEach(k => { if (!['st', 'clues', 'd'].includes(k)) delete f[k]; }); } }   // 🦊 怪盜狐狸事件
   if (out.bank != null) { if (!isObj(out.bank)) delete out.bank; else { const b = out.bank; if (!(Number.isInteger(b.sav) && b.sav >= 0 && b.sav < 1e9)) b.sav = 0; if (b.d != null && !(typeof b.d === 'string' && b.d.length <= 12)) delete b.d; if (b.goal != null && !(typeof b.goal === 'string' && ESTATE_BY_ID[b.goal])) delete b.goal; Object.keys(b).forEach(k => { if (!['sav', 'd', 'goal'].includes(k)) delete b[k]; }); } }   // 🐷 銀行
@@ -14876,6 +14883,10 @@ const ISL_TOWN_EVENTS = [
   { id: 'concert', go: () => { const L = NEIGHBORS.filter(Boolean).slice(0, 3); vevScene([
       { text: '廣場上有一場小小音樂會！大家一起來唱歌跳舞！', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); L.forEach((n, i) => vevNb(g, n, 170 + i * 70, 196 - Math.abs(Math.sin(t * 5 + i)) * 6, 1.3, { happy: true })); g.font = '18px sans-serif'; g.textAlign = 'center'; for (let i = 0; i < 5; i++) g.fillText(i % 2 ? '🎵' : '🎶', 160 + i * 50, 100 - ((t * 40 + i * 20) % 60)); copDrawKid(g, 80, 198, 1, t, false, 1, 'joy'); } }],
       () => tapQuest({ icon: '🎵', title: '小小音樂會', how: '點飄起來的🎵、🎶，跟著音樂打拍子！不要點到🔇喔！', good: ['🎵', '🎶'], bad: ['🔇'], need: 8 }, () => vevScene([{ text: '大家一起鞠躬！台下的居民拍手：「安可！安可！」', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); L.forEach((n, i) => vevNb(g, n, 170 + i * 70, 196, 1.3, { happy: true })); copDrawKid(g, 80, 198 - Math.abs(Math.sin(t * 6)) * 6, 1, t, false, 1, 'joy'); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('👏', 180, 110); } }], () => islEvReward(60, '🎵 音樂會好成功！')))); } },
+  { id: 'robber', day: true, go: () => { const hints = [['阿布說：「他往有⛲噴水池的那邊跑了！」', [['⛲ 噴水池那邊', true], ['🌳 大樹那邊', false, '阿布說的是噴水池喔！']]], ['米米說：「我看到他跳過🌸花圃！」', [['🌸 花圃那邊', true], ['🏠 房子那邊', false, '米米說他跳過了花圃！']]], ['露露說：「他躲進🚲腳踏車後面了！」', [['🚲 腳踏車後面', true], ['🗑️ 垃圾桶後面', false, '露露說是腳踏車喔！']]]]; let k = 0;
+    const chase = () => { if (k >= hints.length) { robEndScene('追到搶匪', 120); return; } const [q, opts] = hints[k]; choiceWindow(`🏃 追搶匪（${k + 1} / 3）`, q, opts, () => { k++; Sound.play('coin'); setTimeout(chase, 300); }); };
+    vevScene([{ text: '「抓搶匪啊——！」一個戴墨鏡的人抱著錢袋從銀行跑出來！', big: true, shake: true, cam: { zoom: 1.15, x: 180, y: 160, dur: 3 }, draw: (g, W, H, t) => { vevBg(g, W, H, 'road', t); robDraw(g, 60 + (t * 70) % 260, 196, 1.7, { t, run: true }); copDrawKid(g, 320, 198, 1.1, t, false, -1, 'wow'); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('💨', 30 + (t * 70) % 260, 190); } },
+      { text: '他跑得好快，一下就不見了！問問看大家他往哪邊跑吧！', draw: (g, W, H, t) => { vevBg(g, W, H, 'road', t); NEIGHBORS.filter(Boolean).slice(0, 3).forEach((n, i) => vevNb(g, n, 170 + i * 60, 196, 1.3, { scared: true })); copDrawKid(g, 80, 198, 1.1, t, false, 1, 'angry'); } }], chase); islTownEvent.robK = () => k; } },
   { id: 'mail', go: () => { const n = islEvNb(), msgs = ['謝謝你常常陪我玩，你是我最好的朋友！', '下次來我家，我請你吃點心！', '我畫了一張你的畫，送給你！', '我好喜歡跟你在一起，每天都好開心！']; const m = msgs[Math.floor(Math.random() * msgs.length)]; vevScene([
       { text: '鴿子郵差飛過來：「有一封你的信喔！」', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText('🕊️', 230 + Math.sin(t * 3) * 20, 110 + Math.sin(t * 6) * 6); g.font = '24px sans-serif'; g.fillText('✉️', 230, 150); copDrawKid(g, 120, 198, 1, t, false, 1, 'wow'); } },
       { text: `是${n.short}寫的：「${m}」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.fillStyle = '#fffaf0'; g.fillRect(150, 60, 150, 110); g.strokeStyle = '#e2d3b8'; g.lineWidth = 2; g.strokeRect(150, 60, 150, 110); vevNb(g, n, 225, 150, 1, { happy: true }); vevHearts(g, 225, 80, t); copDrawKid(g, 90, 198, 1, t, false, 1, 'joy'); } }], () => islEvReward(0, `✉️ 收到${n.short}的信了！`, n)); } }
@@ -14883,6 +14894,76 @@ const ISL_TOWN_EVENTS = [
 function islTownEvent(id) {
   const E = ISL_TOWN_EVENTS.find(e => e.id === id); if (!E) return false; const st = islEvState(); st.n = (st.n || 0) + 1; if (!Array.isArray(st.done)) st.done = []; st.done.push(id); saveGame(); if (typeof isl !== 'undefined' && isl) isl.path = [];
   try { E.go(); } catch (e) { return false; } return true;
+}
+/* ===== 💰 銀行搶匪事件（家長 12/08：銀行搶匪之類的事件多一些）=====
+   搶匪都不帶武器，被抓到會道歉、把錢還回去。三種：
+   🚨 銀行警報：看監視器，照目擊的線索從客人裡找出搶匪
+   🔒 金庫密碼：搶匪想開金庫，照提示搶先把密碼換掉
+   🏃 小島上的搶匪（小鎮事件）：問居民「他往哪邊跑？」追上他
+   到銀行時偶爾會發生（一天一次有獎勵），銀行的選單裡也可以再玩 */
+function robState() { if (!G.rob || typeof G.rob !== 'object') G.rob = {}; if (G.rob.d !== today()) { G.rob.d = today(); G.rob.n = 0; } return G.rob; }
+function robBankBg(g, W, H, t, alarm) {
+  g.fillStyle = '#efe6d2'; g.fillRect(-20, -20, W + 40, H + 40); g.fillStyle = '#d8cbb0'; for (let x = 0; x < W; x += 40) g.fillRect(x, 0, 4, 160);
+  g.fillStyle = '#c9b48a'; g.fillRect(0, 160, W, 60); g.fillStyle = '#b39a6e'; for (let x = 0; x < W; x += 30) g.fillRect(x, 160, 1, 60);
+  g.fillStyle = '#9aa3ad'; g.beginPath(); g.arc(300, 92, 46, 0, 7); g.fill(); g.strokeStyle = '#6b737c'; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#5a6168'; g.lineWidth = 3; for (let a = 0; a < 6; a++) { g.beginPath(); g.moveTo(300, 92); g.lineTo(300 + Math.cos(a + t * .2) * 22, 92 + Math.sin(a + t * .2) * 22); g.stroke(); }   // 金庫的大圓門
+  g.fillStyle = '#8a5a33'; g.fillRect(20, 118, 160, 42); g.fillStyle = '#a8794e'; g.fillRect(20, 112, 160, 8); g.font = '700 12px sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('🏦 櫃台', 100, 145);
+  if (alarm) { const on = Math.sin(t * 12) > 0; g.fillStyle = on ? 'rgba(255,40,40,.28)' : 'rgba(255,40,40,.08)'; g.fillRect(-20, -20, W + 40, H + 40); g.fillStyle = on ? '#ff3b3b' : '#8a1f1f'; g.beginPath(); g.arc(180, 14, 10, Math.PI, 0); g.fill(); }
+}
+function robDraw(g, x, y, k, o) { o = o || {}; vevNb(g, FT_ROBBER, x, y - (o.run ? Math.abs(Math.sin((o.t || 0) * 14)) * 5 : 0), k, { scared: !!o.scared, sad: !!o.sad, happy: !!o.happy }); if (o.sack !== false) { g.font = `${Math.round(20 * k)}px sans-serif`; g.textAlign = 'center'; g.fillText('💰', x + 18 * k, y - 4 * k); } }
+function robReward(base) { const st = robState(), first = !st.paid; if (first) st.paid = 1; st.n = (st.n || 0) + 1; const b = first ? base : 40; addBells(b); try { addRankXp('cop', 1); } catch (e) {} kidMoodUp(6); saveGame(); refreshTop(); Sound.play('fanfare'); return b; }
+function robEndScene(how, base) {
+  vevScene([
+    { text: '狗狗警官：「不准動！把錢放下！」', shake: true, cam: { zoom: 1.2, x: 200, y: 160 }, draw: (g, W, H, t) => { robBankBg(g, W, H, t, false); vevNb(g, HOSTS.police, 280, 196, 1.9, {}); robDraw(g, 150, 196, 1.7, { t, scared: true }); } },
+    { text: '搶匪：「對不起……我的麵包店倒閉了，我好怕沒錢養家，一時想錯了……」', noBubble: true, draw: (g, W, H, t) => { robBankBg(g, W, H, t, false); robDraw(g, 170, 196, 1.8, { t, sad: true, sack: false }); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💧', 190, 120 + (t * 20) % 30); g.font = '26px sans-serif'; g.fillText('💰', 240, 190); } },
+    { text: '媽媽：「錢還回來就好。銀行可以借錢給你重新開店，要好好努力喔！」', draw: (g, W, H, t) => { robBankBg(g, W, H, t, false); try { vevNb(g, HOSTS.banker, 110, 196, 1.7, { happy: true }); } catch (e) {} robDraw(g, 240, 196, 1.7, { t, happy: true, sack: false }); vevHearts(g, 175, 100, t); } },
+    { text: `謝謝小偵探${how}！銀行的錢都回來了！`, big: true, cam: { zoom: 1.12, x: 180, y: 150, dur: 4 }, draw: (g, W, H, t) => { robBankBg(g, W, H, t, false); vevNb(g, HOSTS.police, 270, 196, 1.8, { happy: true }); copDrawKid(g, 170, 198 - Math.abs(Math.sin(t * 5)) * 6, 1.25, t, false, 1, 'joy'); for (let i = 0; i < 14; i++) { g.fillStyle = ['#ff8fb3', '#ffd23f', '#6fb7e8', '#7bd389'][i % 4]; g.fillRect((i * 41 + t * 50) % W, (i * 29 + t * 70) % 190, 5, 7); } g.font = '26px sans-serif'; g.textAlign = 'center'; g.fillText('🏅', 170, 110); } }
+  ], () => { const b = robReward(base); toast(`🚓 抓到銀行搶匪了！💰 +${b}　🎖️ 警察點數 +1`); });
+}
+// 🚨 銀行警報：監視器裡六個客人，照線索點出搶匪
+const ROB_CLUES = [['🕶️', '戴著黑色的墨鏡'], ['💰', '拿著一個鼓鼓的大布袋'], ['👟', '鞋子沾了好多泥巴']];
+function openRobAlarm(onWin) {
+  const w = openGameWindow('📺 監視器：誰是搶匪？', '警報響了！目擊的人說了三個線索，照線索找出搶匪，點他！'); w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const W = 340, H = 220, { c, g } = gameCanvas(w.stage, W, H); let live = true, raf = 0, done = false, shown = 1, wrong = 0; const t0 = performance.now();
+  const pool = NEIGHBORS.filter(Boolean).slice(0, 8).sort(() => Math.random() - .5);
+  const people = [{ rob: true, f: [1, 1, 1] }, { f: [1, 0, 0] }, { f: [0, 1, 0] }, { f: [1, 1, 0] }, { f: [0, 0, 1] }, { f: [0, 0, 0] }].sort(() => Math.random() - .5);
+  people.forEach((p, i) => { p.n = p.rob ? Object.assign({}, FT_ROBBER, { acc: null }) : pool[i % pool.length]; p.x = 52 + (i % 3) * 118; p.y = i < 3 ? 98 : 200; });
+  gameCleanup = () => { live = false; cancelAnimationFrame(raf); };
+  const say = () => { w.status.textContent = '線索：' + ROB_CLUES.slice(0, shown).map(c => c[0] + c[1]).join('、'); };
+  const tap = (x, y) => { if (done) return; const p = people.reduce((a, b) => Math.hypot(b.x - x, b.y - 20 - y) < Math.hypot(a.x - x, a.y - 20 - y) ? b : a);
+    if (p.rob) { done = true; Sound.play('fanfare'); w.status.textContent = '就是他！狗狗警官馬上過來了！'; setTimeout(() => { if (!live) return; closeGameWindow(); onWin(); }, 1300); return; }
+    wrong++; Sound.play('miss'); const miss = ROB_CLUES.findIndex((c, k) => !p.f[k]); if (shown < 3) shown++; say(); w.status.textContent += `　（不是他喔：他沒有${ROB_CLUES[miss][1].replace(/^(戴著|拿著|鞋子)/, '')}）`; };
+  c.addEventListener('pointerdown', e => { const r = c.getBoundingClientRect(); tap((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height); });
+  const tick = now => { if (!live) return; raf = requestAnimationFrame(tick); const t = (now - t0) / 1000;
+    g.fillStyle = '#26382d'; g.fillRect(0, 0, W, H); g.fillStyle = '#3d5c48'; g.fillRect(0, 112, W, 4);
+    people.forEach(p => { if (p.f[2]) { g.fillStyle = '#7a4a22'; g.strokeStyle = '#d9a46a'; g.lineWidth = 1.5; [[-14, 4, 9, 4], [10, 5, 8, 4], [-2, 7, 6, 3]].forEach(([dx, dy, rx, ry]) => { g.beginPath(); g.ellipse(p.x + dx, p.y + dy, rx, ry, 0, 0, 7); g.fill(); g.stroke(); }); }   // 泥巴腳印
+      vevNb(g, p.n, p.x, p.y, 1.45, {}); if (p.f[0]) { g.fillStyle = '#111'; g.fillRect(p.x - 16, p.y - 33, 14, 7); g.fillRect(p.x + 2, p.y - 33, 14, 7); g.fillRect(p.x - 2, p.y - 31, 4, 2); }
+      if (p.f[1]) { g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('💰', p.x + 30, p.y - 2); } });
+    g.fillStyle = 'rgba(160,255,190,.06)'; for (let y = (t * 40) % 6; y < H; y += 6) g.fillRect(0, y, W, 2);   // 監視器的掃描線
+    g.fillStyle = Math.sin(t * 6) > 0 ? '#ff3b3b' : '#5a1a1a'; g.beginPath(); g.arc(14, 14, 5, 0, 7); g.fill(); g.fillStyle = '#c8ffd8'; g.font = '700 11px monospace'; g.textAlign = 'left'; g.fillText('REC  CAM 1', 24, 18);
+    if (done) { const r = people.find(p => p.rob); g.strokeStyle = '#ff3b3b'; g.lineWidth = 3; g.beginPath(); g.arc(r.x, r.y - 18, 30, 0, 7); g.stroke(); } };
+  raf = requestAnimationFrame(tick); leaveButton(w); say();
+  const hint = el('button', 'big alt', '💡 再給我一個線索'); hint.onclick = () => { if (shown < 3) { shown++; say(); Sound.play('click'); } }; w.btns.insertBefore(hint, w.btns.firstChild);
+  openRobAlarm.test = { people, tap, get shown() { return shown; } };
+}
+// 🔒 金庫密碼：照提示選對的數字，三個都換好，搶匪就打不開了
+function openRobVault(onWin) {
+  const R = [['第一個數字：比 3 大、比 5 小', ['4', '2', '6'], 0], ['第二個數字：是雙數，而且比 7 大、比 10 小', ['9', '8', '6'], 1], ['第三個數字：1 + 2 等於多少？', ['2', '4', '3'], 2]];
+  let k = 0; const code = [];
+  const nx = () => { if (k >= R.length) { Sound.play('fanfare'); vevScene([{ text: `新密碼是「${code.join('')}」！搶匪轉來轉去：「咦？怎麼打不開？」`, shake: true, cam: { zoom: 1.25, x: 300, y: 110 }, draw: (g, W, H, t) => { robBankBg(g, W, H, t, true); robDraw(g, 230, 196, 1.6, { t, scared: true }); g.font = '900 20px sans-serif'; g.fillStyle = '#26232a'; g.textAlign = 'center'; g.fillText('🔒 ' + code.join(''), 300, 160); } }], onWin); return; }
+    const [q, opts, ans] = R[k]; choiceWindow(`🔒 換金庫密碼（${k + 1} / 3）`, `搶匪在金庫前面轉密碼鎖！快照提示換新密碼：${q}`, opts.map((o, i) => [o, i === ans, '不對喔～再看一次提示！']), o => { code.push(o[0]); k++; Sound.play('coin'); setTimeout(nx, 300); }); };
+  nx(); openRobVault.test = { get k() { return k; }, R };
+}
+function robAlarmStart(kind) {
+  kind = kind || (Math.random() < .5 ? 'alarm' : 'vault');
+  vevScene([
+    { text: '🚨 嗚咿——嗚咿——銀行的警報響了！', big: true, shake: true, fadeColor: '#ff3b3b', cam: { zoom: 1.15, x: 180, y: 130, dur: 3 }, draw: (g, W, H, t) => { robBankBg(g, W, H, t, true); robDraw(g, 140 + Math.sin(t * 3) * 30, 196, 1.8, { t, run: true }); copDrawKid(g, 300, 198, 1.1, t, false, -1, 'wow'); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🚨', 180, 60 + Math.sin(t * 10) * 3); } },
+    kind === 'alarm' ? { text: '媽媽：「有搶匪混在客人裡面！小偵探，快看監視器幫忙找出他！」', draw: (g, W, H, t) => { robBankBg(g, W, H, t, true); try { vevNb(g, HOSTS.banker, 110, 196, 1.7, { scared: true }); } catch (e) {} copDrawKid(g, 230, 198, 1.2, t, false, -1, 'angry'); g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText('📺', 300, 120); } }
+      : { text: '媽媽：「搶匪跑到金庫前面了！快用櫃台的電腦換金庫密碼，不要讓他打開！」', draw: (g, W, H, t) => { robBankBg(g, W, H, t, true); try { vevNb(g, HOSTS.banker, 110, 196, 1.7, { scared: true }); } catch (e) {} robDraw(g, 250, 196, 1.5, { t }); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🔒', 300, 70); } }
+  ], () => { if (kind === 'alarm') openRobAlarm(() => robEndScene('看監視器找出搶匪', 150)); else openRobVault(() => robEndScene('換掉金庫密碼', 150)); });
+}
+function robOnArrive(place) {   // 到銀行的時候，一天最多一次、三分之一的機會發生
+  if (place !== 'bank' || G.guide !== 'done') return; const st = robState(); if (st.auto || (navigator.webdriver && !window.ROB_AUTO)) return; if (Math.random() > .34) return; st.auto = 1; saveGame();
+  setTimeout(() => { if (!G.away || G.away.place !== 'bank' || !$('#modal').hidden || document.getElementById('vevScene')) return; robAlarmStart(); }, 2500);
 }
 let islEvNext = 0;
 function islEvState() { if (!G.islEv || typeof G.islEv !== 'object') G.islEv = {}; if (G.islEv.d !== today()) { G.islEv.d = today(); G.islEv.n = 0; } return G.islEv; }
@@ -16800,7 +16881,7 @@ function hostMenuEntries() {
   if (host.n.id === 'ship_chef') { list.push(['🍽️ 吃自助餐（免費吃到飽）', () => openFoodCourt('ship')]); list.push(['🚶 下船回碼頭', () => shipLeave()]); }
   if (host.n.id === 'ship_mc') { list.push(['🎪 看舞台表演', () => shipShow()]); list.push(['🚶 下船回碼頭', () => shipLeave()]); }
   if (host.n.id === 'bank_guard') { list.push(['💰 看看金條', () => bankGoldTalk()]); list.push(['🎭 演習：金庫（第 3 關）', () => openThiefDrill((copState().dlv || 0) >= 2 ? 3 : undefined)]); list.push(['🐷 回大廳存錢', () => openBank()]); }
-  if (host.n.id === 'banker') { list.push(['🐷 存錢筒（每天會長利息）', () => openBank()]); list.push(['🎭 演習：金庫（第 3 關）', () => openThiefDrill((copState().dlv || 0) >= 2 ? 3 : undefined)]); }
+  if (host.n.id === 'banker') { list.push(['🐷 存錢筒（每天會長利息）', () => openBank()]); list.push(['🚨 抓銀行搶匪（看監視器）', () => robAlarmStart('alarm')]); list.push(['🔒 抓銀行搶匪（換金庫密碼）', () => robAlarmStart('vault')]); list.push(['🎭 演習：金庫（第 3 關）', () => openThiefDrill((copState().dlv || 0) >= 2 ? 3 : undefined)]); }
   if (host.n.id === 'fireman') { list.push(['🌲 森林救援：救河狸寶寶', () => openBeaverFire()]); list.push(['🚒 滅火任務（拿水管噴水）' + (fireState().lv ? `（過了 ${fireState().lv} 關）` : ''), () => openFireFight()]); list.push(['🐱 救援任務（雲梯救小動物）', () => openFireRescue()]); }
   if (host.n.id === 'racer') { list.push(['🏎️ 賽車（開我的車）', () => openKart()]); list.push(['🎨 去改車店改裝我的車', () => { closeGameWindow(); travelTo('garage'); }]); }
   if (host.n.id === 'santa') { list.push([santaMisLabel(), () => santaMisOpen()]); list.push(['🧸 幫小精靈做玩具', () => openToyFactory()]); list.push(['🦌 照顧麋鹿', () => openDeerCare()]); list.push(['🎁 包禮物', () => openGiftWrap()]); list.push(['☕ 一起喝熱可可', () => santaCocoa()]); list.push([santaLent() ? '🛷 雪橇借你囉！' : `🛷 借雪橇（再送 ${santaLendLeft()} 份禮物）`, () => santaSleighInfo()]); }
@@ -17258,7 +17339,7 @@ function travelArrive(place, roomIdx) {
   toast(`🚗 出發去${PLACES[place].name}！`);
   Sound.play('jump');
   commit();
-  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
+  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
 }
 /* 🚪 同一個地方的不同房間：房間牆上有真的門（家長：畫面中間應該要有出入口，不是只有左上角有標示）。
    左邊牆的門通到上一間、右邊牆的門通到下一間；門上掛牌子寫要去哪一間。點門 → 走過去、開門、進到下一間，
