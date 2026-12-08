@@ -1,4 +1,4 @@
-// 繪本模式：畫面放大（畫布解析度變高）、點畫面翻頁、翻書動畫、說話變對話泡泡（字幕藏起來但文字還在）、旁白照舊、跳過、做完呼叫 done
+// 繪本模式（配樂自動換、每頁指定配樂、結束換回、7 首都能播、表情動畫不會出錯）：畫面放大（畫布解析度變高）、點畫面翻頁、翻書動畫、說話變對話泡泡（字幕藏起來但文字還在）、旁白照舊、跳過、做完呼叫 done
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -19,6 +19,9 @@ const path = require('path');
       o.bubble = !!T.bubble && /阿布/.test(T.bubble.textContent) && /我們去玩吧/.test(T.bubble.textContent) && T.cap.classList.contains('said') && /我們去玩吧/.test(T.cap.textContent);
       [...document.querySelectorAll('#vevScene button')].find(b => /下一頁/.test(b.textContent)).click(); await w(100); o.big = T.i === 2 && T.card.classList.contains('bigpic') && !T.bubble;
       [...document.querySelectorAll('#vevScene button')].find(b => /好！/.test(b.textContent)).click(); await w(100); o.done = done === 1 && !document.getElementById('vevScene');
+      const prev = Sound.special(); vevScene([{ text: '🚨 警報響了！', draw: d }, { text: '大家一起拍手', draw: d, music: 'hero' }], () => {}); await w(100); o.moodTense = vevScene.test.song === 'tense' && Sound.special() === 'tense'; vevScene.test.go(); await w(50); o.pageMusic = Sound.special() === 'hero'; vevScene.test.close(); await w(50); o.restore = Sound.special() === prev;
+      o.songs = ['mystery', 'tense', 'romance', 'sad', 'party', 'sea', 'hero'].every(k => { try { Sound.setSpecial(k); return Sound.special() === k; } catch (e) { return false; } }); Sound.setSpecial(null);
+      o.emote = (() => { try { const c = document.createElement('canvas'); c.width = 360; c.height = 220; const g = c.getContext('2d'); VEV_LIVE = true; ['happy', 'angry', 'sad', 'scared'].forEach(k => vevNb(g, NEIGHBORS.filter(Boolean)[0], 100, 180, 2, { [k]: true })); ['joy', 'angry', 'worried', 'wow'].forEach(f => copDrawKid(g, 200, 190, 1, 0, false, 1, f)); VEV_LIVE = false; return true; } catch (e) { VEV_LIVE = false; return false; } })();
       vevScene([{ text: 'a', draw: d }, { text: 'b', draw: d }], () => done++); await w(100); document.querySelector('.vev-skip').click(); await w(50); o.skip = done === 2 && !document.getElementById('vevScene');
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
