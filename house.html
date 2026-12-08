@@ -6391,6 +6391,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T09:00', title: '✏️ 自己編故事', lines: [
+    ['✏️', '故事書裡可以自己編故事了！'],
+    ['🎨', '每一頁選背景、選角色、選表情，再寫一句話'],
+    ['▶', '編好可以像繪本一樣播放，最多 6 頁'],
+    ['📤', '還可以傳給朋友看']
+  ] },
   { id: '2026-12-08T08:30', title: '📚 故事書', lines: [
     ['📚', '手機多了「故事書」：看過的大插圖劇情都會收進來'],
     ['🔊', '可以一頁一頁翻，按「唸給我聽」念出來'],
@@ -8230,6 +8236,8 @@ function normalizeSave(g) {
   if (out.fridgeAt != null && !(Number.isFinite(out.fridgeAt) && out.fridgeAt >= 0 && out.fridgeAt < 1e14)) delete out.fridgeAt;   // 🧃 冰箱免費點心上次吃的時間
   if (out.dept != null) { if (!isObj(out.dept)) delete out.dept; else { const d = out.dept; ['carry', 'stamps', 'day', 'got', 'tix'].forEach(k => { if (d[k] != null && !(Number.isInteger(d[k]) && d[k] >= 0 && d[k] < 1e7)) delete d[k]; }); if (d.stamps > 10) d.stamps = 10; if (d.got > 3) d.got = 3; if (d.tix > 99) d.tix = 99; if (d.d != null && !(typeof d.d === 'string' && d.d.length <= 12)) delete d.d; if (d.gift1 != null && d.gift1 !== 1) delete d.gift1; Object.keys(d).forEach(k => { if (!['carry', 'stamps', 'd', 'day', 'got', 'tix', 'gift1'].includes(k)) delete d[k]; }); } }   // 🛍️ 百貨公司集點卡、抽獎券
   if (out.cruise != null) { if (!isObj(out.cruise)) delete out.cruise; else { const c = out.cruise; c.st = isObj(c.st) ? Object.fromEntries(Object.entries(c.st).filter(([k, v]) => ['fruit', 'ice', 'pirate'].includes(k) && v === 1)) : {}; Object.keys(c).forEach(k => { if (k !== 'st') delete c[k]; }); } }   // 🛳️ 郵輪護照
+  if (out.myBooks != null) { const BG = ['yard', 'road', 'room', 'night', 'sea', 'party', 'hospital', 'library'], FC = ['n', 'happy', 'angry', 'sad', 'scared'];   // ✏️ 自己編的故事書
+    if (!Array.isArray(out.myBooks)) delete out.myBooks; else out.myBooks = out.myBooks.filter(B => isObj(B) && typeof B.id === 'string' && B.id.length <= 20 && Array.isArray(B.pages) && B.pages.length).slice(0, 10).map(B => ({ id: B.id, title: typeof B.title === 'string' && B.title ? B.title.slice(0, 12) : '我的故事', pages: B.pages.filter(isObj).slice(0, 6).map(P => ({ bg: BG.includes(P.bg) ? P.bg : 'yard', chars: Array.isArray(P.chars) ? P.chars.filter(c => isObj(c) && typeof c.w === 'string' && /^(me|sis|pet|fox|rob|prince|police|nb:[a-z]{1,20})$/.test(c.w)).slice(0, 3).map(c => ({ w: c.w, f: FC.includes(c.f) ? c.f : 'n' })) : [], say: typeof P.say === 'string' ? P.say.slice(0, 40) : '' })) })).filter(B => B.pages.length); }
   if (out.recapWk != null && !(Number.isInteger(out.recapWk) && out.recapWk > 0 && out.recapWk < 1e7)) delete out.recapWk;   // 🎬 本週回顧放過的那一週
   if (out.rob != null) { if (!isObj(out.rob) || typeof out.rob.d !== 'string' || out.rob.d.length > 12) delete out.rob; else { const r = out.rob; out.rob = { d: r.d, n: Number.isInteger(r.n) && r.n >= 0 && r.n < 1000 ? r.n : 0 }; if (r.paid === 1) out.rob.paid = 1; if (r.auto === 1) out.rob.auto = 1; } }   // 💰 銀行搶匪：今天的狀況
   if (out.foxEp != null) { if (!isObj(out.foxEp)) delete out.foxEp; else { const e = out.foxEp, o2 = {}; o2.ep = Number.isInteger(e.ep) && e.ep >= 0 && e.ep <= 4 ? e.ep : 0; o2.st = Number.isInteger(e.st) && e.st >= 0 && e.st <= 3 ? e.st : 0; o2.clues = Array.isArray(e.clues) ? [...new Set(e.clues.filter(k => typeof k === 'string' && k.length <= 12))].slice(0, 4) : []; if (Number.isInteger(e.last) && e.last > 0 && e.last < 1e6) o2.last = e.last; out.foxEp = o2; } }   // 🦊 怪盜狐狸連續劇
@@ -16194,6 +16202,10 @@ function bookAdd(title, pages) {
 function openPhoneBook() {
   const sc = phoneShell(); phoneTop(sc, '📚 故事書', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body); const L = bookList();
   const rc = el('button', '', '🎬 看本週回顧'); rc.style.cssText = 'display:block;margin:6px auto 10px;border:0;border-radius:999px;background:#ff9f43;color:#fff;font-weight:900;padding:8px 16px;cursor:pointer'; rc.onclick = () => { Sound.play('click'); closePhone(); weekRecap(true); }; body.appendChild(rc);
+  const mk = el('button', '', '✏️ 自己編故事'); mk.style.cssText = 'display:block;margin:0 auto 8px;border:0;border-radius:999px;background:#5aae7a;color:#fff;font-weight:900;padding:8px 16px;cursor:pointer'; mk.onclick = () => { Sound.play('click'); closePhone(); openMyBookEditor(); }; body.appendChild(mk);
+  const MB = mbList(); if (MB.length) { body.appendChild(el('div', '', '✏️ 我編的故事')).style.cssText = 'font-weight:900;color:#4a3b2a;margin:4px 8px'; MB.forEach(B => { const r = el('div', 'ph-row'); r.appendChild(el('span', '', '📖')).style.fontSize = '22px'; const tx = el('div', ''); tx.append(el('b', '', B.title), el('small', '', `${B.pages.length} 頁`)); r.appendChild(tx);
+      [['▶', () => { closePhone(); mbPlay(B); }], ['✏️', () => { closePhone(); openMyBookEditor(B); }], ['📤', () => mbShare(B)], ['🗑️', () => { if (confirm(`要刪掉「${B.title}」嗎？`)) { G.myBooks = mbList().filter(z => z.id !== B.id); saveGame(); openPhoneBook(); } }]].forEach(([ic, fn]) => { const b = el('button', '', ic); b.style.cssText = 'border:0;background:#f1e6d6;border-radius:50%;width:32px;height:32px;cursor:pointer;margin-left:4px;flex:none'; b.onclick = e => { e.stopPropagation(); Sound.play('click'); fn(); }; r.appendChild(b); }); body.appendChild(r); });
+    body.appendChild(el('div', '', '📚 收藏的故事')).style.cssText = 'font-weight:900;color:#4a3b2a;margin:10px 8px 4px'; }
   if (!L.length) { body.appendChild(el('div', '', '還沒有故事喔！玩到有大插圖的劇情（像怪盜狐狸、婚禮、流星雨），就會自動收進來～')).style.cssText = 'text-align:center;color:#8a7a6a;margin:14px;line-height:1.6'; return; }
   const grid = el('div', ''); grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 6px'; body.appendChild(grid);
   L.forEach(b => { const card = el('button', ''); card.style.cssText = 'border:2px solid #e7d9c3;background:#fff;border-radius:12px;padding:4px;cursor:pointer;text-align:center'; const cp = b.pages[b.cover] || b.pages[0];
@@ -16216,6 +16228,63 @@ function bookRead(b) {   // 翻故事書：一頁一頁看，可以唸出來
     const nx = el('button', 'big', i === b.pages.length - 1 ? '看完了！' : '下一頁 ▶'); nx.onclick = () => { if (i < b.pages.length - 1) { i++; Sound.play('click'); show(); } else { $('#modal').hidden = true; Sound.play('fanfare'); } }; row.appendChild(nx);
     const del = el('button', 'mini', '🗑️ 拿掉這本'); del.style.cssText = 'display:block;margin:8px auto 0;border:0;background:none;color:#b0a090;cursor:pointer'; del.onclick = () => { if (!confirm('要把這本故事書拿掉嗎？')) return; bookSave(bookList().filter(z => z.id !== b.id)); $('#modal').hidden = true; toast('🗑️ 拿掉了'); }; card.appendChild(del); };
   show(); $('#modal').hidden = false; bookRead.test = { get i() { return i; } };
+}
+/* ===== ✏️ 自己編故事（家長 12/08）=====
+   在「📚 故事書」裡按「✏️ 自己編故事」：每一頁選背景、最多 3 個角色（每個人選表情）、寫一句話（可以點現成的句子），最多 6 頁
+   可以播放（跟劇情一樣的繪本畫面）、存起來（最多 10 本）、傳給朋友看。G.myBooks：[{ id, title, pages: [{ bg, chars: [{ w, f }], say }] }] */
+const MB_BG = [['yard', '🌳 草地'], ['road', '🛣️ 馬路'], ['room', '🏠 房間'], ['night', '🌙 晚上'], ['sea', '🐠 海底'], ['party', '🎈 派對'], ['hospital', '🏥 醫院'], ['library', '📚 圖書館']];
+const MB_FACES = [['n', '🙂'], ['happy', '😄'], ['angry', '😠'], ['sad', '😢'], ['scared', '😱']];
+const MB_SAYS = ['有一天，', '好開心！', '大家一起去玩！', '哎呀，吵架了……', '對不起，我們和好吧！', '肚子好餓喔！', '下雨了……', '我們是好朋友！', '然後呢？', '完。'];
+function mbWho() { const L = [['me', `👧 ${charName()}`], ['sis', '👭 妹妹'], ['pet', '🐾 寵物']]; NEIGHBORS.filter(Boolean).slice(0, 5).forEach(n => L.push(['nb:' + n.id, `🐻 ${n.short}`])); L.push(['fox', '🦊 怪盜狐狸'], ['rob', '🕶️ 搶匪'], ['prince', '🦈 鯊魚王子'], ['police', '🐶 狗狗警官']); return L; }
+function mbDrawPage(g, W, H, t, P) {
+  const bg = P.bg; if (bg === 'night' || bg === 'library') foxBg(g, W, H, bg, t);
+  else if (bg === 'sea') { const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#5fb6e8'); sk.addColorStop(1, '#1d5f9a'); g.fillStyle = sk; g.fillRect(-20, -20, W + 40, H + 40); g.fillStyle = '#e8d4a0'; g.fillRect(0, 196, W, 30); for (let i = 0; i < 10; i++) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc((i * 47) % W, H - ((t * 30 + i * 33) % H), 3, 0, 7); g.stroke(); } }
+  else if (bg === 'party') { const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#ffd6e8'); sk.addColorStop(1, '#fff1d6'); g.fillStyle = sk; g.fillRect(-20, -20, W + 40, H + 40); ['#ff8fb3', '#ffd23f', '#6fb7e8', '#7bd389', '#b18cff'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.ellipse(30 + i * 75, 40 + Math.sin(t * 2 + i) * 4, 13, 16, 0, 0, 7); g.fill(); }); g.fillStyle = '#e8c89a'; g.fillRect(0, 196, W, 30); }
+  else vevBg(g, W, H, bg || 'yard', t);
+  const cs = (P.chars || []).slice(0, 3), xs = cs.length === 1 ? [180] : cs.length === 2 ? [120, 240] : [90, 180, 270];
+  cs.forEach((c, i) => { const x = xs[i], f = c.f || 'n', o = { happy: f === 'happy', angry: f === 'angry', sad: f === 'sad', scared: f === 'scared' };
+    try { if (c.w === 'me') copDrawKid(g, x, 198, 1.15, t, false, x > 180 ? -1 : 1, f === 'happy' ? 'joy' : f === 'angry' ? 'angry' : f === 'sad' || f === 'scared' ? 'worried' : null);
+      else if (c.w === 'sis') { const sl = selfieSis(); if (sl) { g.save(); g.translate(x, 198); g.scale(1.15, 1.15); phDrawWho(g, sl, o, t); g.restore(); } }
+      else if (c.w === 'pet') vevPet(g, x, 198, 1.6, {});
+      else if (c.w === 'fox') foxDraw(g, x, 196, 1.6, Object.assign({ t }, o));
+      else if (c.w === 'rob') robDraw(g, x, 196, 1.5, Object.assign({ t }, o));
+      else if (c.w === 'prince') vevNb(g, HOSTS.prince, x, 196, 1.6, o);
+      else if (c.w === 'police') vevNb(g, HOSTS.police, x, 196, 1.6, o);
+      else if (/^nb:/.test(c.w)) { const n = NEIGHBORS.find(z => z && 'nb:' + z.id === c.w); if (n) vevNb(g, n, x, 196, 1.6, o); } } catch (e) {} });
+}
+function mbList() { return Array.isArray(G.myBooks) ? G.myBooks : (G.myBooks = []); }
+function mbPlay(B) { if (!B || !B.pages.length) return; vevScene(B.pages.map((P, i) => ({ text: P.say || (i === 0 ? `📖 ${B.title}` : '……'), noBook: true, big: i === 0, cam: { zoom: 1.05 }, draw: (g, W, H, t) => mbDrawPage(g, W, H, t, P) })), () => { kidMoodUp(3); }); }
+function mbShare(B) {
+  const sc = phoneShell(); phoneTop(sc, '📤 傳給誰看？', openPhoneBook); const body = el('div', 'phone-body'); sc.appendChild(body);
+  phonePeople().forEach(P => { const row = el('div', 'ph-row'); row.appendChild(phAvatar(P, 40)); row.appendChild(el('b', '', P.name)); row.onclick = () => {
+    phoneAdd(P.id, 1, `📖 我自己做了一本故事書「${B.title}」！一共 ${B.pages.length} 頁～`); Sound.play('pop'); const R = ['哇！你好會編故事！', '好好看喔！我也想看下一本！', '你以後可以當作家！', '故事好有趣，哈哈！', '我最喜歡第一頁！'];
+    setTimeout(() => { phoneAdd(P.id, 0, R[Math.floor(Math.random() * R.length)]); try { bondChat(P.id, '看故事書'); } catch (e) {} }, 900); openPhoneThread(P.id); }; body.appendChild(row); });
+}
+function openMyBookEditor(B0) {   // 編輯一本：B0 沒給就是新的一本
+  const B = B0 ? JSON.parse(JSON.stringify(B0)) : { id: Date.now().toString(36), title: `${charName()}的故事`, pages: [{ bg: 'yard', chars: [{ w: 'me', f: 'happy' }], say: '有一天，' }] };
+  let pi = 0, raf = 0; const card = $('#modalCard'); closeGameWindow();
+  const draw = () => { card.innerHTML = ''; const P = B.pages[pi];
+    const top = el('div', ''); top.style.cssText = 'display:flex;align-items:center;gap:6px'; card.appendChild(top); top.appendChild(el('span', '', '✏️')).style.fontSize = '22px';
+    const ti = document.createElement('input'); ti.value = B.title; ti.maxLength = 12; ti.style.cssText = 'flex:1;min-width:0;border:2px solid #e7d9c3;border-radius:999px;padding:6px 12px;font-size:16px;font-weight:800'; ti.oninput = () => { B.title = ti.value.slice(0, 12); }; top.appendChild(ti);
+    const x = el('button', '', '✕'); x.style.cssText = 'border:0;background:#f1e6d6;border-radius:50%;width:36px;height:36px;font-size:18px;font-weight:900;cursor:pointer;flex:none'; x.onclick = () => { if (confirm('沒有存的話會不見喔，要離開嗎？')) { cancelAnimationFrame(raf); $('#modal').hidden = true; } }; top.appendChild(x);
+    const tabs = el('div', ''); tabs.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:6px 0'; card.appendChild(tabs);
+    B.pages.forEach((_, k) => { const b = el('button', '', `第 ${k + 1} 頁`); b.style.cssText = `border:2px solid ${k === pi ? '#ff8fb3' : '#e7d9c3'};background:${k === pi ? '#ffe3ee' : '#fff'};border-radius:999px;padding:3px 10px;font-weight:800;cursor:pointer`; b.onclick = () => { pi = k; Sound.play('click'); draw(); }; tabs.appendChild(b); });
+    if (B.pages.length < 6) { const add = el('button', '', '＋ 加一頁'); add.style.cssText = 'border:2px dashed #5aae7a;background:#fff;border-radius:999px;padding:3px 10px;font-weight:800;color:#5aae7a;cursor:pointer'; add.onclick = () => { B.pages.push(JSON.parse(JSON.stringify(B.pages[pi]))); B.pages[B.pages.length - 1].say = ''; pi = B.pages.length - 1; Sound.play('click'); draw(); }; tabs.appendChild(add); }
+    const W = 360, H = 220, cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'width:100%;border-radius:12px;display:block;background:#fff'; card.appendChild(cv); const g = cv.getContext('2d');
+    const cap = el('div', '', P.say || '（還沒寫字）'); cap.style.cssText = 'text-align:center;font-weight:800;color:#4a3f35;margin:4px 0;min-height:1.4em'; card.appendChild(cap);
+    cancelAnimationFrame(raf); const t0 = performance.now(); const loop = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(loop); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); VEV_LIVE = true; try { mbDrawPage(g, W, H, (now - t0) / 1000, P); } catch (e) {} VEV_LIVE = false; }; raf = requestAnimationFrame(loop);
+    const row = (label, list, isOn, onPick) => { const r = el('div', ''); r.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:4px 0;align-items:center'; r.appendChild(el('span', '', label)).style.cssText = 'font-size:12px;color:#8a7a6a'; list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${isOn(k) ? '#5aae7a' : '#e7d9c3'};background:${isOn(k) ? '#e6f6ea' : '#fff'};border-radius:999px;padding:3px 8px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { onPick(k); Sound.play('click'); draw(); }; r.appendChild(b); }); card.appendChild(r); return r; };
+    row('背景', MB_BG, k => P.bg === k, k => { P.bg = k; });
+    row('角色', mbWho(), k => P.chars.some(c => c.w === k), k => { const i = P.chars.findIndex(c => c.w === k); if (i >= 0) P.chars.splice(i, 1); else if (P.chars.length < 3) P.chars.push({ w: k, f: 'n' }); else toast('一頁最多 3 個角色喔！'); });
+    P.chars.forEach((c, ci) => { const nm = (mbWho().find(z => z[0] === c.w) || ['', '角色'])[1]; row(`${nm}`, MB_FACES, k => c.f === k, k => { c.f = k; }); });
+    const tx = document.createElement('input'); tx.value = P.say || ''; tx.maxLength = 40; tx.placeholder = '這一頁發生什麼事？（也可以點下面的句子）'; tx.style.cssText = 'display:block;width:100%;box-sizing:border-box;border:2px solid #e7d9c3;border-radius:12px;padding:6px 10px;font-size:15px;margin:4px 0'; tx.oninput = () => { P.say = tx.value.slice(0, 40); cap.textContent = P.say || '（還沒寫字）'; }; card.appendChild(tx);
+    const sr = el('div', ''); sr.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center'; MB_SAYS.forEach(sv => { const b = el('button', '', sv); b.style.cssText = 'border:0;background:#fff3d6;border-radius:999px;padding:3px 8px;font-size:12px;font-weight:800;cursor:pointer'; b.onclick = () => { P.say = ((P.say || '') + sv).slice(0, 40); Sound.play('click'); draw(); }; sr.appendChild(b); }); card.appendChild(sr);
+    const act = el('div', 'invite-row'); card.appendChild(act);
+    const play = el('button', 'big alt', '▶ 播放'); play.onclick = () => { cancelAnimationFrame(raf); $('#modal').hidden = true; mbPlay(B); setTimeout(() => {}, 0); }; act.appendChild(play);
+    const save = el('button', 'big', '💾 存起來'); save.onclick = () => { const L = mbList(), i = L.findIndex(z => z.id === B.id); if (i >= 0) L[i] = B; else { if (L.length >= 10) { toast('最多存 10 本，先刪掉一本舊的喔！'); return; } L.unshift(B); } saveGame(); Sound.play('fanfare'); toast(`📖「${B.title}」存好了！在故事書裡看得到`); kidMoodUp(4); openMyBookEditor.saved = B.id; }; act.appendChild(save);
+    if (B.pages.length > 1) { const del = el('button', 'mini', '🗑️ 刪掉這一頁'); del.style.cssText = 'display:block;margin:6px auto 0;border:0;background:none;color:#b0a090;cursor:pointer'; del.onclick = () => { B.pages.splice(pi, 1); pi = Math.max(0, pi - 1); Sound.play('click'); draw(); }; card.appendChild(del); }
+  };
+  draw(); $('#modal').hidden = false; openMyBookEditor.test = { B, get pi() { return pi; }, redraw: draw };
 }
 function isoWeek(d) { d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return d.getUTCFullYear() * 100 + Math.ceil(((d - y0) / 864e5 + 1) / 7); }
 function weekRecap(manual) {   // 🎬 本週回顧：這一週的故事封面＋照片，像小電影一樣放
@@ -45878,7 +45947,7 @@ function foxNext() {   // 現在要去哪裡、做什麼
 }
 function foxMask(g, x, y, k) { g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = '#26232a'; g.beginPath(); g.ellipse(-4.5, -17.5, 4.4, 2.6, -.15, 0, 7); g.ellipse(4.5, -17.5, 4.4, 2.6, .15, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(-4, -17.5, 1.1, 0, 7); g.arc(5, -17.5, 1.1, 0, 7); g.fill(); g.restore(); }
 function foxDraw(g, x, y, k, o) { o = o || {}; if (o.cape !== false) { g.fillStyle = '#6a2a8a'; g.beginPath(); g.moveTo(x - 7 * k, y - 18 * k); g.lineTo(x + 7 * k, y - 18 * k); g.lineTo(x + 12 * k + Math.sin((o.t || 0) * 4) * 2 * k, y - 1 * k); g.lineTo(x - 12 * k, y - 1 * k); g.closePath(); g.fill(); }
-  vevNb(g, FOX, x, y, k, { happy: !!o.happy, sway: o.sway }); if (!o.noMask) foxMask(g, x, y, k); }
+  vevNb(g, FOX, x, y, k, { happy: !!o.happy, sway: o.sway, angry: !!o.angry, sad: !!o.sad, scared: !!o.scared }); if (!o.noMask) foxMask(g, x, y, k); }
 function foxBg(g, W, H, kind, t) {
   if (kind === 'night') { g.fillStyle = '#1f2a48'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff4c2'; g.beginPath(); g.arc(300, 44, 22, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 24; i++) g.fillRect((i * 53) % W, (i * 31) % 120, 2, 2); g.fillStyle = '#2b3a5a'; g.fillRect(0, 170, W, 50); return; }
   if (kind === 'library') { g.fillStyle = '#f3e6d0'; g.fillRect(0, 0, W, H); for (let s = 0; s < 3; s++) { const x = 20 + s * 115; g.fillStyle = '#8a5a33'; g.fillRect(x, 30, 90, 140); for (let r = 0; r < 4; r++) for (let b = 0; b < 8; b++) { g.fillStyle = ['#e8505b', '#4a90d9', '#51cf66', '#ffd23f', '#b18cff'][(b + r + s) % 5]; g.fillRect(x + 6 + b * 10, 38 + r * 34, 8, 26); } } g.fillStyle = '#d9b88a'; g.fillRect(0, 178, W, 42); return; }
