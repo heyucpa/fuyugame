@@ -4724,6 +4724,10 @@ const Sound = (() => {
     starDing() { tone({ f0: 880, f1: 1320, dur: .2, type: 'sine', vol: .2 }); tone({ f0: 1320, dur: .28, type: 'triangle', vol: .1, at: .1 }); },
     starPop() { noise({ dur: .08, vol: .22, freq: 2600 }); [523, 659, 880, 1175, 1568].forEach((f, i) => tone({ f0: f, dur: .15, type: 'triangle', vol: .24, at: .06 + i * .07 })); tone({ f0: 1760, dur: .42, type: 'sine', vol: .12, at: .42 }); },
     // 小可愛說話：像動物森友會那樣的嘰哩咕嚕
+    voice(v) {   // 🗣️ 角色專屬的說話聲（家長 12/08）：照誰在說話，聲音高低、音色不一樣；嘰嘰喳喳，不是真的語音
+      v = v || {}; const n = Math.min(12, Math.max(3, Math.ceil((v.text || '').length / 2))), base = v.f || 600, sp = v.sp || .075;
+      for (let i = 0; i < n; i++) { const up = (i % 3 === 2 ? 1.12 : 1) * (1 + (Math.random() - .5) * (v.wob || .18)); tone({ f0: base * up, f1: base * up * (v.slide || 1), dur: v.dur || .06, type: v.type || 'triangle', vol: v.vol || .13, at: i * sp, vib: v.vib || 0 }); }
+    },
     talk(text) {
       try { if (typeof voiceOn === 'function' && !voiceOn()) return; } catch (e) {}   // 說話音效跟「自動念出來」一起開關（預設關）
       const n = Math.min(7, Math.max(2, Math.ceil((text || '').length / 3)));
@@ -6387,6 +6391,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T08:30', title: '📚 故事書', lines: [
+    ['📚', '手機多了「故事書」：看過的大插圖劇情都會收進來'],
+    ['🔊', '可以一頁一頁翻，按「唸給我聽」念出來'],
+    ['🎬', '週末會放「本週回顧」小電影：這個禮拜的故事和照片'],
+    ['🗣️', '劇情裡說話的時候，每個角色的聲音都不一樣']
+  ] },
   { id: '2026-12-08T08:00', title: '🎵 劇情配樂和大插圖', lines: [
     ['🎵', '劇情有自己的配樂了：神秘、緊張、婚禮、難過、派對、海底、勝利'],
     ['🖼️', '流星雨、婚禮、生日派對、寶寶出生、全家福…都變成大插圖'],
@@ -8220,6 +8230,7 @@ function normalizeSave(g) {
   if (out.fridgeAt != null && !(Number.isFinite(out.fridgeAt) && out.fridgeAt >= 0 && out.fridgeAt < 1e14)) delete out.fridgeAt;   // 🧃 冰箱免費點心上次吃的時間
   if (out.dept != null) { if (!isObj(out.dept)) delete out.dept; else { const d = out.dept; ['carry', 'stamps', 'day', 'got', 'tix'].forEach(k => { if (d[k] != null && !(Number.isInteger(d[k]) && d[k] >= 0 && d[k] < 1e7)) delete d[k]; }); if (d.stamps > 10) d.stamps = 10; if (d.got > 3) d.got = 3; if (d.tix > 99) d.tix = 99; if (d.d != null && !(typeof d.d === 'string' && d.d.length <= 12)) delete d.d; if (d.gift1 != null && d.gift1 !== 1) delete d.gift1; Object.keys(d).forEach(k => { if (!['carry', 'stamps', 'd', 'day', 'got', 'tix', 'gift1'].includes(k)) delete d[k]; }); } }   // 🛍️ 百貨公司集點卡、抽獎券
   if (out.cruise != null) { if (!isObj(out.cruise)) delete out.cruise; else { const c = out.cruise; c.st = isObj(c.st) ? Object.fromEntries(Object.entries(c.st).filter(([k, v]) => ['fruit', 'ice', 'pirate'].includes(k) && v === 1)) : {}; Object.keys(c).forEach(k => { if (k !== 'st') delete c[k]; }); } }   // 🛳️ 郵輪護照
+  if (out.recapWk != null && !(Number.isInteger(out.recapWk) && out.recapWk > 0 && out.recapWk < 1e7)) delete out.recapWk;   // 🎬 本週回顧放過的那一週
   if (out.rob != null) { if (!isObj(out.rob) || typeof out.rob.d !== 'string' || out.rob.d.length > 12) delete out.rob; else { const r = out.rob; out.rob = { d: r.d, n: Number.isInteger(r.n) && r.n >= 0 && r.n < 1000 ? r.n : 0 }; if (r.paid === 1) out.rob.paid = 1; if (r.auto === 1) out.rob.auto = 1; } }   // 💰 銀行搶匪：今天的狀況
   if (out.foxEp != null) { if (!isObj(out.foxEp)) delete out.foxEp; else { const e = out.foxEp, o2 = {}; o2.ep = Number.isInteger(e.ep) && e.ep >= 0 && e.ep <= 4 ? e.ep : 0; o2.st = Number.isInteger(e.st) && e.st >= 0 && e.st <= 3 ? e.st : 0; o2.clues = Array.isArray(e.clues) ? [...new Set(e.clues.filter(k => typeof k === 'string' && k.length <= 12))].slice(0, 4) : []; if (Number.isInteger(e.last) && e.last > 0 && e.last < 1e6) o2.last = e.last; out.foxEp = o2; } }   // 🦊 怪盜狐狸連續劇
   if (out.fox != null) { if (!isObj(out.fox)) delete out.fox; else { const f = out.fox; if (!(Number.isInteger(f.st) && f.st >= 0 && f.st <= 5)) f.st = 0; f.clues = Array.isArray(f.clues) ? [...new Set(f.clues.filter(k => ['library', 'museum', 'park'].includes(k)))] : []; if (f.d != null && !(typeof f.d === 'string' && f.d.length <= 12)) delete f.d; Object.keys(f).forEach(k => { if (!['st', 'clues', 'd'].includes(k)) delete f[k]; }); } }   // 🦊 怪盜狐狸事件
@@ -14992,7 +15003,7 @@ function robEndScene(how, base) {
     { text: '狗狗警官：「不准動！把錢放下！」', shake: true, cam: { zoom: 1.2, x: 200, y: 160 }, draw: (g, W, H, t) => { robBankBg(g, W, H, t, false); vevNb(g, HOSTS.police, 280, 196, 1.9, {}); robDraw(g, 150, 196, 1.7, { t, scared: true }); } },
     { text: '搶匪：「對不起……我的麵包店倒閉了，我好怕沒錢養家，一時想錯了……」', noBubble: true, draw: (g, W, H, t) => { robBankBg(g, W, H, t, false); robDraw(g, 170, 196, 1.8, { t, sad: true, sack: false }); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💧', 190, 120 + (t * 20) % 30); g.font = '26px sans-serif'; g.fillText('💰', 240, 190); } },
     { text: '媽媽：「錢還回來就好。銀行可以借錢給你重新開店，要好好努力喔！」', draw: (g, W, H, t) => { robBankBg(g, W, H, t, false); try { vevNb(g, HOSTS.banker, 110, 196, 1.7, { happy: true }); } catch (e) {} robDraw(g, 240, 196, 1.7, { t, happy: true, sack: false }); vevHearts(g, 175, 100, t); } },
-    { text: `謝謝小偵探${how}！銀行的錢都回來了！`, big: true, music: 'hero', cam: { zoom: 1.12, x: 180, y: 150, dur: 4 }, draw: (g, W, H, t) => { robBankBg(g, W, H, t, false); vevNb(g, HOSTS.police, 270, 196, 1.8, { happy: true }); copDrawKid(g, 170, 198 - Math.abs(Math.sin(t * 5)) * 6, 1.25, t, false, 1, 'joy'); for (let i = 0; i < 14; i++) { g.fillStyle = ['#ff8fb3', '#ffd23f', '#6fb7e8', '#7bd389'][i % 4]; g.fillRect((i * 41 + t * 50) % W, (i * 29 + t * 70) % 190, 5, 7); } g.font = '26px sans-serif'; g.textAlign = 'center'; g.fillText('🏅', 170, 110); } }
+    { text: `謝謝小偵探${how}！銀行的錢都回來了！`, book: '💰 抓到銀行搶匪', big: true, music: 'hero', cam: { zoom: 1.12, x: 180, y: 150, dur: 4 }, draw: (g, W, H, t) => { robBankBg(g, W, H, t, false); vevNb(g, HOSTS.police, 270, 196, 1.8, { happy: true }); copDrawKid(g, 170, 198 - Math.abs(Math.sin(t * 5)) * 6, 1.25, t, false, 1, 'joy'); for (let i = 0; i < 14; i++) { g.fillStyle = ['#ff8fb3', '#ffd23f', '#6fb7e8', '#7bd389'][i % 4]; g.fillRect((i * 41 + t * 50) % W, (i * 29 + t * 70) % 190, 5, 7); } g.font = '26px sans-serif'; g.textAlign = 'center'; g.fillText('🏅', 170, 110); } }
   ], () => { const b = robReward(base); toast(`🚓 抓到銀行搶匪了！💰 +${b}　🎖️ 警察點數 +1`); });
 }
 // 🚨 銀行警報：監視器裡六個客人，照線索點出搶匪
@@ -15060,7 +15071,7 @@ function islEvStart(kind) {
       g.fillStyle = '#2f5a3a'; g.beginPath(); g.ellipse(W / 2, H + 40, W * .7, 70, 0, 0, 7); g.fill(); };
     vevScene([
       { text: '咦？天空亮亮的……', draw: (g, W, H, t) => { sky(g, W, H, t, 2); copDrawKid(g, 180, 196, 1.1, t, false, 1, 'wow'); } },
-      { text: '哇！是流星雨！快許一個願望！', big: true, music: 'sea', cam: { zoom: 1.12, x: 180, y: 90, dur: 4 }, draw: (g, W, H, t) => { sky(g, W, H, t, 7); copDrawKid(g, 180, 196, 1.1, t, false, 1, 'joy'); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('🙏', 205, 140); } }
+      { text: '哇！是流星雨！快許一個願望！', book: '🌠 流星雨', big: true, music: 'sea', cam: { zoom: 1.12, x: 180, y: 90, dur: 4 }, draw: (g, W, H, t) => { sky(g, W, H, t, 7); copDrawKid(g, 180, 196, 1.1, t, false, 1, 'joy'); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('🙏', 205, 140); } }
     ], () => islWishPick());
   } else {
     const field = (g, W, H) => { const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#9fd8ff'); sk.addColorStop(1, '#e7f5ff'); g.fillStyle = sk; g.fillRect(0, 0, W, H); g.fillStyle = '#a8d672'; g.fillRect(0, 170, W, H - 170); };
@@ -15068,7 +15079,7 @@ function islEvStart(kind) {
     vevScene([
       { text: '咦？有一個熱氣球慢慢降落在旁邊！', draw: (g, W, H, t) => { field(g, W, H); balloon(g, 230, 90 + Math.min(1, t / 2) * 75, 1.3); copDrawKid(g, 100, 196, 1.05, t, false, 1, 'wow'); } },
       { text: '熊爺爺：「要不要坐上來，從天上看看小島？」', draw: (g, W, H, t) => { field(g, W, H); balloon(g, 230, 165, 1.3); g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('🐻', 230, 172); copDrawKid(g, 150, 196, 1.05, t, true, 1, 'joy'); } },
-      { text: '飛好高！整個小島都看得到，房子變得好小！', big: true, cam: { zoom: 1.15, dur: 5 }, draw: (g, W, H, t) => { g.fillStyle = '#5cc4ec'; g.fillRect(0, 0, W, H); g.fillStyle = '#f2d59a'; g.beginPath(); g.ellipse(W / 2, H / 2 + 10, 150, 82, 0, 0, 7); g.fill(); g.fillStyle = '#7cc46a'; g.beginPath(); g.ellipse(W / 2, H / 2 + 10, 136, 70, 0, 0, 7); g.fill();
+      { text: '飛好高！整個小島都看得到，房子變得好小！', book: '🎈 坐熱氣球', big: true, cam: { zoom: 1.15, dur: 5 }, draw: (g, W, H, t) => { g.fillStyle = '#5cc4ec'; g.fillRect(0, 0, W, H); g.fillStyle = '#f2d59a'; g.beginPath(); g.ellipse(W / 2, H / 2 + 10, 150, 82, 0, 0, 7); g.fill(); g.fillStyle = '#7cc46a'; g.beginPath(); g.ellipse(W / 2, H / 2 + 10, 136, 70, 0, 0, 7); g.fill();
         [[110, 90, '#ff7b7b'], [170, 80, '#4a90d9'], [230, 100, '#ffb347'], [140, 140, '#d63b3b'], [210, 140, '#b07fd0'], [260, 130, '#51cf66']].forEach(([x, y, c]) => { g.fillStyle = '#fff8ee'; g.fillRect(x - 7, y - 4, 14, 9); g.fillStyle = c; g.beginPath(); g.moveTo(x - 9, y - 4); g.lineTo(x, y - 11); g.lineTo(x + 9, y - 4); g.fill(); });
         for (let i = 0; i < 5; i++) drawCupCloud(g, ((i * 90 + t * 20) % (W + 80)) - 40, 30 + (i % 3) * 60, .6); balloon(g, 290, 200 - Math.sin(t) * 6, .7); } }
     ], () => { const b = 150; addBells(b); kidMoodUp(6); Sound.play('fanfare'); saveGame(); refreshTop(); toast(`🎈 坐熱氣球看了整個小島！熊爺爺送你 💰 ${b}`); });
@@ -15183,6 +15194,13 @@ const VEV_SCENE = {
   ]
 };
 /* 🎵 劇情配樂：照劇情的字自動挑一首（每一頁也可以自己指定 music）；劇情結束換回原本的音樂 */
+const VEV_VOICES = [   // 誰說話：聲音的高低和音色
+  [/怪盜|狐狸/, { f: 330, type: 'sine', vib: 6, slide: 1.15, sp: .09 }], [/搶匪|小偷|壞蛋|烏鴉/, { f: 220, type: 'square', vol: .07, slide: .85, sp: .085 }],
+  [/熊|阿布|熊熊/, { f: 240, type: 'triangle', sp: .09 }], [/兔|米米/, { f: 900, type: 'triangle', sp: .06 }], [/寶寶|小鴨|小雞/, { f: 1150, type: 'sine', sp: .055, slide: 1.2 }],
+  [/警官|狗狗/, { f: 420, type: 'square', vol: .08, sp: .07 }], [/消防/, { f: 300, type: 'triangle', sp: .08 }], [/王子|鯊魚/, { f: 360, type: 'sine', vib: 3, sp: .08 }],
+  [/媽媽|阿婆/, { f: 620, type: 'sine', sp: .08 }], [/爸爸|叔叔/, { f: 300, type: 'sine', sp: .085 }], [/魔術師/, { f: 700, type: 'sine', vib: 8, sp: .07 }],
+  [/妹妹|姊姊/, { f: 980, type: 'triangle', sp: .065 }]];
+function vevVoiceOf(who) { who = String(who || ''); if (who === charName() || /小可愛/.test(who)) return { f: 820, type: 'triangle', sp: .065 }; const hit = VEV_VOICES.find(([rx]) => rx.test(who)); if (hit) return hit[1]; let h = 0; for (const c of who) h = (h * 31 + c.charCodeAt(0)) >>> 0; return { f: 380 + h % 480, type: h % 2 ? 'triangle' : 'sine', sp: .07 }; }
 const VEV_MOODS = [['mystery', /怪盜|預告信|暗號|變裝/], ['tense', /警報|搶匪|小偷|壞蛋|快跑|不好了|糟糕|救命/], ['romance', /婚禮|新娘|結婚|手牽手/], ['sea', /海底|潛水|珊瑚|鯊魚王子/], ['party', /生日|派對|恭喜|煙火|遊行|音樂會/], ['sad', /難過|哭|生病|對不起|颱風|吵架|好想|搬到/]];
 function vevMoodOf(frames) { const txt = frames.map(f => f.text || '').join(' '); const hit = VEV_MOODS.find(([, rx]) => rx.test(txt)); return hit ? hit[0] : null; }
 let VEV_LIVE = false;   // 正在畫劇情：角色的表情動作會多一些
@@ -15205,14 +15223,16 @@ function vevScene(frames, done) {   // 📖 繪本模式（家長 12/08）：畫
   const SAY_RX = /^(.{1,10}?)(?:哭哭|大叫|小聲說|笑著說|說|問)?[：:]「([^」]+)」[！!？?。～~]*$/;
   const show = () => { const F = frames[i]; let txt = F.text; if (bub) { bub.remove(); bub = null; }
     const m = !F.noBubble && SAY_RX.exec(txt);   // 「誰：『說的話』」→ 對話泡泡
-    if (m) { bub = el('div', 'vev-bub'); bub.append(el('b', '', m[1]), document.createTextNode(m[2])); const at = F.say || null; bub.style.left = at ? `${Math.max(2, Math.min(60, at[0] / W * 100 - 20))}%` : '14%'; bub.style.top = at ? `${Math.max(2, at[1] / H * 100 - 30)}%` : '5%'; bub.style.setProperty('--tail', at ? '20%' : '30%'); stage.appendChild(bub); }
+    if (m) { bub = el('div', 'vev-bub'); bub.append(el('b', '', m[1]), document.createTextNode(m[2])); const at = F.say || null; bub.style.left = at ? `${Math.max(2, Math.min(60, at[0] / W * 100 - 20))}%` : '14%'; bub.style.top = at ? `${Math.max(2, at[1] / H * 100 - 30)}%` : '5%'; bub.style.setProperty('--tail', at ? '20%' : '30%'); stage.appendChild(bub); try { Sound.play('voice', Object.assign({ text: m[2] }, vevVoiceOf(m[1]))); } catch (e) {} }
     cap.textContent = txt; cap.classList.toggle('said', !!m);   // 說話的時候字幕藏起來（文字還在，給報讀用）
     card.classList.toggle('bigpic', !!F.big); music(F.music);
     dots.textContent = frames.map((_, k) => k === i ? '●' : '○').join(' '); t0 = performance.now(); next.textContent = i === frames.length - 1 ? '好！' : '▶ 下一頁'; try { Sound.play('talk', txt); } catch (e) {} };
   const inGame = $('#modalCard') && $('#modalCard').classList.contains('in-game') && !$('#modal').hidden, prevSong = (() => { try { return Sound.special(); } catch (e) { return null; } })(), mood = vevMoodOf(frames); let curSong = null;
   const music = key => { if (inGame) return; key = key || mood; if (key === curSong) return; curSong = key; try { Sound.setSpecial(key || prevSong || null); } catch (e) {} };
-  const close = () => { if (closed) return; closed = true; cancelAnimationFrame(raf); wrap.remove(); if (!inGame && curSong) try { Sound.setSpecial(prevSong || null); } catch (e) {} document.removeEventListener('keydown', kd, true); window.removeEventListener('resize', fit); if (done) done(); };
-  const go = () => { if (closed) return; i++; if (i >= frames.length) { close(); return; } Sound.play('click'); cv.classList.remove('turn'); void cv.offsetWidth; cv.classList.add('turn'); show(); };
+  const booking = frames.some(f => f.big) && !frames.some(f => f.noBook), shots = [];   // 📚 有大插圖的劇情：每一頁存一張小圖，播完收進故事書
+  const snap = () => { if (!booking || i >= frames.length || shots[i]) return; shots[i] = { t: frames[i].text, img: (typeof bookShot === 'function') ? bookShot(cv) : null, big: !!frames[i].big }; };
+  const close = () => { if (closed) return; snap(); if (booking) try { bookAdd(bookTitleOf(frames), shots.filter(Boolean)); } catch (e) {} closed = true; cancelAnimationFrame(raf); wrap.remove(); if (!inGame && curSong) try { Sound.setSpecial(prevSong || null); } catch (e) {} document.removeEventListener('keydown', kd, true); window.removeEventListener('resize', fit); if (done) done(); };
+  const go = () => { if (closed) return; snap(); i++; if (i >= frames.length) { close(); return; } Sound.play('click'); cv.classList.remove('turn'); void cv.offsetWidth; cv.classList.add('turn'); show(); };
   const SHAKE_RX = /嚇一跳|轟|砰|碰！|咚|大叫|好大的|吹壞|警報|不好了|糟糕|哇——/;
   const frame = now => { if (closed) return; raf = requestAnimationFrame(frame); const F = frames[i], t = (now - t0) / 1000;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
@@ -15220,6 +15240,7 @@ function vevScene(frames, done) {   // 📖 繪本模式（家長 12/08）：畫
     const sh = (F.shake || (F.shake !== false && SHAKE_RX.test(F.text))) && t < .6 ? Math.sin(t * 60) * 3 * (1 - t / .6) : 0;   // 緊張的時候畫面晃一下
     g.setTransform(scale * z, 0, 0, scale * z, scale * (fx - fx * z + sh), scale * (fy - fy * z));
     VEV_LIVE = true; try { F.draw(g, W, H, t); if (F.big) vevBigDeco(g, W, H, t); } catch (e) {} VEV_LIVE = false;
+    if (booking && t > 1.1 && !shots[i]) snap();
     g.setTransform(1, 0, 0, 1, 0, 0); if (t < .35) { g.globalAlpha = 1 - t / .35; g.fillStyle = F.fadeColor || '#fffaf0'; g.fillRect(0, 0, cv.width, cv.height); g.globalAlpha = 1; } };   // 換頁淡入
   const kd = e => { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowRight') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) go(); } };
   next.onclick = e => { e.stopPropagation(); go(); }; card.onclick = go; skip.onclick = () => { Sound.play('click'); close(); };   // 點畫面任何地方都翻下一頁
@@ -16139,7 +16160,7 @@ function photoDBLoad() {
   try { if (typeof indexedDB === 'undefined') return; const r = indexedDB.open('myHouse_photos', 1);
     r.onupgradeneeded = () => { try { r.result.createObjectStore('slots'); } catch (e) {} };
     r.onsuccess = () => { photoDB = r.result; try { const q = photoDB.transaction('slots', 'readonly').objectStore('slots').openCursor();
-      q.onsuccess = () => { const c = q.result; if (c) { photoMem[c.key] = photoClean(c.value); c.continue(); } else { photoDBReady = true; photoMigrate(); } }; q.onerror = () => { photoDB = null; }; } catch (e) { photoDB = null; } };
+      q.onsuccess = () => { const c = q.result; if (c) { photoMem[c.key] = String(c.key).indexOf('myHouse_book:') === 0 ? (Array.isArray(c.value) ? c.value : []) : photoClean(c.value); c.continue(); } else { photoDBReady = true; photoMigrate(); } }; q.onerror = () => { photoDB = null; }; } catch (e) { photoDB = null; } };
     r.onerror = () => {};
   } catch (e) {}
 }
@@ -16154,6 +16175,65 @@ function savePhotos(list) {
   try { localStorage.setItem(k, JSON.stringify(list)); return true; } catch (e) { return false; }
 }
 photoDBLoad();
+/* ===== 📚 故事書收藏櫃（家長 12/08）=====
+   有大插圖的劇情播完，就自動收進手機的「📚 故事書」：每一頁存一張小圖和那一頁的字，可以隨時翻來看、按「🔊 唸給我聽」唸給妹妹聽
+   圖片放在 IndexedDB（跟相簿同一個地方，不佔存檔），每個存檔格最多 30 本，滿了舊的先拿掉
+   🎬 本週回顧：週末第一次打開，把這一週收進的故事封面和拍的照片，配上勝利曲放一遍（故事書裡也可以自己按） */
+const BOOK_MAX = 30;
+const bookKey = () => 'myHouse_book:' + curSlotId();
+function bookList() { const k = bookKey(); const L = photoMem[k]; return Array.isArray(L) ? L.filter(b => b && typeof b.title === 'string' && Array.isArray(b.pages)) : []; }
+function bookSave(list) { const k = bookKey(); list = list.slice(0, BOOK_MAX); photoMem[k] = list; if (photoDB && photoDBReady) photoDBPut(k, list); return true; }
+function bookTitleOf(frames) { const B = frames.find(f => f.book); if (B) return String(B.book).slice(0, 20); const F = frames.find(f => f.big) || frames[0]; let t = String(F.book || F.text || '故事').replace(/[「」『』]/g, ''); t = t.replace(/^[^一-鿿]+/, ''); return t.length > 16 ? t.slice(0, 16) + '…' : t; }
+function bookShot(cv) { try { const c = document.createElement('canvas'); c.width = 240; c.height = 147; c.getContext('2d').drawImage(cv, 0, 0, 240, 147); return c.toDataURL('image/jpeg', .7); } catch (e) { return null; } }
+function bookAdd(title, pages) {
+  if (!pages.length) return false; const L = bookList(), day = today(), cover = Math.max(0, pages.findIndex(p => p.big));
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title, d: day, at: Date.now(), cover, pages: pages.map(p => ({ t: String(p.t || '').slice(0, 120), img: p.img || null, big: p.big ? 1 : 0 })) };
+  const same = L.findIndex(b => b.title === title && b.d === day); if (same >= 0) { const old = L.splice(same, 1)[0]; if (old.pages.length > entry.pages.length) { L.unshift(old); bookSave(L); bookAdd.last = old; return true; } }   // 同一天看同一本：留頁數比較多的（中途跳過的不要蓋掉完整的）
+  L.unshift(entry); bookSave(L); bookAdd.last = entry; return true;
+}
+function openPhoneBook() {
+  const sc = phoneShell(); phoneTop(sc, '📚 故事書', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body); const L = bookList();
+  const rc = el('button', '', '🎬 看本週回顧'); rc.style.cssText = 'display:block;margin:6px auto 10px;border:0;border-radius:999px;background:#ff9f43;color:#fff;font-weight:900;padding:8px 16px;cursor:pointer'; rc.onclick = () => { Sound.play('click'); closePhone(); weekRecap(true); }; body.appendChild(rc);
+  if (!L.length) { body.appendChild(el('div', '', '還沒有故事喔！玩到有大插圖的劇情（像怪盜狐狸、婚禮、流星雨），就會自動收進來～')).style.cssText = 'text-align:center;color:#8a7a6a;margin:14px;line-height:1.6'; return; }
+  const grid = el('div', ''); grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 6px'; body.appendChild(grid);
+  L.forEach(b => { const card = el('button', ''); card.style.cssText = 'border:2px solid #e7d9c3;background:#fff;border-radius:12px;padding:4px;cursor:pointer;text-align:center'; const cp = b.pages[b.cover] || b.pages[0];
+    if (cp && cp.img) { const im = document.createElement('img'); im.src = cp.img; im.style.cssText = 'width:100%;border-radius:8px;display:block'; card.appendChild(im); } else card.appendChild(el('div', '', '📖')).style.cssText = 'font-size:40px;padding:14px 0';
+    card.appendChild(el('div', '', b.title)).style.cssText = 'font-weight:900;font-size:12px;color:#4a3b2a;margin-top:3px;line-height:1.3'; card.appendChild(el('div', '', b.d.slice(5).replace('-', '/'))).style.cssText = 'font-size:11px;color:#a08a70';
+    card.onclick = () => { Sound.play('click'); closePhone(); bookRead(b); }; grid.appendChild(card); });
+  openPhoneBook.test = { n: L.length };
+}
+function bookRead(b) {   // 翻故事書：一頁一頁看，可以唸出來
+  let i = 0; const card = $('#modalCard'); closeGameWindow();
+  const show = () => { card.innerHTML = ''; const P = b.pages[i];
+    const top = el('div', ''); top.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px'; card.appendChild(top); top.appendChild(el('h2', '', `📖 ${b.title}`)).style.cssText = 'margin:0;font-size:18px';
+    const x = el('button', '', '✕'); x.style.cssText = 'border:0;background:#f1e6d6;border-radius:50%;width:36px;height:36px;font-size:18px;font-weight:900;cursor:pointer;flex:none'; x.onclick = () => { $('#modal').hidden = true; try { speechSynthesis.cancel(); } catch (e) {} }; top.appendChild(x);
+    if (P.img) { const im = document.createElement('img'); im.src = P.img; im.style.cssText = 'width:100%;border-radius:12px;margin:8px 0;display:block;image-rendering:auto'; card.appendChild(im); }
+    card.appendChild(el('div', '', P.t)).style.cssText = 'font-size:18px;font-weight:800;color:#4a3f35;text-align:center;line-height:1.5;min-height:2.6em';
+    card.appendChild(el('div', '', `${i + 1} / ${b.pages.length}`)).style.cssText = 'text-align:center;color:#c9a227;font-size:12px;margin:4px 0';
+    const row = el('div', 'invite-row'); card.appendChild(row);
+    const prev = el('button', 'big alt', '◀ 上一頁'); prev.disabled = i === 0; prev.onclick = () => { i--; Sound.play('click'); show(); }; row.appendChild(prev);
+    const rd = el('button', 'big alt', '🔊 唸給我聽'); rd.onclick = () => { try { speakPlain(P.t); } catch (e) {} }; row.appendChild(rd);
+    const nx = el('button', 'big', i === b.pages.length - 1 ? '看完了！' : '下一頁 ▶'); nx.onclick = () => { if (i < b.pages.length - 1) { i++; Sound.play('click'); show(); } else { $('#modal').hidden = true; Sound.play('fanfare'); } }; row.appendChild(nx);
+    const del = el('button', 'mini', '🗑️ 拿掉這本'); del.style.cssText = 'display:block;margin:8px auto 0;border:0;background:none;color:#b0a090;cursor:pointer'; del.onclick = () => { if (!confirm('要把這本故事書拿掉嗎？')) return; bookSave(bookList().filter(z => z.id !== b.id)); $('#modal').hidden = true; toast('🗑️ 拿掉了'); }; card.appendChild(del); };
+  show(); $('#modal').hidden = false; bookRead.test = { get i() { return i; } };
+}
+function isoWeek(d) { d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)); return d.getUTCFullYear() * 100 + Math.ceil(((d - y0) / 864e5 + 1) / 7); }
+function weekRecap(manual) {   // 🎬 本週回顧：這一週的故事封面＋照片，像小電影一樣放
+  const since = Date.now() - 7 * 864e5, slides = [];
+  bookList().filter(b => b.at >= since).slice(0, 6).forEach(b => { const p = b.pages[b.cover] || b.pages[0]; if (p && p.img) slides.push({ img: p.img, t: `📖 ${b.title}` }); });
+  try { loadPhotos().filter(p => (p.at || 0) >= since).slice(0, Math.max(2, 8 - slides.length)).forEach(p => slides.push({ img: p.data, t: `📷 ${p.place || '拍的照片'}` })); } catch (e) {}
+  if (!slides.length) { if (manual) toast('這個禮拜還沒有故事和照片喔～多玩一點再來看！'); return false; }
+  const imgs = slides.map(s => { const im = new Image(); im.src = s.img; return im; }), nm = charName();
+  const frames = [{ text: `🎬 ${nm}的本週回顧！`, big: true, noBook: true, music: 'hero', draw: (g, W, H, t) => { const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#2b2d42'); sk.addColorStop(1, '#5a3d7a'); g.fillStyle = sk; g.fillRect(-20, -20, W + 40, H + 40); g.fillStyle = '#fff'; g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.fillText('🎬 本週回顧', W / 2, 90); g.font = '700 14px sans-serif'; g.fillText(`這個禮拜，${nm}做了好多事！`, W / 2, 124); copDrawKid(g, W / 2, 200, 1.1, t, false, 1, 'joy'); } }];
+  slides.forEach((s, k) => frames.push({ text: s.t, big: true, noBook: true, music: 'hero', noBubble: true, cam: { zoom: 1.08, dur: 4 }, draw: (g, W, H, t) => { g.fillStyle = '#1e1a2a'; g.fillRect(-20, -20, W + 40, H + 40); const im = imgs[k]; if (im.complete && im.naturalWidth) { const r = Math.min((W - 30) / im.naturalWidth, (H - 30) / im.naturalHeight), w = im.naturalWidth * r, h = im.naturalHeight * r; g.save(); g.translate(W / 2, H / 2); g.rotate(Math.sin(k) * .03); g.fillStyle = '#fff'; g.fillRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); } } }));
+  frames.push({ text: '下禮拜也一起玩吧！💗', big: true, noBook: true, music: 'hero', draw: (g, W, H, t) => { const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#ffd9a8'); sk.addColorStop(1, '#ffeedd'); g.fillStyle = sk; g.fillRect(-20, -20, W + 40, H + 40); copDrawKid(g, W / 2, 200, 1.3, t, false, 1, 'joy'); vevHearts(g, W / 2, 90, t); } });
+  vevScene(frames, () => { G.recapWk = isoWeek(new Date()); saveGame(); }); weekRecap.last = slides.length; return true;
+}
+setInterval(() => { try {   // 週末第一次打開：自動放本週回顧（一週一次）
+  if (navigator.webdriver && !window.RECAP_AUTO) return; const d = new Date(); if (d.getDay() !== 0 && d.getDay() !== 6) return;
+  if (G.guide !== 'done' || G.recapWk === isoWeek(d) || G.away || (typeof isl !== 'undefined' && isl) || !$('#modal').hidden || document.getElementById('vevScene')) return;
+  if (!weekRecap(false)) G.recapWk = isoWeek(d);
+} catch (e) {} }, 30000);
 function photoPlaceName() { return G.away ? PLACES[G.away.place].name : (curRoom().name || '我的小屋'); }
 function snapPhoto() {
   try { draw(); } catch (e) {}
@@ -42545,7 +42625,7 @@ function princeBdayScene(e, n) {
   vevScene([
     { text: `🎂 城堡裡掛滿了彩帶和泡泡，大家一起唱：「祝王子生日快樂～」`, draw: (g, W, H, t) => { seaBg(g, W, H, t, true); princeDraw(g, 230, 196, 1.2, t, { happy: true }); copDrawKid(g, 120, 198, 1, t, false, 1, 'joy'); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🎂', 175, 120); } },
     { text: `${charName()}送上「${n}」！王子：「謝謝你！這是我收過最棒的禮物！」`, draw: (g, W, H, t) => { seaBg(g, W, H, t, true); princeDraw(g, 220, 196 - Math.abs(Math.sin(t * 5)) * 6, 1.2, t, { happy: true }); copDrawKid(g, 130, 198, 1, t, false, 1, 'joy'); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText(e, 180, 140 - Math.min(1, t) * 20); vevHearts(g, 200, 80, t); } },
-    { text: '王子牽著你的手跳舞，海底煙火（發光的水母）一隻一隻亮起來！', big: true, music: 'sea', draw: (g, W, H, t) => { seaBg(g, W, H, t, true); princeDraw(g, 200 + Math.sin(t * 3) * 20, 196, 1.2, t, { happy: true, walking: true }); copDrawKid(g, 150 + Math.sin(t * 3 + 3) * 20, 198, 1, t, false, 1, 'joy'); ['#ff8fb3', '#ffd23f', '#6fb7e8', '#b18cff'].forEach((c, i) => { const r = ((t * 30 + i * 20) % 40); g.strokeStyle = c; g.lineWidth = 2; g.globalAlpha = 1 - r / 40; g.beginPath(); g.arc(60 + i * 80, 60 + (i % 2) * 20, r, 0, 7); g.stroke(); }); g.globalAlpha = 1; } }
+    { text: '王子牽著你的手跳舞，海底煙火（發光的水母）一隻一隻亮起來！', book: '👑 王子的生日舞會', big: true, music: 'sea', draw: (g, W, H, t) => { seaBg(g, W, H, t, true); princeDraw(g, 200 + Math.sin(t * 3) * 20, 196, 1.2, t, { happy: true, walking: true }); copDrawKid(g, 150 + Math.sin(t * 3 + 3) * 20, 198, 1, t, false, 1, 'joy'); ['#ff8fb3', '#ffd23f', '#6fb7e8', '#b18cff'].forEach((c, i) => { const r = ((t * 30 + i * 20) % 40); g.strokeStyle = c; g.lineWidth = 2; g.globalAlpha = 1 - r / 40; g.beginPath(); g.arc(60 + i * 80, 60 + (i % 2) * 20, r, 0, 7); g.stroke(); }); g.globalAlpha = 1; } }
   ], () => { kidMoodUp(10); Sound.play('fanfare'); if (first) { C.pb = String(bdayAgo(BDAY_FIXED.prince).year); addBells(500); saveGame(); refreshTop(); toast('🎂 王子的生日大舞會好棒！王子送你回禮 💰 +500'); } else toast('🎂 王子的生日舞會好開心！'); });
 }
 /* 🌊 開潛水艇去城堡：手指上下拖（或按 ⬆️⬇️）讓潛水艇上下游，撿珍珠、躲開水母（碰到少一顆心），游到底就看到城堡 */
@@ -43102,7 +43182,7 @@ function iwarPlay(id) {
           copDrawKid(g, sa ? 150 : 210, 200, .95, t, false, sa ? -1 : 1, kf); },
         onDone: () => { G.iwar = Object.assign({}, G.iwar, { [id]: 'done' }); addBells(500); try { buddyQuestDone('iwar:' + id); } catch (e) {} saveGame(); refreshTop(); toast(`🏝️ ${A.a}和${A.b}和好了！💰 +500`); } }); return; }
     const contest = o[0].startsWith('🏅');
-    const done = () => vevScene([{ text: `🎉 全島和好大會！${A.end}`, big: true, music: 'hero', draw: (g, W, Hh, t) => { iwarDraw(g, W, Hh, t, A, { happy: true }); vevHearts(g, 180, 80, t); ['#ff8fb3', '#ffd23f', '#6fb7e8'].forEach((c, i) => { const r = (t * 40 + i * 25) % 50; g.strokeStyle = c; g.globalAlpha = 1 - r / 50; g.lineWidth = 2; g.beginPath(); g.arc(90 + i * 90, 50, r, 0, 7); g.stroke(); }); g.globalAlpha = 1; } }], () => {
+    const done = () => vevScene([{ text: `🎉 全島和好大會！${A.end}`, book: '🎉 全島和好大會', big: true, music: 'hero', draw: (g, W, Hh, t) => { iwarDraw(g, W, Hh, t, A, { happy: true }); vevHearts(g, 180, 80, t); ['#ff8fb3', '#ffd23f', '#6fb7e8'].forEach((c, i) => { const r = (t * 40 + i * 25) % 50; g.strokeStyle = c; g.globalAlpha = 1 - r / 50; g.lineWidth = 2; g.beginPath(); g.arc(90 + i * 90, 50, r, 0, 7); g.stroke(); }); g.globalAlpha = 1; } }], () => {
       G.iwar = Object.assign({}, G.iwar, { [id]: 'done' }); iwarTeams(A).flat().forEach(n => { let ok = false; try { ok = bondAdd('nb_' + n.id, 1, '小島和好大會'); } catch (e) {} if (!ok) G.friends[n.id] = (G.friends[n.id] || 0) + 1; }); addBells(500); kidMoodUp(10); try { buddyQuestDone('iwar:' + id); qStampAdd(); } catch (e) {} saveGame(); refreshTop(); Sound.play('fanfare'); toast(`🏝️ ${A.a}和${A.b}和好了！你是小島和平大使！💰 +500`); });
     if (contest) tapQuest({ title: A.contest, how: '幫兩隊加油！點愛心💗和星星⭐，讓比賽好好玩！（輸贏都沒關係）', good: ['💗', '⭐'], bad: [], need: 10 }, done); else done();
   }));
@@ -43199,7 +43279,7 @@ function lifePhotoData() {
 }
 function lifeFamilyPhoto(auto) {
   const L = lifeState(); if (L.ch < 5) return;
-  vevScene([{ text: auto ? '📸 故事演完了！大家靠過來拍一張全家福～ 1、2、3，笑一個！' : '📸 大家靠過來～ 1、2、3，笑一個！', big: true, cam: { zoom: 1.1, dur: 3 }, draw: lifeDrawPhoto }], () => {
+  vevScene([{ text: auto ? '📸 故事演完了！大家靠過來拍一張全家福～ 1、2、3，笑一個！' : '📸 大家靠過來～ 1、2、3，笑一個！', big: true, book: '📸 全家福', cam: { zoom: 1.1, dur: 3 }, draw: lifeDrawPhoto }], () => {
     let data = null; try { data = lifePhotoData(); } catch (e) { return; }
     const fl = el('div', 'photo-flash'); document.body.appendChild(fl); setTimeout(() => fl.remove(), 450); Sound.play('shake');
     const r = keepPhoto(data, '💒 全家福'); lifeFamilyPhoto.last = r;
@@ -43286,7 +43366,7 @@ function lifePlay() {
     WEDDING_SETS.forEach(Sx => { const card = el('button', 'big alt', ''); card.style.cssText = 'display:flex;flex-direction:column;align-items:center;padding:6px'; card.appendChild(weddingPreview(Sx, 110, 130)); card.appendChild(el('div', '', Sx.name));
       card.onclick = () => { closeGameWindow(); $('#modal').hidden = true; L.dress = Sx.id; L.kind = 'wed'; if (!G.wardrobe.includes(Sx.top)) G.wardrobe.push(Sx.top); saveGame(); const P = lifePrince();
         vevScene([{ text: `👰 ${nm}穿上「${Sx.name}」，${P.name}戴著王冠……島上的朋友都來參加婚禮了！`, draw: (g, W, H, t2) => { vevBg(g, W, H, 'yard', t2); vevNb(g, P, 240, 196, 2, { happy: true }); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('👑', 240, 120); weddingKid(g, Sx, 130, 198, 1.05, t2); NEIGHBORS.filter(Boolean).slice(0, 4).forEach((n, i) => vevNb(g, n, 30 + i * 35 + (i > 1 ? 230 : 0), 196, 1.1, { happy: true })); ['#ff8fb3', '#ffd23f', '#6fb7e8', '#7bd389'].forEach((c, i) => { g.fillStyle = c; g.fillRect((i * 83 + t2 * 60) % W, (i * 41 + t2 * 90) % 120, 5, 7); }); } },
-          { text: `大家一起說：「恭喜恭喜！」${P.name}和${nm}約好：家要一起照顧，吵架了也要好好說。`, big: true, noBubble: true, cam: { zoom: 1.18, x: 190, y: 150, dur: 4 }, draw: (g, W, H, t2) => { vevBg(g, W, H, 'yard', t2); vevNb(g, P, 230, 196 - Math.abs(Math.sin(t2 * 5)) * 6, 2, { happy: true }); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('👑', 230, 120); weddingKid(g, Sx, 145, 198 - Math.abs(Math.sin(t2 * 5 + 1)) * 6, 1.05, t2); vevHearts(g, 188, 90, t2); } }],
+          { text: `大家一起說：「恭喜恭喜！」${P.name}和${nm}約好：家要一起照顧，吵架了也要好好說。`, book: `💒 和${P.short}的婚禮`, big: true, noBubble: true, cam: { zoom: 1.18, x: 190, y: 150, dur: 4 }, draw: (g, W, H, t2) => { vevBg(g, W, H, 'yard', t2); vevNb(g, P, 230, 196 - Math.abs(Math.sin(t2 * 5)) * 6, 2, { happy: true }); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('👑', 230, 120); weddingKid(g, Sx, 145, 198 - Math.abs(Math.sin(t2 * 5 + 1)) * 6, 1.05, t2); vevHearts(g, 188, 90, t2); } }],
           () => { lifeNext(`穿「${Sx.name}」舉辦婚禮`); setTimeout(() => toast(`👗「${Sx.name}」收進衣櫃了，在「換裝」可以再穿喔！`), 1500); }); };
       grid.appendChild(card); }); leaveButton(w); weddingPreview.cards = grid; return; }
   if (L.ch === 2) { lifeScene([lifeKind() === 'solo' ? '🏡 你搬進了一間小小的新家，{王子}就住在隔壁！' : '🏡 你們搬進了一間小小的新家！', '把房間佈置得好溫暖：沙發、花瓶、還有一張全家福！', '家不是只有漂亮就好，要大家一起照顧：一起打掃、一起分工！'], {}, () => lifeNext('搬進新家')); return; }
@@ -44098,7 +44178,7 @@ function bdayPartyScene(x, again) {   // again：辦過了再辦一次（家長 
   const drawStar = (g, y, k, look) => { if (x.kid) copDrawKid(g, 180, y, 1.05, 0, false, 1, 'joy'); else if (guest) stayGuestDraw(g, guest, 180, y, k, look); else { g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText('🎂', 180, y - 30); } };
   vevScene([
     { text: `🏢 ${H.name}：「歡迎來服務處！我們幫${x.name}佈置好派對了！」`, draw: (g, W, H2, t) => { hall(g, W, H2, t); drawStar(g, 196, 1.9, { happy: true }); vevNb(g, H, 300, 196, 1.6, { happy: true }); if (!x.kid) copDrawKid(g, 80, 198, .95, t, false, 1, 'joy'); } },
-    { text: `大家一起唱：祝${x.name}生日快樂～祝你生日快樂～`, big: true, cam: { zoom: 1.12, dur: 4 }, draw: (g, W, H2, t) => { hall(g, W, H2, t); drawStar(g, 196, 1.9, { happy: true }); friends.forEach((n, i) => vevNb(g, n, 50 + i * 40 + (i > 1 ? 200 : 0), 196, 1.3, { happy: true })); if (!x.kid) copDrawKid(g, 110, 198, .9, t, false, 1, 'joy'); g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText('🎂', 180, 120); ['🎵', '🎶'].forEach((e, i) => { g.font = '18px sans-serif'; g.fillText(e, 140 + i * 80, 110 - ((t * 30 + i * 20) % 30)); }); } },
+    { text: `大家一起唱：祝${x.name}生日快樂～祝你生日快樂～`, book: `🎂 ${x.name}的生日派對`, big: true, cam: { zoom: 1.12, dur: 4 }, draw: (g, W, H2, t) => { hall(g, W, H2, t); drawStar(g, 196, 1.9, { happy: true }); friends.forEach((n, i) => vevNb(g, n, 50 + i * 40 + (i > 1 ? 200 : 0), 196, 1.3, { happy: true })); if (!x.kid) copDrawKid(g, 110, 198, .9, t, false, 1, 'joy'); g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText('🎂', 180, 120); ['🎵', '🎶'].forEach((e, i) => { g.font = '18px sans-serif'; g.fillText(e, 140 + i * 80, 110 - ((t * 30 + i * 20) % 30)); }); } },
     { text: x.kid ? '吹蠟燭、許願！大家送了好多禮物給你！' : `${charName()}送上禮物！${x.name}：「謝謝你！這是最棒的生日！」`, draw: (g, W, H2, t) => { hall(g, W, H2, t); drawStar(g, 196 - Math.abs(Math.sin(t * 5)) * 8, 1.9, { happy: true }); if (!x.kid) copDrawKid(g, 110, 198, .9, t, false, 1, 'joy'); g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('🎁', 240, 170); g.fillText('🎁', 120, 172); vevHearts(g, 180, 110, t); for (let i = 0; i < 14; i++) { const ph = (t * .7 + i / 14) % 1; g.fillStyle = ['#ffd23f', '#ff8fb3', '#7bd389', '#6fb7e8'][i % 4]; g.fillRect((i * 47) % W, ph * H2, 5, 8); } } }
   ], () => { if (again) { kidMoodUp(3); Sound.play('fanfare'); saveGame(); toast(`🎉 又幫${x.name}辦了一次派對，大家好開心！`); setTimeout(() => { try { bdayAfterParty(x); } catch (e) {} }, 900); return; }
     B.party.push(x.key); if (x.n) G.friends[x.n.id] = (G.friends[x.n.id] || 0) + 2; else if (x.P) try { bondAdd(x.P.id, 2, '幫他辦生日派對'); } catch (e) {} const r = x.kid ? 1000 : 300; addBells(r); kidMoodUp(10); Sound.play('fanfare'); saveGame(); refreshTop(); toast(`🎂 ${x.name}的生日派對好成功！💰 +${r}`); setTimeout(() => { try { bdayAfterParty(x); } catch (e) {} }, 900); });
@@ -44397,7 +44477,7 @@ function openPhone() {
   const clock = el('div', ''); clock.style.cssText = 'text-align:center;font:900 34px system-ui,sans-serif;color:#4a3b2a;margin-top:8px;flex:none'; clock.textContent = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`; sc.appendChild(clock);
   const apps = el('div', 'ph-apps');
   [['💬', '聊天', '#8fd19e', () => openPhoneChats(), phoneUnread()], ['📞', '打電話', '#6fb7e8', () => openPhoneDial(), 0], ['📷', '相機', '#3a3240', () => openPhoneCamera(), 0], ['🖼️', '相簿', '#ffd23f', () => openPhoneAlbum(), 0], ['🗺️', '地圖', '#7bd389', () => { closePhone(); if (typeof isl !== 'undefined' && isl) islMapOpen(); else { openIsland(); setTimeout(() => { try { if (isl) islMapOpen(); } catch (e) {} }, 500); } }, 0], ['🎵', '音樂', '#b18cff', () => openPhoneMusic(), 0],
-    ['📰', '新聞', '#ff9f43', () => { closePhone(); openNewsHistory(); }, 0], ['🧮', '計算機', '#8a94a6', () => openPhoneCalc(), 0], ['📅', '生日', '#ff8fb3', () => openPhoneBday(), 0], ['🔦', '手電筒', '#26232a', () => openPhoneLight(), 0], ['⏰', '鬧鐘', '#e8505b', () => openPhoneAlarm(), 0], ['📔', '日記', '#b18cff', () => openPhoneDiary(), 0], ['📮', '明信片', '#ff9f43', () => openPhonePostcards(), 0], ['📋', '任務', '#3f86c0', () => openPhoneQuests(), 0], ['❤️', '友情', '#ff6b9a', () => openPhoneBond(), 0], ['🔔', '小提醒', '#ffd23f', () => openPhoneTips(), 0], ['💒', '扮家家酒', '#ff8fb3', () => openPhoneLife(), 0], ['🎨', '換手機殼', '#ffb3c7', () => openPhoneSkins(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
+    ['📰', '新聞', '#ff9f43', () => { closePhone(); openNewsHistory(); }, 0], ['🧮', '計算機', '#8a94a6', () => openPhoneCalc(), 0], ['📚', '故事書', '#b18cff', () => openPhoneBook(), 0], ['📅', '生日', '#ff8fb3', () => openPhoneBday(), 0], ['🔦', '手電筒', '#26232a', () => openPhoneLight(), 0], ['⏰', '鬧鐘', '#e8505b', () => openPhoneAlarm(), 0], ['📔', '日記', '#b18cff', () => openPhoneDiary(), 0], ['📮', '明信片', '#ff9f43', () => openPhonePostcards(), 0], ['📋', '任務', '#3f86c0', () => openPhoneQuests(), 0], ['❤️', '友情', '#ff6b9a', () => openPhoneBond(), 0], ['🔔', '小提醒', '#ffd23f', () => openPhoneTips(), 0], ['💒', '扮家家酒', '#ff8fb3', () => openPhoneLife(), 0], ['🎨', '換手機殼', '#ffb3c7', () => openPhoneSkins(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
   sc.appendChild(apps);
   const tip = el('div', ''); tip.style.cssText = 'text-align:center;color:#8a7a6a;font-size:13px;padding:4px 16px 10px;flex:none'; tip.textContent = '朋友會傳訊息、打電話給你喔！'; sc.appendChild(tip);
   openPhone.test = { open: true };
@@ -45877,7 +45957,7 @@ function foxEnding() {
     { text: '怪盜狐狸：哎呀，被抓到了！放我出來啦～', draw: (g, W, H, t) => { foxBg(g, W, H, 'library', t); foxDraw(g, 170, 196, 1.8, { t, sway: Math.sin(t * 12) * .08 }); g.strokeStyle = 'rgba(90,100,117,.9)'; g.lineWidth = 1.6; for (let i = -5; i <= 5; i++) { g.beginPath(); g.moveTo(170 + i * 6, 110); g.lineTo(170 + i * 10, 200); g.stroke(); } foxKid(g, 290, 200, 1.3, t, 'angry'); } },
     { text: '怪盜狐狸：對不起……我只是好想看金色故事書，可是我沒有借書證，館員不借我……', draw: (g, W, H, t) => { foxBg(g, W, H, 'library', t); foxDraw(g, 150, 196, 1.8, { t, noMask: true, cape: true }); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💧', 170, 120 + (t * 20) % 20); foxKid(g, 280, 200, 1.3, t, 'wow'); } },
     { text: '那我們一起去辦借書證吧！以後想看書，就可以光明正大地借！', draw: (g, W, H, t) => { foxBg(g, W, H, 'library', t); foxDraw(g, 130, 196, 1.8, { t, noMask: true, happy: true }); foxKid(g, 240, 200, 1.3, t, 'joy'); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('📇', 190, 110 + Math.sin(t * 3) * 4); } },
-    { text: '怪盜狐狸：謝謝你！我以後再也不偷東西了！這個面具送給你，我們是好朋友了！🦊💗', big: true, music: 'hero', cam: { zoom: 1.12, dur: 4 }, draw: (g, W, H, t) => { foxBg(g, W, H, 'library', t); foxDraw(g, 130, 196, 1.8, { t, noMask: true, happy: true }); foxKid(g, 240, 200, 1.3, t, 'joy'); vevHearts(g, 185, 90, t); } }
+    { text: '怪盜狐狸：謝謝你！我以後再也不偷東西了！這個面具送給你，我們是好朋友了！🦊💗', book: '🦊 金色故事書事件破案', big: true, music: 'hero', cam: { zoom: 1.12, dur: 4 }, draw: (g, W, H, t) => { foxBg(g, W, H, 'library', t); foxDraw(g, 130, 196, 1.8, { t, noMask: true, happy: true }); foxKid(g, 240, 200, 1.3, t, 'joy'); vevHearts(g, 185, 90, t); } }
   ], () => {
     const f = foxState(); f.st = 5; addItem('fox_mask', 1); addBells(300); kidMoodUp(8); saveGame(); refreshTop(); foxChip(); Sound.play('fanfare');
     try { showcase(renderThumb(FURN_BY_ID.fox_mask, 150), '怪盜狐狸變成好朋友了！', '拿到「怪盜狐狸的面具」（放進我的東西了）　💰 +300', { head: '🦊 事件解決' }); } catch (e) { toast('🦊 事件解決！拿到怪盜狐狸的面具　💰 +300'); }
@@ -45982,7 +46062,7 @@ function foxEpLetter() {
   const e = foxEpState(); if (e.st !== 0 || e.ep >= FOX_EPS.length) return false; const E = FOX_EPS[e.ep]; e.st = 1; e.clues = []; saveGame(); foxChip();
   try { Sound.play('whoosh'); } catch (err) {}
   vevScene([
-    { text: `🦊 怪盜狐狸又寄預告信來了！（第 ${e.ep + 2} 集）`, big: true, cam: { zoom: 1.18, x: 232, y: 130, dur: 4 }, draw: (g, W, H, t) => foxMoonBig(g, W, H, t, E.item) },
+    { text: `🦊 怪盜狐狸又寄預告信來了！（第 ${e.ep + 2} 集）`, book: `🦊 第 ${e.ep + 2} 集：預告信`, big: true, cam: { zoom: 1.18, x: 232, y: 130, dur: 4 }, draw: (g, W, H, t) => foxMoonBig(g, W, H, t, E.item) },
     { text: E.letter, draw: (g, W, H, t) => { g.fillStyle = '#fff6e0'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff'; g.fillRect(50, 16, 260, 188); g.strokeStyle = '#e0bd84'; g.lineWidth = 4; g.strokeRect(50, 16, 260, 188); foxDraw(g, 280, 190, .9, { t, happy: true }); g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText(E.item, 180, 90 + Math.sin(t * 3) * 4); g.font = '24px sans-serif'; g.fillText('❓', 120, 150); g.fillText('❓', 240, 150); } },
     { text: '信上有暗號！解開暗號，才知道他要去哪裡！', draw: (g, W, H, t) => { foxBg(g, W, H, 'library', t); foxKid(g, 180, 200, 1.4, t, 'wow'); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🔍', 220, 120 + Math.sin(t * 4) * 6); } }
   ], () => foxEpPuzzle());
@@ -46058,7 +46138,7 @@ function foxEpEnding(E) {
     { text: E.why[0], noBubble: true, draw: (g, W, H, t) => { foxBg(g, W, H, 'night', t); foxDraw(g, 170, 196, 1.9, { t, noMask: true }); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💧', 190, 120 + (t * 20) % 30); } },
     { text: E.why[1], noBubble: true, cam: { zoom: 1.3, x: 170, y: 160 }, draw: (g, W, H, t) => { foxBg(g, W, H, 'night', t); foxDraw(g, 170, 196, 1.9, { t, noMask: true }); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💧', 190, 120 + (t * 20) % 30); } },
     { text: E.fix, draw: (g, W, H, t) => { foxBg(g, W, H, 'police', t); foxDraw(g, 130, 196, 1.8, { t, noMask: true, happy: true }); foxKid(g, 240, 200, 1.3, t, 'joy'); g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText(E.item, 190, 110 + Math.sin(t * 3) * 4); } },
-    { text: `怪盜狐狸：謝謝你！下次想要什麼，我會好好說，不偷偷拿了！🦊💗`, big: true, music: 'hero', cam: { zoom: 1.12, x: 190, y: 150, dur: 4 }, draw: (g, W, H, t) => foxHappyBig(g, W, H, t, E) }
+    { text: `怪盜狐狸：謝謝你！下次想要什麼，我會好好說，不偷偷拿了！🦊💗`, book: `🦊 ${E.itemName}事件破案`, big: true, music: 'hero', cam: { zoom: 1.12, x: 190, y: 150, dur: 4 }, draw: (g, W, H, t) => foxHappyBig(g, W, H, t, E) }
   ], () => { const e = foxEpState(); e.ep++; e.st = 0; e.clues = []; e.last = bankDayNum(today()); const b = e.ep >= FOX_EPS.length ? 800 : 300; addBells(b); kidMoodUp(8); saveGame(); refreshTop(); foxChip(); Sound.play('fanfare');
     toast(`🦊 第 ${e.ep + 1} 集破案！${E.rewardMsg}　💰 +${b}`); if (e.ep >= FOX_EPS.length) setTimeout(() => toast('🏅 怪盜狐狸連續劇全部破案！你是小島最厲害的小偵探！'), 2600); });
 }
