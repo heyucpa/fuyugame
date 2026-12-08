@@ -17,7 +17,7 @@ const path = require('path');
       o.narr = !T.bubble && /天氣/.test(T.cap.textContent) && !T.cap.classList.contains('said');
       T.card.click(); await w(100); o.tapNext = T.i === 1 && cv.classList.contains('turn');
       o.bubble = !!T.bubble && /阿布/.test(T.bubble.textContent) && /我們去玩吧/.test(T.bubble.textContent) && T.cap.classList.contains('said') && /我們去玩吧/.test(T.cap.textContent);
-      [...document.querySelectorAll('#vevScene button')].find(b => /下一頁/.test(b.textContent)).click(); await w(100); o.big = T.i === 2 && T.card.classList.contains('big') && !T.bubble;
+      [...document.querySelectorAll('#vevScene button')].find(b => /下一頁/.test(b.textContent)).click(); await w(100); o.big = T.i === 2 && T.card.classList.contains('bigpic') && !T.bubble;
       [...document.querySelectorAll('#vevScene button')].find(b => /好！/.test(b.textContent)).click(); await w(100); o.done = done === 1 && !document.getElementById('vevScene');
       vevScene([{ text: 'a', draw: d }, { text: 'b', draw: d }], () => done++); await w(100); document.querySelector('.vev-skip').click(); await w(50); o.skip = done === 2 && !document.getElementById('vevScene');
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
