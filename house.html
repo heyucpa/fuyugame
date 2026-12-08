@@ -1052,6 +1052,8 @@ body.isl-out.isl-panel .panel { display: flex; }
 body.isl-out .rooms { visibility: hidden; }   /* 家長：都出門了，上面那排房間（客廳、臥室…）不用出現；回家用地圖上的「🔙 回去」 */   /* 在外面按「☰ 選單」：就算在家收起來了也打開 */
 .isl-menu-btn { left: 12px; top: 204px; }
 .isl-fly { left: 140px; top: 108px; } .isl-fly.on { background: #ffe9b8 !important; } .isl-sos.on { background: #ffd6d6 !important; } .isl-xmas { left: 140px; top: 60px; background: #dff5e1 !important; } .isl-xmas.on { background: #ffe9b8 !important; }
+.isl-bigmap { right: 12px; top: 108px; background: #dff1ff !important; }
+@keyframes islMapBlink { 0%, 100% { transform: translate(-50%,-90%) scale(1); } 50% { transform: translate(-50%,-110%) scale(1.25); } }
 .isl-back { left: 12px; } .isl-fast { right: 12px; } .isl-quest { right: 12px; top: 60px; background: #ffe9b8 !important; } .isl-ride { left: 12px; top: 108px; } .isl-emo { left: 12px; top: 156px; } .isl-run { left: 12px; top: 60px; }
 .isl-tools { position: absolute; left: 12px; bottom: 60px; display: flex; flex-direction: column; gap: 6px; }
 .isl-tools .island-btn { position: static; text-align: left; }
@@ -1059,7 +1061,7 @@ body.isl-out .rooms { visibility: hidden; }   /* 家長：都出門了，上面�
 @media (max-width: 760px), (max-height: 620px) {
   .island-btn { font-size: 13px; padding: 5px 11px; min-height: 34px; }
   .isl-back { top: 8px; } .isl-run { top: 48px; } .isl-ride { top: 88px; } .isl-fly { top: 88px; left: 128px; } .isl-xmas { top: 48px; left: 128px; } .isl-emo { top: 128px; } .isl-menu-btn { top: 168px; }
-  .isl-fast { top: 8px; } .isl-quest { top: 48px; }
+  .isl-fast { top: 8px; } .isl-quest { top: 48px; } .isl-bigmap { top: 88px; }
   .isl-tools { left: auto; right: 12px; bottom: 56px; gap: 5px; }
 }
 .island-tip { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(255,255,255,.92); color: #5a4630; font-weight: 700; font-size: 14px; padding: 8px 16px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,.18); pointer-events: none; transition: opacity 1.2s; max-width: 90%; text-align: center; }
@@ -6308,6 +6310,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T05:00', title: '🧭 小島地圖', lines: [
+    ['🧭', '島上右邊多了「地圖」按鈕：整個小島都看得到，閃閃的📍是你'],
+    ['🔍', '可以放大、縮小、捲來捲去找地方'],
+    ['👣', '點一個地方選「走過去」，地上會有發亮的腳印帶你去'],
+    ['🚗', '也可以選「直接到」馬上進去']
+  ] },
   { id: '2026-12-08T04:30', title: '🚢 潛水艇和小鎮事件', lines: [
     ['🚢', '去海底城堡會坐潛水艇往下潛，看得到魚和氣泡；回來時會浮上海面'],
     ['🏘️', '小島上會發生更多事：風箏卡在樹上、迷路的小狗、海灘撿垃圾、冰淇淋車'],
@@ -25964,6 +25972,7 @@ function openIsland() {
   const tools = el('div', 'isl-tools');
   ISL_TOOLS.forEach(([id, label]) => { const b = el('button', 'island-btn isl-tool', label); b.dataset.tool = id; b.onclick = () => { Sound.play('click'); islSetTool(isl.tool === id ? null : id, true); }; tools.appendChild(b); });
   const quest = el('button', 'island-btn isl-quest', '🗺️ 闖關'); quest.onclick = () => { Sound.play('click'); openQuestMap(); };
+  const mapB = el('button', 'island-btn isl-bigmap', '🧭 地圖'); mapB.onclick = () => { Sound.play('click'); islMapOpen(); };
   const emo = el('button', 'island-btn isl-emo', '😊 表情'); emo.onclick = e => { Sound.play('click'); openEmoteMenu(e); };
   const ride = el('button', 'island-btn isl-ride', '🚲 交通工具'); ride.id = 'islRide'; ride.onclick = e => { Sound.play('click'); openRideMenu(e); };
   const menuB = el('button', 'island-btn isl-menu-btn', '☰ 選單'); menuB.id = 'islMenuBtn';
@@ -25971,7 +25980,7 @@ function openIsland() {
   const flyB = el('button', 'island-btn isl-fly', '🚀 飛起來'); flyB.id = 'islFly'; flyB.hidden = true; flyB.onclick = () => { Sound.play('click'); islToggleFly(); };   // 🤖 坐機器人才有
   const sosB = el('button', 'island-btn isl-fly isl-sos', '🚨 出勤'); sosB.id = 'islSos'; sosB.hidden = true; sosB.onclick = () => { Sound.play('click'); dispatchStart(); };   // 🚓🚑 開警車、救護車才有
   const xmasB = el('button', 'island-btn isl-xmas', '🎅 送禮物'); xmasB.id = 'islXmas'; xmasB.hidden = true; xmasB.onclick = () => { Sound.play('click'); if (typeof xmasRun !== 'undefined' && xmasRun) xmasStartRun(); else openXmasPrizes(); };   // 🎄 聖誕節才有
-  layer.append(back, fast, run, quest, ride, flyB, sosB, xmasB, emo, menuB, tools, tip);
+  layer.append(back, fast, run, quest, mapB, ride, flyB, sosB, xmasB, emo, menuB, tools, tip);
   document.body.classList.add('isl-out'); islPanel(false);
   run.onclick = () => { setRun(!runOn()); Sound.play('click'); };
   stage.appendChild(layer); stage.classList.add('island-on');
@@ -26035,6 +26044,64 @@ function islTile(e) {
   const wx = (e.clientX - r.left - v.W / 2) / v.s + v.cx, wy = (e.clientY - r.top - v.H / 2) / v.s + v.cy;
   return { x: Math.floor(wx / ISL.T), y: Math.floor(wy / ISL.T), fx: wx / ISL.T, fy: wy / ISL.T };
 }
+/* ===== 🧭 小島大地圖＋導航（家長 12/08：地點太多，不知道怎麼去）=====
+   島上右邊「🧭 地圖」：整張小島的地圖（可以捲、＋－放大縮小），每個地方有圖示和名字，閃閃的是自己在的地方
+   點一個地方 →「🚶 走過去」：自己走過去，地上有發亮的腳印帶路（在別的島就坐船）；「🚗 直接到」：馬上進去 */
+function islPlaceLabel(b) {
+  if (b.id === 'home') return ['🏠', '我的家']; if (b.id === 'helipad') return ['🚁', '停機坪（天空島）']; if (b.id === 'playground') return ['🏟️', '操場'];
+  const fm = /^friend(\d)$/.exec(b.id); if (fm) { let nm = '朋友的家'; try { const inv = (isl && isl.invites || [])[+fm[1]]; if (inv && typeof inviteWho === 'function') nm = `${inviteWho(inv)}的家`; } catch (e) {} return ['🏡', nm]; }
+  const em = /^estate_(\w+)$/.exec(b.id); if (em) return ['🏘️', '我買的房子'];
+  const P = PLACES[b.id]; return P ? [P.emoji || '📍', P.name] : ['📍', b.id];
+}
+function islMapOpen() {
+  if (typeof isl === 'undefined' || !isl) return; const m = isl.m, card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game');
+  card.appendChild(el('h2', '', '🧭 小島地圖'));
+  card.appendChild(note('點一個地方，可以走過去或直接到！閃閃的📍是你現在的位置。'));
+  const zoomRow = el('div', 'invite-row'); card.appendChild(zoomRow);
+  const wrap = el('div', ''); wrap.style.cssText = 'position:relative;overflow:auto;max-height:min(48vh,440px);border-radius:14px;border:3px solid #e7d9c3;background:#8fd3f0;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y'; card.appendChild(wrap);
+  const inner = el('div', ''); inner.style.position = 'relative'; wrap.appendChild(inner);
+  const cv = document.createElement('canvas'); cv.style.display = 'block'; inner.appendChild(cv);
+  const me = el('div', 'isl-map-me', '📍'); me.style.cssText = 'position:absolute;font-size:26px;transform:translate(-50%,-90%);pointer-events:none;animation:islMapBlink 1s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))'; inner.appendChild(me);
+  const panel = el('div', ''); panel.style.cssText = 'margin-top:8px;min-height:44px'; card.appendChild(panel);
+  const btns = el('div', 'invite-row'); card.appendChild(btns); const close = el('button', 'big alt', '關掉地圖'); close.onclick = () => { $('#modal').hidden = true; }; btns.appendChild(close);
+  const ZS = [5, 8, 11]; let zi = innerWidth < 600 ? 1 : 1, K = ZS[zi];
+  const named = m.blds.slice();
+  const render = keepCenter => {
+    const fx = keepCenter ? (wrap.scrollLeft + wrap.clientWidth / 2) / (m.W * K) : isl.x / m.W, fy = keepCenter ? (wrap.scrollTop + wrap.clientHeight / 2) / (m.H * K) : isl.y / m.H;
+    K = ZS[zi]; const dpr = Math.min(2, window.devicePixelRatio || 1), Wp = m.W * K, Hp = m.H * K; cv.width = Wp * dpr; cv.height = Hp * dpr; cv.style.width = Wp + 'px'; cv.style.height = Hp + 'px';
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#8fd3f0'; g.fillRect(0, 0, Wp, Hp);
+    for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) { let c = null; if (m.bridge && m.bridge[y][x]) c = '#c79a63'; else if (m.path[y][x]) c = '#ead6a6'; else if (m.beach[y][x]) c = '#f3dfae'; else if (m.land[y][x]) c = m.tree[y][x] ? '#7fbf5e' : '#a8d672'; if (c) { g.fillStyle = c; g.fillRect(x * K, y * K, K + .5, K + .5); } }
+    named.forEach(b => { g.fillStyle = '#fff3e0'; g.strokeStyle = '#b07f48'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(b.x * K, b.y * K, b.w * K, b.h * K, 3); g.fill(); g.stroke(); });
+    const fs = Math.max(14, K * 2.2); named.forEach(b => { const [ic] = islPlaceLabel(b); g.font = `${fs}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ic, (b.x + b.w / 2) * K, (b.y + b.h / 2) * K); });
+    if (K >= 8) named.forEach(b => { const [, nm] = islPlaceLabel(b); const t = nm.length > 7 ? nm.slice(0, 7) + '…' : nm; g.font = '900 11px sans-serif'; const tw = g.measureText(t).width + 8, cx = (b.x + b.w / 2) * K, cy = (b.y + b.h) * K + 8; g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(cx - tw / 2, cy - 7, tw, 14, 7); g.fill(); g.fillStyle = '#4a3b2a'; g.textBaseline = 'middle'; g.fillText(t, cx, cy + .5); });
+    g.textBaseline = 'alphabetic';
+    me.style.left = (isl.x * K) + 'px'; me.style.top = (isl.y * K) + 'px';
+    requestAnimationFrame(() => { wrap.scrollLeft = fx * Wp - wrap.clientWidth / 2; wrap.scrollTop = fy * Hp - wrap.clientHeight / 2; });
+  };
+  [['－ 縮小', -1], ['＋ 放大', 1], ['📍 我在哪裡', 0]].forEach(([lb, d]) => { const b = el('button', 'big alt', lb); b.style.cssText = 'font-size:15px;padding:6px 14px'; b.onclick = () => { Sound.play('click'); if (d) { zi = Math.max(0, Math.min(ZS.length - 1, zi + d)); render(true); } else render(false); }; zoomRow.appendChild(b); });
+  const pick = b => { const [ic, nm] = islPlaceLabel(b); panel.innerHTML = ''; panel.appendChild(el('div', '', `${ic} ${nm}`)).style.cssText = 'text-align:center;font-weight:900;font-size:18px;color:#4a3b2a;margin-bottom:6px';
+    const row = el('div', 'invite-row'); panel.appendChild(row);
+    const walk = el('button', 'big', '🚶 走過去'); walk.onclick = () => { $('#modal').hidden = true; islNavGo(b); }; row.appendChild(walk);
+    const go = el('button', 'big alt', '🚗 直接到'); go.onclick = () => { $('#modal').hidden = true; isl.nav = null; try { islEnter(b.id); } catch (e) {} }; row.appendChild(go);
+    Sound.play('click'); islMapOpen.picked = b; };
+  cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / K, y = (e.clientY - r.top) / K;
+    let best = null, bd = 9; named.forEach(b => { const dx = Math.max(b.x - x, 0, x - (b.x + b.w)), dy = Math.max(b.y - y, 0, y - (b.y + b.h + 1)), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = b; } });
+    if (best && bd < 2.5) pick(best); });
+  $('#modal').hidden = false; render(false);
+  islMapOpen.test = { pick, named, zoom: d => { zi = Math.max(0, Math.min(ZS.length - 1, zi + d)); render(true); }, get K() { return K; }, me };
+}
+function islNavGo(b) {   // 走過去：自己走，地上有發亮的腳印；在別的島：坐船
+  if (!isl) return false; const [, nm] = islPlaceLabel(b);
+  isl.pending = { type: 'enter', id: b.id }; isl.skipDoor = null;
+  if (islWalkTo((x, y) => x === b.door[0] && y === b.door[1])) { isl.nav = { id: b.id, b, name: nm }; toast(`👣 跟著發亮的腳印，走去${nm}！`); return true; }
+  isl.pending = null; isl.nav = null; if (typeof cityBoatTo === 'function' && cityBoatTo(b)) { toast(`⛵ ${nm}在別的島，先坐船過去！`); return true; }
+  toast(`${nm}走不過去耶，用「🚗 直接到」吧！`); return false;
+}
+function islDrawNav(ctx, now) {
+  const N = isl.nav, T = ISL.T, t = now / 1000; if (!N || !isl.path || !isl.path.length) { if (N && (!isl.pending || isl.pending.type !== 'enter')) isl.nav = null; if (!N || !isl.path || !isl.path.length) return; }
+  isl.path.forEach((p, i) => { const x = (p[0] + .5) * T, y = (p[1] + .5) * T, a = .65 + .35 * Math.sin(t * 5 - i * .6), sx = i % 2 ? 5 : -5; ctx.globalAlpha = a; ctx.fillStyle = '#ff7a2f'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x + sx, y, 5, 7.5, sx > 0 ? .3 : -.3, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(x + sx * 1.1, y - 10, 2.6, 0, 7); ctx.fill(); });
+  ctx.globalAlpha = 1; const b = N.b; if (b) { const x = (b.x + b.w / 2) * T, y = b.y * T - 30 - Math.abs(Math.sin(t * 4)) * 10; ctx.font = '28px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⬇️', x, y); }
+}
 function islView() {
   const W = isl.cv.clientWidth, H = isl.cv.clientHeight, s = Math.max(.85, Math.min(1.55, Math.min(W, H) / (10 * ISL.T)));   // 家長：選單收起來之後地圖可以放大 → 最大 1.3 倍改 1.55 倍（人、房子、門口都大一點，比較好點）
   const ww = ISL.W * ISL.T, wh = ISL.H * ISL.T;
@@ -26052,7 +26119,7 @@ function islWalkTo(goalFn, nx, ny) {
 }
 function islTap(e, hold) {
   const t = islTile(e), m = isl.m;
-  isl.keys = {};
+  isl.keys = {}; isl.nav = null;   // 自己點別的地方：地圖導航取消
   if (isl.fly && isl.fly.on) { isl.flyTo = [Math.max(.5, Math.min(m.W - .5, t.x + .5)), Math.max(.5, Math.min(m.H - .5, t.y + .5))]; isl.path = []; isl.pending = null; return; }   // 🚀 飛的時候：直直飛過去
   if (!hold && typeof festTap === 'function' && festTap(t)) return;
   if (hold && isl.pressTile && t.x === isl.pressTile.x && t.y === isl.pressTile.y) return;   // 手指還按在原來那一格：不要重新找路
@@ -26540,6 +26607,7 @@ function islDraw(now) {
   const items = [];
   if (typeof festPush === 'function') festPush(items, ctx, now);
   if (typeof islDrawFootprints === 'function') islDrawFootprints(ctx, now);   // 沙灘上的腳印
+  if (isl.nav) islDrawNav(ctx, now);   // 🧭 地圖導航：發亮的腳印帶路
   m.blds.forEach(b => items.push({ y: (b.y + b.h) * T, draw: () => islDrawBuilding(ctx, b, tt) }));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (m.tree[y][x]) items.push({ y: (y + 1) * T, draw: () => islDrawTree(ctx, x, y, now) });
   isl.npcs.forEach(q => items.push({ y: q.y * T, draw: () => {
@@ -44011,7 +44079,7 @@ function openPhone() {
   const now = new Date(); sc.appendChild(el('div', '', '')).style.cssText = 'height:0';
   const clock = el('div', ''); clock.style.cssText = 'text-align:center;font:900 34px system-ui,sans-serif;color:#4a3b2a;margin-top:8px;flex:none'; clock.textContent = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`; sc.appendChild(clock);
   const apps = el('div', 'ph-apps');
-  [['💬', '聊天', '#8fd19e', () => openPhoneChats(), phoneUnread()], ['📞', '打電話', '#6fb7e8', () => openPhoneDial(), 0], ['📷', '相機', '#3a3240', () => openPhoneCamera(), 0], ['🖼️', '相簿', '#ffd23f', () => openPhoneAlbum(), 0], ['🗺️', '地圖', '#7bd389', () => { closePhone(); openTravelMenu(); }, 0], ['🎵', '音樂', '#b18cff', () => openPhoneMusic(), 0],
+  [['💬', '聊天', '#8fd19e', () => openPhoneChats(), phoneUnread()], ['📞', '打電話', '#6fb7e8', () => openPhoneDial(), 0], ['📷', '相機', '#3a3240', () => openPhoneCamera(), 0], ['🖼️', '相簿', '#ffd23f', () => openPhoneAlbum(), 0], ['🗺️', '地圖', '#7bd389', () => { closePhone(); if (typeof isl !== 'undefined' && isl) islMapOpen(); else { openIsland(); setTimeout(() => { try { if (isl) islMapOpen(); } catch (e) {} }, 500); } }, 0], ['🎵', '音樂', '#b18cff', () => openPhoneMusic(), 0],
     ['📰', '新聞', '#ff9f43', () => { closePhone(); openNewsHistory(); }, 0], ['🧮', '計算機', '#8a94a6', () => openPhoneCalc(), 0], ['📅', '生日', '#ff8fb3', () => openPhoneBday(), 0], ['🔦', '手電筒', '#26232a', () => openPhoneLight(), 0], ['⏰', '鬧鐘', '#e8505b', () => openPhoneAlarm(), 0], ['📔', '日記', '#b18cff', () => openPhoneDiary(), 0], ['📮', '明信片', '#ff9f43', () => openPhonePostcards(), 0], ['📋', '任務', '#3f86c0', () => openPhoneQuests(), 0], ['❤️', '友情', '#ff6b9a', () => openPhoneBond(), 0], ['🔔', '小提醒', '#ffd23f', () => openPhoneTips(), 0], ['💒', '扮家家酒', '#ff8fb3', () => openPhoneLife(), 0], ['🎨', '換手機殼', '#ffb3c7', () => openPhoneSkins(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
   sc.appendChild(apps);
   const tip = el('div', ''); tip.style.cssText = 'text-align:center;color:#8a7a6a;font-size:13px;padding:4px 16px 10px;flex:none'; tip.textContent = '朋友會傳訊息、打電話給你喔！'; sc.appendChild(tip);
