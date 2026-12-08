@@ -1,0 +1,30 @@
+// 自拍模式：相機切換自拍、動作／表情／貼紙／一起拍的選項、拍好放進相簿（地點寫自拍）、可以傳給朋友、切回一般相機照舊
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
+  await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
+  const o = await p.evaluate(async () => {
+    const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
+    try {
+      G.guide = 'done'; $('#modal').hidden = true;
+      openPhone(); await w(150); openPhoneCamera(); await w(150); const T = openPhoneCamera.test;
+      o.flipBtn = [...document.querySelectorAll('#phoneWrap button')].some(b => /切換成自拍/.test(b.textContent));
+      T.flip(); await w(100); const txt = () => document.getElementById('phoneWrap').textContent;
+      o.opts = T.selfie && /比YA/.test(txt()) && /害羞/.test(txt()) && /貓耳/.test(txt()) && /愛心眼鏡/.test(txt()) && /一起拍/.test(txt()) && /妹妹/.test(txt());
+      [...document.querySelectorAll('#phoneWrap button')].find(b => /貓耳/.test(b.textContent)).click(); await w(50); o.pickStk = T.S.stk === 'cat';
+      [...document.querySelectorAll('#phoneWrap button')].find(b => /妹妹/.test(b.textContent)).click(); await w(50); o.together = T.S.sis === true && [...document.querySelectorAll('#phoneWrap button')].some(b => /✅ 👭 妹妹/.test(b.textContent));
+      const n0 = loadPhotos().length; T.shoot(); await w(800); const ph = loadPhotos(); o.saved = ph.length === n0 + 1 && ph[0].place === '🤳 自拍' && ph[0].data.length > 8000 && /自拍 拍好了/.test(txt());
+      o.share = [...document.querySelectorAll('#phoneWrap button')].some(b => /傳給朋友/.test(b.textContent));
+      o.allCombos = SELFIE_POSES.every(([p]) => SELFIE_FACES.every(([f]) => SELFIE_STK.every(([s]) => { try { const c = document.createElement('canvas'); c.width = 360; c.height = 240; drawSelfie(c.getContext('2d'), 360, 240, 0, { pose: p, face: f, stk: s, sis: true, pet: true, bud: true }); return true; } catch (e) { return false; } })));
+      T.flip(); await w(100); o.back = !T.selfie && !/比YA/.test(txt()) && /濾鏡/.test(txt()); const n1 = loadPhotos().length; T.shoot(); await w(800); o.normal = loadPhotos().length === n1 + 1 && loadPhotos()[0].place !== '🤳 自拍';
+      closePhone();
+    } catch (e) { o.err = String(e.stack).slice(0, 300); }
+    return o;
+  });
+  const ok = Object.values(o).every(v => v === true) && !errs.length;
+  console.log(JSON.stringify(o), errs.slice(0, 3)); console.log(ok ? '✅ 全部通過' : '❌ 有問題');
+  await b.close(); process.exit(ok ? 0 : 1);
+})();

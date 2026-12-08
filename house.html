@@ -6323,6 +6323,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T07:30', title: '🤳 自拍', lines: [
+    ['🤳', '手機相機可以切換成自拍了！'],
+    ['✌️', '選動作：比 YA、比愛心、讚、扮鬼臉'],
+    ['🐱', '加貼紙：貓耳、兔耳、皇冠、愛心眼鏡、星星'],
+    ['👭', '還可以拉妹妹、寵物、朋友一起拍']
+  ] },
   { id: '2026-12-08T07:00', title: '💰 銀行搶匪', lines: [
     ['🚨', '去銀行的時候警報可能會響！看監視器，照線索找出搶匪'],
     ['🔒', '搶匪想開金庫？照提示搶先換掉密碼！'],
@@ -43653,29 +43659,65 @@ function camApply(src, filter, frame, done) {   // 把濾鏡、相框加到照�
     if (frame !== 'none') { const e = frame === 'heart' ? '💗' : frame === 'star' ? '⭐' : '🌸', W = c.width, H = c.height; g.font = `${Math.round(W / 14)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       for (let x = 14; x < W; x += W / 9) { g.fillText(e, x, 14); g.fillText(e, x, H - 30); } for (let y = 40; y < H - 40; y += H / 6) { g.fillText(e, 14, y); g.fillText(e, W - 14, y); } }
     done(c.toDataURL('image/jpeg', .72)); }; img.onerror = () => done(src); img.src = src; }
+/* 🤳 自拍模式（家長 12/08）：相機切到自拍，畫面是小可愛拿手機的大臉特寫，背景是現在在的地方（模糊）
+   可以選動作（比 YA、比愛心、讚、扮鬼臉）、表情、貼紙（貓耳、兔耳、皇冠、愛心眼鏡、星星），也可以拉妹妹、寵物、陪你的朋友一起拍
+   畫的是遊戲裡的小可愛，不會打開真的鏡頭 */
+const SELFIE_POSES = [['peace', '✌️ 比YA'], ['heart', '💗 愛心'], ['good', '👍 讚'], ['silly', '😜 鬼臉']];
+const SELFIE_FACES = [['joy', '😊 開心'], ['wow', '😮 驚訝'], ['shy', '😳 害羞'], ['sleepy', '😴 想睡']];
+const SELFIE_STK = [['none', '無'], ['cat', '🐱 貓耳'], ['bunny', '🐰 兔耳'], ['crown', '👑 皇冠'], ['hglass', '💕 愛心眼鏡'], ['star', '✨ 星星']];
+function selfieSis() { try { const S = phoneSiblings()[0]; return S ? S.who() : null; } catch (e) { return null; } }
+function drawSelfie(g, W, H, t, S) {
+  const f0 = g.filter && g.filter !== 'none' ? g.filter : '';
+  try { const sw = canvas.width, sh = canvas.height, k = Math.max(W / sw, H / sh), cw = W / k, ch = H / k; g.filter = (f0 ? f0 + ' ' : '') + 'blur(4px)'; g.drawImage(canvas, (sw - cw) / 2, (sh - ch) / 2, cw, ch, -8, -8, W + 16, H + 16); } catch (e) { g.fillStyle = '#ffe3ee'; g.fillRect(0, 0, W, H); }
+  g.filter = f0 || 'none'; g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(0, 0, W, H);
+  const K = H / 200 * 4, hx = W / 2, hy = H * .52, r = 16 * K, by = Math.sin(t * 2) * 2;   // 頭的中心、半徑
+  if (S.sis) { const sl = selfieSis(); if (sl) { g.save(); g.translate(W * .16, H + 30 * K / 4); g.scale(2.7 * K / 4, 2.7 * K / 4); try { phDrawWho(g, sl, { happy: true }, t); } catch (e) {} g.restore(); } }
+  if (S.bud) { try { const B = buddyNow(); const n = B && B.P && B.P.who ? B.P.who() : NEIGHBORS.filter(Boolean)[0]; if (n && !n.sibLook) vevNb(g, n, W * .84, H + 6, 2.6 * K / 4, { happy: true }); } catch (e) {} }
+  if (S.pet) { try { vevPet(g, S.bud ? W * .66 : W * .84, H - 4, 2.4 * K / 4, {}); } catch (e) {} }
+  const face = S.face === 'shy' ? 'joy' : S.face === 'sleepy' ? 'sleepy' : S.face;
+  g.save(); g.translate(hx, hy + 46 * K + by); g.scale(K, K); try { if (kidBaby()) drawBabyKid(g, { t }); else drawGirl(g, { t, blink: S.face === 'sleepy', outfit: currentOutfit(), face, stage: kidLookStage() }); } catch (e) {} g.restore();
+  const Y = hy + by, eyeY = Y + r * .3;
+  if (S.face === 'shy') { g.fillStyle = 'rgba(255,110,150,.55)'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(hx + s * r * .6, Y + r * .66, r * .26, r * .15, 0, 0, 7); g.fill(); }); g.font = `${r * .4}px sans-serif`; g.textAlign = 'center'; g.fillText('💦', hx + r * 1.05, Y - r * .55); }
+  if (S.stk === 'cat' || S.stk === 'bunny') { g.fillStyle = S.stk === 'cat' ? '#3a3240' : '#ffffff'; g.strokeStyle = '#3a3240'; g.lineWidth = 2; [-1, 1].forEach(s => { g.beginPath(); if (S.stk === 'cat') { g.moveTo(hx + s * r * .35, Y - r * .85); g.lineTo(hx + s * r * .8, Y - r * 1.55); g.lineTo(hx + s * r * .95, Y - r * .7); } else g.ellipse(hx + s * r * .42, Y - r * 1.55, r * .2, r * .62, s * .15, 0, 7); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ffb3c7'; g.beginPath(); if (S.stk === 'cat') { g.moveTo(hx + s * r * .45, Y - r * .9); g.lineTo(hx + s * r * .78, Y - r * 1.38); g.lineTo(hx + s * r * .86, Y - r * .82); } else g.ellipse(hx + s * r * .42, Y - r * 1.55, r * .09, r * .42, s * .15, 0, 7); g.fill(); g.fillStyle = S.stk === 'cat' ? '#3a3240' : '#ffffff'; }); }
+  if (S.stk === 'crown') { g.font = `${r * .95}px sans-serif`; g.textAlign = 'center'; g.fillText('👑', hx, Y - r * .95); }
+  if (S.stk === 'hglass') { g.fillStyle = 'rgba(255,60,120,.85)'; [-1, 1].forEach(s => { const x = hx + s * r * .36, y = eyeY; g.beginPath(); g.moveTo(x, y + r * .2); g.bezierCurveTo(x - r * .38, y - r * .05, x - r * .2, y - r * .32, x, y - r * .12); g.bezierCurveTo(x + r * .2, y - r * .32, x + r * .38, y - r * .05, x, y + r * .2); g.fill(); }); g.strokeStyle = '#c4185a'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - r * .1, eyeY - r * .05); g.lineTo(hx + r * .1, eyeY - r * .05); g.stroke(); }
+  if (S.stk === 'star') { for (let i = 0; i < 6; i++) { const a = t * .8 + i, x = hx + Math.cos(a) * r * 1.45, y = Y + Math.sin(a) * r * 1.1; g.font = `${r * (.3 + .1 * Math.sin(t * 4 + i))}px sans-serif`; g.textAlign = 'center'; g.fillText('✨', x, y); } }
+  const P = { peace: '✌️', heart: '💗', good: '👍', silly: '😜' }[S.pose];
+  if (P) { g.font = `${r * .85}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const px = S.pose === 'silly' ? hx - r * 1.15 : hx + r * 1.15, py = Y + r * .75 + Math.sin(t * 3) * 3; if (S.pose === 'heart') { g.fillText(P, hx - r * 1.1, py); g.font = `${r * .5}px sans-serif`; g.fillText('💕', hx + r * 1.15, Y - r * .3 + Math.sin(t * 3) * 4); } else g.fillText(P, px, py); if (S.pose === 'silly') { g.fillStyle = '#ff6b8a'; g.beginPath(); g.ellipse(hx + r * .1, Y + r * .86, r * .13, r * .2, 0, 0, Math.PI); g.fill(); } g.textBaseline = 'alphabetic'; }
+}
+function selfieData(S) {
+  const W = 360, H = 240, k = 2, c = document.createElement('canvas'); c.width = W * k; c.height = (H + 22) * k; const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = '#fffaf0'; g.fillRect(0, 0, W, H + 22); g.save(); g.beginPath(); g.rect(6, 6, W - 12, H - 6); g.clip(); g.translate(6, 6); g.scale((W - 12) / W, (H - 6) / H); drawSelfie(g, W, H, .4, S); g.restore();
+  const d = new Date(); g.fillStyle = '#8a7a66'; g.font = '12px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(`🤳 ${charName()}的自拍`, 8, H + 11); g.textAlign = 'right'; g.fillText(`${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`, W - 8, H + 11);
+  return c.toDataURL('image/jpeg', .8);
+}
 function openPhoneCamera() {
+
   const sc = phoneShell(); phoneTop(sc, '📷 相機', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body);
   const vf = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, W = 300, H = 200; vf.width = W * dpr; vf.height = H * dpr; vf.style.cssText = `width:100%;max-width:${W}px;display:block;margin:0 auto;border-radius:14px;background:#000`;
   body.appendChild(vf); const g = vf.getContext('2d');
-  let filter = 'none', frame = 'none', live = true;
+  let filter = 'none', frame = 'none', live = true, selfie = false; const S = { pose: 'peace', face: 'joy', stk: 'none', sis: false, pet: false, bud: false };
+  const flip = el('button', '', '🔄 切換成自拍'); flip.style.cssText = 'display:block;margin:0 auto 6px;border:0;border-radius:999px;background:#ff8fb3;color:#fff;font-weight:900;padding:6px 14px;cursor:pointer'; body.insertBefore(flip, vf); flip.onclick = () => { selfie = !selfie; flip.textContent = selfie ? '🔄 切換成一般相機' : '🔄 切換成自拍'; Sound.play('click'); redraw(); };
   const mkRow = (list, get, set, label) => { const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', label)).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center';
     list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${get() === k ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { set(k); Sound.play('click'); redraw(); }; r.appendChild(b); }); return r; };
   const opts = el('div', ''); body.appendChild(opts);
-  const redraw = () => { opts.innerHTML = ''; opts.append(mkRow(CAM_FILTERS, () => filter, v => { filter = v; }, '濾鏡'), mkRow(CAM_FRAMES, () => frame, v => { frame = v; }, '相框')); };
+  const redraw = () => { opts.innerHTML = ''; if (selfie) { opts.append(mkRow(SELFIE_POSES, () => S.pose, v => { S.pose = v; }, '動作'), mkRow(SELFIE_FACES, () => S.face, v => { S.face = v; }, '表情'), mkRow(SELFIE_STK, () => S.stk, v => { S.stk = v; }, '貼紙'));
+      const who = [['sis', '👭 妹妹'], ['pet', '🐾 寵物'], ['bud', '🧑 朋友']].filter(([k]) => k !== 'pet' || (G.pet && G.pet.stage !== 'egg')); const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', '一起拍')).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; who.forEach(([k, n]) => { const b = el('button', '', (S[k] ? '✅ ' : '') + n); b.style.cssText = `border:2px solid ${S[k] ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { S[k] = !S[k]; Sound.play('click'); redraw(); }; r.appendChild(b); }); opts.appendChild(r); }
+    opts.append(mkRow(CAM_FILTERS, () => filter, v => { filter = v; }, '濾鏡'), mkRow(CAM_FRAMES, () => frame, v => { frame = v; }, '相框')); };
   redraw();
   const shot = el('button', ''); shot.textContent = '⚪'; shot.title = '拍照'; shot.style.cssText = 'display:block;margin:6px auto;width:64px;height:64px;border-radius:50%;border:5px solid #e8505b;background:#fff;font-size:30px;cursor:pointer';
   const res = el('div', ''); res.style.cssText = 'text-align:center;font-size:13px;color:#4a3b2a;min-height:20px';
   body.append(shot, res);
   const tick = () => { if (!live || !vf.isConnected) return; requestAnimationFrame(tick); try { g.setTransform(dpr, 0, 0, dpr, 0, 0); const sw = canvas.width, sh = canvas.height, k = Math.max(W / sw, H / sh), cw = W / k, ch = H / k;
-      g.filter = filter === 'bw' ? 'grayscale(1)' : filter === 'old' ? 'sepia(.8)' : filter === 'pink' ? 'saturate(1.2) hue-rotate(-12deg)' : 'none'; g.drawImage(canvas, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H); g.filter = 'none';
+      g.filter = filter === 'bw' ? 'grayscale(1)' : filter === 'old' ? 'sepia(.8)' : filter === 'pink' ? 'saturate(1.2) hue-rotate(-12deg)' : 'none'; if (selfie) drawSelfie(g, W, H, performance.now() / 1000, S); else g.drawImage(canvas, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H); g.filter = 'none';
       if (filter === 'pink') { g.fillStyle = 'rgba(255,150,190,.18)'; g.fillRect(0, 0, W, H); }
       if (frame !== 'none') { const e = frame === 'heart' ? '💗' : frame === 'star' ? '⭐' : '🌸'; g.font = '16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let x = 12; x < W; x += 34) { g.fillText(e, x, 10); g.fillText(e, x, H - 10); } g.textBaseline = 'alphabetic'; }
-      g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; [W / 3, W * 2 / 3].forEach(x => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }); [H / 3, H * 2 / 3].forEach(y => { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }); } catch (e) {} };
+      g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1; if (!selfie) { [W / 3, W * 2 / 3].forEach(x => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }); [H / 3, H * 2 / 3].forEach(y => { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }); } } catch (e) {} };
   requestAnimationFrame(tick);
-  shot.onclick = () => { const raw = snapPhoto(); Sound.play('shake'); const fl = el('div', 'photo-flash'); document.body.appendChild(fl); setTimeout(() => fl.remove(), 450); try { kidMakeFace('joy', 1500); } catch (e) {}
-    camApply(raw, filter, frame, data => { const r = keepPhoto(data); if (r === 'ok') { res.textContent = `📷 拍好了！放進相簿（${loadPhotos().length} / ${PHOTO_MAX}）`; const sh2 = el('button', 'go', '📤 傳給朋友'); sh2.style.cssText = 'margin-left:6px;border:0;background:#5aae7a;color:#fff;border-radius:999px;padding:3px 10px;font-weight:800;cursor:pointer'; sh2.onclick = () => phoneSharePhoto(loadPhotos()[0].id); res.appendChild(sh2); }
+  shot.onclick = () => { const raw = selfie ? selfieData(S) : snapPhoto(); Sound.play('shake'); const fl = el('div', 'photo-flash'); document.body.appendChild(fl); setTimeout(() => fl.remove(), 450); try { kidMakeFace('joy', 1500); } catch (e) {}
+    camApply(raw, filter, frame, data => { const r = keepPhoto(data, selfie ? '🤳 自拍' : undefined); if (r === 'ok') { res.textContent = `${selfie ? '🤳 自拍' : '📷'} 拍好了！放進相簿（${loadPhotos().length} / ${PHOTO_MAX}）`; const sh2 = el('button', 'go', '📤 傳給朋友'); sh2.style.cssText = 'margin-left:6px;border:0;background:#5aae7a;color:#fff;border-radius:999px;padding:3px 10px;font-weight:800;cursor:pointer'; sh2.onclick = () => phoneSharePhoto(loadPhotos()[0].id); res.appendChild(sh2); }
       else if (r === 'full') res.textContent = `相簿滿了（${PHOTO_MAX} 張），先到 🖼️ 相簿刪掉一張～`; else res.textContent = '空間不夠，先到相簿刪掉幾張'; }); };
-  openPhoneCamera.test = { shoot: () => shot.click(), setFilter: v => { filter = v; }, setFrame: v => { frame = v; } };
+  openPhoneCamera.test = { shoot: () => shot.click(), setFilter: v => { filter = v; }, setFrame: v => { frame = v; }, flip: () => flip.click(), S, get selfie() { return selfie; } };
 }
 function openPhoneAlbum() {
   const sc = phoneShell(); phoneTop(sc, '🖼️ 相簿', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body); const list = loadPhotos();
