@@ -1053,7 +1053,8 @@ body.isl-out .rooms { visibility: hidden; }   /* 家長：都出門了，上面�
 .isl-menu-btn { left: 12px; top: 204px; }
 .isl-fly { left: 140px; top: 108px; } .isl-fly.on { background: #ffe9b8 !important; } .isl-sos.on { background: #ffd6d6 !important; } .isl-xmas { left: 140px; top: 60px; background: #dff5e1 !important; } .isl-xmas.on { background: #ffe9b8 !important; }
 .isl-bigmap { right: 12px; top: 108px; background: #dff1ff !important; }
-@keyframes islMapBlink { 0%, 100% { transform: translate(-50%,-90%) scale(1); } 50% { transform: translate(-50%,-110%) scale(1.25); } }
+@keyframes islMapBlink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes islMapRing { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
 .isl-back { left: 12px; } .isl-fast { right: 12px; } .isl-quest { right: 12px; top: 60px; background: #ffe9b8 !important; } .isl-ride { left: 12px; top: 108px; } .isl-emo { left: 12px; top: 156px; } .isl-run { left: 12px; top: 60px; }
 .isl-tools { position: absolute; left: 12px; bottom: 60px; display: flex; flex-direction: column; gap: 6px; }
 .isl-tools .island-btn { position: static; text-align: left; }
@@ -6311,7 +6312,7 @@ const OPEN_GIFT_BELLS = 100000;
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
   { id: '2026-12-08T05:00', title: '🧭 小島地圖', lines: [
-    ['🧭', '島上右邊多了「地圖」按鈕：整個小島都看得到，閃閃的📍是你'],
+    ['🧭', '島上右邊多了「地圖」按鈕：整個小島都看得到，閃閃的🔴小紅點是你'],
     ['🔍', '可以放大、縮小、捲來捲去找地方'],
     ['👣', '點一個地方選「走過去」，地上會有發亮的腳印帶你去'],
     ['🚗', '也可以選「直接到」馬上進去']
@@ -26056,12 +26057,15 @@ function islPlaceLabel(b) {
 function islMapOpen() {
   if (typeof isl === 'undefined' || !isl) return; const m = isl.m, card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game');
   card.appendChild(el('h2', '', '🧭 小島地圖'));
-  card.appendChild(note('點一個地方，可以走過去或直接到！閃閃的📍是你現在的位置。'));
+  card.appendChild(note('閃閃的🔴小紅點是你現在的位置！點一個地方，可以走過去或直接到。'));
   const zoomRow = el('div', 'invite-row'); card.appendChild(zoomRow);
   const wrap = el('div', ''); wrap.style.cssText = 'position:relative;overflow:auto;max-height:min(48vh,440px);border-radius:14px;border:3px solid #e7d9c3;background:#8fd3f0;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y'; card.appendChild(wrap);
   const inner = el('div', ''); inner.style.position = 'relative'; wrap.appendChild(inner);
   const cv = document.createElement('canvas'); cv.style.display = 'block'; inner.appendChild(cv);
-  const me = el('div', 'isl-map-me', '📍'); me.style.cssText = 'position:absolute;font-size:26px;transform:translate(-50%,-90%);pointer-events:none;animation:islMapBlink 1s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))'; inner.appendChild(me);
+  const me = el('div', 'isl-map-me', ''); me.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none;z-index:2'; inner.appendChild(me);   // 🔴 閃爍的小紅點＝自己（家長 12/08）
+  const ring = el('div', ''); ring.style.cssText = 'position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;background:rgba(232,40,60,.35);animation:islMapRing 1.2s ease-out infinite'; me.appendChild(ring);
+  const dot = el('div', ''); dot.style.cssText = 'position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#e8283c;border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.4);animation:islMapBlink 1s steps(2,jump-none) infinite'; me.appendChild(dot);
+  const tag = el('div', '', '我在這裡'); tag.style.cssText = 'position:absolute;left:0;top:-36px;transform:translateX(-50%);white-space:nowrap;background:#e8283c;color:#fff;font-weight:900;font-size:12px;padding:2px 8px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.3)'; me.appendChild(tag);
   const panel = el('div', ''); panel.style.cssText = 'margin-top:8px;min-height:44px'; card.appendChild(panel);
   const btns = el('div', 'invite-row'); card.appendChild(btns); const close = el('button', 'big alt', '關掉地圖'); close.onclick = () => { $('#modal').hidden = true; }; btns.appendChild(close);
   const ZS = [5, 8, 11]; let zi = innerWidth < 600 ? 1 : 1, K = ZS[zi];
@@ -26078,7 +26082,7 @@ function islMapOpen() {
     me.style.left = (isl.x * K) + 'px'; me.style.top = (isl.y * K) + 'px';
     requestAnimationFrame(() => { wrap.scrollLeft = fx * Wp - wrap.clientWidth / 2; wrap.scrollTop = fy * Hp - wrap.clientHeight / 2; });
   };
-  [['－ 縮小', -1], ['＋ 放大', 1], ['📍 我在哪裡', 0]].forEach(([lb, d]) => { const b = el('button', 'big alt', lb); b.style.cssText = 'font-size:15px;padding:6px 14px'; b.onclick = () => { Sound.play('click'); if (d) { zi = Math.max(0, Math.min(ZS.length - 1, zi + d)); render(true); } else render(false); }; zoomRow.appendChild(b); });
+  [['－ 縮小', -1], ['＋ 放大', 1], ['🔴 我在哪裡', 0]].forEach(([lb, d]) => { const b = el('button', 'big alt', lb); b.style.cssText = 'font-size:15px;padding:6px 14px'; b.onclick = () => { Sound.play('click'); if (d) { zi = Math.max(0, Math.min(ZS.length - 1, zi + d)); render(true); } else render(false); }; zoomRow.appendChild(b); });
   const pick = b => { const [ic, nm] = islPlaceLabel(b); panel.innerHTML = ''; panel.appendChild(el('div', '', `${ic} ${nm}`)).style.cssText = 'text-align:center;font-weight:900;font-size:18px;color:#4a3b2a;margin-bottom:6px';
     const row = el('div', 'invite-row'); panel.appendChild(row);
     const walk = el('button', 'big', '🚶 走過去'); walk.onclick = () => { $('#modal').hidden = true; islNavGo(b); }; row.appendChild(walk);
