@@ -6308,6 +6308,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-08T04:30', title: '🚢 潛水艇和小鎮事件', lines: [
+    ['🚢', '去海底城堡會坐潛水艇往下潛，看得到魚和氣泡；回來時會浮上海面'],
+    ['🏘️', '小島上會發生更多事：風箏卡在樹上、迷路的小狗、海灘撿垃圾、冰淇淋車'],
+    ['🎩', '還有兔子魔術師、小鴨找媽媽、廣場音樂會、鴿子郵差送信'],
+    ['📅', '一天最多 3 個，同一天不會重複']
+  ] },
   { id: '2026-12-08T04:00', title: '💬 對話變多了', lines: [
     ['🏝️', '小島居民有好多新的話可以說，也會告訴你朋友的消息'],
     ['❓', '點居民選「聊個話題」：居民問你問題，你選一個回答'],
@@ -8116,7 +8122,7 @@ function normalizeSave(g) {
   if (out.petSports != null) { if (!isObj(out.petSports)) delete out.petSports; else { const ps = out.petSports; Object.keys(ps).forEach(k => { if (!['races', 'gold'].includes(k) || !(Number.isFinite(ps[k]) && ps[k] >= 0 && ps[k] < 1e7)) delete ps[k]; else ps[k] = Math.floor(ps[k]); }); } }   // 🏅 寵物運動會
   if (out.hmis != null) { if (!isObj(out.hmis)) delete out.hmis; else { const h = out.hmis, okId = v => typeof v === 'string' && /^[a-z]{2,12}$/.test(v); if (h.d != null && !(typeof h.d === 'string' && h.d.length <= 12)) delete h.d; ['done', 'last', 'pick'].forEach(k => { if (h[k] == null) return; if (!isObj(h[k])) { delete h[k]; return; } h[k] = Object.fromEntries(Object.entries(h[k]).filter(([a, b]) => /^(teacher|librarian|tkd|d)$/.test(a) && (k === 'done' ? b === 1 : a === 'd' ? typeof b === 'string' && b.length <= 12 : okId(b)))); }); Object.keys(h).forEach(k => { if (!['d', 'done', 'last', 'pick'].includes(k)) delete h[k]; }); } }   // 📜 老師、館員、教練的任務
   if (out.pev != null) { if (!isObj(out.pev)) delete out.pev; else { const v = out.pev; if (v.d != null && !(typeof v.d === 'string' && v.d.length <= 12)) delete v.d; ['n', 'done'].forEach(k => { if (v[k] != null && !(Number.isInteger(v[k]) && v[k] >= 0 && v[k] < 1e6)) delete v[k]; }); if (v.last != null && !/^(petsick|petlost|pettrick|petmud)$/.test(v.last)) delete v.last; Object.keys(v).forEach(k => { if (!['d', 'n', 'last', 'done'].includes(k)) delete v[k]; }); } }   // 🐾 寵物事件今天幾次
-  if (out.islEv != null && !(isObj(out.islEv) && typeof out.islEv.d === 'string' && out.islEv.d.length <= 12 && Number.isInteger(out.islEv.n) && out.islEv.n >= 0 && out.islEv.n < 100)) delete out.islEv;   // 🗺️ 大地圖事件今天發生幾次
+  if (out.islEv != null && !(isObj(out.islEv) && typeof out.islEv.d === 'string' && out.islEv.d.length <= 12 && Number.isInteger(out.islEv.n) && out.islEv.n >= 0 && out.islEv.n < 100)) delete out.islEv; else if (out.islEv && out.islEv.done != null) { if (Array.isArray(out.islEv.done)) out.islEv.done = out.islEv.done.filter(x => typeof x === 'string' && x.length <= 12).slice(0, 20); else delete out.islEv.done; }   // 🗺️ 大地圖事件今天發生幾次
   if (out.vev != null) { if (!isObj(out.vev)) delete out.vev; else { const v = out.vev; if (v.d != null && !(typeof v.d === 'string' && v.d.length <= 12)) delete v.d; ['n', 'done'].forEach(k => { if (v[k] != null && !(Number.isInteger(v[k]) && v[k] >= 0 && v[k] < 1e6)) delete v[k]; }); if (v.last != null && !/^(faint|stolen|lost|sick|bday|rain|fight)$/.test(v.last)) delete v.last; Object.keys(v).forEach(k => { if (!['d', 'n', 'last', 'done'].includes(k)) delete v[k]; }); } }   // 🎬 朋友來玩的事件：今天幾次、上次哪一種、一共幫了幾次
   if (out.carLook != null) { if (!isObj(out.carLook)) delete out.carLook; else { const OKV = { c: /^(def|red|pink|purple|blue|sky|green|yellow|orange|white|black|gold)$/, st: /^(none|star|heart|flame|flower|bolt|paw|rainbow)$/, wh: /^(std|gold|star|rainbow|flower)$/, gl: /^(none|pink|blue|green|rainbow)$/ };
     Object.keys(out.carLook).forEach(id => { const l = out.carLook[id]; if (!/^(bike|suv|bus|truck|sports|robot|police|ambulance|dino|plane|sleigh)$/.test(id) || !isObj(l)) { delete out.carLook[id]; return; }
@@ -14799,14 +14805,51 @@ function openHighwayChase(lvPick) {
   say(P.gifts ? '小偷一路在掉東西，先撿回 5 個🎁！' : '追上去！跟小偷同一條車道，貼在他後面就抓到了');
   openHighwayChase.test = { move, me, th, get gap() { return gap; }, set gap(v) { gap = v; }, end: () => { t = LIMIT; }, obs, siren: useSiren, get sirenCd() { return sirenCd; }, plan: P, pet: usePet, get petT() { return petT; }, get petUses() { return petUses; }, get caught() { return caught; }, get gifts() { return gifts; }, get wind() { return wind; }, setWind: v => { windT = v; }, get catching() { return !!catchA; } };
 }
+/* 🏘️ 小鎮事件（家長 12/08：小鎮的事件多一些）：在小島上走著走著會發生，一天最多 3 個、同一天不會重複
+   每個都是一小段劇情＋一個小互動，做完有一點零用錢或心情 */
+function islEvNb() { const L = NEIGHBORS.filter(Boolean); return L[Math.floor(Math.random() * L.length)] || HOSTS.police; }
+function islEvReward(b, msg, nb) { if (b) addBells(b); kidMoodUp(5); if (nb) G.friends[nb.id] = (G.friends[nb.id] || 0) + 1; Sound.play('fanfare'); saveGame(); refreshTop(); toast(`${msg}${b ? `　💰 +${b}` : ''}`); }
+const ISL_TOWN_EVENTS = [
+  { id: 'kite', day: true, go: () => { const n = islEvNb(); vevScene([
+      { text: `${n.short}哭哭：「我的風箏卡在樹上了……」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.fillStyle = '#7a5230'; g.fillRect(268, 80, 14, 120); g.fillStyle = '#5fb760'; g.beginPath(); g.arc(275, 80, 48, 0, 7); g.fill(); g.fillStyle = '#ff8fb3'; g.beginPath(); g.moveTo(260, 50); g.lineTo(275, 30); g.lineTo(290, 50); g.lineTo(275, 70); g.fill(); vevNb(g, n, 200, 196, 1.6, { cry: true }); copDrawKid(g, 100, 198, 1, t, false, 1, 'worried'); } }],
+      () => repairGame({ title: '幫忙拿風箏', how: '點🍃搖一搖樹，風箏就會掉下來！', items: ['🍃'], n: 6, okText: '風箏掉下來了！', bg: '#e9f7e1' }, () => vevScene([{ text: `${n.short}：「謝謝你！我們一起放風箏吧！」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.strokeStyle = '#8a7a6a'; g.beginPath(); g.moveTo(200, 160); g.lineTo(280, 60 + Math.sin(t * 2) * 10); g.stroke(); g.fillStyle = '#ff8fb3'; g.beginPath(); const kx = 280, ky = 60 + Math.sin(t * 2) * 10; g.moveTo(kx - 15, ky); g.lineTo(kx, ky - 20); g.lineTo(kx + 15, ky); g.lineTo(kx, ky + 20); g.fill(); vevNb(g, n, 200, 196, 1.6, { happy: true }); copDrawKid(g, 120, 198 - Math.abs(Math.sin(t * 5)) * 6, 1, t, false, 1, 'joy'); } }], () => islEvReward(100, `🍃 幫${n.short}拿回風箏了！`, n)))); } },
+  { id: 'puppy', go: () => vevScene([
+      { text: '路邊有一隻小狗在發抖，好像迷路了……', draw: (g, W, H, t) => { vevBg(g, W, H, 'road', t); g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText('🐶', 230 + Math.sin(t * 20) * 1.5, 196); g.font = '18px sans-serif'; g.fillText('💧', 255, 160); copDrawKid(g, 120, 198, 1, t, false, 1, 'worried'); } }],
+      () => choiceWindow('🐶 迷路的小狗', '要怎麼幫小狗呢？', [['🍖 先給牠一點吃的', true], ['📞 打電話給狗狗警官', true], ['🏃 不管牠，跑走', false, '小狗好可憐，我們幫幫牠吧！']], () => vevScene([
+        { text: '狗狗警官來了：「謝謝你！我看看項圈……是阿布家走丟的小狗！」', draw: (g, W, H, t) => { vevBg(g, W, H, 'road', t); vevNb(g, HOSTS.police, 260, 196, 1.6, { happy: true }); g.font = '36px sans-serif'; g.textAlign = 'center'; g.fillText('🐶', 190, 196); copDrawKid(g, 110, 198, 1, t, false, 1, 'joy'); } },
+        { text: '小狗回到家了，一直搖尾巴說謝謝！', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.font = '36px sans-serif'; g.textAlign = 'center'; g.fillText('🐶', 190 + Math.sin(t * 8) * 4, 196 - Math.abs(Math.sin(t * 8)) * 6); vevHearts(g, 190, 140, t); copDrawKid(g, 110, 198, 1, t, false, 1, 'joy'); } }], () => islEvReward(120, '🐶 幫迷路的小狗找到家了！')))) },
+  { id: 'cleanup', day: true, go: () => vevScene([
+      { text: '海灘上有好多垃圾，海龜爺爺好難過……', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.fillStyle = '#f3dfae'; g.fillRect(0, 150, W, 70); g.fillStyle = '#7ec8e8'; g.fillRect(0, 130, W, 22); g.font = '22px sans-serif'; g.textAlign = 'center'; ['🥤', '📦', '🥤'].forEach((e, i) => g.fillText(e, 200 + i * 45, 190 + (i % 2) * 10)); g.font = '34px sans-serif'; g.fillText('🐢', 320, 196); copDrawKid(g, 110, 198, 1, t, false, 1, 'worried'); } }],
+      () => tapQuest({ icon: '🏖️', title: '海灘撿垃圾', how: '點🥤、📦、🍌，把垃圾撿起來！不要點到🐚和🦀喔！', good: ['🥤', '📦', '🍌'], bad: ['🐚', '🦀'], need: 10 }, () => vevScene([{ text: '海灘變乾淨了！海龜爺爺：「謝謝你，大海好開心！」', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.fillStyle = '#f3dfae'; g.fillRect(0, 150, W, 70); g.fillStyle = '#7ec8e8'; g.fillRect(0, 130, W, 22); g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText('🐢', 260, 196 - Math.abs(Math.sin(t * 4)) * 4); vevHearts(g, 260, 140, t); copDrawKid(g, 140, 198, 1, t, false, 1, 'joy'); } }], () => islEvReward(120, '🏖️ 海灘撿垃圾完成！')))) },
+  { id: 'icecream', day: true, go: () => vevScene([
+      { text: '叮咚叮咚～冰淇淋車來了！今天送小朋友免費試吃！', draw: (g, W, H, t) => { vevBg(g, W, H, 'road', t); g.fillStyle = '#ffffff'; g.fillRect(170, 120, 130, 70); g.fillStyle = '#ff8fb3'; g.fillRect(170, 112, 130, 14); g.fillStyle = '#26232a'; [195, 275].forEach(x => { g.beginPath(); g.arc(x, 192, 11, 0, 7); g.fill(); }); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🍦', 235, 165); copDrawKid(g, 100, 198, 1, t, false, 1, 'wow'); } }],
+      () => choiceWindow('🍦 選一個口味', '要哪一個口味呢？', [['🍓 草莓', true, '', '酸酸甜甜的草莓！'], ['🍫 巧克力', true, '', '濃濃的巧克力！'], ['🍦 香草', true, '', '香香的香草！']], o => vevScene([{ text: `好好吃！${o[0].slice(2)}冰淇淋涼涼的～記得吃完要擦嘴巴喔！`, draw: (g, W, H, t) => { vevBg(g, W, H, 'road', t); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🍦', 160, 150); copDrawKid(g, 140, 198, 1, t, false, 1, 'joy'); } }], () => { kidMoodUp(4); islEvReward(0, '🍦 吃到免費的冰淇淋了！'); }))) },
+  { id: 'magic', go: () => { const ans = Math.floor(Math.random() * 3); vevScene([
+      { text: '兔子魔術師：「各位小朋友！球藏在哪一個杯子裡呢？」', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); vevNb(g, { id: 'magic_bunny', name: '兔子魔術師', short: '魔術師', body: '#f4f4f8', edge: '#cfcfd8', belly: '#ffffff', inner: '#ffb3c7', ears: 'long', acc: 'hat', accColor: '#3a3240' }, 300, 196, 1.5, { happy: true }); g.fillStyle = '#e8505b'; [120, 180, 240].forEach((x, i) => { const sh = Math.sin(t * 6 + i * 2) * 20 * Math.max(0, 1 - t / 2.5); g.beginPath(); g.moveTo(x - 18 + sh, 196); g.lineTo(x - 12 + sh, 160); g.lineTo(x + 12 + sh, 160); g.lineTo(x + 18 + sh, 196); g.fill(); }); copDrawKid(g, 55, 198, .95, t, false, 1, 'wow'); } }],
+      () => { choiceWindow('🎩 球在哪裡？', '猜猜看，紅球在哪一個杯子下面？', [0, 1, 2].map(i => [`${['⬅️ 左邊', '⬆️ 中間', '➡️ 右邊'][i]}的杯子`, i === ans, '不是這個喔～再猜一次！']), () => vevScene([{ text: '答對了！紅球在這裡！大家拍手：「好厲害！」', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.fillStyle = '#e8505b'; g.beginPath(); g.arc(120 + ans * 60, 188, 9, 0, 7); g.fill(); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('👏', 180, 120); copDrawKid(g, 70, 198, 1, t, false, 1, 'joy'); } }], () => islEvReward(80, '🎩 猜中魔術師的杯子了！'))); islTownEvent.ans = ans; }); } },
+  { id: 'duckling', day: true, go: () => { const C = [['紅色', '#e8505b'], ['藍色', '#6fb7e8'], ['黃色', '#ffd23f']], ans = Math.floor(Math.random() * 3); vevScene([
+      { text: `小鴨寶寶哭著說：「我找不到媽媽……媽媽戴著${C[ans][0]}的帽子！」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🐥', 220 + Math.sin(t * 10), 196); g.font = '16px sans-serif'; g.fillText('💧', 240, 170); copDrawKid(g, 110, 198, 1, t, false, 1, 'worried'); } }],
+      () => { choiceWindow('🐥 幫小鴨找媽媽', '池塘邊有三隻鴨媽媽，哪一隻是小鴨的媽媽？', C.map((c, i) => [`🦆 戴${c[0]}帽子的鴨媽媽`, i === ans, `小鴨說媽媽戴的是${C[ans][0]}的帽子喔！`]), () => vevScene([{ text: '找到媽媽了！小鴨寶寶跳進媽媽的翅膀裡，「呱呱！謝謝你！」', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText('🦆', 230, 196); g.fillStyle = C[ans][1]; g.fillRect(218, 140, 24, 8); g.font = '24px sans-serif'; g.fillText('🐥', 262, 198 - Math.abs(Math.sin(t * 6)) * 6); vevHearts(g, 240, 120, t); copDrawKid(g, 120, 198, 1, t, false, 1, 'joy'); } }], () => islEvReward(100, '🐥 幫小鴨寶寶找到媽媽了！'))); islTownEvent.ans = ans; }); } },
+  { id: 'concert', go: () => { const L = NEIGHBORS.filter(Boolean).slice(0, 3); vevScene([
+      { text: '廣場上有一場小小音樂會！大家一起來唱歌跳舞！', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); L.forEach((n, i) => vevNb(g, n, 170 + i * 70, 196 - Math.abs(Math.sin(t * 5 + i)) * 6, 1.3, { happy: true })); g.font = '18px sans-serif'; g.textAlign = 'center'; for (let i = 0; i < 5; i++) g.fillText(i % 2 ? '🎵' : '🎶', 160 + i * 50, 100 - ((t * 40 + i * 20) % 60)); copDrawKid(g, 80, 198, 1, t, false, 1, 'joy'); } }],
+      () => tapQuest({ icon: '🎵', title: '小小音樂會', how: '點飄起來的🎵、🎶，跟著音樂打拍子！不要點到🔇喔！', good: ['🎵', '🎶'], bad: ['🔇'], need: 8 }, () => vevScene([{ text: '大家一起鞠躬！台下的居民拍手：「安可！安可！」', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); L.forEach((n, i) => vevNb(g, n, 170 + i * 70, 196, 1.3, { happy: true })); copDrawKid(g, 80, 198 - Math.abs(Math.sin(t * 6)) * 6, 1, t, false, 1, 'joy'); g.font = '24px sans-serif'; g.textAlign = 'center'; g.fillText('👏', 180, 110); } }], () => islEvReward(60, '🎵 音樂會好成功！')))); } },
+  { id: 'mail', go: () => { const n = islEvNb(), msgs = ['謝謝你常常陪我玩，你是我最好的朋友！', '下次來我家，我請你吃點心！', '我畫了一張你的畫，送給你！', '我好喜歡跟你在一起，每天都好開心！']; const m = msgs[Math.floor(Math.random() * msgs.length)]; vevScene([
+      { text: '鴿子郵差飛過來：「有一封你的信喔！」', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText('🕊️', 230 + Math.sin(t * 3) * 20, 110 + Math.sin(t * 6) * 6); g.font = '24px sans-serif'; g.fillText('✉️', 230, 150); copDrawKid(g, 120, 198, 1, t, false, 1, 'wow'); } },
+      { text: `是${n.short}寫的：「${m}」`, draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.fillStyle = '#fffaf0'; g.fillRect(150, 60, 150, 110); g.strokeStyle = '#e2d3b8'; g.lineWidth = 2; g.strokeRect(150, 60, 150, 110); vevNb(g, n, 225, 150, 1, { happy: true }); vevHearts(g, 225, 80, t); copDrawKid(g, 90, 198, 1, t, false, 1, 'joy'); } }], () => islEvReward(0, `✉️ 收到${n.short}的信了！`, n)); } }
+];
+function islTownEvent(id) {
+  const E = ISL_TOWN_EVENTS.find(e => e.id === id); if (!E) return false; const st = islEvState(); st.n = (st.n || 0) + 1; if (!Array.isArray(st.done)) st.done = []; st.done.push(id); saveGame(); if (typeof isl !== 'undefined' && isl) isl.path = [];
+  try { E.go(); } catch (e) { return false; } return true;
+}
 let islEvNext = 0;
 function islEvState() { if (!G.islEv || typeof G.islEv !== 'object') G.islEv = {}; if (G.islEv.d !== today()) { G.islEv.d = today(); G.islEv.n = 0; } return G.islEv; }
 function islEvTick() {
   const now = performance.now(); if (!islEvNext) { islEvNext = now + 45000; return; } if (now < islEvNext) return; islEvNext = now + 45000;   // 打開地圖 45 秒以後才會有第一次
   if (!isl || G.guide !== 'done' || copRun || dispatch || (typeof smis !== 'undefined' && smis) || !$('#modal').hidden || document.getElementById('vevScene') || (typeof xmasRun !== 'undefined' && xmasRun)) return;
-  const st = islEvState(); if (st.n >= 2) return;
+  const st = islEvState(); if (st.n >= 3) return;   // 一天最多 3 個小鎮事件（家長 12/08：小鎮事件多一些）
   const night = islPhase() === 'night';
   if (night && Math.random() < .3) islEvStart('meteor'); else if (Math.random() < .15) islEvStart('balloon');
+  else if (Math.random() < .45) { const done = Array.isArray(st.done) ? st.done : [], pool = ISL_TOWN_EVENTS.filter(e => !done.includes(e.id) && !(night && e.day)); if (pool.length) islTownEvent(pool[Math.floor(Math.random() * pool.length)].id); }
   else if (!st.q && !G.quarrel && Math.random() < .35 && islQuarrelStart()) { st.q = 1; saveGame(); }   // 💢 一天最多一次居民吵架
 }
 function islEvStart(kind) {
@@ -17136,6 +17179,7 @@ function travelTo(place) {
   cancelHold(); hideItemMenu();
   if (fufu.pose) fufuStandUp(false);
   if (place === 'sky') { heliTrip('up', () => travelArrive('sky')); return; }   // 🚁 天空島坐直升機
+  if (place === 'castle') { subTrip('down', () => travelArrive('castle')); return; }   // 🚢 海底城堡坐潛水艇
   if (typeof placeFee === 'function' && placeFee(place)) { askEntryFee(place, () => walkTrip(PLACES[place].name, () => travelArrive(place), place)); return; }   // 🎟️ 先付錢才出發
   walkTrip(PLACES[place].name, () => travelArrive(place), place);
 }
@@ -25904,6 +25948,7 @@ function openIsland() {
   setTimeout(() => { try { if (isl && !G.introBig && G.guide === 'done' && !(navigator.webdriver && !window.TOUR_AUTO) && $('#modal').hidden) islBigTour(); } catch (e) {} }, 1400);   // 🎬 主島變大的介紹（只播一次；自動測試的時候不自己播）
   crashCrumb('去小島');
   if (isl) return;
+  if (G.away && G.away.place === 'castle' && !subTrip.up && G.guide === 'done') { subTrip('up', () => { subTrip.up = true; try { openIsland(); } finally { subTrip.up = false; } }); return; }   // 🚢 從海底城堡回來：潛水艇先浮上去
   if (G.away && G.away.place === 'sky' && !heliTrip.landing && G.guide === 'done') { heliTrip('down', () => { heliTrip.landing = true; try { openIsland(); } finally { heliTrip.landing = false; } }); return; }   // 🚁 從天空島下來：先坐直升機降落
   if (resting) { toast('現在是休息時間喔'); return; }
   cancelHold(); hideItemMenu();
@@ -27346,6 +27391,53 @@ function heliTrip(dir, done) {
   };
   raf = requestAnimationFrame(tick);
   heliTrip.test = { finish };
+}
+/* 🚢 坐潛水艇去海底城堡（家長 12/08：去城堡是坐潛水艇，動畫也要是潛水艇）：
+   海面上的潛水艇關上蓋子 → 往下潛，海水越來越深藍、氣泡往上冒、魚游過去、光線一條一條 → 海底的珊瑚城堡亮起來；回去時倒過來往上浮 */
+function subTrip(dir, done) {
+  crashCrumb(dir === 'down' ? '坐潛水艇去海底城堡' : '坐潛水艇回海面');
+  const w = openGameWindow(dir === 'down' ? '🚢 坐潛水艇去海底城堡' : '🚢 坐潛水艇回海面', dir === 'down' ? '關好艙門～潛水艇要往下潛囉！咕嚕咕嚕……' : '要浮上去囉～');
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const W = 360, H = 240, { g } = gameCanvas(w.stage, W, H);
+  let live = true, raf = 0; const t0 = performance.now(), DUR = 4200;
+  try { Sound.play('whoosh'); speak(dir === 'down' ? '下潛！' : '上浮！'); } catch (e) {}
+  const finish = () => { if (!live) return; live = false; cancelAnimationFrame(raf); gameCleanup = null; closeGameWindow(); $('#modal').hidden = true; done && done(); };
+  gameCleanup = () => { live = false; cancelAnimationFrame(raf); };
+  const skip = el('button', 'big alt', '⏩ 到了'); skip.onclick = finish; w.btns.appendChild(skip);
+  const fish = [0, 1, 2, 3, 4, 5].map(i => ({ y: 30 + i * 34, sp: 26 + (i * 13) % 30, c: ['#ffb02e', '#ff8fb3', '#6fe0c8', '#ffd23f', '#b18cff', '#ff7b7b'][i], dir: i % 2 ? 1 : -1, off: i * 71 }));
+  const sub = (x, y, t, u) => {   // 自己畫的黃色潛水艇（圓窗裡是小可愛）
+    g.save(); g.translate(x, y); g.rotate(Math.sin(t * 2) * .04 + (dir === 'down' ? .08 : -.08) * Math.min(1, u * 4));
+    g.fillStyle = '#e0a800'; g.fillRect(-6, -30, 16, 14); g.fillRect(4, -40, 4, 12); g.fillRect(4, -40, 12, 4);   // 艙塔＋潛望鏡
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(0, 0, 46, 22, 0, 0, 7); g.fill(); g.strokeStyle = '#c99200'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#e0a800'; g.save(); g.translate(-48, 0); g.scale(1, Math.abs(Math.cos(t * 18))); g.fillRect(-3, -12, 6, 24); g.restore();   // 螺旋槳
+    [-20, 24].forEach(px => { g.fillStyle = '#9fd6ff'; g.beginPath(); g.arc(px, -1, 7, 0, 7); g.fill(); g.strokeStyle = '#c99200'; g.lineWidth = 2.5; g.stroke(); });
+    g.fillStyle = '#bfe6f6'; g.beginPath(); g.arc(2, -2, 12, 0, 7); g.fill(); g.strokeStyle = '#c99200'; g.lineWidth = 3; g.stroke();
+    g.save(); g.beginPath(); g.arc(2, -2, 11, 0, 7); g.clip(); g.translate(2, 16); g.scale(.26, .26); try { if (kidBaby()) drawBabyKid(g, { t }); else drawGirl(g, { t, blink: false, outfit: currentOutfit(), face: 'joy', stage: kidLookStage() }); } catch (e) {} g.restore();
+    g.restore();
+  };
+  const tick = now => {
+    if (!live) return;
+    const k = Math.min(1, (now - t0) / DUR), t = (now - t0) / 1000, u = dir === 'down' ? k : 1 - k;   // u：0＝海面、1＝海底
+    const sea = g.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, `hsl(200,70%,${62 - u * 38}%)`); sea.addColorStop(1, `hsl(215,70%,${45 - u * 32}%)`); g.fillStyle = sea; g.fillRect(0, 0, W, H);
+    const sy = 60 - u * 360;   // 海面越來越上面
+    if (sy > -20) { g.fillStyle = '#bfe8ff'; g.fillRect(0, 0, W, sy); g.fillStyle = 'rgba(255,255,255,.7)'; for (let x = 0; x < W; x += 24) { g.beginPath(); g.arc(x + (t * 20) % 24, sy, 8, Math.PI, 0); g.fill(); } }
+    g.globalAlpha = .12 + u * .08; g.fillStyle = '#ffffff'; for (let i = 0; i < 5; i++) { const x = 40 + i * 75 + Math.sin(t + i) * 6; g.beginPath(); g.moveTo(x, Math.max(0, sy)); g.lineTo(x + 30, Math.max(0, sy)); g.lineTo(x - 20, H); g.lineTo(x - 40, H); g.fill(); } g.globalAlpha = 1;   // 一條一條的光
+    fish.forEach(f => { const fx = ((f.off + t * f.sp * f.dir * 2) % (W + 60) + W + 60) % (W + 60) - 30, fy = f.y + (dir === 'down' ? -1 : 1) * ((t * 50) % H) * 0; const yy = ((f.y - u * 260) % H + H) % H; if (yy < sy + 10) return; g.save(); g.translate(fx, yy); g.scale(f.dir, 1); g.fillStyle = f.c; g.beginPath(); g.ellipse(0, 0, 10, 6, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-8, 0); g.lineTo(-15, -6); g.lineTo(-15, 6); g.fill(); g.fillStyle = '#26232a'; g.beginPath(); g.arc(5, -1.5, 1.4, 0, 7); g.fill(); g.restore(); });
+    for (let i = 0; i < 14; i++) { const bx = (i * 53) % W + Math.sin(t * 2 + i) * 5, by = H - ((t * 70 + i * 37) % (H + 20)); if (by < sy) continue; g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.beginPath(); g.arc(bx, by, 2 + i % 3, 0, 7); g.stroke(); }   // 氣泡往上冒
+    const by0 = H + 140 - u * 160;   // 海底和城堡從下面升上來
+    if (by0 < H + 40) { g.fillStyle = '#e8d4a0'; g.beginPath(); g.ellipse(W / 2, by0 + 30, W, 40, 0, 0, 7); g.fill();
+      [[40, '#ff8fb3'], [300, '#ff7b7b'], [80, '#7bd389'], [270, '#6fe0c8']].forEach(([x, c], i) => { g.strokeStyle = c; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, by0 + 6); g.quadraticCurveTo(x + Math.sin(t * 2 + i) * 10, by0 - 20, x + Math.sin(t * 2 + i) * 4, by0 - 40); g.stroke(); });
+      const cx = W / 2, cy = by0; g.fillStyle = 'rgba(255,230,160,' + (.25 + .15 * Math.sin(t * 3)) + ')'; g.beginPath(); g.arc(cx, cy - 40, 70, 0, 7); g.fill();
+      g.fillStyle = '#ffd0e0'; g.fillRect(cx - 50, cy - 50, 100, 54); g.fillRect(cx - 66, cy - 80, 28, 84); g.fillRect(cx + 38, cy - 80, 28, 84); g.fillRect(cx - 14, cy - 96, 28, 50);
+      g.fillStyle = '#ff8fb3'; [[cx - 52, cy - 80, 16], [cx + 52, cy - 80, 16], [cx, cy - 96, 18]].forEach(([x, y, r]) => { g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r * 1.6); g.lineTo(x + r, y); g.fill(); });
+      g.fillStyle = '#9b5a8a'; g.beginPath(); g.arc(cx, cy - 8, 13, Math.PI, 0); g.fillRect(cx - 13, cy - 8, 26, 12); g.fill(); g.fillStyle = '#ffe9a8'; [[cx - 52, cy - 50], [cx + 52, cy - 50], [cx, cy - 66]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }); }
+    const sx = W / 2 + Math.sin(t * 1.5) * 14, syy = dir === 'down' ? (k < .12 ? sy + 4 + k * 200 : H * .42) : (k > .88 ? sy + 4 + (1 - k) * 200 : H * .42);
+    sub(sx, syy + Math.sin(t * 3) * 3, t, u);
+    if (k >= 1) { finish(); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  subTrip.test = { finish };
 }
 /* 天空島：主島上方的雲裡，看得到一點點（走不到，要坐直升機） */
 function islDrawSkyIsle(ctx, now) {
@@ -42591,7 +42683,7 @@ function vilPlay(id) {
       if (S.ch >= 3) { addBells(400); toast(`🦹➡️😇 ${V.name}變成好朋友了！${C.gift} 💰 +400`); } else { addBells(120); toast(`🦹 ${V.name}第 ${S.ch} 章完成！明天繼續第 ${S.ch + 1} 章～ 💰 +120`); } saveGame(); refreshTop(); }));
 }
 function tapQuest(cfg, onWin, onLose) {   // 共用的點點看：點對的東西、不要點到壞的；時間內集滿就過關
-  const w = openGameWindow(`🦹 ${cfg.title}`, cfg.how); const { cv, g, W, H, pos } = beaverCanvas(w, 230); let raf = 0, last = performance.now();
+  const w = openGameWindow(`${cfg.icon || '🦹'} ${cfg.title}`, cfg.how); const { cv, g, W, H, pos } = beaverCanvas(w, 230); let raf = 0, last = performance.now();
   const S = { t: 0, n: 0, bad: 0, items: [], next: .2, done: false }, LIMIT = 40;
   const fin = ok => { if (S.done) return; S.done = true; cancelAnimationFrame(raf); w.btns.innerHTML = ''; w.status.textContent = ok ? '🎉 成功了！' : '時間到了，再試一次吧！';
     if (ok) { const b = el('button', 'big', '繼續 →'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; onWin && onWin(); }; w.btns.appendChild(b); Sound.play('fanfare'); } else if (onLose) { const b = el('button', 'big', '繼續 →'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; onLose(); }; w.btns.appendChild(b); } else { const b = el('button', 'big', '再試一次'); b.onclick = () => tapQuest(cfg, onWin); w.btns.appendChild(b); leaveButton(w); } };
