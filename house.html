@@ -481,6 +481,11 @@ button.pass { font: inherit; }
 .rest-overlay { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; padding: 24px; text-align: center; background: linear-gradient(#2b3a67, #4a5a8a); color: #fff; }
 .rest-overlay[hidden] { display: none; }
+.pr-h { font-weight: 900; margin: 12px 0 6px; font-size: 16px; color: #4a3b2a; }
+.pr-row { display: flex; gap: 10px; padding: 6px 4px; border-bottom: 1px dashed #eadfcd; font-size: 14px; } .pr-row b { flex: 0 0 96px; color: #8a5a33; } .pr-row span { flex: 1; white-space: pre-wrap; }
+.pr-chart { display: flex; align-items: flex-end; justify-content: space-around; gap: 4px; height: 160px; padding: 6px; background: #fffaf2; border-radius: 12px; }
+.pr-col { display: flex; flex-direction: column; align-items: center; flex: 1; font-size: 11px; } .pr-bar { width: 70%; max-width: 30px; background: #7bc4e8; border-radius: 6px 6px 0 0; } .pr-bar.over { background: #ff9f6b; }
+.pr-n { font-weight: 800; color: #4a3b2a; } .pr-d { white-space: pre; text-align: center; color: #8a7a6a; line-height: 1.2; margin-top: 2px; }
 .rest-pic { margin-bottom: 4px; } .rest-zz[hidden] { display: none; }
 .rest-zz { font-size: 96px; animation: restBob 2.4s ease-in-out infinite; }
 @keyframes restBob { 50% { transform: translateY(-10px); } }
@@ -6406,6 +6411,9 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T03:00', title: '📋 家長小報告', lines: [
+    ['📋', '「⚙️ 設定」裡多了家長小報告：今天玩了幾分鐘、玩了哪些小遊戲、最近 7 天每天玩多久']
+  ] },
   { id: '2026-12-10T02:00', title: '🙅 要自己動手玩才有獎勵', lines: [
     ['🏃', '跑步、接力、賽車、放風箏：一下都沒按、讓它自己跑完，就沒有獎金'],
     ['🐭', '院子裡追小偷鼠：40 秒到了小偷鼠會跌倒，還是要自己走過去抓；腳印也要自己去踩'],
@@ -21039,6 +21047,56 @@ function restSettings(body) {
   body.appendChild(pinBtn);
   if (c.pin) body.appendChild(note('忘記密碼：要輸入密碼的地方都有「忘記密碼？」，大人答對一題乘法就能清掉重設。'));
 }
+/* 📋 家長小報告（家長 12/10）：每天記「玩了幾秒、開了哪些小遊戲、賺了多少」，存在這台機器（myHouse_playLog），只留最近 14 天。
+   在「⚙️ 設定」裡（有家長密碼就要先輸入）按「📋 家長小報告」看：今天玩了多久、玩了什麼、最近 7 天每天幾分鐘。 */
+const PLAY_LOG_KEY = 'myHouse_playLog';
+let playLogMem = null, playLogDirty = 0;
+function playLogDayNum(k) { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(k); return m ? +m[1] * 10000 + +m[2] * 100 + +m[3] : 0; }
+function playLogAll() {
+  if (!playLogMem) { let o = null; try { o = JSON.parse(lsGet(PLAY_LOG_KEY) || 'null'); } catch (e) { o = null; } playLogMem = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+    Object.keys(playLogMem).forEach(k => { const x = playLogMem[k]; if (!playLogDayNum(k) || !x || typeof x !== 'object') delete playLogMem[k]; else { if (!(x.s >= 0 && x.s < 864000)) x.s = 0; if (!x.g || typeof x.g !== 'object' || Array.isArray(x.g)) x.g = {}; } }); }
+  return playLogMem;
+}
+function playLogDay(d) {
+  const all = playLogAll(); d = d || today();
+  if (!all[d]) { all[d] = { s: 0, g: {}, e0: G.earned || 0, e: G.earned || 0 }; const ks = Object.keys(all).sort((a, b) => playLogDayNum(a) - playLogDayNum(b)); while (ks.length > 14) delete all[ks.shift()]; }
+  return all[d];
+}
+function playLogSave() { if (playLogMem) lsSet(PLAY_LOG_KEY, JSON.stringify(playLogMem)); playLogDirty = 0; }
+function playLogGame(title) {   // openGameWindow 呼叫：記下開了哪一個小遊戲
+  try { const t = String(title || '').replace(/^[^\u4e00-\u9fffA-Za-z0-9]+/, '').slice(0, 20); if (!t || /演完了|輪盤|選一|想玩什麼/.test(t)) return; const x = playLogDay(); x.g[t] = Math.min(999, (x.g[t] || 0) + 1);
+    const ks = Object.keys(x.g); if (ks.length > 60) delete x.g[ks[0]]; playLogSave(); } catch (e) {}
+}
+function playLogTick(now, visible) {
+  if (!(visible === undefined ? document.visibilityState === 'visible' : visible) || resting || parentPaused(now || Date.now())) return;
+  const x = playLogDay(); x.s += 1; x.e = G.earned || 0; if (++playLogDirty >= 15) playLogSave();
+}
+window.addEventListener('pagehide', () => { try { playLogSave(); } catch (e) {} });
+function openParentReport() {
+  playLogSave(); const card = plainModalCard(); closeGameWindow(); card.innerHTML = '';
+  const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  card.appendChild(el('h2', '', '📋 家長小報告'));
+  const all = playLogAll(), d = today(), t = all[d] || { s: 0, g: {}, e0: G.earned, e: G.earned }, c = restCfg(), mins = Math.floor(t.s / 60);
+  const lim = !c.on ? '（時間提醒關掉了）' : c.mode === 'day' ? `（一天上限 ${c.daily + (restState().day === d ? restState().extra || 0 : 0)} 分鐘）` : `（每玩 ${c.play} 分鐘休息 ${c.rest} 分鐘）`;
+  const row = (k, v) => { const r = el('div', 'pr-row'); r.append(el('b', '', k), el('span', '', v)); card.appendChild(r); };
+  card.appendChild(el('div', 'pr-h', '📅 今天'));
+  row('⏱️ 玩了', `${mins} 分鐘 ${lim}`);
+  const gs = Object.entries(t.g || {}).sort((a, b) => b[1] - a[1]);
+  row('🎮 小遊戲', gs.length ? gs.slice(0, 12).map(([n, k]) => k > 1 ? `${n} ×${k}` : n).join('、') : '還沒有玩小遊戲');
+  row('💰 賺了', `${fmt(Math.max(0, (t.e || 0) - (t.e0 || 0)))} 元`);
+  try { const sm = sessionSummary(); if (sm) row('📝 這次打開做了', sm.replace(/^今天做了：\n/, '').split('\n').join('、')); } catch (e) {}
+  card.appendChild(el('div', 'pr-h', '📊 最近 7 天（分鐘）'));
+  const chart = el('div', 'pr-chart'); card.appendChild(chart); const days = [];
+  for (let i = 6; i >= 0; i--) { const dt = new Date(); dt.setDate(dt.getDate() - i); days.push([`${dt.getFullYear()}-${dt.getMonth() + 1}-${dt.getDate()}`, `${dt.getMonth() + 1}/${dt.getDate()}`, '日一二三四五六'[dt.getDay()]]); }
+  const mx = Math.max(30, ...days.map(([k]) => Math.floor(((all[k] || {}).s || 0) / 60)));
+  days.forEach(([k, lab, wd]) => { const m = Math.floor(((all[k] || {}).s || 0) / 60), col = el('div', 'pr-col'), bar = el('div', 'pr-bar'); bar.style.height = Math.max(2, Math.round(m / mx * 110)) + 'px'; if (c.on && c.mode === 'day' && m > c.daily) bar.classList.add('over');
+    col.append(el('div', 'pr-n', String(m)), bar, el('div', 'pr-d', `${lab}\n(${wd})`)); chart.appendChild(col); });
+  const wk = days.reduce((a, [k]) => a + Math.floor(((all[k] || {}).s || 0) / 60), 0), on = days.filter(([k]) => ((all[k] || {}).s || 0) >= 60).length;
+  card.appendChild(note(`這 7 天一共 ${wk} 分鐘，有 ${on} 天有玩。時間只算畫面開著、沒有在家長設定的時候；只存在這台機器，最多留 14 天。`));
+  const ok = el('button', 'big', '好'); ok.onclick = () => { $('#modal').hidden = true; }; card.appendChild(ok);
+  $('#modal').hidden = false;
+}
+setInterval(() => { try { playLogTick(); } catch (e) {} }, 1000);
 setInterval(() => { try { restTick(); } catch (e) { /* 提醒出錯也不能讓遊戲壞掉 */ } }, 1000);
 setInterval(() => { try { if (!resting) { themeTick(); refreshThemeBtn(); } } catch (e) {} }, 1500);
 setTimeout(() => { if (sessionLog.earned0 == null) sessionLog.earned0 = G.earned; }, 0);
@@ -22660,6 +22718,7 @@ function tabSave(body) {
   ib.onclick = () => playIntro();
   body.appendChild(ib);
   restSettings(body);
+  { const rb = el('button', 'mini', '📋 家長小報告：今天玩了多久、玩了什麼'); rb.onclick = () => openParentReport(); body.appendChild(rb); }
   // 👇 小手教學：可以關掉，也可以再打開重看一次
   body.appendChild(h3('👇 小手教學'));
   const gOn = G.guide !== 'done';
@@ -23537,6 +23596,7 @@ function openGameWindow(title, howTo) {
   card.innerHTML = '';
   card.classList.add('game-card', 'in-game'); card.classList.remove('game-big');
   gamePlayReset();   // 💰 重新算這一場玩了多久
+  try { playLogGame(title); } catch (e) {}   // 📋 家長小報告
   card.appendChild(el('h2', '', title));
   try { Sound.setSpecial(gameMusicFor(title)); } catch (e) {}   // 🎮 家裡的背景音樂先停，換成搭配這個小遊戲的音樂
   if (restIsDue()) setTimeout(forceRestNow, 0); // 時間已經到了（在寬限中）：不能再開新的一局
