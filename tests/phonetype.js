@@ -34,7 +34,7 @@ const path = require('path');
       G.alarms[0].h = now.getHours(); G.alarms[0].m = now.getMinutes(); alarmTick(); await w(100); alarmRing.test.snooze(); await w(100);
       o.snooze = G.alarms.length === 2 && G.alarms[1].once === 1 && G.alarms[0].d === today(); alarmTick(); await w(100); o.noTwice = !document.getElementById('alarmRing');
       for (let i = 0; i < 6; i++) alarmAdd(1, 1, 'eat'); o.max = G.alarms.length === ALARM_MAX;
-      G.alarmStamp = 6; alarmRing(G.alarms[0]); const b1 = G.bells; alarmRing.test.stop(); o.seven = G.alarmStamp === 7 && G.bells === b1 + 320;
+      G.alarmStamp = 6; G.alarmStampD = ''; alarmRing(G.alarms[0]); const b1 = G.bells; alarmRing.test.stop(); o.seven = G.alarmStamp === 7 && G.bells === b1 + 320;
       const bad = JSON.parse(JSON.stringify(G)); bad.alarms = [{ h: 25, m: 0, task: 'wake' }, { h: 7, m: 30, task: 'eat', on: 1 }, 'x']; bad.alarmStamp = -3; const nb = normalizeSave(bad);
       o.save = nb.alarms.length === 1 && nb.alarms[0].h === 7 && !('alarmStamp' in nb);
     } catch (e) { o.err = String(e.stack).slice(0, 300); }

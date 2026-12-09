@@ -29,7 +29,7 @@ const path = require('path');
     arrive(); vevStart('stolen'); vevScene.test.close(); await w(50);
     o.prints = vev.step === 'prints' && vev.prints.length >= 1 && /腳印/.test(bar().textContent) && vevDrawEntries().length === vev.prints.length;
     const p0 = vev.prints[0], sp = iso(p0.x, p0.y, 0); o.tapPrint = vevTap({ x: sp.x, y: sp.y }) && p0.got;
-    vev.prints.slice(1).forEach(q => { fufu.x = q.x; fufu.y = q.y; vevTick(performance.now()); }); o.walkPrints = vev.step === 'chase';
+    fufu.cmdAt = performance.now(); vev.prints.slice(1).forEach(q => { fufu.x = q.x; fufu.y = q.y; vevTick(performance.now()); }); o.walkPrints = vev.step === 'chase';
     vevKeyUse(); await w(100); o.chase = vev.step === 'game' && /追小偷鼠/.test(document.querySelector('.game-card').textContent);
     vevChase.test.end(); await w(1600); o.stolenEnd = /小偷鼠/.test(document.querySelector('.vev-cap').textContent); vevScene.test.close(); vevScene.test.close(); await w(50);
     o.stolenDone = !vev && G.vev.done === 2;

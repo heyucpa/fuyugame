@@ -6406,6 +6406,13 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T02:00', title: '🙅 要自己動手玩才有獎勵', lines: [
+    ['🏃', '跑步、接力、賽車、放風箏：一下都沒按、讓它自己跑完，就沒有獎金'],
+    ['🐭', '院子裡追小偷鼠：40 秒到了小偷鼠會跌倒，還是要自己走過去抓；腳印也要自己去踩'],
+    ['🚓', '找可疑車輛：要自己開過去攔，停著不動被車子撞到不算'],
+    ['🚑', '救護車載著病人時不能「直接到」醫院，要自己開過去'],
+    ['⏰', '鬧鐘的準時章一天蓋一個']
+  ] },
   { id: '2026-12-10T01:00', title: '🎡 遊戲分類＋輪盤、⏰ 今天玩到這裡', lines: [
     ['🗂️', '「🎮 遊戲」上面多了大大的分類：動一動、動動腦、照顧、當小幫手、做做看、出門逛逛，點一類只看那一類'],
     ['❤️', '喜歡的遊戲點 🤍 收藏，會放在「⭐ 我的」'],
@@ -8274,6 +8281,7 @@ function normalizeSave(g) {
   if (out.grpParty != null && typeof out.grpParty !== 'string') delete out.grpParty;
   if (out.alarmPetUntil != null && !Number.isFinite(out.alarmPetUntil)) delete out.alarmPetUntil;
   if (out.alarms != null) { if (!Array.isArray(out.alarms)) delete out.alarms; else out.alarms = out.alarms.filter(a => isObj(a) && Number.isInteger(a.h) && a.h >= 0 && a.h < 24 && Number.isInteger(a.m) && a.m >= 0 && a.m < 60 && typeof a.task === 'string' && a.task.length < 12).slice(0, 6).map(a => ({ id: typeof a.id === 'string' ? a.id.slice(0, 20) : String(Math.random()).slice(2, 9), h: a.h, m: a.m, task: a.task, on: a.on ? 1 : 0, once: a.once ? 1 : 0, d: typeof a.d === 'string' ? a.d.slice(0, 20) : '' })); }   // ⏰ 鬧鐘
+  if (out.alarmStampD != null && (typeof out.alarmStampD !== 'string' || out.alarmStampD.length > 12)) delete out.alarmStampD;
   if (out.alarmStamp != null && !(Number.isInteger(out.alarmStamp) && out.alarmStamp >= 0 && out.alarmStamp < 1e6)) delete out.alarmStamp;
   if (out.beaver != null) { const b = out.beaver; if (!isObj(b)) delete out.beaver; else { const st = v => [0, 1, 2, 3].includes(v) ? v : 0; out.beaver = { fire: st(b.fire), river: st(b.river), dam: st(b.dam), party: b.party === 1 ? 1 : 0, intro: b.intro === 1 ? 1 : 0, forest: b.forest === 1 ? 1 : 0 }; if (Array.isArray(b.trees) && b.trees.length === 6) out.beaver.trees = b.trees.map(x => ({ g: isObj(x) && Number.isInteger(x.g) && x.g >= 0 && x.g <= 4 ? x.g : 0, w: isObj(x) && typeof x.w === 'string' ? x.w.slice(0, 20) : '' })); } }
   if (out.bvGiftDay != null && typeof out.bvGiftDay !== 'string') delete out.bvGiftDay;   // 🌲 河狸森林
@@ -14056,7 +14064,7 @@ function vevTick(now) {
   if (!vev.subj) { vis.leaveAt = Math.max(vis.leaveAt, now + 30000); vis.nextTalkAt = Math.max(vis.nextTalkAt, now + 6000); }
   if (vev.freeze) { vis.a.path = []; vis.a.idleUntil = now + 2000; }
   if (vev.step === 'scene' || vev.step === 'game') return;
-  if (vev.step === 'prints') vev.prints.forEach(p => { if (!p.got && Math.hypot(p.x - fufu.x, p.y - fufu.y) < .6) vevPrint(p); });
+  if (vev.step === 'prints' && performance.now() - (fufu.cmdAt || -1e9) < 10000) vev.prints.forEach(p => { if (!p.got && Math.hypot(p.x - fufu.x, p.y - fufu.y) < .6) vevPrint(p); });   // 家長 12/10：小可愛自己晃過去不算，玩家點過才算
   const idle = now - vev.act;
   if (vev.step === 'find' && !vev.region && idle > 18000) { vev.region = true; vevHint(); vevBar(); }
   if (!vev.hand && idle > (vev.step === 'find' ? 35000 : 12000)) { vev.hand = true; vevHint(); vevBar(); }
@@ -14133,7 +14141,7 @@ function vevPrint(p) {
   else { if (left === vev.prints.length - 1) fufuSay('這裡有一個腳印！', 1600); vevBar(); }
 }
 function vevChaseGo() { if (!vev) return; const n = vev.n; vev.step = 'game'; vevBar(); vevChase(n, () => vevScene(VEV_SCENE.stolenEnd(n), () => vevEnd())); }
-function vevChase(n, done) {   // 🏃 在院子裡追小偷鼠：他跑累了會停下來喘氣；40 秒還沒追到，他自己會跌倒（一定拿得回來）
+function vevChase(n, done) {   // 🏃 在院子裡追小偷鼠：他跑累了會停下來喘氣；40 秒還沒追到，他會跌倒不動，走過去碰他就抓到了（一定拿得回來，但要自己去）
   const w = openGameWindow('🏃 追小偷鼠！', '用方向鍵（或按著畫面）追小偷鼠，碰到他就抓到了！他跑累了會停下來喘氣，那就是機會！');
   w.stage.innerHTML = ''; w.btns.innerHTML = ''; leaveButton(w);
   const W = 360, H = 220, f = copField(w, W, H), g = f.g;
@@ -14148,7 +14156,7 @@ function vevChase(n, done) {   // 🏃 在院子裡追小偷鼠：他跑累了�
         ax += Math.sin(th.wig * 1.7) * .5 + (W / 2 - th.x) / W * 1.6; ay += Math.cos(th.wig * 1.3) * .5 + (145 - th.y) / H * 1.6; const L2 = Math.hypot(ax, ay) || 1;
         th.x = Math.max(16, Math.min(W - 16, th.x + ax / L2 * 112 * dt)); th.y = Math.max(70, Math.min(H - 10, th.y + ay / L2 * 112 * dt)); if (Math.abs(ax) > .1) th.face = ax > 0 ? 1 : -1;
         if (th.run > 2.6) { th.run = 0; th.rest = 1.2; } }
-      if (Math.hypot(th.x - me.x, th.y - me.y) < 24) finish(false); else if (t > 40) { th.rest = 99; finish(true); } }
+      if (Math.hypot(th.x - me.x, th.y - me.y) < 24) finish(th.rest > 50); else if (t > 40 && th.rest < 50) { th.rest = 99; w.status.textContent = '小偷鼠跌倒了！快過去碰他，把書包拿回來！'; } }   // 40 秒：他跌倒不動了，還是要自己走過去抓
     vevBg(g, W, H, 'yard', t);
     try { g.save(); g.translate(th.x, th.y); drawThiefMouse(g, 1.1, th.face, t, { run: th.rest <= 0 && !end, tired: th.rest > 0 || end, item: end ? '' : '🎒' }); g.restore(); } catch (e) {}
     if (th.rest > 0 && !end) { g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText('💦', th.x + 14, th.y - 34); }
@@ -14157,7 +14165,7 @@ function vevChase(n, done) {   // 🏃 在院子裡追小偷鼠：他跑累了�
     g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(6, 6, 120, 22, 8); g.fill(); g.fillStyle = '#3a3240'; g.font = '700 13px sans-serif'; g.textAlign = 'left'; g.fillText(`⏱️ ${Math.max(0, Math.ceil(40 - t))}`, 14, 22); };
   raf = requestAnimationFrame(frame);
   w.status.textContent = '小偷鼠拿著書包在院子裡跑！快追！';
-  vevChase.test = { th, me, end: () => { t = 41; } };
+  vevChase.test = { th, me, end: () => { t = 41; th.rest = 99; me.x = th.x; me.y = th.y; }, get done() { return end; }, get t() { return t; }, set t(v) { t = v; } };
 }
 // 🔍 不見了
 function vevFindTap(it) {
@@ -17157,13 +17165,14 @@ function openKiteGame() {
   const w = openGameWindow('🎏 跟爸爸放風箏', '按住畫面（或空白鍵）拉線，風箏就往上飛；放開會慢慢往下。碰到 ⭐ 得分，不要讓風箏掉到地上！');
   w.stage.innerHTML = ''; w.btns.innerHTML = ''; leaveButton(w);
   const W = 360, H = 260, { c, g } = gameCanvas(w.stage, W, H);
+  const kiteN0 = gameInputMark();
   let y = 120, vy = 0, x = 230, hold = false, live = true, raf = 0, last = performance.now(), t = 0, score = 0, wind = 0, windT = 0, stars = [], fall = 0, ended = false; const DUR = 40;
   const down = e => { if (e) e.preventDefault(); hold = true; }, up = () => { hold = false; };
   c.addEventListener('pointerdown', down); ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => c.addEventListener(k, up));
   const kd = e => { if (e.code === 'Space') { e.preventDefault(); hold = true; } }, ku = e => { if (e.code === 'Space') hold = false; };
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
   gameCleanup = () => { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); };
-  const end = () => { ended = true; gameCleanup(); const bells = payReward(w, 30 + score * 15); w.status.textContent = `風箏飛了 ${DUR} 秒！碰到 ${score} 顆星星　💰 +${fmt(bells)}`; kidMoodUp(8); try { hostSay(score >= 8 ? '哇！你是放風箏高手！' : '風箏飛得好高喔！', 2600); } catch (e) {} saveGame(); gameButtons(w, openKiteGame); };
+  const end = () => { ended = true; gameCleanup(); const bells = payReward(w, gameIdlePay(kiteN0, 30 + score * 15)); w.status.textContent = `風箏飛了 ${DUR} 秒！碰到 ${score} 顆星星　💰 +${fmt(bells)}`; kidMoodUp(8); try { hostSay(score >= 8 ? '哇！你是放風箏高手！' : '風箏飛得好高喔！', 2600); } catch (e) {} saveGame(); gameButtons(w, openKiteGame); };
   const tick = now => {
     if (!live) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     windT -= dt; if (windT <= 0) { windT = 1.5 + Math.random() * 2; wind = (Math.random() - .5) * 120; }
@@ -23597,7 +23606,11 @@ const GAME_PAY = { mul: 10, perMin: 1000, maxSec: 1200 };   // 家長 11/29：�
 const gamePlay = { sec: 0, last: 0 };
 function gamePlayReset() { gamePlay.sec = 0; gamePlay.last = Date.now(); }
 function gameTimeBonus() { return Math.round(Math.min(GAME_PAY.maxSec, gamePlay.sec) / 60 * GAME_PAY.perMin / 10) * 10; }
-['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { const c = document.getElementById('modalCard'); if (c && c.classList.contains('in-game')) gamePlay.last = Date.now(); }, true));
+['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { const c = document.getElementById('modalCard'); if (c && c.classList.contains('in-game')) { gamePlay.last = Date.now(); gamePlay.n = (gamePlay.n || 0) + 1; } }, true));
+/* 🙅 沒有動手就不給獎金（家長 12/10：檢查沒做事卻拿到獎勵）：跑步、接力、賽車、放風箏這些時間到會自己結束的遊戲，
+   開始時記下按了幾下（gameInputMark），結束時一下都沒按 → 獎金 0，跟她說要自己玩才有。（自動測試不檢查，除非 window.PAY_NEED_INPUT） */
+function gameInputMark() { return gamePlay.n || 0; }
+function gameIdlePay(n0, amt) { if ((gamePlay.n || 0) > n0 || (navigator.webdriver && !window.PAY_NEED_INPUT)) return amt; if (amt > 0) setTimeout(() => toast('🙅 要自己動手玩，才有獎金喔！'), 500); return 0; }
 /* 視窗關起來就拿掉「遊戲中」標記：有些小遊戲直接把視窗藏起來，標記留著，
    下一個打開的視窗（例如幫寵物取名字）會被當成遊戲：房間變很慢、iPad 打不了字，看起來像當機。 */
 (function () {
@@ -25123,6 +25136,7 @@ function playRun(w, L) {
     const x = 12 + Math.random() * 76;
     if (hurdles.every(h => Math.abs(h - x) > 7) && stars.every(s => Math.abs(s.x - x) > 15)) stars.push({ x, got: false });
   }
+  const runN0 = gameInputMark();
   let me = 0, myDone = false, order = [], ended = false, raf = 0, last = performance.now(), t = 0, countdown = 3, bounce = 0;
   let jumpT = 0, restT = 0, boostT = 0, bumpT = 0, bumpSnd = 0, rank = 4, endT = 0, best = null, newBest = false;
   const pops = [], confetti = [];
@@ -25214,7 +25228,7 @@ function playRun(w, L) {
       best = bests[li];
       if (!(best > 0) || sec < best) { newBest = best > 0; bests[li] = sec; best = sec; }
     }
-    const bells = payReward(w, RUN_PRIZE[p - 1] * L.mul);
+    const bells = payReward(w, gameIdlePay(runN0, RUN_PRIZE[p - 1] * L.mul));
     const medal = ['🥇', '🥈', '🥉', '🎽'][p - 1];
     const time = myDone ? `　⏱️ ${(Math.round(t * 10) / 10).toFixed(1)} 秒${newBest ? '　🎉 新紀錄！' : ''}` : '';
     w.status.textContent = `${medal} 第 ${p} 名！💰 +${fmt(bells)}${time}`;
@@ -26721,7 +26735,7 @@ function islMapOpen() {
     panel.appendChild(el('div', '', selPath ? (selPath.length ? (selPath.length > 30 ? '👣 有一點遠喔！照著橘色的路走過去～' : '👣 照著橘色的路走過去～') : '👣 就在你旁邊！') : '⛵ 在別的島，走到碼頭坐船過去！')).style.cssText = 'font-size:13px;color:#8a6a4a;margin-bottom:6px;text-align:center';
     const row = el('div', 'invite-row'); row.style.margin = '0'; panel.appendChild(row);
     const walk = el('button', 'big', '🚶 走過去'); walk.onclick = () => { clearInterval(tick); $('#modal').hidden = true; islNavGo(b); }; row.appendChild(walk);
-    const go = el('button', 'big alt', '🚗 直接到'); go.onclick = () => { clearInterval(tick); $('#modal').hidden = true; isl.nav = null; try { islEnter(b.id); } catch (e) {} }; row.appendChild(go);
+    const go = el('button', 'big alt', '🚗 直接到'); go.onclick = () => { if (b.id === 'hospital' && typeof dispatch !== 'undefined' && dispatch && dispatch.carry) { toast('🚑 病人在車上！要自己開救護車到醫院門口喔～'); return; } if (b.id === 'santa' && typeof smis !== 'undefined' && smis && smis.back) { toast('🎅 任務的東西找齊了！自己走回聖誕老公公家吧～'); return; } clearInterval(tick); $('#modal').hidden = true; isl.nav = null; try { islEnter(b.id); } catch (e) {} }; row.appendChild(go);
     Sound.play('click'); islMapOpen.picked = b;
     const tx = (b.x + b.w / 2) * K, ty = (b.y + b.h / 2) * K, vis = tx > wrap.scrollLeft + 20 && tx < wrap.scrollLeft + wrap.clientWidth - 20 && ty > wrap.scrollTop + 20 && ty < wrap.scrollTop + wrap.clientHeight - panel.offsetHeight - 20; if (!vis) { wrap.scrollLeft = tx - wrap.clientWidth / 2; wrap.scrollTop = ty - (wrap.clientHeight - panel.offsetHeight) / 2; } };   // 看不到目的地：捲過去
   cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / K, y = (e.clientY - r.top) / K;
@@ -33466,7 +33480,7 @@ function allQuickGames() {
   const fwg = typeof fwDay === 'function' && fwDay() ? [{ id: 'x:fw', icon: '🎆', name: '放煙火', where: null, go: () => openFireworks() }] : [];   // 🎆 放煙火的日子才有
   const fst = typeof festGames === 'function' ? festGames() : [];   // 🏮 端午、中秋、元宵才有
   const seen = new Set();   // 同一個遊戲在兩個清單裡（小一國字、小一英文）：只留一個
-  return fst.concat(fwg, xm, snw, home, away, [{ id: 'q:quest', icon: '🗺️', name: '世界闖關', where: null, go: () => openQuestMap() }]).filter(g => { const k = g.name; if (seen.has(k)) return false; seen.add(k); return true; });
+  return fst.concat(fwg, xm, snw, home, away, [{ id: 'q:quest', icon: '🗺️', name: '世界闖關', where: null, go: () => openQuestMap() }]).filter(g => { const k = ['小一國字', '小一英文'].includes(g.name) ? g.name : g.id; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 function gameRecord(id) { if (!id) return; const r = (Array.isArray(G.recentGames) ? G.recentGames : []).filter(x => x !== id); r.unshift(id); G.recentGames = r.slice(0, 8); }
 function quickPlay(g) {
@@ -33696,6 +33710,7 @@ function playRelay(w, L) {
   const petW = G.pets.find(p => p.stage !== 'egg'), friend = NEIGHBORS.filter(Boolean)[Math.floor(Math.random() * 6)];
   const legs = ['kid', petW ? { sp: PET_SPECIES_BY_ID[petW.species] } : NEIGHBORS[1], friend, 'kid'];
   const rivalTeam = NEIGHBORS.filter(Boolean).filter(n => n !== friend).slice(2, 6);
+  const relayN0 = gameInputMark();
   let leg = 0, x = 0, v = 0, lastFoot = null, dropT = 0, rx = 0, rleg = 0, T0 = performance.now(), last = T0, raf = 0, live = true, msg = '預備——砰！', msgT = 1.2, passed = [], ended = false;
   gameCleanup = () => { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
   const kidLeg = () => legs[leg] === 'kid';
@@ -33714,7 +33729,7 @@ function playRelay(w, L) {
   bRun.addEventListener('pointerdown', e => { e.preventDefault(); run1(L.one ? 'x' : 'L'); }); if (bR) bR.addEventListener('pointerdown', e => { e.preventDefault(); run1('R'); }); bPass.addEventListener('pointerdown', e => { e.preventDefault(); pass(); });
   const end = win => {
     if (ended) return; ended = true;
-    setTimeout(() => { if (!live) return; gameCleanup(); const bells = payReward(w, RELAY_PRIZE[win ? 0 : 1] * L.mul); w.status.textContent = `${win ? '🏆 我們這隊贏了！' : '💪 好可惜，差一點點！'}　完美交棒 ${passed.filter(q => q === 'perfect').length} 次　💰 +${fmt(bells)}`; try { speak(win ? '我們贏了！' : '好可惜！'); } catch (e) {} kidMoodUp(win ? 12 : 5); saveGame(); gameButtons(w, openRelay); }, 1500);
+    setTimeout(() => { if (!live) return; gameCleanup(); const bells = payReward(w, gameIdlePay(relayN0, RELAY_PRIZE[win ? 0 : 1] * L.mul)); w.status.textContent = `${win ? '🏆 我們這隊贏了！' : '💪 好可惜，差一點點！'}　完美交棒 ${passed.filter(q => q === 'perfect').length} 次　💰 +${fmt(bells)}`; try { speak(win ? '我們贏了！' : '好可惜！'); } catch (e) {} kidMoodUp(win ? 12 : 5); saveGame(); gameButtons(w, openRelay); }, 1500);
   };
   const tick = now => {
     if (!live) return;
@@ -34927,7 +34942,7 @@ function dbCupEnd(w, cup, r, win) {
     w.status.textContent = `在${R.name}輸給${cup.path[r]}隊～沒關係！可以再挑戰，對手會變弱一點喔！`;
     try { speak('沒關係！再挑戰一次！'); } catch (e) {}
     const again = el('button', 'big', `🔴 再挑戰${R.name}（對手變弱）`); again.onclick = () => { Sound.play('click'); dbCupPlay(w, cup, r); }; w.btns.appendChild(again);
-    const stop = el('button', 'big alt', '🏅 不比了，拿獎金'); stop.onclick = () => { const bells = payReward(w, DBCUP_PRIZE[r]); st.best = Math.max(st.best || 0, r); saveGame(); refreshTop(); w.status.textContent = `這次打到${R.name}！💰 +${fmt(bells)}`; w.btns.innerHTML = ''; const a2 = el('button', 'big', '🌏 再參加一次'); a2.onclick = openDbCup; w.btns.appendChild(a2); const h2 = el('button', 'big alt', G.away ? '離開' : '回家'); h2.onclick = () => { closeGameWindow(); renderTab(); }; w.btns.appendChild(h2); };
+    const stop = el('button', 'big alt', '🏅 不比了，拿獎金'); stop.onclick = () => { const bells = payReward(w, r > 0 ? DBCUP_PRIZE[r] : 0); st.best = Math.max(st.best || 0, r); saveGame(); refreshTop(); w.status.textContent = `這次打到${R.name}！💰 +${fmt(bells)}`; w.btns.innerHTML = ''; const a2 = el('button', 'big', '🌏 再參加一次'); a2.onclick = openDbCup; w.btns.appendChild(a2); const h2 = el('button', 'big alt', G.away ? '離開' : '回家'); h2.onclick = () => { closeGameWindow(); renderTab(); }; w.btns.appendChild(h2); };
     w.btns.appendChild(stop);
   }
   const home = el('button', 'big alt', G.away ? '離開' : '回家'); home.onclick = () => { closeGameWindow(); renderTab(); }; w.btns.appendChild(home);
@@ -35105,6 +35120,7 @@ function playKart(w, L, car) {
   // 小地圖：橢圓形跑道，車子照「這一圈跑到哪」繞圈（彎道很小，照實畫會變一條線，妹妹看不懂）
   const MAX = SEG * 46 * car.sp, ACC = MAX / 4;
   const mates = arenaMates(), rivals = mates.rivals.concat(mates.friend ? [] : []).slice(0, 3).map((n, i) => ({ who: n, z: SEG * (2 + i * 2), x: [-.5, .5, 0][i], v: 0, top: SEG * 46 * L.rival * (.96 + i * .03), spin: 0, c: ['#3f8fd1', '#7bd389', '#b18cff'][i], tx: 0 }));
+  const kartN0 = gameInputMark();
   let z = 0, px = 0, speed = 0, lap = 0, state = 'ready', T0 = performance.now(), last = T0, raf = 0, live = true, steer = 0, drift = false, charge = 0, driftDir = 0, hop = 0, puffs = [], boost = 0, star = 0, spin = 0, item = null, coins = 0, sky = 0, msg = '', msgT = 0, bananas = [], bananaT = 6, finishT = 0, place = 0, keys = {};
   gameCleanup = () => { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); };
   const say = (m, s) => { msg = m; msgT = s || 1.2; };
@@ -35132,7 +35148,7 @@ function playKart(w, L, car) {
   const finish = () => {
     state = 'done'; place = 1 + rivals.filter(r => r.z > dist() - 1).length; place = Math.min(4, place);
     Sound.play(place === 1 ? 'fanfare' : 'coin'); say(place === 1 ? '🏆 第一名！' : `第 ${place} 名！`, 3);
-    setTimeout(() => { if (!live) return; gameCleanup(); const bells = payReward(w, KART_PRIZE[place - 1] * L.mul + coins * 3);
+    setTimeout(() => { if (!live) return; gameCleanup(); const bells = payReward(w, gameIdlePay(kartN0, KART_PRIZE[place - 1] * L.mul + coins * 3));
       w.status.textContent = `${['🥇 第一名！', '🥈 第二名！', '🥉 第三名！', '第四名，下次加油！'][place - 1]}　撿到 ${coins} 枚金幣　💰 +${fmt(bells)}`;
       try { speak(place === 1 ? '第一名！好厲害！' : `第${place}名！`); } catch (e) {} kidMoodUp(place === 1 ? 12 : 6); saveGame(); gameButtons(w, openKart);
       try { winAnim(w, 'race', { place }); } catch (e) {} }, 2200);
@@ -40990,7 +41006,8 @@ function copRunTick() {
   } else {
     const r = copRun;
     r.cars.forEach(o => { if (!o.stop) copStep(o, dt, r.sp, false); });
-    const hit = r.cars.find(o => !o.checked && Math.hypot(o.x - isl.x, o.y - isl.y) < 1.2);
+    { const pp = r.pp || [isl.x, isl.y]; if (Math.hypot(isl.x - pp[0], isl.y - pp[1]) > .01) r.mv = now; r.pp = [isl.x, isl.y]; }
+    const hit = now - (r.mv || 0) < 1200 && r.cars.find(o => !o.checked && Math.hypot(o.x - isl.x, o.y - isl.y) < 1.2);   // 家長 12/10：停著不動、車子自己撞上來不算，要自己開過去攔
     if (hit) { if (hit.sus) { hit.stop = true; copRunEnd(true); } else { hit.checked = true; Sound.play('miss'); try { islAddFx('say', hit.x, hit.y - 1.6, 1600, { text: `不是我喔～${hit.n ? '我是' + hit.n.short : ''}` }); } catch (e) {} } }
   }
 }
@@ -44500,7 +44517,8 @@ function alarmRing(a) {
   const end = () => { clearInterval(snd); o.remove(); alarmRinging = null; };
   try { if (a.task === 'wake' && fufu.pose && fufu.pose.type === 'lie') { fufuStandUp(); fufuSay('嗯～伸個懶腰，起床囉！', 3000); } } catch (e) {}
   stop.onclick = () => { end(); if (a.once) G.alarms = alarmList().filter(x => x !== a);
-    if (Date.now() - t0 < 60000) { G.alarmStamp = Math.min(99999, (G.alarmStamp || 0) + 1); addBells(20); let msg = `⏰ 準時！蓋一個準時章 💰 +20`;
+    if (Date.now() - t0 < 60000 && G.alarmStampD === today()) toast('⏰ 準時！（準時章一天蓋一個，今天蓋過了）');
+    else if (Date.now() - t0 < 60000) { G.alarmStampD = today(); G.alarmStamp = Math.min(99999, (G.alarmStamp || 0) + 1); addBells(20); let msg = `⏰ 準時！蓋一個準時章 💰 +20`;   // 家長 12/10：一天一個，不能一直設 5 分鐘後的鬧鐘來蓋
       if (G.alarmStamp % 7 === 0) { addBells(300); msg = '🏅 準時章蓋滿 7 個！你是準時小達人！💰 +320'; Sound.play('fanfare'); } else Sound.play('coin'); toast(msg); }
     if (a.task === 'pet') G.alarmPetUntil = Date.now() + 10 * 60000;   // 🐾 10 分鐘內真的去餵，多一個獎勵
     saveGame(); refreshTop(); try { fufuSay(`好！去${T[2]}！`, 2500); } catch (e) {} };

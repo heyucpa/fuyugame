@@ -20,7 +20,7 @@ const path = require('path');
     copRunStart('chase'); o.next = copRun.lv === 2; copRun.t = 59.99; await w(200); o.timeout = !copRun && copState().chaseLv === 1;
     // 找可疑的車：第 1 關
     copRunStart('sus'); let r = copRun; o.sus1 = r.cars.length === 4 && r.cars.filter(c => c.sus).length === 1 && new Set(r.cars.map(c => c.c)).size === 4 && /的車/.test(r.clue);
-    const wrong = r.cars.find(c => !c.sus); isl.x = wrong.x; isl.y = wrong.y; wrong.tx = null; await w(150); o.wrongCar = wrong.checked === true && copRun === r;
+    const wrong = r.cars.find(c => !c.sus); r.pp = [isl.x + 1, isl.y]; r.mv = performance.now(); isl.x = wrong.x; isl.y = wrong.y; wrong.tx = null; await w(150); o.wrongCar = wrong.checked === true && copRun === r;
     const right = r.cars.find(c => c.sus); isl.x = right.x; isl.y = right.y; await w(150); o.rightCar = !copRun && copState().susLv === 1;
     // 第 3 關：假車三樣裡有兩樣一樣
     copState().susLv = 2; copRunStart('sus'); r = copRun; const s = r.cars.find(c => c.sus);
