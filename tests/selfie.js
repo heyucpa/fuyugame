@@ -1,4 +1,4 @@
-// 自拍模式：相機切換自拍、動作／表情／貼紙／一起拍的選項、拍好放進相簿（地點寫自拍）、可以傳給朋友、切回一般相機照舊
+// 自拍模式（傳給媽媽，媽媽會針對自拍馬上回覆）：相機切換自拍、動作／表情／貼紙／一起拍的選項、拍好放進相簿（地點寫自拍）、可以傳給朋友、切回一般相機照舊
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -18,6 +18,11 @@ const path = require('path');
       [...document.querySelectorAll('#phoneWrap button')].find(b => /妹妹/.test(b.textContent)).click(); await w(50); o.together = T.S.sis === true && [...document.querySelectorAll('#phoneWrap button')].some(b => /✅ 👭 妹妹/.test(b.textContent));
       const n0 = loadPhotos().length; T.shoot(); await w(800); const ph = loadPhotos(); o.saved = ph.length === n0 + 1 && ph[0].place === '🤳 自拍' && ph[0].data.length > 8000 && /自拍 拍好了/.test(txt());
       o.share = [...document.querySelectorAll('#phoneWrap button')].some(b => /傳給朋友/.test(b.textContent));
+      [...document.querySelectorAll('#phoneWrap button')].find(b => /傳給朋友/.test(b.textContent)).click(); await w(150);
+      const momRow = [...document.querySelectorAll('#phoneWrap .ph-row')].find(r => /媽媽/.test(r.textContent)); momRow.click(); await w(1600);
+      const SEL = ['寶貝好可愛！我要設成手機桌布！', '哇～這張自拍笑得好甜！', '好可愛的貓耳朵！下次跟我一起拍！', '看到你的笑臉，今天都不累了！'];
+      o.replyShown = SEL.some(x => document.getElementById('phoneWrap').textContent.includes(x));   // 回覆馬上出現在開著的聊天裡
+      openPhone(); await w(100); openPhoneCamera(); await w(150);
       o.allCombos = SELFIE_POSES.every(([p]) => SELFIE_FACES.every(([f]) => SELFIE_STK.every(([s]) => { try { const c = document.createElement('canvas'); c.width = 360; c.height = 240; drawSelfie(c.getContext('2d'), 360, 240, 0, { pose: p, face: f, stk: s, sis: true, pet: true, bud: true }); return true; } catch (e) { return false; } })));
       T.flip(); await w(100); o.back = !T.selfie && !/比YA/.test(txt()) && /濾鏡/.test(txt()); const n1 = loadPhotos().length; T.shoot(); await w(800); o.normal = loadPhotos().length === n1 + 1 && loadPhotos()[0].place !== '🤳 自拍';
       closePhone();
