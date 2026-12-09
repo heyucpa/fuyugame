@@ -6460,7 +6460,7 @@ const NEWS = [
     ['🤳', '手機相機可以切換成自拍了！'],
     ['✌️', '選動作：比 YA、比愛心、讚、扮鬼臉'],
     ['🐱', '加貼紙：貓耳、兔耳、皇冠、愛心眼鏡、星星'],
-    ['👭', '還可以拉妹妹、寵物、朋友一起拍']
+    ['👭', '還可以拉妹妹、寵物、朋友一起拍（朋友和寵物可以自己選）']
   ] },
   { id: '2026-12-08T07:00', title: '💰 銀行搶匪', lines: [
     ['🚨', '去銀行的時候警報可能會響！看監視器，照線索找出搶匪'],
@@ -14261,9 +14261,9 @@ VEV_STEPS.chain = {
    🤒 肚子痛（摸肚子 → 喝溫水 → 給羊醫生看）　🦋 追蝴蝶跑不見（叫名字 → 搖零食罐 → 猜牠躲在哪）
    🎓 學新把戲（示範 → 零食鼓勵 → 再試一次）　🛁 在泥巴裡打滾（溫水 → 泡泡 → 沖水 → 擦乾） */
 function vevPet(g, x, y, k, o) {
-  o = o || {}; const sp = G.pet && PET_SPECIES_BY_ID[G.pet.species]; if (!sp) return;
+  o = o || {}; const P0 = o.pet || G.pet, sp = P0 && PET_SPECIES_BY_ID[P0.species]; if (!sp) return;   // o.pet：指定畫哪一隻（自拍可以選）
   g.save(); g.translate(x, y); if (o.lie) g.rotate(-1.4); if (o.rot) { g.translate(0, -14 * k); g.rotate(o.rot); g.translate(0, 14 * k); } g.scale(k * (o.flip ? -1 : 1), k);   // 轉圈：繞著身體中間轉
-  try { drawCreature(g, sp, { happy: !!o.happy, blink: !!o.blink, clean: o.dirty ? 5 : 100, adult: G.pet.stage === 'adult', baby: G.pet.stage === 'baby' }); } catch (e) {}
+  try { drawCreature(g, sp, { happy: !!o.happy, blink: !!o.blink, clean: o.dirty ? 5 : 100, adult: P0.stage === 'adult', baby: P0.stage === 'baby' }); } catch (e) {}
   g.restore();
   if (o.dirty) { g.fillStyle = 'rgba(112,80,46,.75)'; [[-14, -18], [10, -26], [2, -8], [-6, -34], [16, -12]].forEach(([dx, dy], i) => { g.beginPath(); g.arc(x + dx * k / 2, y + dy * k / 2, 3 + (i % 2) * 2, 0, 7); g.fill(); }); }
 }
@@ -20422,6 +20422,7 @@ canvas.addEventListener('pointerup', e => {
   if (!$('#foodMenu').hidden) { $('#foodMenu').hidden = true; return; }
   if (!$('#itemMenu').hidden) { hideItemMenu(); return; }
   const w = toWorld(e);
+  fufu.cmdAt = performance.now();   // 🐭 記下玩家剛剛有點畫面（小偷鼠只有玩家自己去抓才算）
   if (hold) {
     if (e.pointerType !== 'mouse') {
       const before = [hold.x, hold.y, hold.side, hold.pos].join();
@@ -39655,7 +39656,7 @@ function thiefLeave(why) {
 function thiefUpdate(now, dt) {
   const a = thiefAct, room = curRoom();
   if (G.away || a.room !== roomKey() || (typeof isl !== 'undefined' && isl)) { thiefLeave('quiet'); return; }   // 換房間、出門：小偷趁機溜走（東西已經在失物招領）
-  if (Math.hypot(fufu.x - a.x, fufu.y - a.y) < .8) { thiefCatch(); return; }
+  if (Math.hypot(fufu.x - a.x, fufu.y - a.y) < .8 && now - (fufu.cmdAt || -1e9) < 10000) { thiefCatch(); return; }   // 家長 12/09：小可愛自己走來走去碰到不算，要玩家點過才算抓到
   if (a.rest > 0) { a.rest -= dt; return; }
   if (!a.path.length) {
     if (a.state === 'sneak') { thiefGrab(); return; }
@@ -43680,7 +43681,16 @@ function openPhoneLife() {
   if (L.log.length) { body.appendChild(el('div', '', '📖 家庭相簿')).style.cssText = 'font-weight:900;color:#4a3b2a;margin:10px 4px 4px'; L.log.slice().reverse().forEach(x => { body.appendChild(el('div', '', `• ${x}`)).style.cssText = 'font-size:13px;color:#4a3b2a;margin:2px 8px'; }); }
 }
 function lifeNextLabel() { const L = lifeState(); return ['💑 選一位王子', '🏡 要怎麼組一個家？', '🏡 搬進新家', '👶 家裡來了寶寶！', '💼 選一份工作賺錢'][L.ch] || (L.d !== today() ? '📅 今天的生活事件' : null); }
-function lifeNext(t) { const L = lifeState(); L.ch++; lifeLog(t); addBells(80); kidMoodUp(5); saveGame(); refreshTop(); Sound.play('fanfare'); }
+function lifeNext(t) { const L = lifeState(); L.ch++; lifeLog(t); addBells(80); kidMoodUp(5); saveGame(); refreshTop(); Sound.play('fanfare'); if (L.ch < 5) setTimeout(lifeContinueAsk, 700); }
+/* ▶️ 一章演完：直接問要不要接著演下一章（家長 12/09：每過一章就跳出來，沒辦法連續玩） */
+function lifeContinueAsk() {
+  const L = lifeState(), next = lifeNextLabel(); if (!next || L.ch >= 5 || document.getElementById('vevScene') || !$('#modal').hidden) return;
+  const w = openGameWindow('📖 這一章演完了！', `📖 家庭相簿多了一頁：${L.log[L.log.length - 1] || ''}`); w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  w.stage.appendChild(el('div', '', `下一章：${next}`)).style.cssText = 'text-align:center;font-weight:900;font-size:18px;color:#4a3b2a;margin:18px 0';
+  const go = el('button', 'big', `▶️ 繼續演：${next}`); go.onclick = () => { Sound.play('click'); closeGameWindow(); $('#modal').hidden = true; lifePlay(); }; w.btns.appendChild(go);
+  const later = el('button', 'big alt', '等一下再玩'); later.onclick = () => { closeGameWindow(); $('#modal').hidden = true; }; w.btns.appendChild(later);
+  lifeContinueAsk.test = { go, later };
+}
 /* 👶 寶寶在哭什麼？（家長 12/07）：哭的寶寶頭上冒出泡泡，點下面對的東西；點對寶寶就笑了，兩個寶寶輪流哭，一共 6 次
    妹妹看不懂字也能玩：泡泡裡的圖跟下面的按鈕一樣。點錯不扣分，寶寶繼續哭、溫柔提醒再想想 */
 const BABY_NEEDS = [['🍼', '餓了', '咕嚕咕嚕，喝光光！'], ['🧸', '想玩', '抱著小熊笑了！'], ['💤', '想睡覺', '打了一個哈欠，睡著了～'], ['🛁', '髒髒了', '洗得香香的！']];
@@ -44214,8 +44224,8 @@ function drawSelfie(g, W, H, t, S) {
   g.filter = f0 || 'none'; g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(0, 0, W, H);
   const K = H / 200 * 4, hx = W / 2, hy = H * .52, r = 16 * K, by = Math.sin(t * 2) * 2;   // 頭的中心、半徑
   if (S.sis) { const sl = selfieSis(); if (sl) { g.save(); g.translate(W * .16, H + 30 * K / 4); g.scale(2.7 * K / 4, 2.7 * K / 4); try { phDrawWho(g, sl, { happy: true }, t); } catch (e) {} g.restore(); } }
-  if (S.bud) { try { const B = buddyNow(); const n = B && B.P && B.P.who ? B.P.who() : NEIGHBORS.filter(Boolean)[0]; if (n && !n.sibLook) vevNb(g, n, W * .84, H + 6, 2.6 * K / 4, { happy: true }); } catch (e) {} }
-  if (S.pet) { try { vevPet(g, S.bud ? W * .66 : W * .84, H - 4, 2.4 * K / 4, {}); } catch (e) {} }
+  if (S.bud) { try { const B = buddyNow(); const n = (S.budId && NEIGHBORS.find(z => z && z.id === S.budId)) || (B && B.P && B.P.who ? B.P.who() : NEIGHBORS.filter(Boolean)[0]); if (n && !n.sibLook) vevNb(g, n, W * .84, H + 6, 2.6 * K / 4, { happy: true }); } catch (e) {} }
+  if (S.pet) { try { vevPet(g, S.bud ? W * .66 : W * .84, H - 4, 2.4 * K / 4, { pet: (Number.isInteger(S.petI) && G.pets && G.pets[S.petI]) || G.pet }); } catch (e) {} }
   const face = S.face === 'shy' ? 'joy' : S.face === 'sleepy' ? 'sleepy' : S.face;
   g.save(); g.translate(hx, hy + 46 * K + by); g.scale(K, K); try { if (kidBaby()) drawBabyKid(g, { t }); else drawGirl(g, { t, blink: S.face === 'sleepy', outfit: currentOutfit(), face, stage: kidLookStage() }); } catch (e) {} g.restore();
   const Y = hy + by, eyeY = Y + r * .3;
@@ -44244,7 +44254,11 @@ function openPhoneCamera() {
     list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${get() === k ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { set(k); Sound.play('click'); redraw(); }; r.appendChild(b); }); return r; };
   const opts = el('div', ''); body.appendChild(opts);
   const redraw = () => { opts.innerHTML = ''; if (selfie) { opts.append(mkRow(SELFIE_POSES, () => S.pose, v => { S.pose = v; }, '動作'), mkRow(SELFIE_FACES, () => S.face, v => { S.face = v; }, '表情'), mkRow(SELFIE_STK, () => S.stk, v => { S.stk = v; }, '貼紙'));
-      const who = [['sis', '👭 妹妹'], ['pet', '🐾 寵物'], ['bud', '🧑 朋友']].filter(([k]) => k !== 'pet' || (G.pet && G.pet.stage !== 'egg')); const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', '一起拍')).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; who.forEach(([k, n]) => { const b = el('button', '', (S[k] ? '✅ ' : '') + n); b.style.cssText = `border:2px solid ${S[k] ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { S[k] = !S[k]; Sound.play('click'); redraw(); }; r.appendChild(b); }); opts.appendChild(r); }
+      const who = [['sis', '👭 妹妹'], ['pet', '🐾 寵物'], ['bud', '🧑 朋友']].filter(([k]) => k !== 'pet' || (G.pet && G.pet.stage !== 'egg')); const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', '一起拍')).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; who.forEach(([k, n]) => { const b = el('button', '', (S[k] ? '✅ ' : '') + n); b.style.cssText = `border:2px solid ${S[k] ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { S[k] = !S[k]; Sound.play('click'); redraw(); }; r.appendChild(b); }); opts.appendChild(r);
+      const pickRow = (label, list, isOn, onPick) => { const r2 = el('div', ''); r2.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:2px 0 6px;padding:4px;background:#fff7ec;border-radius:12px'; r2.appendChild(el('span', '', label)).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${isOn(k) ? '#ff8fb3' : '#e7d9c3'};background:${isOn(k) ? '#ffe3ee' : '#fff'};border-radius:999px;padding:2px 8px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { onPick(k); Sound.play('click'); redraw(); }; r2.appendChild(b); }); opts.appendChild(r2); };
+      if (S.bud) { const L = NEIGHBORS.filter(Boolean).map(n => { let h = 0; try { h = bondHearts('nb_' + n.id); } catch (e) {} return { n, h }; }).sort((a, b) => b.h - a.h).slice(0, 8); if (!S.budId && L[0]) S.budId = L[0].n.id; pickRow('選朋友', L.map(({ n, h }) => [n.id, `${n.short}${h ? ' ' + '♥'.repeat(Math.min(5, h)) : ''}`]), k => S.budId === k, k => { S.budId = k; }); }
+      const pets = (G.pets || []).map((p, i) => [i, p]).filter(([, p]) => p && p.stage !== 'egg' && PET_SPECIES_BY_ID[p.species]);
+      if (S.pet && pets.length > 1) { if (!Number.isInteger(S.petI)) { const cur = pets.find(([, p]) => p === G.pet); S.petI = (cur || pets[0])[0]; } pickRow('選寵物', pets.map(([i, p]) => [i, petNameOf(p)]), k => S.petI === k, k => { S.petI = k; }); } }
     opts.append(mkRow(CAM_FILTERS, () => filter, v => { filter = v; }, '濾鏡'), mkRow(CAM_FRAMES, () => frame, v => { frame = v; }, '相框')); };
   redraw();
   const shot = el('button', ''); shot.textContent = '⚪'; shot.title = '拍照'; shot.style.cssText = 'display:block;margin:6px auto;width:64px;height:64px;border-radius:50%;border:5px solid #e8505b;background:#fff;font-size:30px;cursor:pointer';
