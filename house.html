@@ -17165,16 +17165,16 @@ function openKiteGame() {
   const w = openGameWindow('🎏 跟爸爸放風箏', '按住畫面（或空白鍵）拉線，風箏就往上飛；放開會慢慢往下。碰到 ⭐ 得分，不要讓風箏掉到地上！');
   w.stage.innerHTML = ''; w.btns.innerHTML = ''; leaveButton(w);
   const W = 360, H = 260, { c, g } = gameCanvas(w.stage, W, H);
-  const kiteN0 = gameInputMark();
+  const kiteN0 = gameInputMark(); let kiteActed = false;
   let y = 120, vy = 0, x = 230, hold = false, live = true, raf = 0, last = performance.now(), t = 0, score = 0, wind = 0, windT = 0, stars = [], fall = 0, ended = false; const DUR = 40;
   const down = e => { if (e) e.preventDefault(); hold = true; }, up = () => { hold = false; };
   c.addEventListener('pointerdown', down); ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => c.addEventListener(k, up));
   const kd = e => { if (e.code === 'Space') { e.preventDefault(); hold = true; } }, ku = e => { if (e.code === 'Space') hold = false; };
   document.addEventListener('keydown', kd); document.addEventListener('keyup', ku);
   gameCleanup = () => { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); };
-  const end = () => { ended = true; gameCleanup(); const bells = payReward(w, gameIdlePay(kiteN0, 30 + score * 15)); w.status.textContent = `風箏飛了 ${DUR} 秒！碰到 ${score} 顆星星　💰 +${fmt(bells)}`; kidMoodUp(8); try { hostSay(score >= 8 ? '哇！你是放風箏高手！' : '風箏飛得好高喔！', 2600); } catch (e) {} saveGame(); gameButtons(w, openKiteGame); };
+  const end = () => { ended = true; gameCleanup(); const bells = payReward(w, gameIdlePay(kiteN0, 30 + score * 15, kiteActed)); w.status.textContent = `風箏飛了 ${DUR} 秒！碰到 ${score} 顆星星　💰 +${fmt(bells)}`; kidMoodUp(8); try { hostSay(score >= 8 ? '哇！你是放風箏高手！' : '風箏飛得好高喔！', 2600); } catch (e) {} saveGame(); gameButtons(w, openKiteGame); };
   const tick = now => {
-    if (!live) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+    if (!live) return; const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; if (hold) kiteActed = true;
     windT -= dt; if (windT <= 0) { windT = 1.5 + Math.random() * 2; wind = (Math.random() - .5) * 120; }
     if (fall > 0) { fall -= dt; y = Math.min(H - 30, y + 120 * dt); if (fall <= 0) { y = 120; vy = 0; } }
     else { /* 按住拉線要明顯往上（家長：很難按到最上去：以前往上 320、往下 300 差不多抵銷，風往下吹就拉不上去） */
@@ -23608,9 +23608,9 @@ function gamePlayReset() { gamePlay.sec = 0; gamePlay.last = Date.now(); }
 function gameTimeBonus() { return Math.round(Math.min(GAME_PAY.maxSec, gamePlay.sec) / 60 * GAME_PAY.perMin / 10) * 10; }
 ['pointerdown', 'keydown'].forEach(k => document.addEventListener(k, () => { const c = document.getElementById('modalCard'); if (c && c.classList.contains('in-game')) { gamePlay.last = Date.now(); gamePlay.n = (gamePlay.n || 0) + 1; } }, true));
 /* 🙅 沒有動手就不給獎金（家長 12/10：檢查沒做事卻拿到獎勵）：跑步、接力、賽車、放風箏這些時間到會自己結束的遊戲，
-   開始時記下按了幾下（gameInputMark），結束時一下都沒按 → 獎金 0，跟她說要自己玩才有。（自動測試不檢查，除非 window.PAY_NEED_INPUT） */
+   開始時記下按了幾下（gameInputMark），結束時一下都沒按、自己的角色也沒動過（acted）→ 獎金 0，跟她說要自己玩才有。 */
 function gameInputMark() { return gamePlay.n || 0; }
-function gameIdlePay(n0, amt) { if ((gamePlay.n || 0) > n0 || (navigator.webdriver && !window.PAY_NEED_INPUT)) return amt; if (amt > 0) setTimeout(() => toast('🙅 要自己動手玩，才有獎金喔！'), 500); return 0; }
+function gameIdlePay(n0, amt, acted) { if (acted || (gamePlay.n || 0) > n0) return amt; if (amt > 0) setTimeout(() => toast('🙅 要自己動手玩，才有獎金喔！'), 500); return 0; }
 /* 視窗關起來就拿掉「遊戲中」標記：有些小遊戲直接把視窗藏起來，標記留著，
    下一個打開的視窗（例如幫寵物取名字）會被當成遊戲：房間變很慢、iPad 打不了字，看起來像當機。 */
 (function () {
@@ -25228,7 +25228,7 @@ function playRun(w, L) {
       best = bests[li];
       if (!(best > 0) || sec < best) { newBest = best > 0; bests[li] = sec; best = sec; }
     }
-    const bells = payReward(w, gameIdlePay(runN0, RUN_PRIZE[p - 1] * L.mul));
+    const bells = payReward(w, gameIdlePay(runN0, RUN_PRIZE[p - 1] * L.mul, me > 0));
     const medal = ['🥇', '🥈', '🥉', '🎽'][p - 1];
     const time = myDone ? `　⏱️ ${(Math.round(t * 10) / 10).toFixed(1)} 秒${newBest ? '　🎉 新紀錄！' : ''}` : '';
     w.status.textContent = `${medal} 第 ${p} 名！💰 +${fmt(bells)}${time}`;
@@ -33729,7 +33729,7 @@ function playRelay(w, L) {
   bRun.addEventListener('pointerdown', e => { e.preventDefault(); run1(L.one ? 'x' : 'L'); }); if (bR) bR.addEventListener('pointerdown', e => { e.preventDefault(); run1('R'); }); bPass.addEventListener('pointerdown', e => { e.preventDefault(); pass(); });
   const end = win => {
     if (ended) return; ended = true;
-    setTimeout(() => { if (!live) return; gameCleanup(); const bells = payReward(w, gameIdlePay(relayN0, RELAY_PRIZE[win ? 0 : 1] * L.mul)); w.status.textContent = `${win ? '🏆 我們這隊贏了！' : '💪 好可惜，差一點點！'}　完美交棒 ${passed.filter(q => q === 'perfect').length} 次　💰 +${fmt(bells)}`; try { speak(win ? '我們贏了！' : '好可惜！'); } catch (e) {} kidMoodUp(win ? 12 : 5); saveGame(); gameButtons(w, openRelay); }, 1500);
+    setTimeout(() => { if (!live) return; gameCleanup(); const bells = payReward(w, gameIdlePay(relayN0, RELAY_PRIZE[win ? 0 : 1] * L.mul, x > 0 || leg > 0)); w.status.textContent = `${win ? '🏆 我們這隊贏了！' : '💪 好可惜，差一點點！'}　完美交棒 ${passed.filter(q => q === 'perfect').length} 次　💰 +${fmt(bells)}`; try { speak(win ? '我們贏了！' : '好可惜！'); } catch (e) {} kidMoodUp(win ? 12 : 5); saveGame(); gameButtons(w, openRelay); }, 1500);
   };
   const tick = now => {
     if (!live) return;
@@ -35120,7 +35120,7 @@ function playKart(w, L, car) {
   // 小地圖：橢圓形跑道，車子照「這一圈跑到哪」繞圈（彎道很小，照實畫會變一條線，妹妹看不懂）
   const MAX = SEG * 46 * car.sp, ACC = MAX / 4;
   const mates = arenaMates(), rivals = mates.rivals.concat(mates.friend ? [] : []).slice(0, 3).map((n, i) => ({ who: n, z: SEG * (2 + i * 2), x: [-.5, .5, 0][i], v: 0, top: SEG * 46 * L.rival * (.96 + i * .03), spin: 0, c: ['#3f8fd1', '#7bd389', '#b18cff'][i], tx: 0 }));
-  const kartN0 = gameInputMark();
+  const kartN0 = gameInputMark(); let kartActed = false;
   let z = 0, px = 0, speed = 0, lap = 0, state = 'ready', T0 = performance.now(), last = T0, raf = 0, live = true, steer = 0, drift = false, charge = 0, driftDir = 0, hop = 0, puffs = [], boost = 0, star = 0, spin = 0, item = null, coins = 0, sky = 0, msg = '', msgT = 0, bananas = [], bananaT = 6, finishT = 0, place = 0, keys = {};
   gameCleanup = () => { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); document.removeEventListener('keyup', ku); };
   const say = (m, s) => { msg = m; msgT = s || 1.2; };
@@ -35148,7 +35148,7 @@ function playKart(w, L, car) {
   const finish = () => {
     state = 'done'; place = 1 + rivals.filter(r => r.z > dist() - 1).length; place = Math.min(4, place);
     Sound.play(place === 1 ? 'fanfare' : 'coin'); say(place === 1 ? '🏆 第一名！' : `第 ${place} 名！`, 3);
-    setTimeout(() => { if (!live) return; gameCleanup(); const bells = payReward(w, gameIdlePay(kartN0, KART_PRIZE[place - 1] * L.mul + coins * 3));
+    setTimeout(() => { if (!live) return; gameCleanup(); const bells = payReward(w, gameIdlePay(kartN0, KART_PRIZE[place - 1] * L.mul + coins * 3, kartActed));
       w.status.textContent = `${['🥇 第一名！', '🥈 第二名！', '🥉 第三名！', '第四名，下次加油！'][place - 1]}　撿到 ${coins} 枚金幣　💰 +${fmt(bells)}`;
       try { speak(place === 1 ? '第一名！好厲害！' : `第${place}名！`); } catch (e) {} kidMoodUp(place === 1 ? 12 : 6); saveGame(); gameButtons(w, openKart);
       try { winAnim(w, 'race', { place }); } catch (e) {} }, 2200);
@@ -35158,6 +35158,7 @@ function playKart(w, L, car) {
   const tick = now => {
     if (!live) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now; const t = (now - T0) / 1000; msgT -= dt;
+    if (touchSteer || drift || Object.keys(keys).some(q => keys[q])) kartActed = true;
     if (state === 'ready' && t > 3) { state = 'race'; say('出發！', 1); Sound.play('whoosh'); }
     const st = touchSteer || ((keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0)); steer += (st - steer) * Math.min(1, dt * 10);
     const sg = segAt(z + CAM_H * DEPTH);
