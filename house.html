@@ -6392,6 +6392,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-09T10:00', title: '🏠 娃娃屋', lines: [
+    ['🏠', '上面多了「整棟」按鈕：整棟房子剖開來看，每一間房間是一層樓'],
+    ['🛋️', '擺好的家具、壁紙、地板都看得到，屋頂照你選的房子造型'],
+    ['👆', '點一層樓，就走進那間房間']
+  ] },
   { id: '2026-12-09T09:00', title: '🌟 新年願望卡', lines: [
     ['🎆', '跨年倒數變成大插圖，還有派對音樂，會收進故事書'],
     ['🌟', '倒數完可以寫一張新年願望卡，選 3 個願望或自己寫一句'],
@@ -20495,6 +20500,7 @@ function refreshTop() {
     if (i !== G.cur) roomDoors(r.name);
     G.cur = i; commit();
   }));
+  add('🏠 整棟', false, () => { cancelHold(); openDollhouse(); });   // 🏠 娃娃屋視角
   add('🐾 寵物屋', false, enterPetHouse);
   add('🚗 出門', false, () => { cancelHold(); openIsland(); }, 'go');
 }
@@ -27695,6 +27701,61 @@ function homeRoofFill(ctx, c, x, y, w, h) {
   const gr = ctx.createLinearGradient(x, y, x + w, y + h); ['#ff6b6b', '#ffb84d', '#ffe066', '#7bd389', '#6bb6ff', '#b18cff'].forEach((k, i) => gr.addColorStop(i / 5, k)); return gr;
 }
 /* 畫我的家（小島地圖、外觀店的預覽都用這個）：x,y 是左上角，w×h，doorX 門的左邊。o：{ night, season, tt, glow, rain, snow } */
+/* ===== 🏠 娃娃屋視角（家長 12/09）=====
+   上面那排房間按鈕多一顆「🏠 整棟」：把自己家的每一間房間當成一層樓疊起來，側面剖開一眼看到整棟房子
+   屋頂、外牆照她選的房子造型和顏色；每層照那間房間的壁紙、地板，家具照擺的位置排在那一層，牆上的畫掛在牆上
+   小可愛在哪一層就畫在那一層；點一層就走進那間房間。買的房子（另外的房子）、寵物屋不放進來 */
+const dollThumbs = {};
+function dollThumb(id) { if (dollThumbs[id]) return dollThumbs[id]; const def = FURN_BY_ID[id]; if (!def) return null; try { return (dollThumbs[id] = renderThumb(def, 64)); } catch (e) { return null; } }
+function dollRooms() { return G.rooms.map((r, i) => ({ r, i })).filter(o => !o.r.est); }
+function drawDollhouse(g, W, H, t, o) {
+  const L = dollRooms(), FH = 112, roofH = 74, n = L.length, hx = 26, hw = W - 52, look = (() => { try { return homeLook(); } catch (e) { return { style: 'cottage', wall: '#ffd9c9', roof: '#ff7b7b', door: '#7a4a2a' }; } })();
+  const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#9fd8ff'); sk.addColorStop(1, '#e7f5ff'); g.fillStyle = sk; g.fillRect(0, 0, W, H);
+  [[60, 30], [250, 44], [330, 22]].forEach(([x, y], k) => { g.fillStyle = 'rgba(255,255,255,.85)'; const cx = (x + t * (4 + k * 2)) % (W + 60) - 30; g.beginPath(); g.arc(cx, y, 14, 0, 7); g.arc(cx + 16, y + 4, 11, 0, 7); g.arc(cx - 14, y + 5, 10, 0, 7); g.fill(); });
+  const gy = roofH + n * FH; g.fillStyle = '#8fd18f'; g.fillRect(0, gy, W, H - gy); g.fillStyle = '#7bc47b'; for (let x = 4; x < W; x += 14) g.fillRect(x, gy, 3, 5);
+  // 屋頂（照房子造型）
+  const ry = roofH, st = look.style || 'cottage';
+  g.fillStyle = look.roof || '#ff7b7b';
+  if (st === 'mushroom') { g.beginPath(); g.ellipse(W / 2, ry + 4, hw / 2 + 22, roofH - 4, 0, Math.PI, 0); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; [[-70, -30, 13], [10, -50, 11], [80, -26, 12], [-20, -18, 8]].forEach(([a, b, r]) => { g.beginPath(); g.arc(W / 2 + a, ry + b, r, 0, 7); g.fill(); }); }
+  else if (st === 'castle' || st === 'rainbowCastle') { g.fillRect(hx - 4, ry - 26, hw + 8, 26); for (let x = hx - 4; x < hx + hw + 4; x += 22) g.fillRect(x, ry - 40, 12, 14); [[hx - 10, 30], [hx + hw - 20, 30]].forEach(([x, w]) => { g.fillStyle = look.wall || '#fff'; g.fillRect(x, ry - 62, w, 62); g.fillStyle = look.roof || '#ff8fb3'; g.beginPath(); g.moveTo(x - 4, ry - 62); g.lineTo(x + w / 2, ry - 92 > 0 ? ry - 92 : 2); g.lineTo(x + w + 4, ry - 62); g.fill(); }); }
+  else if (st === 'tree') { g.fillStyle = '#4f9d4f'; [[-80, -20, 44], [0, -40, 52], [80, -20, 44]].forEach(([a, b, r]) => { g.beginPath(); g.arc(W / 2 + a, ry + b, r, 0, 7); g.fill(); }); }
+  else { g.beginPath(); g.moveTo(hx - 18, ry); g.lineTo(W / 2, ry - roofH + 8); g.lineTo(hx + hw + 18, ry); g.closePath(); g.fill(); g.fillStyle = 'rgba(0,0,0,.08)'; for (let k = 1; k < 4; k++) { g.fillRect(hx - 18 + k * 12, ry - k * 14, hw + 36 - k * 24, 2); } }
+  if (look.flag) { g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText(look.flag, W / 2, 20); }
+  // 外牆
+  g.fillStyle = look.wall || '#ffd9c9'; g.fillRect(hx, ry, hw, n * FH); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 2; g.strokeRect(hx, ry, hw, n * FH);
+  const hits = [];
+  L.forEach((o2, k) => { const r = o2.r, y0 = ry + (n - 1 - k) * FH, ix = hx + 8, iw = hw - 16, ih = FH - 8, iy = y0 + 4, fl = FLOORS.find(f => f.id === r.floor) || FLOORS[0], wp = WALLPAPERS.find(w => w.id === r.wall) || WALLPAPERS[0];
+    g.fillStyle = wp.base; g.fillRect(ix, iy, iw, ih);
+    if (wp.pattern === 'stripe' && wp.alt) { g.fillStyle = wp.alt; for (let x = ix; x < ix + iw; x += 14) g.fillRect(x, iy, 6, ih); } else if (wp.pattern === 'dots' && wp.alt) { g.fillStyle = wp.alt; for (let x = ix + 8; x < ix + iw; x += 18) for (let y = iy + 8; y < iy + ih - 16; y += 16) { g.beginPath(); g.arc(x + (y % 2) * 6, y, 2.5, 0, 7); g.fill(); } } else if (wp.pattern === 'plank' && wp.alt) { g.fillStyle = wp.alt; for (let y = iy + 10; y < iy + ih; y += 12) g.fillRect(ix, y, iw, 2); }
+    const fy = iy + ih - 14; g.fillStyle = fl.a; g.fillRect(ix, fy, iw, 14); g.fillStyle = fl.b; for (let x = ix; x < ix + iw; x += 20) g.fillRect(x, fy, 10, 14);
+    // 牆上的東西（不畫門）
+    (r.wallItems || []).filter(w => !w.door).forEach(w => { const im = dollThumb(w.id); if (!im) return; const span = w.side === 'L' ? r.d : r.w, fx = (w.pos + .5) / Math.max(1, span), x = w.side === 'L' ? ix + 30 + fx * (iw / 2 - 40) : ix + iw / 2 + 10 + fx * (iw / 2 - 40); g.drawImage(im, x - 16, iy + 22, 32, 32); });   // 左牆的掛在左半邊、右牆的掛在右半邊
+    // 地上的家具：後面的先畫、比較小、比較高；前面的大一點
+    (r.items || []).slice().sort((a, b) => a.y - b.y).forEach(it => { const im = dollThumb(it.id); if (!im) return; const fx = (it.x + .5) / Math.max(1, r.w), depth = it.y / Math.max(1, r.d - 1 || 1), s = 40 + depth * 12, x = ix + 18 + fx * (iw - 36), base = fy + 4 - (1 - depth) * 8; g.drawImage(im, x - s / 2, base - s, s, s); });
+    if (k < n - 1) { g.strokeStyle = '#8a5a33'; g.lineWidth = 3; for (let s = 0; s < 4; s++) { const sx = ix + iw - 46 + s * 10, sy = fy - s * 10; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 10, sy); g.lineTo(sx + 10, sy - 10); g.stroke(); } }   // 樓梯
+    g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '900 11px sans-serif'; const nm = `${k + 1}F ${r.name}`, tw = g.measureText(nm).width + 10; g.beginPath(); g.roundRect(ix + 4, iy + 4, tw, 16, 8); g.fill(); g.fillStyle = '#4a3b2a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(nm, ix + 9, iy + 12.5); g.textBaseline = 'alphabetic';
+    if (!G.away && o2.i === G.cur) { copDrawKid(g, ix + iw * .5, fy + 6, .85, t, false, 1, 'joy'); g.fillStyle = '#e8283c'; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText('我在這裡', ix + iw * .5, iy + 14); }
+    if (o && o.hl === o2.i) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.strokeRect(ix + 2, iy + 2, iw - 4, ih - 4); }
+    g.fillStyle = look.wall || '#ffd9c9'; g.fillRect(hx, y0, hw, 4);   // 樓板
+    hits.push({ i: o2.i, y0, y1: y0 + FH }); });
+  g.fillStyle = look.door || '#7a4a2a'; g.fillRect(hx - 2, gy - 34, 8, 34);   // 大門
+  return hits;
+}
+function openDollhouse() {
+  const L = dollRooms(), FH = 112, W = 360, H = 74 + L.length * FH + 30, card = $('#modalCard'); closeGameWindow(); card.innerHTML = '';
+  const top = el('div', ''); top.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px'; card.appendChild(top); top.appendChild(el('h2', '', '🏠 我的娃娃屋')).style.margin = '0';
+  const x = el('button', '', '✕'); x.style.cssText = 'border:0;background:#f1e6d6;border-radius:50%;width:38px;height:38px;font-size:18px;font-weight:900;cursor:pointer;flex:none'; x.onclick = () => { $('#modal').hidden = true; }; top.appendChild(x);
+  card.appendChild(el('div', '', G.away ? '整棟房子都在這裡！回家以後點一層就能走進那間房間～' : '整棟房子都在這裡！點一層樓，就走進那間房間～')).style.cssText = 'font-size:13px;color:#8a6a4a;margin:4px 0 6px;text-align:center';
+  const wrap = el('div', ''); wrap.style.cssText = 'overflow:auto;max-height:min(70vh,640px);border-radius:14px;border:3px solid #e7d9c3'; card.appendChild(wrap);
+  const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'width:100%;display:block;cursor:pointer'; wrap.appendChild(cv); const g = cv.getContext('2d');
+  let hits = [], hl = null, raf = 0; const t0 = performance.now();
+  const loop = now => { if (!cv.isConnected || $('#modal').hidden) return; raf = requestAnimationFrame(loop); g.setTransform(dpr, 0, 0, dpr, 0, 0); hits = drawDollhouse(g, W, H, (now - t0) / 1000, { hl }); };
+  raf = requestAnimationFrame(loop);
+  const pick = i => { if (G.away) { toast('🏠 先回家，才能走進房間喔！'); return; } Sound.play('click'); $('#modal').hidden = true; if (i !== G.cur) try { roomDoors(G.rooms[i].name); } catch (e) {} G.cur = i; commit(); toast(`🚪 走進「${G.rooms[i].name}」了`); };
+  cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), y = (e.clientY - r.top) * H / r.height, h = hits.find(z => y >= z.y0 && y < z.y1); if (h) { hl = h.i; setTimeout(() => pick(h.i), 180); } });
+  $('#modal').hidden = false; setTimeout(() => { const me = hits.find(z => z.i === G.cur); if (me) wrap.scrollTop = Math.max(0, me.y0 * wrap.clientHeight / H * (H / wrap.clientHeight) * (cv.clientHeight / H) - 40); }, 60);
+  openDollhouse.test = { get hits() { return hits; }, pick, H };
+}
 function drawHomeExterior(ctx, x, y, w, h, doorX, look, o) {
   o = o || {}; const tt = o.tt || 0, lift = look.tier * 16, st = look.style, night = !!o.night;
   const R = homeRoofFill(ctx, look.roof, x - 10, y - 40 - lift, w + 20, 60);
@@ -40533,6 +40594,7 @@ Object.assign(ACTIVITIES, {
   ward_care: { label: '🛏️ 病房照顧', name: '照顧病人', fx: '💗', open: () => openWard(), lines: ['我來照顧大家！', '要喝水嗎？'] }
 });
 Object.assign(FURNITURE_ACT, { police_board: 'cop_case' });
+Object.assign(FURNITURE_ACT, { castle_pillar: 'pillar_look', seaweed: 'seaweed_wave', coral_red: 'coral_look', coral_pink: 'coral_look', clam_shell: 'clam_open', sea_chest: 'chest_open', castle_throne: 'throne_sit', party_cake_table: 'treat', stump_table: 'picnic' });   // 🏰🦫 海底城堡、河狸森林的擺設也能點
 Object.assign(ACTIVITIES, {
   air_trip: { label: '✈️ 搭飛機去旅行', name: '搭飛機', fx: '✈️', open: () => openAirTravel(), lines: ['我要去旅行！', '要去哪一個國家呢？'] },
   air_fly: { label: '🛩️ 開飛機', name: '開飛機', fx: '🛩️', open: () => openPlaneGame(), lines: ['我是小機長！', '起飛囉～'] }
@@ -46014,6 +46076,13 @@ function bankGoldTalk() { const b = bankState(); fufuSay(b.sav ? `我的 ${fmt(b
 Object.assign(ACTIVITIES, {
   bank_ticket: { label: '🎫 抽號碼牌', name: '抽號碼牌', fx: '🎫', open: () => bankTicket(), lines: ['等一下就會叫到我！'] },
   bank_atm: { label: '🏧 用提款機', name: '提款機', fx: '💳', open: () => openBank(), lines: ['嗶嗶嗶～'] },
+  // 🏰 海底城堡、河狸森林的擺設：以前點了沒反應（家長 12/09 測試發現），現在每樣都會做一點事
+  pillar_look: { label: '🏛️ 摸摸大柱子', name: '摸柱子', fx: '✨', lines: ['好光滑喔！', '柱子上有貝殼的花紋～', '好高的柱子！'] },
+  seaweed_wave: { label: '🌿 跟海草一起搖搖', name: '跟海草搖搖', fx: '🎵', lines: ['搖啊搖～', '海草在跳舞！', '軟軟的、滑滑的～'] },
+  coral_look: { label: '🌺 看珊瑚', name: '看珊瑚', fx: '🐠', lines: ['珊瑚好漂亮！', '有小魚躲在裡面～', '紅紅粉粉的，好可愛'] },
+  clam_open: { label: '🐚 打開大貝殼', name: '打開貝殼', fx: '✨', lines: ['裡面有一顆亮亮的珍珠！', '貝殼啪一聲又關起來了，嘻嘻～', '好大的貝殼！'] },
+  chest_open: { label: '💎 打開寶箱', name: '打開寶箱', fx: '💎', lines: ['哇！裡面都是寶石！', '寶箱是王子的，看看就好喔～', '亮晶晶的好漂亮！'] },
+  throne_sit: { label: '👑 坐坐看王座', name: '坐王座', fx: '👑', lines: ['我是今天的小公主！', '王座好軟喔～', '鯊魚王子平常都坐這裡耶！'] },
   bank_gold: { label: '💰 看金條', name: '看金條', fx: '✨', lines: ['金光閃閃！', '好多金條喔！', '好重的樣子～', '只能看，不能拿喔'] },
   bank_boxes: { label: '🔐 看保管箱', name: '看保管箱', fx: '🔐', lines: ['這是大家放寶貝的地方', '每一格都要用鑰匙開', '裡面放了什麼呢？'] }
 });
