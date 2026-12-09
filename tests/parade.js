@@ -20,7 +20,7 @@ const path = require('path');
       let T = openParade.test; o.parade = !!T && T.crowd.length >= 5; T.cheer(0); T.cheer(0); T.cheer(1); o.cheers = T.S.cheers === 2 && T.crowd[0].cheer === 1;
       const b0 = G.bells; T.finish(); await w(300); o.paradeEnd = T.S.done && bdayState().pr.includes(x.key) && G.bells > b0;
       const fwb = [...document.querySelectorAll('#modalCard button')].find(b => /放煙火/.test(b.textContent)); o.fwBtn = !!fwb; fwb.click(); await w(300);
-      let F = openFireworks.test; F.launch(100, 60); await w(700); o.burst = F.S.parts.length > 0 && F.S.rockets.length === 0;
+      let F = openBdayFireworks.test; F.launch(100, 60); await w(700); o.burst = F.S.parts.length > 0 && F.S.rockets.length === 0;
       for (let i = 0; i < 14; i++) F.launch(50 + i * 15, 80); o.finale = F.S.finale === true; await w(4600); o.fwEnd = F.S.done && bdayState().fw.includes(x.key);
       closeGameWindow(); $('#modal').hidden = true; openServiceDesk(); await w(100);
       const rp = [...document.querySelectorAll('#modalCard button')].find(b => /再幫媽媽遊行一次/.test(b.textContent)), rf = [...document.querySelectorAll('#modalCard button')].find(b => /再幫媽媽放一次煙火/.test(b.textContent)); o.replayBtns = !!rp && !!rf;
