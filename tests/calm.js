@@ -14,7 +14,7 @@ const path = require('path');
     idleLastInput = performance.now() + 1e7; const act = await fps(1500); o.activeFast = act > 20;   // 自動測試預設一般模式 30 格
     idleLastInput = performance.now() - 10000; fufu.path = [[3, 3], [4, 3], [5, 3], [5, 4], [5, 5]]; const walk = await fps(700); o.walkFast = walk > 18;
     // 儲存區：一直玩只寫一次；休息開始馬上寫
-    saveRestCfg(Object.assign(restCfg(), { on: true, play: 20, rest: 5 })); localStorage.removeItem(REST_STATE_KEY);
+    saveRestCfg(Object.assign(restCfg(), { on: true, play: 20, rest: 5, mode: 'break' })); localStorage.removeItem(REST_STATE_KEY);
     let writes = 0; const orig = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === REST_STATE_KEY) writes++; return orig.call(this, k, v); };
     const t0 = Date.now(); for (let i = 0; i < 8; i++) restTick(t0 + i * 1000, true);
     o.fewWrites = writes <= 2; o.timeCounted = Math.abs(restState().played - 7) < .01;

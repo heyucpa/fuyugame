@@ -481,6 +481,7 @@ button.pass { font: inherit; }
 .rest-overlay { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; padding: 24px; text-align: center; background: linear-gradient(#2b3a67, #4a5a8a); color: #fff; }
 .rest-overlay[hidden] { display: none; }
+.rest-pic { margin-bottom: 4px; } .rest-zz[hidden] { display: none; }
 .rest-zz { font-size: 96px; animation: restBob 2.4s ease-in-out infinite; }
 @keyframes restBob { 50% { transform: translateY(-10px); } }
 .rest-title { font-size: 26px; font-weight: 800; }
@@ -906,6 +907,11 @@ input, textarea, [contenteditable], .invite-code { -webkit-user-select: text; us
 .qg-h { font-weight: 900; margin: 10px 0 6px; font-size: 16px; }
 .qg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .qg-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 2px solid var(--line); border-radius: 16px; background: #fff; font: inherit; cursor: pointer; }
+.qg-tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0 8px; position: sticky; top: -18px; background: var(--card, #fffaf2); padding: 6px 0; z-index: 2; }
+.qg-tab { display: flex; flex-direction: column; align-items: center; min-width: 62px; padding: 6px 6px 4px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; color: #4a3b2a; }
+.qg-tab span { font-size: 26px; line-height: 1.1; } .qg-tab.on { background: #ffe08a; border-color: #f0b429; }
+.qg-tile { position: relative; } .qg-fav { position: absolute; top: 2px; right: 4px; font-size: 18px; border: 0; background: none; cursor: pointer; padding: 2px; opacity: .45; } .qg-fav.on { opacity: 1; }
+.qg-rand { display: block; margin: 0 auto 6px; border: 0; border-radius: 999px; background: #b18cff; color: #fff; font: inherit; font-weight: 900; font-size: 15px; padding: 8px 18px; cursor: pointer; }
 .qg-tile:active { transform: scale(.95); } .qg-i { font-size: 34px; line-height: 1.1; } .qg-tile b { font-size: 13px; } .qg-w { font-size: 10px; color: #8a7a6a; }
 .pill.games { cursor: pointer; font: inherit; font-weight: 800; background: #ffe9b8; }
 @media (max-width: 700px) { .pill-txt { display: none; } }
@@ -6400,6 +6406,13 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T01:00', title: '🎡 遊戲分類＋輪盤、⏰ 今天玩到這裡', lines: [
+    ['🗂️', '「🎮 遊戲」上面多了大大的分類：動一動、動動腦、照顧、當小幫手、做做看、出門逛逛，點一類只看那一類'],
+    ['❤️', '喜歡的遊戲點 🤍 收藏，會放在「⭐ 我的」'],
+    ['🎡', '不知道玩什麼？轉輪盤，轉到哪個就玩哪個'],
+    ['⏰', '時間提醒可以設成「今天玩到這裡」：一天玩到設定的時間，爸爸或媽媽會出來說改天再玩，明天見'],
+    ['🐭', '小偷鼠要自己去抓才算；扮家家酒一章演完可以接著演下一章']
+  ] },
   { id: '2026-12-10T10:30', title: '😆 貼圖變多了', lines: [
     ['😆', '聊天的貼圖變成 20 個，按「➕ 更多」看全部'],
     ['🤗', '對方看得懂你的貼圖：傳😢會安慰你、傳😴會說晚安'],
@@ -8331,6 +8344,8 @@ function normalizeSave(g) {
     else ['power', 'bag', 'zone', 'zoneMax'].forEach(a => { if (!Number.isInteger(v[a]) || v[a] < 0 || v[a] > 99) v[a] = a === 'power' || a === 'bag' ? 1 : 0; });
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
+  if (out.favGames != null) { if (Array.isArray(out.favGames)) out.favGames = out.favGames.filter(x => typeof x === 'string' && x.length < 40).slice(0, 24); else delete out.favGames; }   // 🎮 我的最愛
+  if (out.qgTab != null && (typeof out.qgTab !== 'string' || out.qgTab.length > 12)) delete out.qgTab;
   if (out.recentGames != null) { if (Array.isArray(out.recentGames)) out.recentGames = out.recentGames.filter(x => typeof x === 'string' && x.length < 40).slice(0, 8); else delete out.recentGames; }   // 🎮 最近玩過
   if (out.star != null) {   // 🌟 星光線索
     if (!isObj(out.star)) delete out.star;
@@ -20715,12 +20730,14 @@ function hintShown() { const st = $('.stage'); if (!st || !$('#hint')) return fa
    - 家長密碼：設了之後，關掉提醒、改時間、提早結束休息都要輸入密碼。
    這些是「這台裝置」的設定（記在瀏覽器），不是存檔的一部分，換存檔格也一樣有效。 */
 const REST_CFG_KEY = 'myHouse_restCfg', REST_STATE_KEY = 'myHouse_restState';
-const REST_PLAY_OPTS = [10, 15, 20, 30, 45, 60], REST_BREAK_OPTS = [3, 5, 10, 15];
+const REST_PLAY_OPTS = [10, 15, 20, 30, 45, 60], REST_BREAK_OPTS = [3, 5, 10, 15], REST_DAILY_OPTS = [15, 20, 30, 45, 60, 90];
 const REST_GRACE_MS = 3 * 60000, REST_WARN_S = 120;
 function restCfg() {
   let c = null;
   try { c = JSON.parse(lsGet(REST_CFG_KEY) || 'null'); } catch (e) { c = null; }
-  return Object.assign({ on: true, play: 20, rest: 5, pin: '' }, c || {});
+  c = Object.assign({ on: true, play: 20, rest: 5, pin: '', mode: 'day', daily: 30, who: 'both' }, c || {});   // 家長 12/10：預設「今天玩到這裡」（玩完當天就不再玩），爸爸或媽媽來說
+  if (c.mode !== 'day' && c.mode !== 'break') c.mode = 'day'; if (!REST_DAILY_OPTS.includes(c.daily)) c.daily = 30; if (!['mom', 'dad', 'both'].includes(c.who)) c.who = 'both';
+  return c;
 }
 function saveRestCfg(c) { lsSet(REST_CFG_KEY, JSON.stringify(c)); }
 /* 家長：電腦上要更順 → 玩了幾秒以前每秒寫一次到瀏覽器的儲存區，現在先記在記憶體，10 秒才真的寫一次；
@@ -20731,7 +20748,7 @@ function restState() {
   let s = null;
   if (restPending && raw === restWritten) { try { s = JSON.parse(restPending); } catch (e) { s = null; } }   // 儲存區沒被別人動過：用記憶體裡比較新的那份
   else { restPending = null; try { s = JSON.parse(raw || 'null'); } catch (e) { s = null; } }
-  return Object.assign({ played: 0, restUntil: 0, lastSeen: 0, dueAt: 0, warned: false }, s || {});
+  return Object.assign({ played: 0, restUntil: 0, lastSeen: 0, dueAt: 0, warned: false, day: '', dayPlayed: 0, dayWarned: false, extra: 0, dayLock: 0 }, s || {});
 }
 function saveRestState(s) {
   const json = JSON.stringify(s), now = Date.now();
@@ -20756,6 +20773,7 @@ function restTick(now, visible) {
   if (s.restUntil > now) { showRest(s.restUntil); return; }
   if (resting) endRest();
   if (!c.on) { s.played = 0; s.lastSeen = now; s.dueAt = 0; s.warned = false; saveRestState(s); return; }
+  if (c.mode === 'day') { restDayTick(c, s, now, visible); return; }
   // 離開超過休息時間 → 算已經休息過
   if (s.lastSeen && now - s.lastSeen >= c.rest * 60000) { s.played = 0; s.dueAt = 0; s.warned = false; }
   if (visible === undefined ? document.visibilityState === 'visible' : visible) {
@@ -20782,6 +20800,33 @@ function restTick(now, visible) {
   }
   saveRestState(s);
 }
+/* 🌙 今天玩到這裡（家長 12/10：通常今天玩了，當天就不再玩）：一天加起來玩到設定的分鐘數，
+   爸爸或媽媽出來說「今天玩很久了，我們改天再玩」，存好進度，一直到明天 0 點才能再玩。
+   家長輸入密碼可以讓她今天再玩 10 分鐘。正在玩的一局小遊戲最多等 3 分鐘玩完。 */
+function restMidnight(now) { const t = new Date(now); t.setHours(24, 0, 0, 0); return t.getTime(); }
+function restParent() { const c = restCfg(), k = c.who === 'mom' ? 0 : c.who === 'dad' ? 1 : new Date().getDate() % 2; return PARENTS[k]; }
+function restDayTick(c, s, now, visible) {
+  const d = today(); if (s.day !== d) { s.day = d; s.dayPlayed = 0; s.dayWarned = false; s.extra = 0; s.dayLock = 0; s.dueAt = 0; }
+  if (visible === undefined ? document.visibilityState === 'visible' : visible) {
+    if (s.lastSeen && now - s.lastSeen < 5000 && !parentPaused(now)) s.dayPlayed += (now - s.lastSeen) / 1000;
+    s.lastSeen = now;
+  }
+  const left = (c.daily + (s.extra || 0)) * 60 - s.dayPlayed;
+  if (left <= REST_WARN_S && left > 0 && !s.dayWarned) { s.dayWarned = true; const P = restParent(); toast(`⏰ ${P.short}：再玩 ${Math.ceil(left / 60)} 分鐘，今天就要說掰掰囉～把這個玩完吧！`); }
+  if (left <= 0) {
+    if (!s.dueAt) s.dueAt = now;
+    const inGame = !$('#modal').hidden && $('#modalCard').classList.contains('in-game');
+    if (!inGame || now - s.dueAt >= REST_GRACE_MS) { s.restUntil = restMidnight(now); s.dayLock = 1; s.dueAt = 0; saveRestState(s); showRest(s.restUntil); return; }
+  }
+  saveRestState(s);
+}
+function parentPortrait(who, w, h) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
+  const g = c.getContext('2d'), outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[who.outfit[key]] || PARENT_CLOTHES[who.outfit[key]]; });
+  const k = (h - 8) / 80 * dpr; g.setTransform(k, 0, 0, k, w / 2 * dpr, (h - 4) * dpr);
+  try { drawGirl(g, { t: 0, walking: false, blink: false, outfit, hair: who.hair, glasses: who.glasses, face: 'joy' }); } catch (e) {}
+  return c;
+}
 // 時間已經到了、正在等她玩完這一局
 function restIsDue() { const c = restCfg(); return c.on && restState().dueAt > 0; }
 function forceRestNow() {
@@ -20801,7 +20846,7 @@ function showRest(until) {
     bye.onclick = () => {
       // 真的存好了才說存好了；存不進去要請大人幫忙（不能跟紅色警告互相打架）
       if (saveGame()) {
-        ov.querySelector('.rest-title').textContent = '掰掰！進度都存好了';
+        ov.querySelector('.rest-title').textContent = ov.dataset.mode === 'day' ? '掰掰！進度都存好了，改天見！' : '掰掰！進度都存好了';
         ov.querySelector('.rest-tips').textContent = '可以把平板收起來囉～\n下次見！';
         bye.hidden = true;
       } else {
@@ -20811,11 +20856,22 @@ function showRest(until) {
     };
     ov.appendChild(bye);
     const unlock = el('button', 'rest-parent', '👨‍👩‍👧 家長提早結束');
-    unlock.onclick = () => askPin('提早結束休息', () => { const s = restState(); s.restUntil = 0; s.lastSeen = Date.now(); saveRestState(s); endRest(); }, true);   // 一定要輸入密碼：設定頁剛解鎖過也一樣（不然設定頁開著，小朋友自己就能結束休息）
+    unlock.onclick = () => ov.dataset.mode === 'day'
+      ? askPin('讓她今天再玩 10 分鐘', () => { const s = restState(); s.extra = (s.extra || 0) + 10; s.restUntil = 0; s.dayLock = 0; s.dueAt = 0; s.dayWarned = false; s.lastSeen = Date.now(); saveRestState(s); endRest(); toast('⏰ 家長說：今天可以再玩 10 分鐘喔！'); }, true)
+      : askPin('提早結束休息', () => { const s = restState(); s.restUntil = 0; s.lastSeen = Date.now(); saveRestState(s); endRest(); }, true);   // 一定要輸入密碼：設定頁剛解鎖過也一樣（不然設定頁開著，小朋友自己就能結束休息）
     ov.appendChild(unlock);
     document.body.appendChild(ov);
   }
   if (!resting) {
+    const day = !!restState().dayLock, P = restParent(); ov.dataset.mode = day ? 'day' : 'break';
+    const old = ov.querySelector('.rest-pic'); if (old) old.remove();
+    ov.querySelector('.rest-zz').hidden = day; if (day) { const pic = el('div', 'rest-pic'); pic.appendChild(parentPortrait(P, 110, 150)); ov.insertBefore(pic, ov.firstChild); }
+    ov.querySelector('.rest-title').textContent = day ? `${P.short}：今天玩了 ${restCfg().daily + (restState().extra || 0)} 分鐘了，眼睛要休息囉！` : '眼睛累了，我們休息一下吧！';
+    ov.querySelector('.rest-tips').textContent = day ? '我們改天再玩，好不好？\n💧 去喝水\n👀 看看窗外遠的地方\n📚 去看書、玩玩具、找家人聊天吧' : '💧 去喝水\n👀 看看窗外遠的地方\n🙆 伸伸懶腰';
+    ov.querySelector('.rest-sub').textContent = day ? `${charName()}和寵物們會乖乖等你回來喔！` : `${charName()}和寵物們也在睡覺喔，等一下見！`;
+    { const b = ov.querySelector('.rest-bye'); b.hidden = false; b.textContent = day ? '👋 好，改天再玩（存好進度）' : '👋 存好了，今天先玩到這裡'; }
+    ov.querySelector('.rest-parent').textContent = day ? '👨‍👩‍👧 家長：今天再玩 10 分鐘' : '👨‍👩‍👧 家長提早結束';
+    if (day) try { Sound.play('talk', ov.querySelector('.rest-title').textContent); } catch (e) {}
     resting = true;
     stopSpeak();
     try { stopMusicBox(); } catch (e) {}
@@ -20827,7 +20883,7 @@ function showRest(until) {
   }
   ov.querySelector('.rest-done').textContent = sessionSummary();
   const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-  ov.querySelector('.rest-time').textContent = `還要休息 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  ov.querySelector('.rest-time').textContent = ov.dataset.mode === 'day' ? '🌙 明天見！' : `還要休息 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   ov.hidden = false;
 }
 // 「今天做了」：最多四行，用圖示開頭（妹妹看圖就懂）
@@ -20943,8 +20999,9 @@ function readPin(msg, cb, opts) {
 function restSettings(body) {
   const c = restCfg();
   body.appendChild(h3('⏰ 休息提醒（家長設定）'));
+  const whoNm = { mom: '媽媽', dad: '爸爸', both: '爸爸或媽媽（輪流）' }[c.who];
   body.appendChild(note(c.on
-    ? `現在：連續玩 ${c.play} 分鐘，就休息 ${c.rest} 分鐘。` + (c.pin ? '已經設了家長密碼。' : '建議設一個家長密碼，小朋友才不會自己關掉。')
+    ? (c.mode === 'day' ? `現在：一天加起來玩 ${c.daily} 分鐘，時間到了${whoNm}會出來說「改天再玩」，存好進度，明天才能再玩（家長輸入密碼可以讓她再玩 10 分鐘）。` : `現在：連續玩 ${c.play} 分鐘，就休息 ${c.rest} 分鐘。`) + (c.pin ? '已經設了家長密碼。' : '建議設一個家長密碼，小朋友才不會自己關掉。')
     : '現在：休息提醒是關掉的。'));
   const row = (label, opts, cur, set) => {
     const r = el('div', 'filter themes');
@@ -20958,8 +21015,15 @@ function restSettings(body) {
   };
   row('提醒', ['開', '關'], c.on ? '開' : '關', (c2, v) => { c2.on = v === '開'; });
   if (c.on) {
-    row('玩幾分鐘', REST_PLAY_OPTS, c.play, (c2, v) => { c2.play = v; });
-    row('休息幾分鐘', REST_BREAK_OPTS, c.rest, (c2, v) => { c2.rest = v; });
+    row('時間到了', ['今天玩到這裡', '休息一下再玩'], c.mode === 'day' ? '今天玩到這裡' : '休息一下再玩', (c2, v) => { c2.mode = v === '今天玩到這裡' ? 'day' : 'break'; });
+    if (c.mode === 'day') {
+      row('一天玩幾分鐘', REST_DAILY_OPTS, c.daily, (c2, v) => { c2.daily = v; });
+      row('誰來提醒', ['媽媽', '爸爸', '輪流'], { mom: '媽媽', dad: '爸爸', both: '輪流' }[c.who], (c2, v) => { c2.who = { 媽媽: 'mom', 爸爸: 'dad', 輪流: 'both' }[v]; });
+      { const s = restState(), used = s.day === today() ? Math.floor(s.dayPlayed / 60) : 0; body.appendChild(note(`今天已經玩了 ${used} 分鐘${s.extra ? `（家長多給了 ${s.extra} 分鐘）` : ''}。`)); }
+    } else {
+      row('玩幾分鐘', REST_PLAY_OPTS, c.play, (c2, v) => { c2.play = v; });
+      row('休息幾分鐘', REST_BREAK_OPTS, c.rest, (c2, v) => { c2.rest = v; });
+    }
   }
   const pinBtn = el('button', 'mini', c.pin ? '🔑 改家長密碼' : '🔑 設定家長密碼');
   pinBtn.onclick = () => askPin('修改家長密碼', setNewPin);
@@ -33401,7 +33465,8 @@ function allQuickGames() {
   const snw = typeof snowSeason === 'function' && snowSeason() ? [{ id: 'x:snowball', icon: '❄️', name: '打雪仗', where: null, go: () => openSnowball() }] : [];   // ❄️ 冬天才有
   const fwg = typeof fwDay === 'function' && fwDay() ? [{ id: 'x:fw', icon: '🎆', name: '放煙火', where: null, go: () => openFireworks() }] : [];   // 🎆 放煙火的日子才有
   const fst = typeof festGames === 'function' ? festGames() : [];   // 🏮 端午、中秋、元宵才有
-  return fst.concat(fwg, xm, snw, home, away, [{ id: 'q:quest', icon: '🗺️', name: '世界闖關', where: null, go: () => openQuestMap() }]);
+  const seen = new Set();   // 同一個遊戲在兩個清單裡（小一國字、小一英文）：只留一個
+  return fst.concat(fwg, xm, snw, home, away, [{ id: 'q:quest', icon: '🗺️', name: '世界闖關', where: null, go: () => openQuestMap() }]).filter(g => { const k = g.name; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 function gameRecord(id) { if (!id) return; const r = (Array.isArray(G.recentGames) ? G.recentGames : []).filter(x => x !== id); r.unshift(id); G.recentGames = r.slice(0, 8); }
 function quickPlay(g) {
@@ -33415,19 +33480,71 @@ function quickPlay(g) {
     if (G.away && G.away.place === place && $('#modal').hidden && !document.getElementById('tripLayer') && !document.getElementById('showcase')) { clearInterval(iv); setTimeout(() => { if (G.away && G.away.place === place && $('#modal').hidden) g.go(); }, 900); }
   }, 400);
 }
-function openQuickGames() {
+/* 🗂️ 遊戲分類（家長 12/10：小遊戲太多，小朋友不曉得去哪裡找）：上面一排大大的分類按鈕，點了只顯示那一類。
+   ⭐ 我的：最近玩過＋按 ♡ 收藏的；🎲 隨便玩一個：不知道玩什麼就點它。記住上次看的分類（G.qgTab）。 */
+const QG_CATS = [['mine', '⭐', '我的'], ['fest', '🎉', '節日'], ['move', '🏃', '動一動'], ['brain', '🧠', '動動腦'], ['care', '🐾', '照顧'], ['work', '👮', '當小幫手'], ['make', '🎨', '做做看'], ['out', '🗺️', '出門逛逛']];
+const QG_CAT_OF = {
+  move: ['打雪仗', '彈弓丟蘋果', '水槍射泡泡', '彈珠台', '踢板', '跟著做動作', '節奏跆拳道', '對打（練習／比賽）', '水槍大戰', '打地鼠', '賽車', '打磚塊', '跑步大會', '籃球比賽', '投籃機', '躲避球', '桌球', '跑步機', '舉啞鈴', '飛輪', '跳箱', '瑜珈', '賽車場比賽', '世界闖關', '圓圓接水果', '撈金魚', '釣魚', '拍蝴蝶', '開飛機', '潛水撿寶', '跳水'],
+  brain: ['翻牌配對', '杯子躲貓貓', '拼圖', '字母找找看', '英文單字', '小一國字', '小一英文', '小考', '注音小遊戲', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
+  care: ['寵物收集模擬器', '寵物運動會', '照顧小牛小羊', '病房照顧', '新生兒室小護士', '小醫生', '救援任務'],
+  work: ['一起抓小偷', '高速公路追小偷', '滅火任務', '空服員送餐', '餐廳打工', '甜點店大亨', '銀行存錢', '洗車'],
+  make: ['換裝走秀', '烤餅乾', '疊疊鬆餅', '卡拉OK小舞台', '改裝我的車', '新家大採購（姊姊）', '新家大採購（小一）', '看房子・買房子', '故事扮演'],
+  out: ['看電影', '參觀博物館', '搭飛機旅行', '百貨公司', '搭郵輪', '扭蛋機']
+};
+function qgCat(g) {
+  if (/^x:/.test(g.id) || g.where === 'santa' || (typeof festGames === 'function' && festGames().some(f => f.id === g.id))) return 'fest';
+  for (const k in QG_CAT_OF) if (QG_CAT_OF[k].includes(g.name)) return k;
+  return g.where ? 'out' : 'brain';
+}
+/* 🎡 遊戲輪盤（家長 12/10）：轉出 8 個遊戲裡的一個。先放這一類的，不夠再從全部補。轉完可以「就玩這個」或再轉一次 */
+function qgWheel(here, all) {
+  const pick = [], used = new Set(), add = list => list.slice().sort(() => Math.random() - .5).forEach(g => { if (pick.length < 8 && !used.has(g.id)) { used.add(g.id); pick.push(g); } });
+  add(here); add(all);
+  const w = openGameWindow('🎡 遊戲輪盤', '點「轉！」看看輪盤停在哪一個遊戲！'); w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const { cv, g, W, H } = beaverCanvas(w, 300), N = pick.length, COL = ['#ffb3c7', '#ffe08a', '#b8e6c1', '#b9d8ff', '#e0c8ff', '#ffd0a8', '#c8f0ec', '#fff3b0'];
+  let ang = 0, vel = 0, spinning = false, res = null, raf = 0, last = performance.now();
+  const cx = W / 2, cy = H / 2 + 6, R = Math.min(W, H) / 2 - 14;
+  const draw = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (spinning) { ang += vel * dt; vel *= Math.pow(.42, dt); if (vel < .25) { spinning = false; vel = 0; done(); } }
+    g.fillStyle = '#fff7ec'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < N; i++) { const a0 = ang + i * Math.PI * 2 / N, a1 = a0 + Math.PI * 2 / N; g.fillStyle = COL[i % COL.length]; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a0, a1); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+      const am = (a0 + a1) / 2; g.save(); g.translate(cx + Math.cos(am) * R * .66, cy + Math.sin(am) * R * .66); g.font = '30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pick[i].icon, 0, 0); g.restore(); }
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 22, 0, 7); g.fill(); g.strokeStyle = '#e8505b'; g.lineWidth = 4; g.stroke(); g.font = '20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🎮', cx, cy + 1); g.textBaseline = 'alphabetic';
+    g.fillStyle = '#e8505b'; g.beginPath(); g.moveTo(cx, cy - R + 18); g.lineTo(cx - 13, cy - R - 10); g.lineTo(cx + 13, cy - R - 10); g.closePath(); g.fill(); };
+  const idx = () => { const a = ((-Math.PI / 2 - ang) % (Math.PI * 2) + Math.PI * 4) % (Math.PI * 2); return Math.floor(a / (Math.PI * 2 / N)) % N; };
+  const play = el('button', 'big', '▶️ 就玩這個！'), spin = el('button', 'big alt', '🎡 轉！');
+  const done = () => { res = pick[idx()]; Sound.play('fanfare'); w.status.textContent = `🎉 轉到了：${res.icon} ${res.name}${res.where ? `（在${PLACES[res.where].name}，會自己走過去）` : ''}`; play.hidden = false; spin.textContent = '🎡 再轉一次'; spin.disabled = false; };
+  spin.onclick = () => { if (spinning) return; spinning = true; res = null; play.hidden = true; spin.disabled = true; vel = 14 + Math.random() * 8; Sound.play('whoosh'); w.status.textContent = '轉轉轉……'; };
+  play.onclick = () => { if (!res) return; closeGameWindow(); quickPlay(res); };
+  play.hidden = true; w.btns.append(spin, play); leaveButton(w); raf = requestAnimationFrame(draw);
+  qgWheel.test = { pick, spin, play, get res() { return res; }, get spinning() { return spinning; }, stop: () => { if (spinning) { vel = 0; spinning = false; done(); } } };
+}
+function qgFavs() { return Array.isArray(G.favGames) ? G.favGames : (G.favGames = []); }
+function openQuickGames(tab) {
   const card = $('#modalCard'); closeGameWindow(); card.innerHTML = '';
   const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
   card.appendChild(el('h2', '', '🎮 想玩什麼？'));
   if (G.gameBonusDay !== today()) card.appendChild(el('div', 'qg-bonus', '🎁 今天第一場小遊戲，獎金 ×2！'));
-  try { const se = seasonNow(), nx = festNext(); card.appendChild(el('div', 'qg-cal', se ? `${se.icon} 現在是${se.name}！節日小遊戲在最上面` : nx ? `📅 下一個節日：${nx.icon} ${nx.name}，還有 ${nx.days} 天` : '')); } catch (e) {}
-  const all = allQuickGames(), byId = Object.fromEntries(all.map(g => [g.id, g]));
-  const tile = g => { const b = el('button', 'qg-tile'); b.append(el('span', 'qg-i', g.icon), el('b', '', g.name)); if (g.where) b.appendChild(el('span', 'qg-w', `${PLACES[g.where].emoji} ${PLACES[g.where].name}`)); b.onclick = () => quickPlay(g); return b; };
-  const sec = (title, list) => { if (!list.length) return; card.appendChild(el('div', 'qg-h', title)); const gr = el('div', 'qg-grid'); list.forEach(g => gr.appendChild(tile(g))); card.appendChild(gr); };
-  sec('⭐ 最近玩過', (G.recentGames || []).map(id => byId[id]).filter(Boolean).slice(0, 4));
-  sec('🏠 在家玩', all.filter(g => !g.where));
-  sec('🗺️ 出門玩（會走過去）', all.filter(g => g.where));
-  $('#modal').hidden = false;
+  try { const se = seasonNow(), nx = festNext(); card.appendChild(el('div', 'qg-cal', se ? `${se.icon} 現在是${se.name}！點「🎉 節日」看節日小遊戲` : nx ? `📅 下一個節日：${nx.icon} ${nx.name}，還有 ${nx.days} 天` : '')); } catch (e) {}
+  const all = allQuickGames(), byId = Object.fromEntries(all.map(g => [g.id, g])), favs = qgFavs();
+  const mine = [...new Set(favs.concat(G.recentGames || []))].map(id => byId[id]).filter(Boolean);
+  const cats = QG_CATS.filter(([k]) => k === 'mine' ? mine.length : all.some(g => qgCat(g) === k));
+  let cur = tab || G.qgTab; if (!cats.some(c => c[0] === cur)) cur = cats[0] ? cats[0][0] : 'move';
+  const tabs = el('div', 'qg-tabs'); card.appendChild(tabs);
+  const rnd = el('button', 'qg-rand', '🎡 不知道玩什麼？轉輪盤！'); card.appendChild(rnd);
+  const head = el('div', 'qg-h', ''), gr = el('div', 'qg-grid'); card.append(head, gr);
+  const tile = g => { const b = el('button', 'qg-tile'); b.append(el('span', 'qg-i', g.icon), el('b', '', g.name)); if (g.where) b.appendChild(el('span', 'qg-w', `${PLACES[g.where].emoji} ${PLACES[g.where].name}`));
+    const on = favs.includes(g.id), hv = el('span', 'qg-fav' + (on ? ' on' : ''), on ? '❤️' : '🤍'); hv.title = '收藏';
+    hv.onclick = e => { e.stopPropagation(); const k = favs.indexOf(g.id); if (k >= 0) favs.splice(k, 1); else { favs.unshift(g.id); if (favs.length > 24) favs.length = 24; } Sound.play(k >= 0 ? 'click' : 'coin'); saveGame(); const now = favs.includes(g.id); hv.className = 'qg-fav' + (now ? ' on' : ''); hv.textContent = now ? '❤️' : '🤍'; if (now) toast(`❤️ 「${g.name}」收進「⭐ 我的」了！`); };
+    b.appendChild(hv); b.onclick = () => quickPlay(g); return b; };
+  const show = k => { cur = k; G.qgTab = k; [...tabs.children].forEach(t => t.classList.toggle('on', t.dataset.k === k));
+    const C = QG_CATS.find(c => c[0] === k), list = k === 'mine' ? mine : all.filter(g => qgCat(g) === k).sort((a, b) => (!!a.where) - (!!b.where));
+    head.textContent = k === 'mine' ? '⭐ 收藏的和最近玩過的（點 🤍 可以收藏）' : `${C[1]} ${C[2]}（${list.length} 個）${list.some(g => g.where) ? '　🗺️ 有地點的會自己走過去' : ''}`;
+    gr.innerHTML = ''; list.forEach(g => gr.appendChild(tile(g))); };
+  cats.forEach(([k, ic, nm]) => { const t = el('button', 'qg-tab'); t.dataset.k = k; t.append(el('span', '', ic), el('div', '', nm)); t.onclick = () => { Sound.play('click'); show(k); }; tabs.appendChild(t); });
+  rnd.onclick = () => { Sound.play('click'); const here = cur === 'mine' ? mine : all.filter(g => qgCat(g) === cur); qgWheel(here, all); };
+  show(cur); $('#modal').hidden = false;
+  openQuickGames.test = { show, all, cats: cats.map(c => c[0]), grid: gr, tabs, rnd };
 }
 document.getElementById('btnGames') && (document.getElementById('btnGames').onclick = () => { Sound.play('click'); openQuickGames(); });
 /* 👆 任務小幫手（家長：說要找咩咩，但找不到）：

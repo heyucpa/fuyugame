@@ -4565,7 +4565,7 @@
     var realToast2 = toast, toasts2 = [];
     toast = function(t){ toasts2.push(t); };
     var realPrompt = readPin;
-    var restReset = function(cfg){ localStorage.removeItem(REST_STATE_KEY); saveRestCfg(Object.assign({ on: true, play: 20, rest: 5, pin: '' }, cfg || {})); restUnlocked = false; endRest(); resting = false; };
+    var restReset = function(cfg){ localStorage.removeItem(REST_STATE_KEY); saveRestCfg(Object.assign({ on: true, play: 20, rest: 5, pin: '', mode: 'break' }, cfg || {})); restUnlocked = false; endRest(); resting = false; };
     var playFor = function(t, secs, visible){ for (var q = 0; q < secs; q += 4) { t += 4000; restTick(t, visible === undefined ? true : visible); if (resting) break; } return t; };
     try {
       var dc = restCfg();

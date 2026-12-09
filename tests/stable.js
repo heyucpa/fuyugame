@@ -38,7 +38,7 @@ const path = require('path');
     o.bad = !!(stripped && stripped.tkd.world.run == null && stripped.tkd.world.n === n && stripped.rooms.length);
     const kept = normalizeSave(JSON.parse(JSON.stringify(raw)));
     o.kept = !!(kept && kept.tkd.world.run && kept.tkd.world.run.r === 0 && kept.tkd.world.run.opps[0].id === opp);
-    saveRestCfg({ on: true, play: 20, rest: 5, pin: '' });
+    saveRestCfg({ on: true, play: 20, rest: 5, pin: '', mode: 'break' });
     forceRestNow();
     o.rest = resting === true && document.getElementById('modal').hidden === true && worldState().run.r === 0;
     const s = restState(); s.restUntil = 0; s.played = 0; s.dueAt = 0; saveRestState(s); endRest();
