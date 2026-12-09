@@ -6392,6 +6392,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T09:30', title: '🚔 小房間變熱鬧了', lines: [
+    ['🧸', '被關在小房間的時候，點泰迪熊可以抱抱、點床可以睡一下'],
+    ['👋', '點欄杆跟外面的寵物揮手，點牆壁可以畫塗鴉'],
+    ['👮', '狗狗警官會巡邏經過，窗戶外面有雲和小鳥']
+  ] },
   { id: '2026-12-10T09:00', title: '📱 按鈕可以拖', lines: [
     ['📱', '手機和「收起選單」按鈕可以用手指拖到喜歡的地方'],
     ['↩️', '想放回原位：設定裡按「位置歸位」']
@@ -39386,7 +39391,18 @@ function openJail() {
   const pets = jailPets();
   const w = openGameWindow('🚔 演習：被抓到了', `被警察的手電筒照到了！要在小房間待 90 秒。${pets.length ? '你的寵物們會想辦法來救你喔！' : ''}也可以打電話給爸爸媽媽來接你，或幫警官找小貓做一件好事。`);
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
-  const W = 300, H = 170, { g } = gameCanvas(w.stage, W, H); let raf = 0, live = true, t = 0, last = performance.now();
+  const W = 300, H = 170, { c: jc, g, pos: jpos } = gameCanvas(w.stage, W, H); let raf = 0, live = true, t = 0, last = performance.now();
+  /* 🎭 家長 12/10：「好像只有寵物在動，有些單調」→ 小可愛自己會走來走去、坐床、抱熊熊、看外面、打哈欠、說話；
+     點泰迪熊抱抱、點床睡一下、點欄杆跟寵物揮手、點牆壁畫塗鴉；外面有警官巡邏、窗外雲在飄、小鳥飛過 */
+  const K = { mode: 'walk', x: 100, tx: 70, until: 2, f: 1, say: null }, doodles = [], JAIL_SAYS = ['好無聊喔……', '我下次會小心的！', '外面好像很好玩……', '泰迪熊陪我～', '要乖乖的等喔！', '加油加油！'];
+  let cheerT = -9, copT = 14, birdT = 6;
+  const kidSay = (txt, d) => { K.say = { txt, until: t + (d || 2.2) }; };
+  const kidDo = (mode, d) => { K.mode = mode; K.until = t + (d || 4 + Math.random() * 2); K.tx = mode === 'bed' ? 52 : mode === 'hug' ? 104 : mode === 'bars' ? 128 : 40 + Math.random() * 90; };
+  jc.addEventListener('pointerdown', e => { const { x, y } = jpos(e); if (x > 196) return; Sound.play('click');
+    if (Math.hypot(x - 112, y - (H - 52)) < 20) { kidDo('hug', 4); kidSay('抱抱泰迪熊～好溫暖', 2); }
+    else if (x >= 20 && x <= 92 && y >= H - 82 && y <= H - 40) { kidDo('bed', 5); kidSay('我睡一下下……', 2); }
+    else if (x >= 120) { kidDo('bars', 3.5); cheerT = t; kidSay(pets.length ? '嗨～大家！' : '有人在嗎？', 1.6); }
+    else if (y < H - 84) { if (doodles.length >= 10) doodles.shift(); doodles.push({ x, y, e: ['⭐', '💗', '🌸', '😊', '🌈'][doodles.length % 5] }); kidDo('walk', 2); K.tx = Math.max(40, Math.min(110, x)); kidSay('在牆上畫畫～', 1.4); } });
   if (!G.jail.parentsAt && G.jail.parentsAt !== 0) delete G.jail.parentsAt;
   gameCleanup = () => { live = false; cancelAnimationFrame(raf); };
   const PET_SAY = ['我們來救你了！推推欄杆…推不動！', '挖地道…地板太硬了！再去找鑰匙！', '找到鑰匙了！🔑'];
@@ -39395,9 +39411,21 @@ function openJail() {
     if (!live) return; raf = requestAnimationFrame(tick); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     const el2 = JAIL_MS - jailLeft();   // 已經關了多久
     g.fillStyle = '#e8eef6'; g.fillRect(0, 0, W, H); g.fillStyle = '#d6dde8'; g.fillRect(0, H - 40, W, 40);
+    { g.fillStyle = '#bfe6ff'; g.fillRect(62, 18, 46, 28); g.fillStyle = 'rgba(255,255,255,.95)'; const cx = 62 + ((t * 6) % 70) - 12; g.beginPath(); g.arc(cx, 30, 6, 0, 7); g.arc(cx + 7, 32, 5, 0, 7); g.fill();   // 小窗戶：雲飄過去、小鳥飛過
+      if ((birdT -= dt) < 0) birdT = 9 + Math.random() * 6; if (birdT > 7.6) { const bx = 108 - (9 - birdT) * 34; if (bx > 60) { g.font = '9px sans-serif'; g.textAlign = 'center'; g.fillText('🐦', bx, 28 + Math.sin(t * 9) * 2); } }
+      g.strokeStyle = '#8a94a6'; g.lineWidth = 2; g.strokeRect(62, 18, 46, 28); g.beginPath(); g.moveTo(85, 18); g.lineTo(85, 46); g.stroke(); }
+    doodles.forEach(d => { g.globalAlpha = .75; g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText(d.e, d.x, d.y); g.globalAlpha = 1; });   // 牆上的塗鴉
     g.fillStyle = '#ffffff'; g.fillRect(24, H - 70, 64, 26); g.fillStyle = '#ffd6e6'; g.fillRect(24, H - 76, 22, 10);   // 床
-    g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('🧸', 112, H - 46);
-    copDrawKid(g, 140, H - 30, .62, t, false, 1, stage >= 2 ? 'joy' : 'worried');
+    if (K.mode !== 'hug') { g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('🧸', 112, H - 46); }
+    // 👧 小可愛自己會做事：走來走去、坐床、抱熊熊、看外面、打哈欠
+    if (t > K.until) { const r = Math.random(); kidDo(r < .3 ? 'walk' : r < .5 ? 'bed' : r < .68 ? 'hug' : r < .86 ? 'bars' : 'yawn'); if (Math.random() < .55) kidSay(stage >= 2 ? '寵物們好厲害！' : JAIL_SAYS[Math.floor(Math.random() * JAIL_SAYS.length)]); }
+    const moving = Math.abs(K.tx - K.x) > 1.5; if (moving) { K.f = K.tx > K.x ? 1 : -1; K.x += Math.sign(K.tx - K.x) * Math.min(Math.abs(K.tx - K.x), 34 * dt); }
+    const kFace = stage >= 2 ? 'joy' : K.mode === 'hug' ? 'joy' : K.mode === 'yawn' || K.mode === 'bed' ? 'sleepy' : K.mode === 'bars' && t - cheerT < 3 ? 'joy' : 'worried';
+    const kY = K.mode === 'bed' && !moving ? H - 58 : H - 30;
+    copDrawKid(g, K.x, kY, .62, t, moving, K.mode === 'bars' && !moving ? 1 : K.f, kFace);
+    if (K.mode === 'hug' && !moving) { g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('🧸', K.x + 6, kY - 14); vevHearts(g, K.x, kY - 34, t); }
+    if ((K.mode === 'bed' || K.mode === 'yawn') && !moving) { g.font = '11px sans-serif'; g.textAlign = 'center'; for (let i = 0; i < 2; i++) { const q = (t * .6 + i * .5) % 1; g.globalAlpha = 1 - q; g.fillText('💤', K.x + 10 + q * 12, kY - 40 - q * 18); } g.globalAlpha = 1; }
+    if (K.say && t < K.say.until) { g.font = '700 10px sans-serif'; const tw = g.measureText(K.say.txt).width + 12, bx = Math.max(4, Math.min(190 - tw, K.x - tw / 2)), by = kY - 62; g.fillStyle = 'rgba(255,255,255,.95)'; g.strokeStyle = '#8a94a6'; g.lineWidth = 1; g.beginPath(); g.roundRect(bx, by, tw, 16, 8); g.fill(); g.stroke(); g.fillStyle = '#3a3240'; g.textAlign = 'center'; g.fillText(K.say.txt, bx + tw / 2, by + 11.5); }
     g.strokeStyle = '#8a94a6'; g.lineWidth = 5; for (let x = 20; x < 190; x += 26) { g.beginPath(); g.moveTo(x, 6); g.lineTo(x, H - 6); g.stroke(); }   // 欄杆（右邊是外面）
     g.fillStyle = '#6f7a8c'; g.fillRect(0, 0, 196, 8); g.fillRect(0, H - 8, 196, 8); g.fillRect(190, 0, 6, H);
     g.fillStyle = '#6f7a8c'; g.fillRect(150, 6, 6, H - 12); g.fillRect(150, 60, 44, 4); g.fillRect(150, 110, 44, 4);   // 鐵門的框
@@ -39413,7 +39441,11 @@ function openJail() {
         g.save(); g.translate(bx + push, by + dig); g.scale(-.9, .9); try { drawCreature(g, sp, { happy: stage >= 2, blink: false, fx: 0, clean: 100, adult: lookStage(p) === 'adult', baby: lookStage(p) === 'baby' }); } catch (e) {} g.restore();
         if (stage === 1) { g.fillStyle = '#b08a68'; g.beginPath(); g.ellipse(bx, by + 4, 10, 3, 0, 0, 7); g.fill(); } });
       if (stage >= 2) { g.font = '18px sans-serif'; g.fillText('🔑', 214, H - 60 + Math.sin(t * 5) * 3); }
+      if (t - cheerT < 1.6) { g.font = '13px sans-serif'; pets.forEach((p, i) => g.fillText('💗', 214 + (i % 2) * 40, H - 46 - Math.floor(i / 2) * 22 - (t - cheerT) * 16)); }   // 跟寵物揮手：寵物也開心
     }
+    { if ((copT -= dt) < -8) copT = 18 + Math.random() * 8; if (copT < 0) { const k3 = -copT / 8, cx = 320 - Math.sin(k3 * Math.PI) * 90;   // 👮 狗狗警官偶爾巡邏經過
+        g.save(); g.translate(cx, H - 20); g.scale(.55, .55); try { drawNeighbor(g, HOSTS.police, { happy: true, blink: false, fx: 0, clean: 100 }); } catch (e) {} g.restore();
+        if (k3 > .35 && k3 < .65) { g.font = '700 10px sans-serif'; g.fillStyle = 'rgba(255,255,255,.95)'; const msg = '要乖乖的喔～', tw = g.measureText(msg).width + 10; g.beginPath(); g.roundRect(cx - tw / 2 - 10, H - 76, tw, 15, 7); g.fill(); g.fillStyle = '#2f4f8f'; g.textAlign = 'center'; g.fillText(msg, cx - 10, H - 65); } } }
     // 👨‍👩 爸爸媽媽開車過來
     const pa = G.jail && G.jail.parentsAt;
     if (pa) { const since = Date.now() - pa;
@@ -39431,8 +39463,8 @@ function openJail() {
   if (G.jail.parentsAt) call.disabled = true;
   const good = el('button', 'big alt', '🐱 幫警官找小貓（做好事）'); good.onclick = () => { Sound.play('click'); jailKitten(w); };
   w.btns.append(call, good);
-  w.status.textContent = pets.length ? `在小房間裡要乖乖的喔～${petNameOf(pets[0])}${pets.length > 1 ? '和大家' : ''}正在想辦法救你！` : '在小房間裡要乖乖的喔～';
-  openJail.test = { call: () => call.click(), kitten: () => good.click(), stage: () => stage, key: () => keyBtn && keyBtn.click(), pets };
+  w.status.textContent = (pets.length ? `在小房間裡要乖乖的喔～${petNameOf(pets[0])}${pets.length > 1 ? '和大家' : ''}正在想辦法救你！` : '在小房間裡要乖乖的喔～') + '　（點泰迪熊、床、欄杆、牆壁打發時間）';
+  openJail.test = { call: () => call.click(), kitten: () => good.click(), stage: () => stage, key: () => keyBtn && keyBtn.click(), pets, K, doodles, tapAt: (x, y) => { const r = jc.getBoundingClientRect(); jc.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x * r.width / W, clientY: r.top + y * r.height / H, bubbles: true })); }, get cheerT() { return cheerT; }, get t() { return t; } };
 }
 function jailKitten(w) {   // 做好事：小貓躲在其中一個箱子裡，點箱子找找看
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
