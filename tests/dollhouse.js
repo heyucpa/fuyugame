@@ -21,7 +21,13 @@ const path = require('path');
       const cv = document.querySelector('#modalCard canvas'), r = cv.getBoundingClientRect(), h = T.hits.find(z => z.i === 3), y = r.top + (h.y0 + 30) * r.height / T.H;
       cv.dispatchEvent(new MouseEvent('click', { clientX: r.left + r.width / 2, clientY: y, bubbles: true })); await w(400);
       o.enter = G.cur === 3 && $('#modal').hidden;
-      // 出門的時候
+      // 右下角的大按鈕、大家走來走去、爬樓梯
+      o.fab = !!document.getElementById('btnDoll') && !document.getElementById('btnDoll').hidden && document.getElementById('btnDoll').getBoundingClientRect().width > 0;
+      document.getElementById('btnDoll').click(); await w(300); const A = openDollhouse.test.act.A; o.actors = A.length >= 2 && A[0].who === 'kid' && A[0].f === 3 - 1 - 0 || A[0].who === 'kid';
+      const x0 = A[0].x; A[0].tx = A[0].x > .5 ? .2 : .8; await w(900); o.walk = Math.abs(A[0].x - x0) > .02;
+      A[0].f = 0; A[0].goStairs = 1; A[0].x = .5; A[0].tx = .74; await w(4200); o.climb = A[0].f === 1 || (A[0].climb && A[0].climb.to === 1);
+      $('#modal').hidden = true;
+            // 出門的時候
       travelArrive('uncle', 0); await w(100); $('#modal').hidden = true; openDollhouse(); await w(200); const cur0 = G.cur; openDollhouse.test.pick(1); await w(100); o.awayNo = G.cur === cur0 && G.away && G.away.place === 'uncle'; $('#modal').hidden = true;
       o.noTabAway = ![...document.querySelectorAll('.rooms button')].some(b => /整棟/.test(b.textContent));
     } catch (e) { o.err = String(e.stack).slice(0, 300); }

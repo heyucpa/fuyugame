@@ -515,6 +515,9 @@ button.pass { font: inherit; }
 .call-pick .ci { font-size: 34px; } .call-pick b { font-size: 15px; color: #4a3b2a; }
 .dup-row { display: flex; align-items: center; gap: 10px; background: #fffaf0; border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px; margin-bottom: 8px; }
 .dup-row .dup-tx { flex: 1; font-weight: 700; color: #4a3b2a; }
+#roomTabs button.doll-tab { background: #fff1d6; border-color: #ff9f43; color: #b8620a; font-weight: 900; }
+.doll-btn { position: absolute; right: 10px; bottom: 252px; z-index: 6; border: 2px solid #ff9f43; background: #fff1d6; color: #b8620a; font-weight: 900; font-size: 15px; border-radius: 999px; padding: 8px 14px; box-shadow: 0 3px 10px rgba(0,0,0,.12); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }   /* 🏠 娃娃屋（家長 12/10：放在上面那排不起眼）*/
+.stage.holding .doll-btn, .island-on .doll-btn { display: none; }
 .photo-btn { position: absolute; right: 10px; bottom: 100px; z-index: 6; width: 46px; height: 46px; border-radius: 50%;
   border: 2px solid var(--line); background: #fffaf0; font-size: 22px; box-shadow: 0 3px 10px rgba(0,0,0,.12); }
 .stage.holding .photo-btn { display: none; }
@@ -594,7 +597,7 @@ button.pass { font: inherit; }
   .zoom-btn.wide { display: block; }
   /* 四顆（選單、佈置、照相、小主題）排成一直排。試過放左邊：電腦上寵物小卡比較長（兩隻寵物＋表演），
      會跟左下的按鈕、餵食的選單疊在一起 → 統一放在右下（右邊本來就空著）。拖過的📷、💡照樣在拖過去的位置。 */
-  .zoom-btn.wide { top: auto; bottom: 256px; right: 10px; }   /* 家長 12/10：以前跟 📱 疊在一起，往上移一點 */
+  .zoom-btn.wide { top: auto; bottom: 302px; right: 10px; }   /* 家長 12/10：以前跟 📱 疊在一起，往上移一點 */
 }
 .zoom-btn { display: none; position: absolute; top: 8px; right: 8px; z-index: 6; border: 2px solid var(--line);
   background: rgba(255,250,240,.92); border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 700; }
@@ -1308,6 +1311,7 @@ button, .card, .place-pick, .lv-btn, .dex-tile, .adv-ep, .gift-opt, .trick-cell,
     <button class="zoom-btn" id="btnZoom" title="放大房間">🔍 放大</button>
     <button class="theme-btn" id="btnTheme">💡 小主題</button>
     <button class="photo-btn" id="btnPhoto" title="拍照">📷</button>
+    <button class="doll-btn" id="btnDoll" title="看整棟房子">🏠 整棟</button>
     <button class="phone-btn" id="btnPhone" title="小手機">📱<span class="phone-dot" id="phoneDot" hidden></span></button>
     <button class="decor-mode-btn" id="btnDecorMode" title="佈置家具">🛠️ 佈置</button>
     <button class="dup-btn" id="btnDup" hidden>🧺 重複的寵物</button>
@@ -6404,7 +6408,8 @@ const NEWS = [
   { id: '2026-12-09T10:00', title: '🏠 娃娃屋', lines: [
     ['🏠', '上面多了「整棟」按鈕：整棟房子剖開來看，每一間房間是一層樓'],
     ['🛋️', '擺好的家具、壁紙、地板都看得到，屋頂照你選的房子造型'],
-    ['👆', '點一層樓，就走進那間房間']
+    ['👆', '點一層樓，就走進那間房間'],
+    ['🚶', '小可愛、妹妹、寵物會在屋子裡走來走去，還會爬樓梯']
   ] },
   { id: '2026-12-09T09:00', title: '🌟 新年願望卡', lines: [
     ['🎆', '跨年倒數變成大插圖，還有派對音樂，會收進故事書'],
@@ -20131,6 +20136,7 @@ const dragPhoto = makeDraggable($('#btnPhoto'), $('#btnPhoto'), 'photo');
 const dragTheme = makeDraggable($('#btnTheme'), $('#btnTheme'), 'theme');
 const dragPhone = makeDraggable($('#btnPhone'), $('#btnPhone'), 'phone');   // 📱 手機、「◀ 收起選單」也可以拖（家長 12/10：會疊在一起）
 const dragZoom = makeDraggable($('#btnZoom'), $('#btnZoom'), 'zoom');
+const dragDoll = makeDraggable($('#btnDoll'), $('#btnDoll'), 'doll'); $('#btnDoll').onclick = () => { Sound.play('click'); cancelHold(); openDollhouse(); };
 /* 小卡展開／收起：手機（窄螢幕）一開始是收起來的——展開會佔房間三分之一（家長：手機上先收起來）。
    她自己按過之後就記住（這台機器、不進存檔）。 */
 const PC_MINI_KEY = 'myHouse_cardMini';
@@ -20482,6 +20488,7 @@ function refreshTop() {
   if (G.bells !== lastBells) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); lastBells = G.bells; }
   $('#score').textContent = fmt(totalScore());
   const tabs = $('#roomTabs');
+  { const dh = $('#btnDoll'); if (dh) dh.hidden = !!G.away; }   // 🏠 整棟：在家才有
   tabs.innerHTML = '';
   /* ⌨️ 家長：小孩不太會用滑鼠 → 上面這一排可以用數字鍵按：從左到右是 1、2、3…，「出門」是 0。
      電腦上每顆按鈕右下角會有小小的數字（iPad 不顯示）。 */
@@ -20511,7 +20518,7 @@ function refreshTop() {
     if (i !== G.cur) roomDoors(r.name);
     G.cur = i; commit();
   }));
-  add('🏠 整棟', false, () => { cancelHold(); openDollhouse(); });   // 🏠 娃娃屋視角
+  add('🏠 整棟', false, () => { cancelHold(); openDollhouse(); }, 'doll-tab');   // 🏠 娃娃屋視角（右下也有一顆大的）
   add('🐾 寵物屋', false, enterPetHouse);
   add('🚗 出門', false, () => { cancelHold(); openIsland(); }, 'go');
 }
@@ -22511,7 +22518,7 @@ function tabSave(body) {
   { const tb = el('button', 'mini', G.noThief ? '🐭 讓小偷鼠偶爾來家裡（現在：關）' : '🐭 不要讓小偷鼠來家裡（現在：開，一天最多一次）'); tb.onclick = () => { G.noThief = G.noThief ? undefined : 1; saveGame(); renderTab(); }; body.appendChild(tb); }
   const rp = el('button', 'mini', '↩️ 小卡、📷、💡、📱、收起選單 位置歸位');
   rp.title = '小卡和按鈕可以拖到喜歡的地方；拖亂了按這裡放回原位';
-  rp.onclick = () => { dragCard.reset(); dragPhoto.reset(); dragTheme.reset(); dragPhone.reset(); dragZoom.reset(); toast('放回原位了'); };
+  rp.onclick = () => { dragCard.reset(); dragPhoto.reset(); dragTheme.reset(); dragPhone.reset(); dragZoom.reset(); dragDoll.reset(); toast('放回原位了'); };
   body.appendChild(rp);
   const ib = el('button', 'mini', '🎬 再看一次開場');
   ib.onclick = () => playIntro();
@@ -27745,12 +27752,37 @@ function drawDollhouse(g, W, H, t, o) {
     (r.items || []).slice().sort((a, b) => a.y - b.y).forEach(it => { const im = dollThumb(it.id); if (!im) return; const fx = (it.x + .5) / Math.max(1, r.w), depth = it.y / Math.max(1, r.d - 1 || 1), s = 40 + depth * 12, x = ix + 18 + fx * (iw - 36), base = fy + 4 - (1 - depth) * 8; g.drawImage(im, x - s / 2, base - s, s, s); });
     if (k < n - 1) { g.strokeStyle = '#8a5a33'; g.lineWidth = 3; for (let s = 0; s < 4; s++) { const sx = ix + iw - 46 + s * 10, sy = fy - s * 10; g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 10, sy); g.lineTo(sx + 10, sy - 10); g.stroke(); } }   // 樓梯
     g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '900 11px sans-serif'; const nm = `${k + 1}F ${r.name}`, tw = g.measureText(nm).width + 10; g.beginPath(); g.roundRect(ix + 4, iy + 4, tw, 16, 8); g.fill(); g.fillStyle = '#4a3b2a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(nm, ix + 9, iy + 12.5); g.textBaseline = 'alphabetic';
-    if (!G.away && o2.i === G.cur) { copDrawKid(g, ix + iw * .5, fy + 6, .85, t, false, 1, 'joy'); g.fillStyle = '#e8283c'; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText('我在這裡', ix + iw * .5, iy + 14); }
     if (o && o.hl === o2.i) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.strokeRect(ix + 2, iy + 2, iw - 4, ih - 4); }
     g.fillStyle = look.wall || '#ffd9c9'; g.fillRect(hx, y0, hw, 4);   // 樓板
     hits.push({ i: o2.i, y0, y1: y0 + FH }); });
   g.fillStyle = look.door || '#7a4a2a'; g.fillRect(hx - 2, gy - 34, 8, 34);   // 大門
+  if (o && o.act) dollActors(g, o.act, L, { hx, hw, ry, FH, n }, t);
   return hits;
+}
+/* 🚶 娃娃屋裡大家走來走去（家長 12/10：以不吃力為準）：最多 3 個（小可愛、妹妹、寵物），在那一層左右走，偶爾走到樓梯爬上去或走下來
+   只有打開娃娃屋的時候才動；每個人只是位置換來換去，不另外做複雜的動畫 */
+function dollActorsInit(L) {
+  const n = L.length, curF = Math.max(0, L.findIndex(o => o.i === G.cur)), A = [{ who: 'kid', f: G.away ? 0 : curF, x: .5, tx: .5, wait: 1 }];
+  if (selfieSis()) A.push({ who: 'sis', f: n > 1 ? (curF + 1) % n : 0, x: .25, tx: .25, wait: 2 });
+  if (G.pet && G.pet.stage !== 'egg') A.push({ who: 'pet', f: curF, x: .7, tx: .7, wait: .5 });
+  return { A, last: 0 };
+}
+function dollActors(g, S, L, D, t) {
+  const dt = S.last ? Math.min(.05, t - S.last) : 0; S.last = t; const { hx, hw, ry, FH, n } = D, ix = hx + 8, iw = hw - 16;
+  const fyOf = f => ry + (n - 1 - f) * FH + 4 + FH - 8 - 14, stairX = ix + iw - 46;   // 那一層地板的高度、樓梯的起點
+  S.A.forEach(a => {
+    if (a.climb) { a.climb.k = Math.min(1, a.climb.k + dt / 1.6); if (a.climb.k >= 1) { a.f = a.climb.to; a.x = a.climb.to > a.climb.from ? (stairX + 40 - ix) / iw : (stairX - ix) / iw; a.tx = .2 + Math.random() * .5; a.climb = null; a.wait = .6; } }
+    else if (Math.abs(a.tx - a.x) > .01) { a.x += Math.sign(a.tx - a.x) * Math.min(Math.abs(a.tx - a.x), dt * .12); if (Math.abs(a.tx - a.x) <= .01 && a.goStairs != null) { a.climb = { from: a.f, to: a.goStairs, k: 0 }; a.goStairs = null; } }
+    else if ((a.wait -= dt) <= 0) { a.wait = 1.5 + Math.random() * 2.5;
+      if (n > 1 && Math.random() < .3) { const up = a.f < n - 1 && (a.f === 0 || Math.random() < .5); a.goStairs = up ? a.f + 1 : a.f - 1; a.tx = up ? (stairX - ix) / iw : (stairX + 40 - ix) / iw; }   // 上樓：走到這一層的樓梯口；下樓：走到樓下那段樓梯的頂端
+      else a.tx = .12 + Math.random() * .62; }
+    let x = ix + a.x * iw, y = fyOf(a.f) + 6;
+    if (a.climb) { const { from, to, k } = a.climb, lo = Math.min(from, to), u = to > from ? k : 1 - k; x = stairX + u * 40; y = fyOf(lo) + 6 - u * FH; }   // 在樓梯上：沿著樓梯斜斜地走
+    const walking = !!a.climb || Math.abs(a.tx - a.x) > .01, face = (a.climb ? (a.climb.to > a.climb.from ? 1 : -1) : (a.tx >= a.x ? 1 : -1));
+    try { if (a.who === 'kid') { copDrawKid(g, x, y, .8, t, walking, face, 'joy'); g.fillStyle = '#e8283c'; g.font = '900 10px sans-serif'; g.textAlign = 'center'; g.fillText('我', x, y - 56); }
+      else if (a.who === 'sis') { const sl = selfieSis(); if (sl) { g.save(); g.translate(x, y - (walking ? Math.abs(Math.sin(t * 8)) * 2 : 0)); g.scale(.8 * face, .8); phDrawWho(g, sl, { happy: true }, t); g.restore(); } }
+      else vevPet(g, x, y - (walking ? Math.abs(Math.sin(t * 9)) * 2 : 0), 1.05, { flip: face < 0 }); } catch (e) {}
+  });
 }
 function openDollhouse() {
   const L = dollRooms(), FH = 112, W = 360, H = 74 + L.length * FH + 30, card = $('#modalCard'); closeGameWindow(); card.innerHTML = '';
@@ -27759,13 +27791,13 @@ function openDollhouse() {
   card.appendChild(el('div', '', G.away ? '整棟房子都在這裡！回家以後點一層就能走進那間房間～' : '整棟房子都在這裡！點一層樓，就走進那間房間～')).style.cssText = 'font-size:13px;color:#8a6a4a;margin:4px 0 6px;text-align:center';
   const wrap = el('div', ''); wrap.style.cssText = 'overflow:auto;max-height:min(70vh,640px);border-radius:14px;border:3px solid #e7d9c3'; card.appendChild(wrap);
   const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'width:100%;display:block;cursor:pointer'; wrap.appendChild(cv); const g = cv.getContext('2d');
-  let hits = [], hl = null, raf = 0; const t0 = performance.now();
-  const loop = now => { if (!cv.isConnected || $('#modal').hidden) return; raf = requestAnimationFrame(loop); g.setTransform(dpr, 0, 0, dpr, 0, 0); hits = drawDollhouse(g, W, H, (now - t0) / 1000, { hl }); };
+  let hits = [], hl = null, raf = 0, fr = 0; const t0 = performance.now(), act = dollActorsInit(L);
+  const loop = now => { if (!cv.isConnected || $('#modal').hidden) return; raf = requestAnimationFrame(loop); if (fr++ % 2) return; g.setTransform(dpr, 0, 0, dpr, 0, 0); hits = drawDollhouse(g, W, H, (now - t0) / 1000, { hl, act }); };   // 一秒畫 30 次就夠了，比較不吃力
   raf = requestAnimationFrame(loop);
   const pick = i => { if (G.away) { toast('🏠 先回家，才能走進房間喔！'); return; } Sound.play('click'); $('#modal').hidden = true; if (i !== G.cur) try { roomDoors(G.rooms[i].name); } catch (e) {} G.cur = i; commit(); toast(`🚪 走進「${G.rooms[i].name}」了`); };
   cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(), y = (e.clientY - r.top) * H / r.height, h = hits.find(z => y >= z.y0 && y < z.y1); if (h) { hl = h.i; setTimeout(() => pick(h.i), 180); } });
   $('#modal').hidden = false; setTimeout(() => { const me = hits.find(z => z.i === G.cur); if (me) wrap.scrollTop = Math.max(0, me.y0 * wrap.clientHeight / H * (H / wrap.clientHeight) * (cv.clientHeight / H) - 40); }, 60);
-  openDollhouse.test = { get hits() { return hits; }, pick, H };
+  openDollhouse.test = { get hits() { return hits; }, pick, H, act };
 }
 function drawHomeExterior(ctx, x, y, w, h, doorX, look, o) {
   o = o || {}; const tt = o.tt || 0, lift = look.tier * 16, st = look.style, night = !!o.night;
