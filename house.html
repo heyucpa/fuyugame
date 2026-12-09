@@ -481,6 +481,10 @@ button.pass { font: inherit; }
 .rest-overlay { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; padding: 24px; text-align: center; background: linear-gradient(#2b3a67, #4a5a8a); color: #fff; }
 .rest-overlay[hidden] { display: none; }
+.pill.pic-on { background: #ffe08a; border-color: #f0b429; box-shadow: 0 0 0 3px rgba(240,180,41,.35); }
+body.pic-mode .qg-i { font-size: 46px; } body.pic-mode .qg-tile b { font-size: 15px; } body.pic-mode .qg-tab span { font-size: 34px; }
+body.pic-mode #modalCard button.big { font-size: 19px; padding-top: 12px; padding-bottom: 12px; } body.pic-mode .toast { font-size: 18px; }
+body.pic-mode #modalCard .card .emoji { font-size: 44px; }
 .pr-h { font-weight: 900; margin: 12px 0 6px; font-size: 16px; color: #4a3b2a; }
 .pr-row { display: flex; gap: 10px; padding: 6px 4px; border-bottom: 1px dashed #eadfcd; font-size: 14px; } .pr-row b { flex: 0 0 96px; color: #8a5a33; } .pr-row span { flex: 1; white-space: pre-wrap; }
 .pr-chart { display: flex; align-items: flex-end; justify-content: space-around; gap: 4px; height: 160px; padding: 6px; background: #fffaf2; border-radius: 12px; }
@@ -920,6 +924,8 @@ input, textarea, [contenteditable], .invite-code { -webkit-user-select: text; us
 .qg-tile:active { transform: scale(.95); } .qg-i { font-size: 34px; line-height: 1.1; } .qg-tile b { font-size: 13px; } .qg-w { font-size: 10px; color: #8a7a6a; }
 .pill.games { cursor: pointer; font: inherit; font-weight: 800; background: #ffe9b8; }
 @media (max-width: 700px) { .pill-txt { display: none; } }
+@media (max-width: 440px) { .stats .pill { padding: 4px 6px; font-size: 14px; } .stats { gap: 3px; } }
+@media (max-width: 380px) { .stats .pill { padding: 3px 4px; font-size: 13px; } .stats { gap: 2px; } }   /* 👧 多了「念給我聽」：手機上擠一點才排得下一行 */
 .isl-req { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: #fffaf0; border: 3px solid #ff9a3c; border-radius: 999px; padding: 6px 6px 6px 16px; font-weight: 800; font-size: 15px; color: #5a4636; z-index: 4; max-width: calc(100% - 280px); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
 .isl-req button { font: inherit; font-size: 14px; font-weight: 900; border: none; background: #ff9a3c; color: #fff; border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
 @media (max-width: 700px) { .isl-req { top: auto; bottom: 60px; max-width: 94%; font-size: 13px; } }
@@ -1297,6 +1303,7 @@ button, .card, .place-pick, .lv-btn, .dex-tile, .adv-ep, .gift-opt, .trick-cell,
   <div class="stats">
     <button class="pill sound" id="btnBgm" title="背景音樂">🎵</button>
     <button class="pill games" id="btnGames" title="小遊戲">🎮<span class="pill-txt"> 遊戲</span></button>
+    <button class="pill" id="btnPic" title="看圖模式：點什麼都念給你聽（妹妹玩的時候打開）">👧<span class="pill-txt"> 念給我聽</span></button>
     <button class="pill sound" id="btnSfx" title="音效">🔊</button>
     <span class="pill" title="居家評分">⭐ <b id="score">0</b></span>
     <span class="pill bells" title="錢">💰 <b id="bells">0</b></span>
@@ -6411,6 +6418,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T04:00', title: '👧 念給我聽（看圖模式）', lines: [
+    ['👧', '上面多了「👧 念給我聽」：打開以後，點什麼按鈕都會念出來，妹妹看不懂字也能玩'],
+    ['📖', '打開時故事每一頁會自動念，開小遊戲會先念玩法，跳出來的小提示也會念'],
+    ['🔍', '遊戲圖示和按鈕會變大一點；再按一次就關掉']
+  ] },
   { id: '2026-12-10T03:00', title: '📋 家長小報告', lines: [
     ['📋', '「⚙️ 設定」裡多了家長小報告：今天玩了幾分鐘、玩了哪些小遊戲、最近 7 天每天玩多久']
   ] },
@@ -8360,6 +8372,7 @@ function normalizeSave(g) {
     else ['power', 'bag', 'zone', 'zoneMax'].forEach(a => { if (!Number.isInteger(v[a]) || v[a] < 0 || v[a] > 99) v[a] = a === 'power' || a === 'bag' ? 1 : 0; });
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
+  if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;   // 👧 看圖模式
   if (out.favGames != null) { if (Array.isArray(out.favGames)) out.favGames = out.favGames.filter(x => typeof x === 'string' && x.length < 40).slice(0, 24); else delete out.favGames; }   // 🎮 我的最愛
   if (out.qgTab != null && (typeof out.qgTab !== 'string' || out.qgTab.length > 12)) delete out.qgTab;
   if (out.recentGames != null) { if (Array.isArray(out.recentGames)) out.recentGames = out.recentGames.filter(x => typeof x === 'string' && x.length < 40).slice(0, 8); else delete out.recentGames; }   // 🎮 最近玩過
@@ -15354,7 +15367,7 @@ function vevScene(frames, done) {   // 📖 繪本模式（家長 12/08）：畫
   let scale = 1; const fit = () => { const dpr = Math.min(2.5, window.devicePixelRatio || 1), cw = Math.max(200, cv.clientWidth || 360); scale = cw * dpr / W; const tw = Math.round(W * scale), th = Math.round(H * scale); if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; } };
   let bub = null;
   const SAY_RX = /^(.{1,10}?)(?:哭哭|大叫|小聲說|笑著說|說|問)?[：:]「([^」]+)」[！!？?。～~]*$/;
-  const show = () => { const F = frames[i]; let txt = F.text; if (bub) { bub.remove(); bub = null; }
+  const show = () => { const F = frames[i]; let txt = F.text; if (picOn() && txt) setTimeout(() => { if (frames[i] === F) picSay(txt); }, 200); if (bub) { bub.remove(); bub = null; }
     const m = !F.noBubble && SAY_RX.exec(txt);   // 「誰：『說的話』」→ 對話泡泡
     if (m) { bub = el('div', 'vev-bub'); bub.append(el('b', '', m[1]), document.createTextNode(m[2])); const at = F.say || null; bub.style.left = at ? `${Math.max(2, Math.min(60, at[0] / W * 100 - 20))}%` : '14%'; bub.style.top = at ? `${Math.max(2, at[1] / H * 100 - 30)}%` : '5%'; bub.style.setProperty('--tail', at ? '20%' : '30%'); stage.appendChild(bub); try { Sound.play('voice', Object.assign({ text: m[2] }, vevVoiceOf(m[1]))); } catch (e) {} }
     cap.textContent = txt; cap.classList.toggle('said', !!m);   // 說話的時候字幕藏起來（文字還在，給報讀用）
@@ -18894,6 +18907,7 @@ let dirty = true;
 // ── 小工具 ──
 /* 提示字旁邊有 🔊（家長：妹妹不識字，提示字也能聽）。點了念出來，提示多留一下 */
 function toast(msg) {
+  try { if (picOn() && !document.getElementById('vevScene')) picSay(msg, true); } catch (e) {}
   const el = document.createElement('div');
   el.className = 'toast';
   const tx = document.createElement('span'); tx.textContent = msg; el.appendChild(tx);
@@ -21097,6 +21111,24 @@ function openParentReport() {
   $('#modal').hidden = false;
 }
 setInterval(() => { try { playLogTick(); } catch (e) {} }, 1000);
+/* 👧 看圖模式（家長 12/10：妹妹看不懂字也能玩）：上面「👧 念給我聽」打開以後——
+   點任何按鈕、遊戲圖示，都會把上面的字念出來；開小遊戲先念玩法；故事每一頁自動念；跳出來的小提示也念。
+   圖示放大一點、按鈕字大一點。G.picMode 存檔（兩姊妹輪流玩，按一下就切換）。 */
+function picOn() { return !!(typeof G !== 'undefined' && G && G.picMode); }
+let picLastAt = 0, picLast = '';
+function picSay(t, low) {
+  const s = plainText(String(t || '').replace(/[（(][^）)]*[）)]/g, m => m.length > 30 ? '' : m)).slice(0, 140); if (!s) return;
+  const now = Date.now(); if (s === picLast && now - picLastAt < 1500) return;
+  if (low && now - picLastAt < 1800) return;   // 小提示不要蓋掉剛剛念到一半的按鈕或玩法
+  picLast = s; picLastAt = now; try { speak(s, null, true); } catch (e) {}
+}
+function picRefresh() { document.body.classList.toggle('pic-mode', picOn()); const b = document.getElementById('btnPic'); if (b) b.classList.toggle('pic-on', picOn()); }
+document.addEventListener('click', e => {
+  if (!picOn() || e.target.closest('#btnPic')) return;
+  const b = e.target.closest('button, .qg-tile, .card, .tile, [role="button"]'); if (!b) return;
+  const tx = plainText(b.textContent); picSay(b.getAttribute('aria-label') || (tx ? b.textContent : b.title));   // 只有圖示的按鈕：念 title
+}, true);
+(function () { const b = document.getElementById('btnPic'); if (!b) return; b.onclick = () => { G.picMode = !G.picMode; saveGame(); picRefresh(); Sound.play('click'); if (G.picMode) { picLast = ''; picSay('看圖模式打開了！點什麼都會念給你聽喔！'); toast('👧 看圖模式：點什麼都會念給你聽'); } else toast('看圖模式關掉了'); }; setTimeout(picRefresh, 0); })();
 setInterval(() => { try { restTick(); } catch (e) { /* 提醒出錯也不能讓遊戲壞掉 */ } }, 1000);
 setInterval(() => { try { if (!resting) { themeTick(); refreshThemeBtn(); } } catch (e) {} }, 1500);
 setTimeout(() => { if (sessionLog.earned0 == null) sessionLog.earned0 = G.earned; }, 0);
@@ -23597,6 +23629,7 @@ function openGameWindow(title, howTo) {
   card.classList.add('game-card', 'in-game'); card.classList.remove('game-big');
   gamePlayReset();   // 💰 重新算這一場玩了多久
   try { playLogGame(title); } catch (e) {}   // 📋 家長小報告
+  if (picOn()) setTimeout(() => picSay(`${title}。${howTo || ''}`), 450);   // 👧 看圖模式：開遊戲先念玩法
   card.appendChild(el('h2', '', title));
   try { Sound.setSpecial(gameMusicFor(title)); } catch (e) {}   // 🎮 家裡的背景音樂先停，換成搭配這個小遊戲的音樂
   if (restIsDue()) setTimeout(forceRestNow, 0); // 時間已經到了（在寬限中）：不能再開新的一局
