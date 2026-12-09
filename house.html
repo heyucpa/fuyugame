@@ -667,6 +667,10 @@ button.pass { font: inherit; }
 .ph-foot button { border: 2px solid #e7d9c3; background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 14px; color: #4a3b2a; cursor: pointer; }
 .ph-foot button.go { background: #5aae7a; color: #fff; border-color: #5aae7a; }
 .ph-foot .ph-stk button { font-size: 22px; padding: 2px 8px; }
+.ph-stk-fly { position: absolute; bottom: 90px; font-size: 64px; pointer-events: none; z-index: 5; animation: phStkFly 1.4s ease-out forwards; }
+@keyframes phStkFly { 0% { transform: translateY(0) scale(.4); opacity: 0; } 20% { transform: translateY(-30px) scale(1.2); opacity: 1; } 100% { transform: translateY(-260px) scale(1); opacity: 0; } }
+.ph-stk-hop { animation: phStkHop .5s ease; }
+@keyframes phStkHop { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-14px) scale(1.2); } }
 .ph-type { display: flex; gap: 6px; } .ph-in { flex: 1; min-width: 0; border: 2px solid #e7d9c3; border-radius: 999px; padding: 6px 12px; font-size: 15px; outline: none; background: #fff; } .ph-in:focus { border-color: #5aae7a; }
 .ph-dots { display: inline-block; } .ph-dots i { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: #b8a890; animation: phDot 1s infinite; } .ph-dots i:nth-child(2) { animation-delay: .2s; } .ph-dots i:nth-child(3) { animation-delay: .4s; }
 @keyframes phDot { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
@@ -6396,6 +6400,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T10:30', title: '😆 貼圖變多了', lines: [
+    ['😆', '聊天的貼圖變成 20 個，按「➕ 更多」看全部'],
+    ['🤗', '對方看得懂你的貼圖：傳😢會安慰你、傳😴會說晚安'],
+    ['❤️', '連續傳 3 個愛心有驚喜！點聊天裡的貼圖會跳一下'],
+    ['📸', '自拍傳給家人朋友，他們會馬上回覆你']
+  ] },
   { id: '2026-12-10T10:00', title: '📜 任務要動手做了', lines: [
     ['🥋', '熊教練的任務：自己鋪軟墊、擺水、掛彩帶'],
     ['🏫', '老師的任務：抱作業本、照號碼排好、發給同學'],
@@ -6415,7 +6425,7 @@ const NEWS = [
     ['🏠', '上面多了「整棟」按鈕：整棟房子剖開來看，每一間房間是一層樓'],
     ['🛋️', '擺好的家具、壁紙、地板都看得到，屋頂照你選的房子造型'],
     ['👆', '點一層樓，就走進那間房間'],
-    ['🚶', '小可愛、妹妹、寵物會在屋子裡走來走去，還會爬樓梯']
+    ['🚶', '小可愛和寵物會在屋子裡走來走去，還會爬樓梯']
   ] },
   { id: '2026-12-09T09:00', title: '🌟 新年願望卡', lines: [
     ['🎆', '跨年倒數變成大插圖，還有派對音樂，會收進故事書'],
@@ -27811,11 +27821,10 @@ function drawDollhouse(g, W, H, t, o) {
   if (o && o.act) dollActors(g, o.act, L, { hx, hw, ry, FH, n }, t);
   return hits;
 }
-/* 🚶 娃娃屋裡大家走來走去（家長 12/10：以不吃力為準）：最多 3 個（小可愛、妹妹、寵物），在那一層左右走，偶爾走到樓梯爬上去或走下來
+/* 🚶 娃娃屋裡大家走來走去（家長 12/10：以不吃力為準）：只畫真的在家裡的（小可愛、寵物；妹妹平常不在房間裡，所以不畫），在那一層左右走，偶爾走到樓梯爬上去或走下來
    只有打開娃娃屋的時候才動；每個人只是位置換來換去，不另外做複雜的動畫 */
 function dollActorsInit(L) {
   const n = L.length, curF = Math.max(0, L.findIndex(o => o.i === G.cur)), A = [{ who: 'kid', f: G.away ? 0 : curF, x: .5, tx: .5, wait: 1 }];
-  if (selfieSis()) A.push({ who: 'sis', f: n > 1 ? (curF + 1) % n : 0, x: .25, tx: .25, wait: 2 });
   if (G.pet && G.pet.stage !== 'egg') A.push({ who: 'pet', f: curF, x: .7, tx: .7, wait: .5 });
   return { A, last: 0 };
 }
@@ -43762,7 +43771,15 @@ function serviceResolve(A, B, T) {
    ・📞 也可以自己打給爸爸媽媽、朋友（邀請來家裡玩）、狗狗警官（有沒有案子）。
    G.phone = { th: { 人: [[0 對方 / 1 我, 文字, 時間]…] }, un: { 人: 未讀 }, d: 日期, n: 今天收到幾則, c: 今天來電幾通 } */
 let phoneInvite = null, phoneNextAt = 0, phoneRun = null;
-const PH_STK = ['😆', '👍', '❤️', '😢', '🎉', '😮'];
+const PH_STK = ['😆', '👍', '❤️', '😢', '🎉', '😮', '🥰', '😂', '😴', '😋', '🤗', '🙏', '😡', '😱', '🌈', '⭐', '🍰', '🐱', '💪', '👋'];   // 家長 12/10：貼圖多一些（前 6 個平常就看得到，其他按「更多」）
+const PH_STK_SAY = {   // 對方看到貼圖會回的話（爸媽阿婆 / 朋友）
+  '😆': [['看你笑得好開心！'], ['哈哈哈！', '你好好笑！']], '😂': [['什麼事這麼好笑？說給我聽！'], ['哈哈哈哈！', '笑到肚子痛了！']], '👍': [['好棒！'], ['收到！', '好喔！']],
+  '❤️': [['我也最愛你了！'], ['我也喜歡你！', '好朋友！']], '🥰': [['好可愛喔，想抱抱你！'], ['你好可愛！', '嘻嘻～']], '🤗': [['抱抱～好溫暖！'], ['抱抱！', '給你一個大抱抱！']],
+  '😢': [['怎麼了？抱抱～說給我聽好嗎？'], ['怎麼了？不要哭，我陪你！', '抱抱～']], '😡': [['生氣了嗎？先深呼吸～吸～吐～'], ['誰惹你生氣了？說給我聽！', '深呼吸～冷靜一下']],
+  '😱': [['嚇到了嗎？別怕，我在這裡！'], ['怎麼了？嚇我一跳！', '別怕別怕！']], '😮': [['怎麼了？'], ['哇～真的嗎？', '什麼什麼？']], '🎉': [['有什麼好事嗎？好開心！'], ['耶～', '有什麼好事？']],
+  '😴': [['想睡了嗎？早點休息，晚安～'], ['好睏喔～', '晚安～做個好夢！']], '😋': [['肚子餓了嗎？等一下吃好吃的！'], ['好想吃東西！', '我也餓了！']], '🍰': [['想吃蛋糕嗎？週末一起做！'], ['我也想吃蛋糕！', '我們一起去吃蛋糕！']],
+  '🙏': [['好，答應你！'], ['不客氣！', '好啦好啦～']], '💪': [['你最棒了，加油！'], ['加油加油！', '你好厲害！']], '🌈': [['好漂亮的彩虹！'], ['好漂亮！', '彩虹耶～']], '⭐': [['你是我心中的小星星！'], ['好亮的星星！', '許個願吧！']],
+  '🐱': [['好可愛的貓咪！'], ['喵～', '我也喜歡貓咪！']], '👋': [['嗨，寶貝！'], ['嗨嗨！', '你好呀～']] };
 const PH_STK_REPLY = ['哈哈～', '嘻嘻！', '好可愛的貼圖！', '收到！', '😆', '👍'];
 const PH_GO = {
   pool: ['🏊 去游泳池', () => { closePhone(); travelTo('pool'); }], library: ['📚 去圖書館', () => { closePhone(); travelTo('library'); }], amusement: ['🎡 去遊樂園', () => { closePhone(); travelTo('amusement'); }], museum: ['🏛️ 去博物館', () => { closePhone(); travelTo('museum'); }], beaver: ['🌲 去河狸森林', () => { closePhone(); travelTo('beaver'); }], garage: ['🔧 去改車店', () => { closePhone(); travelTo('garage'); }],
@@ -44837,6 +44854,9 @@ function openPhoneChats() {
     if (ph.un[P.id]) row.appendChild(el('span', 'ph-un', String(ph.un[P.id]))); row.onclick = () => { Sound.play('click'); openPhoneThread(P.id); }; body.appendChild(row); });
 }
 const phPend = {};   // 還沒回覆的話題（重新整理就不見，沒關係）
+function phStkFly(e) {   // 送出貼圖：大大的表情從手機畫面飛上去
+  try { const sc = document.querySelector('#phoneWrap .phone-screen'); if (!sc) return; const f = el('div', 'ph-stk-fly', e); f.style.left = (30 + Math.random() * 40) + '%'; sc.appendChild(f); setTimeout(() => f.remove(), 1400); } catch (err) {}
+}
 function openPhoneThread(id) {
   const P = phonePerson(id); if (!P) return; const ph = phoneState(); ph.un[id] = 0; saveGame(); phoneBadge();
   const sc = phoneShell(); openPhoneThread.cur = id; const top = phoneTop(sc, P.name, openPhoneChats); top.insertBefore(phAvatar(P, 32), top.children[1]);
@@ -44846,7 +44866,7 @@ function openPhoneThread(id) {
   const bub = (m, anim) => { const row = el('div', 'ph-msg' + (m[0] ? ' me' : '')); if (!anim) row.style.animation = 'none'; const isStk = PH_STK.includes(m[1]), isPic = /^\[\[(pic|img):/.test(m[1]);
     const b = isPic ? el('div', 'ph-bub') : el('div', 'ph-bub' + (isStk ? ' stk' : ''), m[1]); if (isPic) { b.style.padding = '4px'; const cv = /^\[\[img:/.test(m[1]) ? phoneImgCanvas(m[1]) : phonePicCanvas(m[1]); if (cv) b.appendChild(cv); else b.textContent = '📷（照片刪掉了）'; } row.appendChild(b);
     if (!m[0] && !isStk && !isPic) { const sp = el('button', 'ph-say', '🔊'); sp.onclick = () => { try { speak(m[1]); } catch (e) {} }; row.appendChild(sp); }
-    b.style.cursor = 'pointer'; b.onclick = e => { e.stopPropagation(); let del = row.querySelector('.ph-del'); if (del) { del.remove(); return; }   // 🗑️ 點泡泡：出現「刪除」，再按一次確認才刪
+    b.style.cursor = 'pointer'; b.onclick = e => { e.stopPropagation(); if (isStk) { b.classList.remove('ph-stk-hop'); void b.offsetWidth; b.classList.add('ph-stk-hop'); Sound.play('pop'); } let del = row.querySelector('.ph-del'); if (del) { del.remove(); return; }   // 🗑️ 點泡泡：出現「刪除」，再按一次確認才刪
       del = el('button', 'ph-del', '🗑️ 刪除'); del.style.cssText = 'border:0;border-radius:999px;background:#e8505b;color:#fff;font-size:12px;font-weight:800;padding:3px 9px;cursor:pointer;align-self:center;margin:0 4px';
       del.onclick = e2 => { e2.stopPropagation(); if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = '再按一次刪掉'; return; } const th = phoneState().th[id] || [], k = th.indexOf(m); if (k >= 0) th.splice(k, 1); row.remove(); saveGame(); Sound.play('click'); };
       if (m[0]) row.insertBefore(del, b); else row.appendChild(del); };
@@ -44885,7 +44905,13 @@ function openPhoneThread(id) {
     const go = el('button', 'go', '送出'); go.onclick = () => { sendText(inp.value); inp.value = ''; };
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go.click(); } }); inp.addEventListener('keyup', e => e.stopPropagation()); inp.addEventListener('keypress', e => e.stopPropagation());
     tr.append(inp, go); foot.appendChild(tr); }
-    if (!phResting(id)) { const stk = el('div', 'ph-opts ph-stk'); PH_STK.forEach(e2 => { const b = el('button', '', e2); b.onclick = () => { say(1, e2); Sound.play('pop'); typing(() => say(0, Math.random() < .5 ? PH_STK[Math.floor(Math.random() * PH_STK.length)] : PH_STK_REPLY[Math.floor(Math.random() * PH_STK_REPLY.length)])); }; stk.appendChild(b); }); foot.appendChild(stk); } };
+    if (!phResting(id)) { const stk = el('div', 'ph-opts ph-stk'); let more = false;   // 😆 貼圖：前 6 個＋「更多」；對方看懂貼圖再回、有時也回一個貼圖；連續 3 個愛心有驚喜
+      const fill = () => { stk.innerHTML = ''; (more ? PH_STK : PH_STK.slice(0, 6)).forEach(e2 => { const b = el('button', '', e2); b.onclick = () => sendStk(e2); stk.appendChild(b); }); const mb = el('button', '', more ? '⬆ 收起' : '➕ 更多'); mb.style.fontSize = '13px'; mb.onclick = () => { more = !more; Sound.play('click'); fill(); }; stk.appendChild(mb); };
+      const sendStk = e2 => { say(1, e2); Sound.play('pop'); phStkFly(e2); const th = phoneState().th[id] || [], lastMine = th.filter(m => m[0] === 1).slice(-3).filter(m => m[1] === '❤️' || m[1] === '🥰').length;
+        const adult = !!(P && (P.id === 'mom' || P.id === 'dad' || P.id === 'grandma' || P.id === 'uncle')), L = (PH_STK_SAY[e2] || [[...PH_STK_REPLY], [...PH_STK_REPLY]])[adult ? 0 : 1];
+        typing(() => { if (lastMine >= 3 && (e2 === '❤️' || e2 === '🥰')) { say(0, '❤️❤️❤️ 愛心滿滿！收到你的愛了！'); try { bondChat(id, '傳愛心'); } catch (e) {} return; }
+          say(0, L[Math.floor(Math.random() * L.length)]); if (Math.random() < .4) setTimeout(() => { const back = { '😢': '🤗', '😡': '🤗', '😱': '🤗', '😴': '😴', '❤️': '❤️', '🥰': '🥰', '🎉': '🎉', '👋': '👋', '💪': '💪' }[e2] || PH_STK[Math.floor(Math.random() * 6)]; say(0, back); phStkFly(back); }, 900); }); };
+      fill(); foot.appendChild(stk); } };
   drawFoot();
   openPhoneThread.test = { id, drawFoot, foot, body, pend: () => phPend[id], sendText };
 }
