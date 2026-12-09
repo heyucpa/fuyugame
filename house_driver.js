@@ -1290,7 +1290,7 @@
     var R3 = playRunAt(2); R3.skipCountdown();
     var rb3 = G.bells;
     R3.tick(.05); for (var t3 = 0; t3 < 400; t3++) R3.tick(.05);
-    if (R3.place() !== 4 || G.bells - rb3 !== RUN_PRIZE[3] * RUN_LEVELS[2].mul) fails.push('沒跑卻沒有結束在第四名（第 ' + R3.place() + ' 名，' + (G.bells - rb3) + '）');
+    if (R3.place() !== 4 || G.bells - rb3 !== 0) fails.push('沒跑卻沒有結束在第四名、或還拿到獎金（家長 12/10：沒動手就沒獎金）（第 ' + R3.place() + ' 名，' + (G.bells - rb3) + '）');
     closeGameWindow();
     var md6 = document.querySelector('#modal'); if (md6) md6.hidden = true;
 
