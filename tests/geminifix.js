@@ -8,6 +8,14 @@ const path = require('path');
     await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
     Object.assign(o, await p.evaluate(() => { G.guide = 'done'; document.getElementById('modal').hidden = true; G.bells = 945392; refreshTop();
       const ps = [...document.querySelectorAll('.stats .pill')].filter(x => x.offsetParent); return { wan: /94\.5萬/.test(document.getElementById('bells').textContent), oneRow: new Set(ps.map(x => Math.round(x.getBoundingClientRect().top))).size === 1 }; })); }
+  { const p = await (await b.newContext({ viewport: { width: 483, height: 504 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
+    await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
+    Object.assign(o, await p.evaluate(async () => { G.guide = 'done'; document.getElementById('modal').hidden = true; G.bells = 100428; refreshTop(); fitFloatBtns();
+      const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, ov = (a, b) => !(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]);
+      const els = [...document.querySelectorAll('.stats .pill')].filter(x => x.offsetParent).concat(['#btnZoom', '#btnPhone', '#btnPhoto'].map(s => document.querySelector(s)).filter(e => e && e.offsetParent)); const rs = els.map(R); let bad = 0;
+      for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) if (ov(rs[i], rs[j])) bad++;
+      applyCardMini(false); openTab('shop'); await new Promise(r => setTimeout(r, 50));
+      return { shortNoOverlap: bad === 0, cardFolds: document.getElementById('petCard').classList.contains('mini') }; })); }
   const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
   Object.assign(o, await p.evaluate(async () => {

@@ -20748,7 +20748,19 @@ function escClose(e) {
   const card = $('#modalCard'), x = card.querySelector('.modal-x'); if (x && x.offsetParent) { x.click(); return; }
   const leave = [...card.querySelectorAll('button')].reverse().find(b => b.offsetParent && /^(不想玩了|不去了|不用了|好了|👋 好了|關閉|取消)/.test(b.textContent.trim())); if (leave) leave.click();
 }
-window.addEventListener('resize', () => { clearTimeout(refreshTop.rz); refreshTop.rz = setTimeout(() => { try { refreshTop(); } catch (e) {} }, 200); });
+/* 📱📷 矮的螢幕（iPad 分割畫面的小視窗）：右邊的手機、照相鈕是從下面往上算的，房間太矮就會跑到上面、蓋住💰和🔍放大（Gemini 檢查 12/10）
+   → 量一下：太高了就往下放（手機、照相並排在右下角）；她自己拖過的按鈕不動 */
+function fitFloatBtns() {
+  const st = document.querySelector('.stage'), ph = document.getElementById('btnPhone'), pt = document.getElementById('btnPhoto'); if (!st || !ph || !pt) return;
+  [ph, pt].forEach(b => { if (b.dataset.fit) { b.style.bottom = ''; b.style.right = ''; delete b.dataset.fit; } });
+  const S = st.getBoundingClientRect(), z = document.getElementById('btnZoom'), stats = document.querySelector('.stats');
+  let lim = S.top + 8; [z, stats].forEach(e => { if (e && e.offsetParent) { const r = e.getBoundingClientRect(); if (r.bottom > S.top && r.right > S.right - 140) lim = Math.max(lim, r.bottom + 6); } });
+  const dragged = b => b.style.top && b.style.top !== 'auto';
+  if (!dragged(ph) && ph.getBoundingClientRect().top < lim) { ph.dataset.fit = 1; ph.style.bottom = '10px'; ph.style.right = '62px'; }
+  if (!dragged(pt) && pt.getBoundingClientRect().top < lim) { pt.dataset.fit = 1; pt.style.bottom = '10px'; pt.style.right = '10px'; }
+}
+window.addEventListener('resize', () => { clearTimeout(refreshTop.rz); refreshTop.rz = setTimeout(() => { try { refreshTop(); fitFloatBtns(); } catch (e) {} }, 200); });
+setTimeout(() => { try { fitFloatBtns(); } catch (e) {} }, 600);
 function refreshTop() {
   const b = $('#bells');
   b.textContent = window.innerWidth <= 560 && G.bells >= 100000 ? `${Math.floor(G.bells / 1000) / 10}萬` : fmt(G.bells);   // 窄螢幕：六位數改寫「萬」，不然會擠到第二行蓋住放大鍵（Gemini 檢查 12/10）
@@ -20812,6 +20824,7 @@ function leavePetHouse(i) {
 
 function openTab(name) {
   crashCrumb('分頁 ' + name);
+  try { if (window.matchMedia('(max-width: 700px)').matches && !$('#petCard').classList.contains('mini')) applyCardMini(true); } catch (e) {}   // 窄螢幕點分頁：小卡先收起來，才不會蓋住分頁（Gemini 檢查 12/10；不記住，她再展開就好）
   if (document.body.classList.contains('isl-out') && !document.body.classList.contains('isl-panel')) islPanel(true);   // 在外面收起來了：要開分頁就打開選單
   if (name !== 'save' && typeof parentOkUntil !== 'undefined') parentOkUntil = 0;   // 離開設定頁：重新上鎖
   setBigRoom(false);                  // 放大房間時點了分頁：把面板打開
