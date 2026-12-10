@@ -490,7 +490,7 @@ body.pic-mode #modalCard .card .emoji { font-size: 44px; }
 .pr-chart { display: flex; align-items: flex-end; justify-content: space-around; gap: 4px; height: 160px; padding: 6px; background: #fffaf2; border-radius: 12px; }
 .pr-col { display: flex; flex-direction: column; align-items: center; flex: 1; font-size: 11px; } .pr-bar { width: 70%; max-width: 30px; background: #7bc4e8; border-radius: 6px 6px 0 0; } .pr-bar.over { background: #ff9f6b; }
 .pr-n { font-weight: 800; color: #4a3b2a; } .pr-d { white-space: pre; text-align: center; color: #8a7a6a; line-height: 1.2; margin-top: 2px; }
-.rest-pic { margin-bottom: 4px; } .rest-zz[hidden] { display: none; }
+.rest-pic { margin-bottom: 4px; } .rest-extra { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; } .rest-extra[hidden] { display: none; } .rest-zz[hidden] { display: none; }
 .rest-zz { font-size: 96px; animation: restBob 2.4s ease-in-out infinite; }
 @keyframes restBob { 50% { transform: translateY(-10px); } }
 .rest-title { font-size: 26px; font-weight: 800; }
@@ -20833,7 +20833,7 @@ function restTick(now, visible) {
 }
 /* 🌙 今天玩到這裡（家長 12/10：通常今天玩了，當天就不再玩）：一天加起來玩到設定的分鐘數，
    爸爸或媽媽出來說「今天玩很久了，我們改天再玩」，存好進度，一直到明天 0 點才能再玩。
-   家長輸入密碼可以讓她今天再玩 10 分鐘。正在玩的一局小遊戲最多等 3 分鐘玩完。 */
+   家長輸入密碼（家長在旁邊、自己決定）可以讓她今天再玩 10 或 30 分鐘。正在玩的一局小遊戲最多等 3 分鐘玩完。 */
 function restMidnight(now) { const t = new Date(now); t.setHours(24, 0, 0, 0); return t.getTime(); }
 function restParent() { const c = restCfg(), k = c.who === 'mom' ? 0 : c.who === 'dad' ? 1 : new Date().getDate() % 2; return PARENTS[k]; }
 function restDayTick(c, s, now, visible) {
@@ -20851,6 +20851,8 @@ function restDayTick(c, s, now, visible) {
   }
   saveRestState(s);
 }
+function restExtraAsk(ov) { ov.querySelector('.rest-parent').hidden = true; ov.querySelector('.rest-extra').hidden = false; }   // 密碼對了：家長選再玩多久
+function restExtraGive(m) { const s = restState(); s.extra = (s.extra || 0) + m; s.restUntil = 0; s.dayLock = 0; s.dueAt = 0; s.dayWarned = false; s.lastSeen = Date.now(); saveRestState(s); endRest(); toast(`⏰ 家長說：今天可以再玩 ${m} 分鐘喔！`); }
 function parentPortrait(who, w, h) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
   const g = c.getContext('2d'), outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[who.outfit[key]] || PARENT_CLOTHES[who.outfit[key]]; });
@@ -20888,9 +20890,13 @@ function showRest(until) {
     ov.appendChild(bye);
     const unlock = el('button', 'rest-parent', '👨‍👩‍👧 家長提早結束');
     unlock.onclick = () => ov.dataset.mode === 'day'
-      ? askPin('讓她今天再玩 10 分鐘', () => { const s = restState(); s.extra = (s.extra || 0) + 10; s.restUntil = 0; s.dayLock = 0; s.dueAt = 0; s.dayWarned = false; s.lastSeen = Date.now(); saveRestState(s); endRest(); toast('⏰ 家長說：今天可以再玩 10 分鐘喔！'); }, true)
+      ? askPin('讓她今天再玩一下', () => restExtraAsk(ov), true)
       : askPin('提早結束休息', () => { const s = restState(); s.restUntil = 0; s.lastSeen = Date.now(); saveRestState(s); endRest(); }, true);   // 一定要輸入密碼：設定頁剛解鎖過也一樣（不然設定頁開著，小朋友自己就能結束休息）
     ov.appendChild(unlock);
+    const xr = el('div', 'rest-extra'); xr.hidden = true;
+    [10, 30].forEach(m => { const b = el('button', 'rest-bye', `⏰ 再玩 ${m} 分鐘`); b.onclick = () => restExtraGive(m); xr.appendChild(b); });
+    const no = el('button', 'rest-parent', '不用了，今天就到這裡'); no.onclick = () => { xr.hidden = true; unlock.hidden = false; }; xr.appendChild(no);
+    ov.appendChild(xr);
     document.body.appendChild(ov);
   }
   if (!resting) {
@@ -20901,7 +20907,7 @@ function showRest(until) {
     ov.querySelector('.rest-tips').textContent = day ? '我們改天再玩，好不好？\n💧 去喝水\n👀 看看窗外遠的地方\n📚 去看書、玩玩具、找家人聊天吧' : '💧 去喝水\n👀 看看窗外遠的地方\n🙆 伸伸懶腰';
     ov.querySelector('.rest-sub').textContent = day ? `${charName()}和寵物們會乖乖等你回來喔！` : `${charName()}和寵物們也在睡覺喔，等一下見！`;
     { const b = ov.querySelector('.rest-bye'); b.hidden = false; b.textContent = day ? '👋 好，改天再玩（存好進度）' : '👋 存好了，今天先玩到這裡'; }
-    ov.querySelector('.rest-parent').textContent = day ? '👨‍👩‍👧 家長：今天再玩 10 分鐘' : '👨‍👩‍👧 家長提早結束';
+    ov.querySelector('.rest-parent').textContent = day ? '👨‍👩‍👧 家長：讓她再玩一下' : '👨‍👩‍👧 家長提早結束'; ov.querySelector('.rest-parent').hidden = false; ov.querySelector('.rest-extra').hidden = true;
     if (day) try { Sound.play('talk', ov.querySelector('.rest-title').textContent); } catch (e) {}
     resting = true;
     stopSpeak();

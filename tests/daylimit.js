@@ -20,7 +20,12 @@ const path = require('path');
       restTick(t0 + 1000 * 2000, true); o.stillLocked = resting;
       ov.querySelector('.rest-bye').click(); o.saved = /改天見/.test(ov.querySelector('.rest-title').textContent);
       ov.querySelector('.rest-parent').click(); await w(50);
-      o.extra = !resting && restState().extra === 10 && ov.hidden;
+      const xb = [...ov.querySelectorAll('.rest-extra button')]; o.choices = !ov.querySelector('.rest-extra').hidden && xb.some(b => /10 分鐘/.test(b.textContent)) && xb.some(b => /30 分鐘/.test(b.textContent));
+      xb.find(b => /不用了/.test(b.textContent)).click(); o.declineStays = resting && ov.querySelector('.rest-extra').hidden && !ov.querySelector('.rest-parent').hidden;
+      { const c = restCfg(); c.pin = '2468'; saveRestCfg(c); } ov.querySelector('.rest-parent').click(); await w(50); { const inp = [...document.querySelectorAll('input')].pop(); inp.value = '1111'; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); } await w(80);
+      o.wrongPin = ov.querySelector('.rest-extra').hidden && resting; document.querySelectorAll('.pin-overlay,.pin-ov').forEach(x => x.remove()); { const c = restCfg(); c.pin = ''; saveRestCfg(c); }
+      ov.querySelector('.rest-parent').click(); await w(50); [...ov.querySelectorAll('.rest-extra button')].find(b => /30 分鐘/.test(b.textContent)).click();
+      o.extra = !resting && restState().extra === 30 && ov.hidden;
       { const s = restState(); s.day = 'old'; saveRestState(s); restTick(Date.now(), true); o.newDay = restState().dayPlayed < 5 && restState().extra === 0 && !resting; }
       saveRestCfg(Object.assign(restCfg(), { mode: 'break' })); localStorage.removeItem(REST_STATE_KEY); const t1 = Date.now(); for (let i = 0; i <= 20 * 60 + 2; i++) restTick(t1 + i * 1000, true);
       o.breakMode = resting && ov.dataset.mode === 'break' && /還要休息/.test(ov.querySelector('.rest-time').textContent) && !ov.querySelector('.rest-pic') && !ov.querySelector('.rest-zz').hidden;
