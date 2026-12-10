@@ -30,7 +30,7 @@ const path = require('path');
       saveGame(); const raw = JSON.parse(localStorage.getItem(SAVE_KEY)); o.saved = raw.review && raw.review.best['zh4.idiom'] === 10;
       const nb = normalizeSave(Object.assign({}, raw, { review: { wrong: { a: 9, b: 1 }, best: { x: 'y', z: 5 } } })).review; o.bad = nb.wrong.a == null && nb.wrong.b === 1 && nb.best.x == null && nb.best.z === 5;
       o.bad2 = normalizeSave(Object.assign({}, raw, { review: 'x' })).review == null;
-      o.inMenu = allQuickGames().some(g => g.name === '期末複習' && g.where === 'school' && qgCat(g) === 'brain');
+      o.inMenu = allQuickGames().some(g => g.name === '期末複習' && g.where === 'school' && qgCat(g) === 'study');
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
   });

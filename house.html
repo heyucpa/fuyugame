@@ -6428,6 +6428,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T15:00', title: '🧯 安全小劇場、🔍 自拍遠近、📚 學習分類', lines: [
+    ['🧯', '新的「安全小劇場」：地震來了、廚房起火了、賣場走失、等不到爸媽，自己選要怎麼做，看看會走到哪個結局'],
+    ['🏫', '到學校、百貨公司，在家裡，偶爾會遇到這些狀況（可以按「下次再說」）；消防員、老師和「🎮 遊戲」也找得到'],
+    ['🔍', '自拍多了「遠近」：人多的時候會自動拉遠、大家往兩邊站開，也可以自己選近、中、遠'],
+    ['📚', '「🎮 遊戲」多了「📚 學習」：期末複習、小考、注音、國字、英文都在這裡，動動腦留給益智遊戲']
+  ] },
   { id: '2026-12-10T14:00', title: '🤳 自拍：爸爸媽媽也能一起拍', lines: [
     ['👨‍👩‍👧', '自拍「一起拍」多了 👩 媽媽、👨 爸爸，站在後面一起入鏡'],
     ['👋', '動作多了：揮手、OK、加油、抱抱'],
@@ -8410,6 +8416,7 @@ function normalizeSave(g) {
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
   if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; if (r.lock && typeof r.lock === 'object' && typeof r.lock.d === 'string' && r.lock.d.length < 12 && Number.isInteger(r.lock.n) && r.lock.n >= 0 && r.lock.n <= 9) out.review.lock = { d: r.lock.d, n: r.lock.n, s: Number.isInteger(r.lock.s) && r.lock.s >= 0 && r.lock.s <= 9 ? r.lock.s : r.lock.n }; } }
+  if (out.safety != null) { const z = out.safety; if (!z || typeof z !== 'object' || Array.isArray(z)) delete out.safety; else { const e = {}, b = {}; ['quake', 'fire', 'lost', 'gate'].forEach(k => { if (z.e && Array.isArray(z.e[k])) e[k] = z.e[k].filter(x => typeof x === 'string' && x.length < 20).slice(0, 12); if (z.b && Number.isInteger(z.b[k]) && z.b[k] >= 0 && z.b[k] <= 4) b[k] = z.b[k]; }); out.safety = { e, b }; if (typeof z.d === 'string' && z.d.length < 12) out.safety.d = z.d; } }   // 🧯 安全小劇場
   if (out.calmBonusD != null && (typeof out.calmBonusD !== 'string' || out.calmBonusD.length > 12)) delete out.calmBonusD;   // 📚 期末複習
   if (out.calmStamp != null && !(Number.isInteger(out.calmStamp) && out.calmStamp >= 0 && out.calmStamp <= 1e5)) delete out.calmStamp;   // ⭐ 收心章
   if (out.calmStampD != null && (typeof out.calmStampD !== 'string' || out.calmStampD.length > 12)) delete out.calmStampD;   // 👧 看圖模式
@@ -17359,7 +17366,7 @@ function hostMenuEntries() {
   if (host.n.id === 'ship_mc') { list.push(['🎪 看舞台表演', () => shipShow()]); list.push(['🚶 下船回碼頭', () => shipLeave()]); }
   if (host.n.id === 'bank_guard') { list.push(['💰 看看金條', () => bankGoldTalk()]); list.push(['🎭 演習：金庫（第 3 關）', () => openThiefDrill((copState().dlv || 0) >= 2 ? 3 : undefined)]); list.push(['🐷 回大廳存錢', () => openBank()]); }
   if (host.n.id === 'banker') { list.push(['🐷 存錢筒（每天會長利息）', () => openBank()]); list.push(['🚨 抓銀行搶匪（看監視器）', () => robAlarmStart('alarm')]); list.push(['🔒 抓銀行搶匪（換金庫密碼）', () => robAlarmStart('vault')]); list.push(['🎭 演習：金庫（第 3 關）', () => openThiefDrill((copState().dlv || 0) >= 2 ? 3 : undefined)]); }
-  if (host.n.id === 'fireman') { list.push(['🌲 森林救援：救河狸寶寶', () => openBeaverFire()]); list.push(['🚒 滅火任務（拿水管噴水）' + (fireState().lv ? `（過了 ${fireState().lv} 關）` : ''), () => openFireFight()]); list.push(['🐱 救援任務（雲梯救小動物）', () => openFireRescue()]); }
+  if (host.n.id === 'fireman') { list.push(['🧯 安全小劇場（地震、火災、走失、等不到爸媽）', openSafeMenu]); list.push(['🌲 森林救援：救河狸寶寶', () => openBeaverFire()]); list.push(['🚒 滅火任務（拿水管噴水）' + (fireState().lv ? `（過了 ${fireState().lv} 關）` : ''), () => openFireFight()]); list.push(['🐱 救援任務（雲梯救小動物）', () => openFireRescue()]); }
   if (host.n.id === 'racer') { list.push(['🏎️ 賽車（開我的車）', () => openKart()]); list.push(['🎨 去改車店改裝我的車', () => { closeGameWindow(); travelTo('garage'); }]); }
   if (host.n.id === 'santa') { list.push([santaMisLabel(), () => santaMisOpen()]); list.push(['🧸 幫小精靈做玩具', () => openToyFactory()]); list.push(['🦌 照顧麋鹿', () => openDeerCare()]); list.push(['🎁 包禮物', () => openGiftWrap()]); list.push(['☕ 一起喝熱可可', () => santaCocoa()]); list.push([santaLent() ? '🛷 雪橇借你囉！' : `🛷 借雪橇（再送 ${santaLendLeft()} 份禮物）`, () => santaSleighInfo()]); }
   if (host.n.id === 'garage') { list.push(['🎨 改裝我的車', () => openCarShop()]); list.push(['🧽 洗車', () => openCarWash()]); }
@@ -17394,7 +17401,7 @@ function hostMenuEntries() {
   }
   if (host.n.id === 'teacher') {
     list.push(['🔔 上課（點名、數學、美勞、午睡）', openLessonMenu]);
-    list.push(['📝 來小考', openQuizGame]); list.push(['📚 期末複習（小一、小四的考試題目）', openReview]);
+    list.push(['📝 來小考', openQuizGame]); list.push(['📚 期末複習（小一、小四的考試題目）', openReview]); list.push(['🧯 安全小劇場（地震、火災、走失、等不到爸媽）', openSafeMenu]);
     list.push(['🔤 注音小遊戲', openZhuyinGame]);
     list.push(['🀄 小一國字', openHanziGame]);
     list.push(['🔤 小一英文（妹妹）', openKidEnGame]);
@@ -17817,7 +17824,7 @@ function travelArrive(place, roomIdx) {
   toast(`🚗 出發去${PLACES[place].name}！`);
   Sound.play('jump');
   commit();
-  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
+  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {} try { safeOnArrive(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
 }
 /* 🚪 同一個地方的不同房間：房間牆上有真的門（家長：畫面中間應該要有出入口，不是只有左上角有標示）。
    左邊牆的門通到上一間、右邊牆的門通到下一間；門上掛牌子寫要去哪一間。點門 → 走過去、開門、進到下一間，
@@ -25658,6 +25665,82 @@ const RV_ZH1 = { id: 'zh1', icon: '🀄', name: '國語 1 上', sub: '第 1～6 
 ] };
 
 const REVIEW_SUBJ = [RV_MATH4, RV_ZH4, RV_SCI4, RV_SOC4, RV_ZH1];
+
+const SAFE_STORIES = [{"id":"quake","emoji":"🌏","title":"地震來了","tag":"防災・應變","intro":"第三節數學課，你正在寫習題。突然，桌子開始輕輕搖晃……","talk":"我們家地震的時候要躲在哪裡？在學校的話呢？","start":"n1","nodes":{"after":{"text":"全班在操場集合，老師正在點名。\n\n旁邊的同學小聲說：「我書包還在教室，你陪我回去拿好不好？」","hint":"地震之後，還會有餘震。","choices":[["「不行，要等老師說可以才能回去」","best"],["就在三樓而已，陪他跑一趟","slip"]]},"n1":{"text":"搖晃越來越大，天花板的燈在晃，櫃子上的東西掉下來了。\n\n有同學尖叫著站起來要往門口衝。","choices":[["跟著衝出教室","run"],["趴下、鑽到桌子底下、抓住桌腳","under"],["站在窗戶邊看外面發生什麼事","window"]]},"under":{"text":"你趴下鑽進桌子底下，兩手抓緊桌腳。\n\n你聽到旁邊「砰」一聲——櫃子倒下來了，剛好砸在剛剛有人站著的位置。\n\n搖晃慢慢停了。","choices":[["馬上跑出教室","after_run"],["等老師指示，再一起疏散","after_order"]]},"run":{"text":"你在搖晃中跑向門口，但地板一直在動，你差點跌倒。\n\n門口擠滿了同學，大家推來推去。這時候上面有東西掉下來。","hint":"在推擠的人群裡趴下去很危險。先離開人群，或是退回去找有掩護的地方。","choices":[["閃到旁邊離開推擠的人群，趴低、護住頭和脖子","escape"],["轉頭退回教室，鑽進最近的桌子底下","under"],["用力擠出去","bad"]]},"window":{"text":"玻璃窗劇烈震動，發出很大的聲音，看起來快要裂開了。","choices":[["趕快離開窗邊、鑽到桌下","under"],["繼續看","bad"]]},"after_order":{"text":"老師清點人數後，要大家排隊疏散。\n\n走到樓梯口時，有同學說：「搭電梯比較快啦！」\n\n你看過去，電梯的燈確實還亮著，看起來也按得動。","hint":"地震後電梯看起來正常，不代表半路不會停電或卡住。不搖了，不等於危險結束了。","choices":[["走樓梯","after"],["搭電梯","lift"]]},"after_run":{"text":"你自己先衝了出去，老師在後面喊你的名字。\n\n走廊上有些掉落物，你差點踩到玻璃。","choices":[["停下來等老師和同學一起走","escape"],["自己先跑到操場等大家","good"],["繼續自己跑","bad"]]},"lift":{"text":"你按了電梯。門開了，你走進去。\n\n電梯到一半，餘震來了——燈光一閃，電梯停住了。","choices":[["按緊急鈴，待在裡面等救援","escape"],["用力扒門想爬出去","bad"]]}},"endings":{"slip":{"grade":"escape","title":"餘震來的時候，你在教室裡","emoji":"😮‍💨","text":"你們跑回教室。\n\n才拿到書包，地板又開始搖——餘震來了，你們趕快躲到桌子底下。","lesson":"你疏散的部分做得很標準。\n\n但地震之後可能還會有餘震，而且建築物、櫃子或掉落物也可能已經受損。\n\n書包、水壺、作業，沒有一樣比你重要。要回去拿東西，一定要等大人說可以。"},"good":{"grade":"good","title":"躲得很好","emoji":"👍","text":"你自己先跑到了操場。\n\n但老師清點人數時一直找不到你，急得要衝回教室裡找。","lesson":"你躲得很標準，這是最重要的部分。\n\n不過疏散要跟著老師一起走——老師的工作是確認「每一個人都出來了」。你先跑，大人會以為你還困在裡面，可能為了找你而回到危險的地方。\n\n安全之後，讓大人知道你在哪裡，也是保護大人。"},"best":{"grade":"best","title":"教科書等級","emoji":"🌟","text":"全班安全抵達操場集合，老師點名確認每個人都在。\n\n回教室時你看到，剛剛那個倒下來的櫃子壓扁了兩張椅子。","lesson":"你做對了整套：趴下、掩護、穩住 → 聽指示 → 走樓梯不搭電梯。\n\n地震正在搖晃的時候，不要急著往外跑。移動時可能跌倒，也可能被掉落物或玻璃砸到。"},"escape":{"grade":"escape","title":"及時修正","emoji":"😮‍💨","text":"雖然中間有點驚險，但你最後做了正確的判斷，平安脫離危險。","lesson":"能在慌亂中改變決定很不容易。記住這三個字就好：趴、掩、穩。地震時第一秒不要跑，先保護頭。"},"bad":{"grade":"bad","title":"再試一次","text":"故事到這裡停下來了。\n\n地震中受傷的人，大多不是被地震本身傷到，而是被掉落物、推擠、或慌亂中的錯誤決定。","lesson":"慌張是本能，但可以靠練習改掉。\n\n地震時受的傷，很多是掉下來的東西、倒下來的櫃子，還有慌張亂跑跌倒造成的——所以站著不動反而比較安全。\n\n回去再走一次，記住：搖的時候不要跑，停了再照指示走樓梯。"}}},{"id":"fire","emoji":"🔥","title":"廚房起火了","tag":"防災・居家","intro":"媽媽在廚房煮菜，接到電話走進房間講。你在客廳看電視，突然聞到一股怪怪的味道……","talk":"我們家的滅火器和瓦斯總開關在哪裡？要不要現在一起去看？\n\n（認得位置就好，不是要你自己去關。聞到很重的瓦斯味時，不要開也不要關任何電器和電燈，先離開，再叫大人。）","start":"n1","nodes":{"after":{"text":"你們已經到樓下安全的地方，也通知大人處理。\n\n但媽媽突然說：\n\n「啊，我手機忘在客廳，我上去拿一下。」","hint":"屋子還沒有確認安全。重要的東西，可以晚一點再拿。","choices":[["「不要！沒有確認安全以前，不可以回去拿東西」","best"],["手機很重要，讓媽媽上去拿","slip"]]},"n1":{"text":"你走到廚房門口，看到鍋子裡的油冒出白煙，發出「滋滋」的聲音，火苗開始往上竄。","choices":[["拿一杯水去潑熄它","water"],["退開，大聲叫媽媽","callmom"],["走近一點看清楚狀況","close"]]},"callmom":{"text":"媽媽衝出來蓋上鍋蓋，火熄了。\n\n但爐子的開關還沒關，你聽到「嘶——」的聲音，聞到一股很濃的怪味道。\n\n火熄了，瓦斯卻還一直在跑出來。","hint":"瓦斯遇到一點點火花會怎麼樣？","choices":[["把電燈打開看清楚","spark"],["打開抽油煙機把味道抽掉","spark"],["不要碰任何電器，跟媽媽一起離開屋子，到安全的地方再求助","after"],["火滅了應該就沒事了，回客廳看電視","good"]]},"water":{"text":"你把水潑進油鍋。\n\n「轟」的一聲——火焰突然竄得比剛剛高好幾倍，燒到旁邊的抹布。","choices":[["再去拿更多水","bad"],["大叫媽媽，然後往門口退開","escape"]]},"close":{"text":"你靠近看，熱氣撲到臉上。火苗已經竄上抽油煙機了。","choices":[["趕快退開並大叫媽媽","callmom"],["想辦法自己把火弄熄","water"]]},"spark":{"text":"你的手指剛碰到開關——\n\n「不要按！」媽媽大喊著衝過來把你的手拉開。\n\n「瓦斯漏的時候按開關會有火花，那樣會爆炸的！」","choices":[["不再碰任何開關，跟媽媽一起離開屋子，到安全的地方求助","escape"],["嚇到站在原地不知道怎麼辦","bad"]]}},"endings":{"slip":{"grade":"escape","title":"媽媽又回到屋子裡","emoji":"😮‍💨","text":"媽媽上樓了。\n\n你在樓下等的那三分鐘，覺得好久好久。\n\n還好什麼事都沒發生。","lesson":"你叫大人、離開屋子、到樓下等，這些都做對了。\n\n但「還沒確認安全之前，誰都不可以回去」——包括大人。\n\n瓦斯是看不見的，屋子裡還有多少沒有人知道。小孩也可以提醒大人，而且應該提醒。"},"good":{"grade":"good","title":"火的部分做對了","emoji":"👍","text":"火滅了，你回客廳看電視。\n\n過了一會兒，媽媽突然大喊：「怎麼有瓦斯味！」趕快跑去開窗。","lesson":"叫大人來處理火，這一步你做對了。\n\n但還有一件事同樣重要：聞到怪味道要馬上說。\n\n你聞到的那一瞬間，就是最好的通報時機——瓦斯味越濃越危險，而且味道會讓人聞久了就習慣，反而察覺不到。"},"best":{"grade":"best","title":"兩個關卡都過了","emoji":"🌟","text":"你沒有碰任何電器，立刻跟媽媽一起離開屋子，到安全的地方求助。\n\n媽媽想起手機還在樓上，你也提醒她先不要回去。\n\n等專業人員確認安全後，你們才重新進屋。","lesson":"你避開了兩個很重要的危險：\n\n油鍋起火不能潑水；聞到濃濃的瓦斯味，也不要碰電燈、抽油煙機或其他電器開關。\n\n對小孩來說，最重要的不是自己處理瓦斯，而是離開危險的地方、告訴大人，讓專業人員處理。"},"escape":{"grade":"escape","title":"好險","emoji":"😮‍💨","text":"雖然過程很驚險，但你們都平安，火也被撲滅了。","lesson":"記住兩件事：油鍋起火不要潑水；聞到濃濃的瓦斯味，不要碰電器開關。\n\n如果你是小孩，不需要自己處理火或瓦斯。離開危險的地方、叫大人處理，就是最重要的任務。"},"bad":{"grade":"bad","title":"再試一次","text":"故事到這裡停下來了。\n\n廚房是家裡最容易出事的地方。","lesson":"小孩遇到火，最正確的做法不是滅火，是叫大人 + 離開現場。滅火是大人和消防員的工作，你的工作是保護好自己。回去再走一次。"}}},{"id":"lost","emoji":"🛒","title":"賣場走失","tag":"走失・陌生人","intro":"週末跟媽媽去大賣場。你看到玩具區有新出的模型，停下來看了一下下……","talk":"如果在賣場走散了，我們約好在哪裡碰面？","start":"n1","nodes":{"after":{"text":"服務台廣播了媽媽的名字。\n\n這時候旁邊一位阿姨說：\n\n「妹妹，我剛剛好像看到你媽媽在停車場那邊，阿姨帶你過去找她。」","hint":"你已經在服務台了，這裡是最安全的地方。","choices":[["「謝謝，我在服務台等就好」","best"],["媽媽在停車場，跟阿姨過去","escape"]]},"mom":{"text":"「你媽媽在那邊等你啊，阿姨帶你過去。」\n\n她指了指一個你完全看不到的方向。","hint":"如果媽媽真的在那裡，為什麼是這位阿姨來找你，不是媽媽自己來？","choices":[["媽媽在那邊，跟她走","follow"],["「那請我媽媽自己來找我」，走去服務台","after"]]},"n1":{"text":"你回過頭——媽媽不見了。\n\n四周都是不認識的人，推車來來去去，你突然覺得很慌。","choices":[["趕快到處跑去找媽媽","wander"],["待在原地等，媽媽應該會回來找","stay"],["走到大門口等她出來","outside"]]},"stay":{"text":"你站在原地。這時候一位阿姨走過來，笑得很親切：\n\n「妹妹你找不到媽媽喔？阿姨帶你去找，來，跟我走。」","hint":"真的想幫你的人，會帶你去哪裡？","choices":[["跟她走","follow"],["「謝謝，我要去服務台請他們廣播」","after"],["問她「我媽媽在哪裡？」","mom"],["搖搖頭，繼續待在原地","good"]]},"outside":{"text":"你走出賣場。外面是停車場，車子進進出出，媽媽不在這裡。\n\n而且從外面看不到裡面，媽媽也找不到你。","choices":[["回賣場裡面找服務台","stay"],["在停車場等她出來","parking"]]},"wander":{"text":"你在賣場裡跑來跑去，越走越遠，最後連自己在哪一區都搞不清楚了。","choices":[["停下來，找穿制服的店員幫忙","stay"],["繼續找","parking"]]},"follow":{"text":"阿姨牽著你的手往旁邊走。\n\n可是你發現，這條通道越走人越少，而且服務台的牌子明明在反方向。","choices":[["甩開手大喊「我不要跟你走！」跑回人多的地方","escape"],["她應該只是抄近路，繼續跟著","bad"]]},"parking":{"text":"你等了好久好久，天色開始暗下來，還是沒看到媽媽。","choices":[["回賣場找穿制服的店員","escape"],["再繼續等一下","bad"]]}},"endings":{"best":{"grade":"best","title":"完美處理","emoji":"🌟","text":"服務台廣播了媽媽的名字，兩分鐘後媽媽就跑過來了，一把抱住你。","lesson":"走失時兩個人都在移動最難相遇，待在原地或去服務台廣播最快。而且你守住了另一條更重要的：要幫忙就自己去找穿制服的人，不要跟主動靠近你的陌生人走。"},"good":{"grade":"good","title":"守住了","emoji":"👍","text":"你沒有跟那位阿姨走。又過了一會兒，媽媽自己找回來了。","lesson":"你守住了最關鍵的一條：不跟陌生人走。下次可以更主動——自己走到服務台請店員廣播，會比乾等快很多。"},"escape":{"grade":"escape","title":"及時察覺","emoji":"😮‍💨","text":"你甩開手跑回人多的地方，找到店員。廣播響起沒多久，媽媽就衝過來了。","lesson":"你在感覺不對的時候停下來了，非常好。記住這個判斷方法：真正要幫你的人會帶你去服務台、櫃台這種人多的地方，不會帶你往人少的地方走。"},"bad":{"grade":"bad","title":"再試一次","text":"故事到這裡停下來了。","lesson":"走失時最重要的是不要越走越遠，也不要跟不認識的人離開。\n\n如果需要幫忙，自己走去找穿制服的店員、服務台或警察。\n\n重點不是判斷誰是好人壞人——你不用判斷。重點是由你自己走過去找人，而不是跟著主動靠近你的人走。\n\n記住兩件事：待在原地或去服務台、不要跟陌生人離開。"}}},{"id":"gate","emoji":"🏫","title":"等不到爸媽","tag":"走失・求助","intro":"放學鐘響了，你在校門口等媽媽來接。\n\n同學一個一個被接走，警衛伯伯也開始收東西。天色慢慢暗下來……媽媽還是沒有出現。","talk":"如果放學等不到我們，你要去哪裡等？我們現在就約好。","start":"n1","nodes":{"after":{"text":"警衛伯伯讓你在警衛室等。\n\n這時候一位家長走過來：\n\n「你是不是在等媽媽？我要回家順路，載你回去吧，外面很暗了。」","hint":"就算是同學的家長，也要爸媽同意。","choices":[["「謝謝，我媽媽快到了，我在這裡等就好」","best"],["順路而已，應該沒關係","escape"]]},"whoare":{"text":"「阿姨是你同學小綠的媽媽啊，你不記得我了嗎？\n上次運動會我們還有講到話呢。」","hint":"就算真的是同學的家長，沒有爸媽同意也不能上車。","choices":[["是同學的媽媽，應該沒關係，上車","incar"],["「我要先問我媽媽」，轉身走回學校","school"]]},"n1":{"text":"你等了快半小時。今天沒有帶手機。\n\n校門口只剩下你一個人了。","hint":"等不到人的時候，哪裡是最安全的地方？","choices":[["自己走路回家，反正路不遠","walkhome"],["回學校裡面找老師或警衛，借電話打給媽媽","school"],["再等一下下，媽媽應該快到了","wait"]]},"wait":{"text":"又過了十分鐘，天更暗了。\n\n一台車在你面前停下來，一位阿姨搖下車窗：\n\n「妹妹，你在等媽媽喔？外面這麼暗很危險，阿姨載你回家好不好？」","hint":"她說「外面很危險」是真的——但上她的車就會比較安全嗎？","choices":[["她說得對，外面好暗，上車","incar"],["「謝謝，我要回學校等」，轉身走進校門","school"],["問她「阿姨你是誰？」","whoare"],["說「不用了」，繼續站在原地等","alone"]]},"school":{"text":"你走回校門裡，警衛伯伯還在。\n\n「怎麼還沒回家？來，用辦公室的電話打給媽媽。」\n\n電話一接通，媽媽的聲音都在抖：\n\n「對不起！媽媽的車在路上拋錨了，一直聯絡不上你們老師……」","choices":[["在警衛室裡等媽媽來接","after"],["「那我自己走回家好了，你不用趕」","walkhome"]]},"walkhome":{"text":"你自己走回家。\n\n走到一半天已經全黑了，有一段路沒有路燈。\n\n你發現……後面好像有腳步聲。","choices":[["加快腳步，趕快走回家","followed"],["轉進前面亮亮的便利商店，請店員幫忙打電話","escape"]]},"alone":{"text":"你一個人站在暗暗的校門口。\n\n剛剛那台車開走了——但過了一會兒，它又繞回來，停在對面。","choices":[["車子又停到你旁邊。阿姨再次叫你上車，你最後還是上去了","incar"],["趕快跑回學校裡面找警衛","escape"],["剛好有老師騎車要出校門，跑過去請老師幫忙","good"]]},"followed":{"text":"腳步聲越來越近了。","choices":[["回頭大喊「你是誰！」並往有燈的地方跑","escape"],["不敢回頭，低著頭一直走","bad"]]},"incar":{"text":"你上了車。\n\n車子開了一段路，你發現……這不是回家的方向。","choices":[["大力拍窗戶讓外面的人看到","escape"],["安靜坐著不敢說話","bad"]]}},"endings":{"best":{"grade":"best","title":"滿分的處理","emoji":"🌟","text":"警衛伯伯讓你坐在裡面等，還幫你把燈留著。\n\n二十分鐘後，媽媽衝進來把你抱得好緊。\n\n「對不起、對不起……」\n\n「沒關係啊，」你說：「我知道要在學校等你。」","lesson":"等不到人的時候，最安全的地方就是回到學校裡面——那裡有老師、有警衛、有電話，而且留在學校，會讓爸媽和老師最容易找到你。\n\n學校不會走掉，你也不要走掉。\n\n另外：爸媽遲到不是你的錯，你不需要自己想辦法解決，只要待在安全的地方等就好。"},"good":{"grade":"good","title":"抓住了求助的機會","emoji":"👍","text":"老師停下車，帶你回辦公室打電話，還陪你一起等到媽媽來。","lesson":"你抓住了求助的機會，很好。\n\n不過在校門口一個人站著的那段時間，其實是最危險的——落單的小孩最容易被盯上。\n\n下次可以更早一步：等不到人就直接走回學校裡面，不要在門外等。"},"escape":{"grade":"escape","title":"及時轉彎","emoji":"😮‍💨","text":"你及時進到有人、有燈的地方，順利聯絡上家人。\n\n媽媽趕來的時候，你的手還在發抖。","lesson":"你做對了關鍵那一步——往有人、有燈的地方移動。\n\n但最好的做法是一開始就不要離開學校。天黑之後一個人在外面走，是最危險的狀態。\n\n記得跟爸媽約好一個「等不到人就去這裡」的地點，以後就不用臨時煩惱。"},"bad":{"grade":"bad","title":"再試一次","text":"故事到這裡停下來了。","lesson":"一個人在天黑的路上走，會讓你更難找到可以立即求助的大人。\n\n記住一句話就好：等不到爸媽，就回學校。\n\n學校不會走掉，而且留在學校，會讓爸媽和老師最容易找到你——你只要待在有大人的地方就好。\n\n回去再走一次，找找看哪裡可以早一點回頭。"}}}];
+/* ===== 🧯 安全小劇場（家長 12/10：把情境劇場裡比較輕鬆的四個故事做成小屋的事件）=====
+   🌏 地震來了（學校）、🔥 廚房起火了（家裡）、🛒 賣場走失（百貨公司）、🏫 等不到爸媽（學校放學）。
+   每一段：畫面＋文字（一段一頁）→ 選要怎麼做 → 走到結局（🌟 完美、👍 只差一步、💦 驚險、🔁 再試）。結局會說學到了什麼，還有一題跟爸媽聊聊。
+   第一次走到某個結局才有獎勵；再試結局不扣東西，鼓勵再試一次。
+   到學校、百貨公司時偶爾會發生（一天最多一次，可以按「下次再說」）；在家偶爾會遇到廚房起火；學校老師和消防員的選單、「🎮 遊戲」也找得到。
+   G.safety = { e: { 故事: [走過的結局] }, b: { 故事: 最好的等級 }, d: 上次自己發生的日期 } */
+const SAFE_GRADE = { best: ['🌟', '完美結局', 4, 150], good: ['👍', '只差一步', 3, 100], escape: ['💦', '驚險結局', 2, 60], bad: ['🔁', '再試結局', 1, 0] };
+function safeState() { if (!G.safety || typeof G.safety !== 'object') G.safety = {}; const S = G.safety; if (!S.e || typeof S.e !== 'object') S.e = {}; if (!S.b || typeof S.b !== 'object') S.b = {}; return S; }
+function safeBg(g, W, H, id, t, shake) {
+  const sx = shake ? Math.sin(t * 40) * 3 : 0; g.save(); g.translate(sx, 0);
+  if (id === 'quake' || id === 'gate') {
+    if (id === 'gate') { const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#f7b267'); sk.addColorStop(1, '#ffe5b4'); g.fillStyle = sk; g.fillRect(-10, 0, W + 20, H); g.fillStyle = '#c9c2b8'; g.fillRect(-10, 170, W + 20, 60); g.fillStyle = '#8a7a6a'; g.fillRect(40, 70, 12, 110); g.fillRect(W - 52, 70, 12, 110); g.fillStyle = '#5c8fd6'; g.fillRect(52, 60, W - 104, 26); g.fillStyle = '#fff'; g.font = '900 14px sans-serif'; g.textAlign = 'center'; g.fillText('🏫 小島國小', W / 2, 78); g.strokeStyle = '#6b6f7c'; g.lineWidth = 3; for (let x = 60; x < W - 60; x += 18) { g.beginPath(); g.moveTo(x, 100); g.lineTo(x, 170); g.stroke(); } }
+    else { g.fillStyle = '#f3ead8'; g.fillRect(-10, 0, W + 20, H); g.fillStyle = '#2f5d50'; g.fillRect(70, 20, W - 140, 60); g.strokeStyle = '#a0784a'; g.lineWidth = 5; g.strokeRect(70, 20, W - 140, 60); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText('3 + 4 = ?', W / 2, 56); g.fillStyle = '#c9b48a'; g.fillRect(-10, 170, W + 20, 60); g.fillStyle = '#a8794e'; [40, W - 110].forEach(x => { g.fillRect(x, 140, 70, 10); g.fillRect(x + 6, 150, 6, 22); g.fillRect(x + 58, 150, 6, 22); }); g.fillStyle = '#9ad0f5'; g.fillRect(W - 50, 30, 36, 60); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(W - 50, 30, 36, 60); }
+  } else if (id === 'fire') { g.fillStyle = '#fbefe2'; g.fillRect(-10, 0, W + 20, H); g.fillStyle = '#d9c2a5'; g.fillRect(-10, 170, W + 20, 60); g.fillStyle = '#b5c7d3'; g.fillRect(150, 110, 120, 60); g.fillStyle = '#6b6f7c'; g.fillRect(170, 104, 30, 8); g.fillRect(220, 104, 30, 8); g.fillStyle = '#8fd3c3'; g.fillRect(20, 40, 100, 70); g.fillStyle = '#fff'; g.fillRect(30, 50, 35, 50); g.fillRect(75, 50, 35, 50); }
+  else { g.fillStyle = '#fff8ef'; g.fillRect(-10, 0, W + 20, H); g.fillStyle = '#e9e1d3'; g.fillRect(-10, 170, W + 20, 60); [[10, '#ffd6a5'], [W - 110, '#caffbf']].forEach(([x, c]) => { g.fillStyle = c; g.fillRect(x, 50, 100, 120); g.fillStyle = 'rgba(0,0,0,.12)'; for (let y = 80; y < 170; y += 30) g.fillRect(x, y, 100, 4); }); g.font = '18px sans-serif'; g.textAlign = 'center'; ['🍎', '🧃', '🍪', '🧸', '🎈', '🥛'].forEach((e, i) => g.fillText(e, (i < 3 ? 30 : W - 90) + (i % 3) * 30, 74 + (i % 2) * 30)); }
+  g.restore();
+}
+function safeDraw(id, key, ending) {
+  const face = ending ? (ending.grade === 'bad' ? 'worried' : 'joy') : (/n1|run|window|smoke|spread|pan|start/.test(key) ? 'wow' : 'worried');
+  return (g, W, H, t) => { const shake = id === 'quake' && /n1|run|window|under/.test(key) && !ending; safeBg(g, W, H, id, t, shake);
+    const em = id === 'fire' && !ending ? '🔥' : id === 'lost' && !ending ? '❓' : id === 'gate' && !ending ? '⏰' : id === 'quake' && shake ? '💥' : ending ? SAFE_GRADE[ending.grade][0] : '';
+    if (em) { g.font = `${30 + Math.sin(t * 6) * 3}px sans-serif`; g.textAlign = 'center'; g.fillText(em, id === 'fire' ? 210 : W * .72, id === 'fire' ? 104 : 90); }
+    if (id === 'fire' && ending && ending.grade !== 'bad') { g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('🧯', 230, 150); }
+    try { copDrawKid(g, W * .3, 198, 1.1, t, false, 1, face); } catch (e) {}
+    if (ending && ending.grade !== 'bad') try { vevHearts(g, W * .3, 90, t); } catch (e) {} };
+}
+const safePages = (txt, mk) => String(txt).split(/\n\n+/).filter(Boolean).map(p => ({ text: p.replace(/\n/g, ' '), draw: mk, noBook: true }));
+function safePlay(id, fromEvent) {
+  const S = SAFE_STORIES.find(x => x.id === id); if (!S) return;
+  const node = key => {
+    const N = S.nodes[key]; if (!N) { const E = S.endings[key]; if (E) end(key, E); return; }
+    vevScene(safePages(N.text, safeDraw(id, key)), () => {
+      const w = gamePicker(`${S.emoji} ${S.title}`, `要怎麼做呢？${N.hint ? '\n🤔 提示：' + N.hint : ''}`, N.choices.map(([label, to]) => [label, '', () => node(to)]));
+      try { if (picOn()) picSay(N.choices.map(c => c[0]).join('。還是，')); } catch (e) {}
+    });
+  };
+  const end = (key, E) => {
+    const st = safeState(), seen = st.e[id] = Array.isArray(st.e[id]) ? st.e[id] : [], first = !seen.includes(key), M = SAFE_GRADE[E.grade] || SAFE_GRADE.bad;
+    const before = st.b[id] || 0; if (first) seen.push(key); st.b[id] = Math.max(before, M[2]);
+    let pay = 0; if (first && M[3]) { pay = M[3]; addBells(pay); try { kidMoodUp(5); } catch (e) {} }
+    saveGame(); try { refreshTop(); } catch (e) {}
+    const total = Object.keys(S.endings).length, mk = safeDraw(id, key, E);
+    const frames = safePages(E.text, mk); frames[0] = Object.assign({}, frames[0], { big: true, music: E.grade === 'bad' ? undefined : 'hero', text: `${M[0]} ${M[1]}：${E.title}\n${frames[0].text}` });
+    frames.push({ text: `💡 學到了什麼：${E.lesson.replace(/\n+/g, ' ')}`, draw: mk, noBook: true });
+    if (E.grade === 'bad') frames.push({ text: '沒關係，這一次沒走好，不代表下一次也是。再試一次，找找看更好的做法！', draw: mk, noBook: true });
+    frames.push({ text: `💬 跟爸爸媽媽聊聊：${S.talk}`, draw: mk, noBook: true });
+    vevScene(frames, () => {
+      Sound.play(E.grade === 'bad' ? 'click' : 'fanfare');
+      gamePicker(`${S.emoji} ${S.title}：${M[0]} ${M[1]}`, `你走過 ${seen.length} / ${total} 種結局${pay ? `　💰 +${pay}（第一次走到這個結局）` : ''}${st.b[id] > before && before ? '　🎉 比上次更好了！' : ''}`,
+        [['🔁 再玩一次', '試試看別的選擇', () => safePlay(id)], ['🧯 選別的故事', '', () => openSafeMenu()], ['👋 好了', '', () => {}]]);
+    });
+  };
+  vevScene([{ text: `${S.emoji} ${S.title}（${S.tag}）\n${S.intro}`, big: true, draw: safeDraw(id, S.start), noBook: true }], () => node(S.start));
+  safePlay.test = { node, end, S };
+}
+function openSafeMenu() {
+  const st = safeState();
+  gamePicker('🧯 安全小劇場', '遇到緊急狀況要怎麼辦？選一個故事，自己做選擇。走錯了沒關係，可以一直再試！', SAFE_STORIES.map(S => { const b = st.b[S.id] || 0, n = (st.e[S.id] || []).length, M = Object.values(SAFE_GRADE).find(m => m[2] === b);
+    return [`${S.emoji} ${S.title}`, b ? `${M[0]} ${M[1]}・結局 ${n} / ${Object.keys(S.endings).length}` : S.tag, () => safePlay(S.id)]; }));
+}
+function safeOffer(id) {   // 自己發生的時候先問一下，可以「下次再說」
+  const S = SAFE_STORIES.find(x => x.id === id); if (!S) return;
+  const st = safeState(); st.d = today(); saveGame();
+  gamePicker(`${S.emoji} ${S.title}`, S.intro, [['▶️ 看看會發生什麼', '你來決定要怎麼做', () => safePlay(id, true)], ['⏭️ 下次再說', '', () => {}]]);
+}
+function safeOnArrive(place) {   // 到學校、百貨公司：一天最多一次、四分之一的機會
+  if (G.guide !== 'done' || (navigator.webdriver && !window.SAFE_AUTO)) return; const st = safeState(); if (st.d === today()) return;
+  const id = place === 'dept' ? 'lost' : place === 'school' ? (Math.random() < .5 ? 'quake' : 'gate') : null; if (!id || Math.random() > .25) return;
+  setTimeout(() => { if (!G.away || G.away.place !== place || !$('#modal').hidden || document.getElementById('vevScene') || resting) return; safeOffer(id); }, 3000);
+}
+setInterval(() => {   // 🔥 在家：偶爾廚房起火（一天最多一次）
+  try { if (G.guide !== 'done' || G.away || (typeof isl !== 'undefined' && isl) || !$('#modal').hidden || document.getElementById('vevScene') || resting || hold || decorMode || (navigator.webdriver && !window.SAFE_AUTO)) return;
+    const st = safeState(); if (st.d === today() || Math.random() > .05) return; safeOffer('fire'); } catch (e) {}
+}, 60000);
 
 /* ===== 🏃 操場賽跑 =====
    照片參考：學校操場的藍色跑道（深藍、淺藍交錯，白線分道）。
@@ -34037,7 +34120,7 @@ const AWAY_GAMES = [
   ['🎬', '看電影', 'cinema', () => openMoviePicker()],
   ['🕹️', '打地鼠', 'uncle', () => openMoleGame()], ['🏎️', '賽車', 'uncle', () => openKart()], ['🖥️', '打磚塊', 'uncle', () => openBrickGame()],
   ['🐮', '照顧小牛小羊', 'grandma', () => openFarmGame()],
-  ['📝', '小考', 'school', () => openQuizGame()], ['📚', '期末複習', 'school', () => openReview()], ['🔤', '注音小遊戲', 'school', () => openZhuyinGame()], ['🏃', '跑步大會', 'school', () => openRunMeet()], ['🏃‍♀️', '大隊接力', 'school', () => openRelay()],
+  ['📝', '小考', 'school', () => openQuizGame()], ['📚', '期末複習', 'school', () => openReview()], ['🧯', '安全小劇場', 'firestation', () => openSafeMenu()], ['🔤', '注音小遊戲', 'school', () => openZhuyinGame()], ['🏃', '跑步大會', 'school', () => openRunMeet()], ['🏃‍♀️', '大隊接力', 'school', () => openRelay()],
   ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
   ['🔎', '幫忙找書', 'library', () => openShelfGame()],
   ['🚓', '一起抓小偷', 'police', () => openCopChase()], ['🛣️', '高速公路追小偷', 'police', () => openHighwayChase()], ['🔍', '小偵探破案', 'police', () => openDetective()], ['🛏️', '病房照顧', 'hospital', () => openWard()], ['👶', '新生兒室小護士', 'hospital', () => openNursery()],
@@ -34069,10 +34152,11 @@ function quickPlay(g) {
 }
 /* 🗂️ 遊戲分類（家長 12/10：小遊戲太多，小朋友不曉得去哪裡找）：上面一排大大的分類按鈕，點了只顯示那一類。
    ⭐ 我的：最近玩過＋按 ♡ 收藏的；🎲 隨便玩一個：不知道玩什麼就點它。記住上次看的分類（G.qgTab）。 */
-const QG_CATS = [['mine', '⭐', '我的'], ['fest', '🎉', '節日'], ['move', '🏃', '動一動'], ['brain', '🧠', '動動腦'], ['care', '🐾', '照顧'], ['work', '👮', '當小幫手'], ['make', '🎨', '做做看'], ['out', '🗺️', '出門逛逛']];
+const QG_CATS = [['mine', '⭐', '我的'], ['fest', '🎉', '節日'], ['move', '🏃', '動一動'], ['study', '📚', '學習'], ['brain', '🧠', '動動腦'], ['care', '🐾', '照顧'], ['work', '👮', '當小幫手'], ['make', '🎨', '做做看'], ['out', '🗺️', '出門逛逛']];
 const QG_CAT_OF = {
   move: ['大隊接力', '打雪仗', '彈弓丟蘋果', '水槍射泡泡', '彈珠台', '踢板', '跟著做動作', '節奏跆拳道', '對打（練習／比賽）', '水槍大戰', '打地鼠', '賽車', '打磚塊', '跑步大會', '籃球比賽', '投籃機', '躲避球', '桌球', '跑步機', '舉啞鈴', '飛輪', '跳箱', '瑜珈', '賽車場比賽', '世界闖關', '圓圓接水果', '撈金魚', '釣魚', '拍蝴蝶', '開飛機', '潛水撿寶', '跳水'],
-  brain: ['期末複習', '翻牌配對', '杯子躲貓貓', '拼圖', '字母找找看', '英文單字', '小一國字', '小一英文', '小考', '注音小遊戲', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
+  study: ['期末複習', '小考', '注音小遊戲', '小一國字', '小一英文', '字母找找看', '英文單字', '安全小劇場'],   // 家長 12/10：學習的遊戲集中在「📚 學習」，動動腦留給益智遊戲
+  brain: ['翻牌配對', '杯子躲貓貓', '拼圖', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
   care: ['寵物收集模擬器', '寵物運動會', '照顧小牛小羊', '病房照顧', '新生兒室小護士', '小醫生', '救援任務'],
   work: ['一起抓小偷', '高速公路追小偷', '滅火任務', '空服員送餐', '餐廳打工', '甜點店大亨', '銀行存錢', '洗車'],
   make: ['換裝走秀', '烤餅乾', '疊疊鬆餅', '卡拉OK小舞台', '改裝我的車', '新家大採購（姊姊）', '新家大採購（小一）', '看房子・買房子', '故事扮演'],
@@ -45169,12 +45253,15 @@ function drawSelfie(g, W, H, t, S) {
   const f0 = g.filter && g.filter !== 'none' ? g.filter : '';
   try { const sw = canvas.width, sh = canvas.height, k = Math.max(W / sw, H / sh), cw = W / k, ch = H / k; g.filter = (f0 ? f0 + ' ' : '') + 'blur(4px)'; g.drawImage(canvas, (sw - cw) / 2, (sh - ch) / 2, cw, ch, -8, -8, W + 16, H + 16); } catch (e) { g.fillStyle = '#ffe3ee'; g.fillRect(0, 0, W, H); }
   g.filter = f0 || 'none'; g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(0, 0, W, H);
+  const ZM = (() => { const n = ['mom', 'dad', 'sis', 'pet', 'bud'].filter(k => S[k]).length; return S.zoom === 'near' ? 1 : S.zoom === 'mid' ? .8 : S.zoom === 'far' ? .62 : [1, .86, .76, .68, .62, .58][n]; })(), XS = f => W / 2 + (f * W - W / 2) / ZM;   // 拉遠的時候大家往兩邊站開，不要擠在中間
+  { const z = ZM;   // 🔍 遠近（家長 12/10：人多了畫面很擠 → 自動拉遠，也可以自己選）
+    g.save(); g.translate(W / 2, H); g.scale(z, z); g.translate(-W / 2, -H); }
   const K = H / 200 * 4, hx = W / 2, hy = H * .52, r = 16 * K, by = Math.sin(t * 2) * 2;   // 頭的中心、半徑
   const parentAt = (who, x) => { try { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[who.outfit[key]] || PARENT_CLOTHES[who.outfit[key]]; }); g.save(); g.translate(x, hy + 40 * K + by * .5); g.scale(K * 1.08, K * 1.08); drawGirl(g, { t, blink: false, outfit, hair: who.hair, glasses: who.glasses, face: 'joy' }); g.restore(); } catch (e) {} };   // 👨‍👩‍👧 爸爸媽媽站在後面（家長 12/10）
-  if (S.mom) parentAt(PARENTS[0], S.dad ? W * .26 : W * .3); if (S.dad) parentAt(PARENTS[1], S.mom ? W * .74 : W * .7);
-  if (S.sis) { const sl = selfieSis(); if (sl) { g.save(); g.translate(W * .16, H + 30 * K / 4); g.scale(2.7 * K / 4, 2.7 * K / 4); try { phDrawWho(g, sl, { happy: true }, t); } catch (e) {} g.restore(); } }
-  if (S.bud) { try { const B = buddyNow(); const n = (S.budId && NEIGHBORS.find(z => z && z.id === S.budId)) || (B && B.P && B.P.who ? B.P.who() : NEIGHBORS.filter(Boolean)[0]); if (n && !n.sibLook) vevNb(g, n, W * .84, H + 6, 2.6 * K / 4, { happy: true }); } catch (e) {} }
-  if (S.pet) { try { vevPet(g, S.bud ? W * .66 : W * .84, H - 4, 2.4 * K / 4, { pet: (Number.isInteger(S.petI) && G.pets && G.pets[S.petI]) || G.pet }); } catch (e) {} }
+  if (S.mom) parentAt(PARENTS[0], XS(S.dad ? .3 : .32)); if (S.dad) parentAt(PARENTS[1], XS(S.mom ? .7 : .68));
+  if (S.sis) { const sl = selfieSis(); if (sl) { g.save(); g.translate(Math.min(W * .16, XS(.12)), H + 30 * K / 4); g.scale(2.7 * K / 4, 2.7 * K / 4); try { phDrawWho(g, sl, { happy: true }, t); } catch (e) {} g.restore(); } }
+  if (S.bud) { try { const B = buddyNow(); const n = (S.budId && NEIGHBORS.find(z => z && z.id === S.budId)) || (B && B.P && B.P.who ? B.P.who() : NEIGHBORS.filter(Boolean)[0]); if (n && !n.sibLook) vevNb(g, n, Math.max(W * .84, XS(.88)), H + 6, 2.6 * K / 4, { happy: true }); } catch (e) {} }
+  if (S.pet) { try { vevPet(g, S.bud ? Math.max(W * .66, XS(.72)) : Math.max(W * .84, XS(.86)), H - 4, 2.4 * K / 4, { pet: (Number.isInteger(S.petI) && G.pets && G.pets[S.petI]) || G.pet }); } catch (e) {} }
   const face = { shy: 'joy', sleepy: 'sleepy', laugh: 'joy', cool: 'focus', love: 'joy', pout: 'angry', sad: 'worried', yum: 'joy' }[S.face] || S.face;
   g.save(); g.translate(hx, hy + 46 * K + by); g.scale(K, K); try { if (kidBaby()) drawBabyKid(g, { t }); else drawGirl(g, { t, blink: S.face === 'sleepy', outfit: currentOutfit(), face, stage: kidLookStage() }); } catch (e) {} g.restore();
   const Y = hy + by, eyeY = Y + r * .3;
@@ -45192,6 +45279,7 @@ function drawSelfie(g, W, H, t, S) {
   if (S.stk === 'star') { for (let i = 0; i < 6; i++) { const a = t * .8 + i, x = hx + Math.cos(a) * r * 1.45, y = Y + Math.sin(a) * r * 1.1; g.font = `${r * (.3 + .1 * Math.sin(t * 4 + i))}px sans-serif`; g.textAlign = 'center'; g.fillText('✨', x, y); } }
   const P = { peace: '✌️', heart: '💗', good: '👍', silly: '😜', wave: '👋', ok: '👌', flex: '💪', hug: '🤗' }[S.pose];
   if (P) { g.save(); g.filter = 'none'; g.globalAlpha = 1; g.fillStyle = '#3a3240'; g.font = `${r * .85}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const px = S.pose === 'silly' ? hx - r * 1.15 : hx + r * 1.15, py = Y + r * .75 + Math.sin(t * 3) * 3; if (S.pose === 'heart') { g.fillText(P, hx - r * 1.1, py); g.font = `${r * .5}px sans-serif`; g.fillText('💕', hx + r * 1.15, Y - r * .3 + Math.sin(t * 3) * 4); } else g.fillText(P, px, py); if (S.pose === 'silly') { g.fillStyle = '#ff6b8a'; g.beginPath(); g.ellipse(hx + r * .1, Y + r * .86, r * .13, r * .2, 0, 0, Math.PI); g.fill(); } g.restore(); }
+  g.restore();
 }
 function selfieData(S) {
   const W = 360, H = 240, k = 2, c = document.createElement('canvas'); c.width = W * k; c.height = (H + 22) * k; const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
@@ -45204,12 +45292,12 @@ function openPhoneCamera() {
   const sc = phoneShell(); phoneTop(sc, '📷 相機', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body);
   const vf = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, W = 300, H = 200; vf.width = W * dpr; vf.height = H * dpr; vf.style.cssText = `width:100%;max-width:${W}px;display:block;margin:0 auto;border-radius:14px;background:#000`;
   body.appendChild(vf); const g = vf.getContext('2d');
-  let filter = 'none', frame = 'none', live = true, selfie = false; const S = { pose: 'peace', face: 'joy', stk: 'none', sis: false, pet: false, bud: false, mom: false, dad: false };
+  let filter = 'none', frame = 'none', live = true, selfie = false; const S = { pose: 'peace', face: 'joy', stk: 'none', sis: false, pet: false, bud: false, mom: false, dad: false, zoom: 'auto' };
   const flip = el('button', '', '🔄 切換成自拍'); flip.style.cssText = 'display:block;margin:0 auto 6px;border:0;border-radius:999px;background:#ff8fb3;color:#fff;font-weight:900;padding:6px 14px;cursor:pointer'; body.insertBefore(flip, vf); flip.onclick = () => { selfie = !selfie; flip.textContent = selfie ? '🔄 切換成一般相機' : '🔄 切換成自拍'; Sound.play('click'); redraw(); };
   const mkRow = (list, get, set, label) => { const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', label)).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center';
     list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${get() === k ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { set(k); Sound.play('click'); redraw(); }; r.appendChild(b); }); return r; };
   const opts = el('div', ''); body.appendChild(opts);
-  const redraw = () => { opts.innerHTML = ''; if (selfie) { opts.append(mkRow(SELFIE_POSES, () => S.pose, v => { S.pose = v; }, '動作'), mkRow(SELFIE_FACES, () => S.face, v => { S.face = v; }, '表情'), mkRow(SELFIE_STK, () => S.stk, v => { S.stk = v; }, '貼紙'));
+  const redraw = () => { opts.innerHTML = ''; if (selfie) { opts.append(mkRow(SELFIE_POSES, () => S.pose, v => { S.pose = v; }, '動作'), mkRow(SELFIE_FACES, () => S.face, v => { S.face = v; }, '表情'), mkRow(SELFIE_STK, () => S.stk, v => { S.stk = v; }, '貼紙'), mkRow([['auto', '🔍 自動'], ['near', '近'], ['mid', '中'], ['far', '遠']], () => S.zoom, v => { S.zoom = v; }, '遠近'));
       const who = [['mom', '👩 媽媽'], ['dad', '👨 爸爸'], ['sis', '👭 妹妹'], ['pet', '🐾 寵物'], ['bud', '🧑 朋友']].filter(([k]) => k !== 'pet' || (G.pet && G.pet.stage !== 'egg')); const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', '一起拍')).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; who.forEach(([k, n]) => { const b = el('button', '', (S[k] ? '✅ ' : '') + n); b.style.cssText = `border:2px solid ${S[k] ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { S[k] = !S[k]; Sound.play('click'); redraw(); }; r.appendChild(b); }); opts.appendChild(r);
       const pickRow = (label, list, isOn, onPick) => { const r2 = el('div', ''); r2.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:2px 0 6px;padding:4px;background:#fff7ec;border-radius:12px'; r2.appendChild(el('span', '', label)).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${isOn(k) ? '#ff8fb3' : '#e7d9c3'};background:${isOn(k) ? '#ffe3ee' : '#fff'};border-radius:999px;padding:2px 8px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { onPick(k); Sound.play('click'); redraw(); }; r2.appendChild(b); }); opts.appendChild(r2); };
       if (S.bud) { const L = NEIGHBORS.filter(Boolean).map(n => { let h = 0; try { h = bondHearts('nb_' + n.id); } catch (e) {} return { n, h }; }).sort((a, b) => b.h - a.h).slice(0, 8); if (!S.budId && L[0]) S.budId = L[0].n.id; pickRow('選朋友', L.map(({ n, h }) => [n.id, `${n.short}${h ? ' ' + '♥'.repeat(Math.min(5, h)) : ''}`]), k => S.budId === k, k => { S.budId = k; }); }
