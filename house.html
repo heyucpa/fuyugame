@@ -490,6 +490,10 @@ body.pic-mode #modalCard .card .emoji { font-size: 44px; }
 .pr-chart { display: flex; align-items: flex-end; justify-content: space-around; gap: 4px; height: 160px; padding: 6px; background: #fffaf2; border-radius: 12px; }
 .pr-col { display: flex; flex-direction: column; align-items: center; flex: 1; font-size: 11px; } .pr-bar { width: 70%; max-width: 30px; background: #7bc4e8; border-radius: 6px 6px 0 0; } .pr-bar.over { background: #ff9f6b; }
 .pr-n { font-weight: 800; color: #4a3b2a; } .pr-d { white-space: pre; text-align: center; color: #8a7a6a; line-height: 1.2; margin-top: 2px; }
+.day-left { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 95; background: #fff7e0; border: 2px solid #f0b429; color: #6b4a10; font-weight: 900; font-size: 16px; padding: 5px 14px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0,0,0,.15); pointer-events: none; }
+.day-left.last { background: #ffe1d6; border-color: #ff8a5c; animation: dayPulse 1.2s ease-in-out infinite; }
+@keyframes dayPulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.08); } }
+.rest-stamp { font-size: 18px; font-weight: 900; color: #ffe08a; margin: 6px 12px; text-align: center; }
 .rest-pic { margin-bottom: 4px; } .rest-extra { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; } .rest-extra[hidden] { display: none; } .rest-zz[hidden] { display: none; }
 .rest-zz { font-size: 96px; animation: restBob 2.4s ease-in-out infinite; }
 @keyframes restBob { 50% { transform: translateY(-10px); } }
@@ -6418,6 +6422,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T10:00', title: '⏳ 快到時間先說一聲、⭐ 收心章', lines: [
+    ['⏳', '一天的時間剩 5 分鐘，上面會出現沙漏倒數，爸爸或媽媽提醒「再 5 分鐘喔」；剩 1 分鐘再提醒一次'],
+    ['⭐', '時間到了自己按「好，改天再玩」，就蓋一個收心章（一天一個）；集滿 7 個送一件特別的衣服或家具'],
+    ['👨‍👩‍👧', '那天有請家長多玩一下的話，收心章下次再蓋']
+  ] },
   { id: '2026-12-10T04:00', title: '👧 念給我聽（看圖模式）', lines: [
     ['👧', '上面多了「👧 念給我聽」：打開以後，點什麼按鈕都會念出來，妹妹看不懂字也能玩'],
     ['📖', '打開時故事每一頁會自動念，開小遊戲會先念玩法，跳出來的小提示也會念'],
@@ -8372,7 +8381,9 @@ function normalizeSave(g) {
     else ['power', 'bag', 'zone', 'zoneMax'].forEach(a => { if (!Number.isInteger(v[a]) || v[a] < 0 || v[a] > 99) v[a] = a === 'power' || a === 'bag' ? 1 : 0; });
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
-  if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;   // 👧 看圖模式
+  if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.calmStamp != null && !(Number.isInteger(out.calmStamp) && out.calmStamp >= 0 && out.calmStamp <= 1e5)) delete out.calmStamp;   // ⭐ 收心章
+  if (out.calmStampD != null && (typeof out.calmStampD !== 'string' || out.calmStampD.length > 12)) delete out.calmStampD;   // 👧 看圖模式
   if (out.favGames != null) { if (Array.isArray(out.favGames)) out.favGames = out.favGames.filter(x => typeof x === 'string' && x.length < 40).slice(0, 24); else delete out.favGames; }   // 🎮 我的最愛
   if (out.qgTab != null && (typeof out.qgTab !== 'string' || out.qgTab.length > 12)) delete out.qgTab;
   if (out.recentGames != null) { if (Array.isArray(out.recentGames)) out.recentGames = out.recentGames.filter(x => typeof x === 'string' && x.length < 40).slice(0, 8); else delete out.recentGames; }   // 🎮 最近玩過
@@ -20837,22 +20848,50 @@ function restTick(now, visible) {
 function restMidnight(now) { const t = new Date(now); t.setHours(24, 0, 0, 0); return t.getTime(); }
 function restParent() { const c = restCfg(), k = c.who === 'mom' ? 0 : c.who === 'dad' ? 1 : new Date().getDate() % 2; return PARENTS[k]; }
 function restDayTick(c, s, now, visible) {
-  const d = today(); if (s.day !== d) { s.day = d; s.dayPlayed = 0; s.dayWarned = false; s.extra = 0; s.dayLock = 0; s.dueAt = 0; }
+  const d = today(); if (s.day !== d) { s.day = d; s.dayPlayed = 0; s.dayWarned = false; s.dayWarn1 = false; s.extra = 0; s.dayLock = 0; s.dueAt = 0; }
   if (visible === undefined ? document.visibilityState === 'visible' : visible) {
     if (s.lastSeen && now - s.lastSeen < 5000 && !parentPaused(now)) s.dayPlayed += (now - s.lastSeen) / 1000;
     s.lastSeen = now;
   }
   const left = (c.daily + (s.extra || 0)) * 60 - s.dayPlayed;
-  if (left <= REST_WARN_S && left > 0 && !s.dayWarned) { s.dayWarned = true; const P = restParent(); toast(`⏰ ${P.short}：再玩 ${Math.ceil(left / 60)} 分鐘，今天就要說掰掰囉～把這個玩完吧！`); }
+  /* ⏳ 快到時間先預告（家長 12/10）：剩 5 分鐘出現沙漏倒數＋爸爸或媽媽提醒，剩 1 分鐘再提醒一次，心裡有準備比較能自己收尾 */
+  const P = restParent(), pe = P.id === 'dad' ? '👨' : '👩';
+  if (left <= 300 && left > 60 && !s.dayWarned) { s.dayWarned = true; toast(`${pe} ${P.short}：再 5 分鐘喔，把這個玩完吧！`); try { Sound.play('talk', `再5分鐘喔，把這個玩完吧`); } catch (e) {} }
+  if (left <= 60 && left > 0 && !s.dayWarn1) { s.dayWarn1 = true; s.dayWarned = true; toast(`${pe} ${P.short}：最後 1 分鐘囉～準備說掰掰！`); }
+  dayLeftBadge(left);
   if (left <= 0) {
     if (!s.dueAt) s.dueAt = now;
     const inGame = !$('#modal').hidden && $('#modalCard').classList.contains('in-game');
-    if (!inGame || now - s.dueAt >= REST_GRACE_MS) { s.restUntil = restMidnight(now); s.dayLock = 1; s.dueAt = 0; saveRestState(s); showRest(s.restUntil); return; }
+    if (!inGame || now - s.dueAt >= REST_GRACE_MS) { s.restUntil = restMidnight(now); s.dayLock = 1; s.dueAt = 0; saveRestState(s); dayLeftBadge(-1); showRest(s.restUntil); return; }
   }
   saveRestState(s);
 }
 function restExtraAsk(ov) { ov.querySelector('.rest-parent').hidden = true; ov.querySelector('.rest-extra').hidden = false; }   // 密碼對了：家長選再玩多久
-function restExtraGive(m) { const s = restState(); s.extra = (s.extra || 0) + m; s.restUntil = 0; s.dayLock = 0; s.dueAt = 0; s.dayWarned = false; s.lastSeen = Date.now(); saveRestState(s); endRest(); toast(`⏰ 家長說：今天可以再玩 ${m} 分鐘喔！`); }
+function restExtraGive(m) { const s = restState(); s.extra = (s.extra || 0) + m; s.restUntil = 0; s.dayLock = 0; s.dueAt = 0; s.dayWarned = false; s.dayWarn1 = false; s.lastSeen = Date.now(); saveRestState(s); endRest(); toast(`⏰ 家長說：今天可以再玩 ${m} 分鐘喔！`); }
+function dayLeftBadge(left) {
+  let b = document.getElementById('dayLeft');
+  if (!(left > 0 && left <= 300) || resting) { if (b) b.remove(); return; }
+  if (!b) { b = el('div', 'day-left'); b.id = 'dayLeft'; document.body.appendChild(b); }
+  { const tb = document.querySelector('.topbar'), y = tb ? Math.round(tb.getBoundingClientRect().bottom) + 8 : 58; if (b.style.top !== y + 'px') b.style.top = y + 'px'; }   // 頂端列有時候兩行：放在它下面才看得到
+  const t = Math.ceil(left), txt = `⏳ 還可以玩 ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; if (b.textContent !== txt) b.textContent = txt; b.classList.toggle('last', left <= 60);
+}
+/* ⭐ 收心章（家長 12/10）：時間到了，自己按「好，改天再玩」就蓋一個（一天一個）。今天有請家長延長過就不蓋，
+   不會變成「吵到延長比較划算」。集滿 7 個送一件特別的衣服或家具（沒有錢）。G.calmStamp＝蓋了幾個、G.calmStampD＝哪天蓋的 */
+function calmStampGive() {
+  const s = restState(), d = today();
+  if (s.extra > 0) return '今天有多玩一下，收心章下次再蓋喔～';
+  if (G.calmStampD === d) return '';
+  G.calmStampD = d; G.calmStamp = Math.min(1e5, (G.calmStamp || 0) + 1); const n = G.calmStamp % 7 || 7;
+  let msg = `⭐ 自己準時說掰掰，蓋一個收心章！（${'⭐'.repeat(n)}${'・'.repeat(7 - n)}）`;
+  if (n === 7) {
+    const cl = Object.values(CLOTHES_BY_ID).filter(c => c.price > 0 && c.price <= 3000 && !c.season && !ownsClothes(c.id)), fs = FURNITURE.filter(f => f.price > 0 && f.price <= 3000 && !f.season && !f.gift && !(G.inv[f.id] > 0));
+    const useCl = (G.calmStamp / 7) % 2 === 1 ? cl.length : !fs.length;
+    if (useCl && cl.length) { const c = cl[Math.floor(Math.random() * cl.length)]; G.wardrobe.push(c.id); msg = `🏅 收心章蓋滿 7 個！送你「${c.name}」，放進換裝了！`; }
+    else if (fs.length) { const f = fs[Math.floor(Math.random() * fs.length)]; addItem(f.id); msg = `🏅 收心章蓋滿 7 個！送你「${f.name}」，放進我的東西了！`; }
+    try { Sound.play('fanfare'); } catch (e) {}
+  }
+  saveGame(); return msg;
+}
 function parentPortrait(who, w, h) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
   const g = c.getContext('2d'), outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[who.outfit[key]] || PARENT_CLOTHES[who.outfit[key]]; });
@@ -20880,6 +20919,7 @@ function showRest(until) {
       // 真的存好了才說存好了；存不進去要請大人幫忙（不能跟紅色警告互相打架）
       if (saveGame()) {
         ov.querySelector('.rest-title').textContent = ov.dataset.mode === 'day' ? '掰掰！進度都存好了，改天見！' : '掰掰！進度都存好了';
+        if (ov.dataset.mode === 'day') { let m = ''; try { m = calmStampGive(); } catch (e) {} if (m) { let st = ov.querySelector('.rest-stamp'); if (!st) { st = el('div', 'rest-stamp'); ov.insertBefore(st, ov.querySelector('.rest-time')); } st.textContent = m; } }
         ov.querySelector('.rest-tips').textContent = '可以把平板收起來囉～\n下次見！';
         bye.hidden = true;
       } else {
@@ -20900,7 +20940,7 @@ function showRest(until) {
     document.body.appendChild(ov);
   }
   if (!resting) {
-    const day = !!restState().dayLock, P = restParent(); ov.dataset.mode = day ? 'day' : 'break';
+    const day = !!restState().dayLock, P = restParent(); ov.dataset.mode = day ? 'day' : 'break'; { const st = ov.querySelector('.rest-stamp'); if (st) st.remove(); }
     const old = ov.querySelector('.rest-pic'); if (old) old.remove();
     ov.querySelector('.rest-zz').hidden = day; if (day) { const pic = el('div', 'rest-pic'); pic.appendChild(parentPortrait(P, 110, 150)); ov.insertBefore(pic, ov.firstChild); }
     ov.querySelector('.rest-title').textContent = day ? `${P.short}：今天玩了 ${restCfg().daily + (restState().extra || 0)} 分鐘了，眼睛要休息囉！` : '眼睛累了，我們休息一下吧！';
