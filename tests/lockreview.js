@@ -23,6 +23,10 @@ const path = require('path');
       const done = [...document.querySelectorAll('#modalCard button')].find(b => /考完了/.test(b.textContent)); o.doneBtn = !!done && !/再玩一次/.test(document.getElementById('modalCard').textContent);
       done.click(); await w(30); restTick(T + 1000, true); o.backToBye = !ov.hidden && resting && /還可以考 1 回/.test(rvb.textContent);
       rvb.click(); await w(30); [...ov.querySelectorAll('.rest-rv button')].find(b => /小一/.test(b.textContent)).click(); await w(80);
+      for (let i = 0; i < 3; i++) { const q = playReview.test.pool[playReview.test.k]; playReview.test.choose(q.o[0]); await w(10); if (playReview.test.k === i) playReview.test.next(); await w(10); }
+      close(); restTick(T + 1500, true); await w(20);
+      o.quitOk = !ov.hidden && /沒考完也沒關係/.test(ov.querySelector('.rest-stamp').textContent) && /還可以考 1 回/.test(rvb.textContent) && !rvb.hidden;
+      rvb.click(); await w(30); [...ov.querySelectorAll('.rest-rv button')].find(b => /小一/.test(b.textContent)).click(); await w(80);
       o.zh1Direct = /國語 1 上/.test(document.getElementById('modalCard').textContent);
       for (let i = 0; i < 10 && playReview.test.k < playReview.test.pool.length; i++) { const q = playReview.test.pool[playReview.test.k]; playReview.test.choose(q.o[0]); await w(10); if (playReview.test.k === i) playReview.test.next(); await w(10); }
       await w(200); o.oneBonus = G.calmStamp === 1; close(); restTick(T + 2000, true);

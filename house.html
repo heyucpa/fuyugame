@@ -6431,7 +6431,7 @@ const NEWS = [
   { id: '2026-12-10T12:00', title: '📚 時間到了還可以去複習考試', lines: [
     ['📚', '一天的時間到了，掰掰畫面多了「要不要去參加複習考試？」：選小一或小四、選科目，考 10 題'],
     ['⭐', '答對 6 題以上，多蓋一個收心章（一天最多多一個）'],
-    ['👋', '一天最多考 2 回，考完回到掰掰畫面']
+    ['👋', '一天最多考 2 回，考完回到掰掰畫面；沒考完就離開也沒關係，不算一回']
   ] },
   { id: '2026-12-10T11:00', title: '📚 期末複習', lines: [
     ['📚', '學校多了「📚 期末複習」（「🎮 遊戲」的「🧠 動動腦」也找得到）：數學、國語、自然、社會 4 上，還有國語 1 上'],
@@ -8399,7 +8399,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
-  if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; if (r.lock && typeof r.lock === 'object' && typeof r.lock.d === 'string' && r.lock.d.length < 12 && Number.isInteger(r.lock.n) && r.lock.n >= 0 && r.lock.n <= 9) out.review.lock = { d: r.lock.d, n: r.lock.n }; } }
+  if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; if (r.lock && typeof r.lock === 'object' && typeof r.lock.d === 'string' && r.lock.d.length < 12 && Number.isInteger(r.lock.n) && r.lock.n >= 0 && r.lock.n <= 9) out.review.lock = { d: r.lock.d, n: r.lock.n, s: Number.isInteger(r.lock.s) && r.lock.s >= 0 && r.lock.s <= 9 ? r.lock.s : r.lock.n }; } }
   if (out.calmBonusD != null && (typeof out.calmBonusD !== 'string' || out.calmBonusD.length > 12)) delete out.calmBonusD;   // 📚 期末複習
   if (out.calmStamp != null && !(Number.isInteger(out.calmStamp) && out.calmStamp >= 0 && out.calmStamp <= 1e5)) delete out.calmStamp;   // ⭐ 收心章
   if (out.calmStampD != null && (typeof out.calmStampD !== 'string' || out.calmStampD.length > 12)) delete out.calmStampD;   // 👧 看圖模式
@@ -20888,7 +20888,8 @@ function restDayTick(c, s, now, visible) {
 /* 📚 時間到了，還可以去參加複習考試（家長 12/10）：選小一或小四 → 選科目 → 10 題（全部單元混在一起）。
    一天最多考 2 回；考完回到「掰掰」畫面，不會回到遊戲。答對 6 題以上多蓋一個收心章（一天最多多一個）。G.review.lock = { d, n } */
 const RV_GRADES = [['🧒 小一', () => [RV_ZH1]], ['👧 小四', () => [RV_MATH4, RV_ZH4, RV_SCI4, RV_SOC4]]];
-function restRvLeft() { const R = rvState(), d = today(); if (!R.lock || R.lock.d !== d) R.lock = { d, n: 0 }; return Math.max(0, 2 - R.lock.n); }
+function restRvLeft() { const R = rvState(), d = today(); if (!R.lock || R.lock.d !== d) R.lock = { d, n: 0, s: 0 }; return Math.max(0, Math.min(2 - R.lock.n, 4 - (R.lock.s || 0))); }   // 考完的算一回；沒考完不算，但一天最多開始 4 次
+let restRvCur = null;   // 這一回：{ right, answered, done }
 function restRvPanel(ov) {
   const day = ov.dataset.mode === 'day', b = ov.querySelector('.rest-rv-btn'), box = ov.querySelector('.rest-rv'); if (!b || !box) return;
   box.innerHTML = ''; const left = day ? restRvLeft() : 0; b.hidden = !left; b.textContent = `📚 要不要去參加複習考試？（今天還可以考 ${left} 回）`;
@@ -20901,10 +20902,11 @@ function restRvPick(ov) {
 }
 function restRvGo(ov, S) {
   if (!restRvLeft()) { restRvPanel(ov); return; }
-  rvState().lock.n++; saveGame(); restReviewing = true; ov.hidden = true; playReview(S, 'all', { lock: true });
+  const L = rvState().lock; L.s = (L.s || 0) + 1; saveGame(); restRvCur = { right: 0, answered: 0, done: false }; restReviewing = true; ov.hidden = true; playReview(S, 'all', { lock: true });
 }
-function restRvDone(right, total) {   // 考完：答對 6 題以上多蓋一個收心章（一天一個）
-  let msg = `📚 複習考試答對 ${right} / ${total} 題！`;
+function restRvDone(right, total, quit) {   // 考完（或沒考完就離開）：答對 6 題以上多蓋一個收心章（一天一個）
+  if (!quit) { const L = rvState().lock; if (L) L.n = Math.min(9, (L.n || 0) + 1); }
+  let msg = quit ? `📚 沒考完也沒關係！這次答對 ${right} 題。` : `📚 複習考試答對 ${right} / ${total} 題！`;
   if (right >= 6 && G.calmBonusD !== today()) { G.calmBonusD = today(); G.calmStamp = Math.min(1e5, (G.calmStamp || 0) + 1); const n = G.calmStamp % 7 || 7; msg += `　⭐ 多蓋一個收心章！（${'⭐'.repeat(n)}${'・'.repeat(7 - n)}）`;
     if (n === 7) { try { const r = calmStampGift(); if (r) msg += `　🏅 蓋滿 7 個，${r}`; } catch (e) {} } }
   else if (right < 6) msg += '　答對 6 題以上可以多蓋一個收心章喔！';
@@ -20955,7 +20957,7 @@ function forceRestNow() {
 var restReviewing = false;   // 📚 時間到了去考複習：考試視窗開著的時候先把休息畫面收起來，關掉就回來
 function showRest(until) {
   let ov = document.getElementById('restOverlay');
-  if (restReviewing && ov) { if (!$('#modal').hidden) { ov.hidden = true; return; } restReviewing = false; restRvPanel(ov); }
+  if (restReviewing && ov) { if (!$('#modal').hidden) { ov.hidden = true; return; } restReviewing = false; if (restRvCur && !restRvCur.done) { const c = restRvCur; restRvCur = null; try { restRvDone(c.right, c.answered, true); } catch (e) {} } restRvPanel(ov); }
   if (!ov) {
     ov = el('div', 'rest-overlay'); ov.id = 'restOverlay';
     ov.append(el('div', 'rest-zz', '😴'), el('div', 'rest-title', '眼睛累了，我們休息一下吧！'),
@@ -25337,6 +25339,7 @@ function playReview(S, U, opt) {
     [...row.children].forEach(x => { if (x.textContent === ans) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
     if (ok) { right++; Sound.play('coin'); if (R.wrong[q.id] != null && !q.gen) { R.wrong[q.id]--; if (R.wrong[q.id] <= 0) delete R.wrong[q.id]; } }
     else { Sound.play('bad'); if (!q.gen) { R.wrong[q.id] = 2; const ks = Object.keys(R.wrong); if (ks.length > 80) delete R.wrong[ks[0]]; } }
+    if (opt.lock && restRvCur) { restRvCur.answered++; if (ok) restRvCur.right++; }
     why.hidden = false; why.textContent = (ok ? '⭕ 答對了！' : `❌ 答案是「${ans}」。`) + (q.why ? `　${q.why}` : '');
     w.status.textContent = `答對 ${right} 題`;
     if (ok && !q.why) timer = setTimeout(next, 900); else nx.hidden = false;
@@ -25351,7 +25354,7 @@ function playReview(S, U, opt) {
     w.stage.innerHTML = ''; w.stage.appendChild(el('div', 'quiz-end', all ? '💯' : right >= pool.length * .7 ? '🌟' : '💪'));
     const left = Object.keys(R.wrong).length;
     w.status.textContent = `答對 ${right} / ${pool.length} 題${all ? '，全對！' : ''}　💰 +${fmt(bells)}${left ? `　📒 錯題本還有 ${left} 題` : ''}`;
-    if (opt.lock) { try { restRvDone(right, pool.length); } catch (e) {} w.btns.innerHTML = ''; const b = el('button', 'big', '👋 考完了'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; }; w.btns.appendChild(b); saveGame(); return; }
+    if (opt.lock) { if (restRvCur) restRvCur.done = true; try { restRvDone(right, pool.length); } catch (e) {} w.btns.innerHTML = ''; const b = el('button', 'big', '👋 考完了'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; }; w.btns.appendChild(b); saveGame(); return; }
     saveGame(); gameButtons(w, () => S ? (U === 'all' ? playReview(S, 'all') : openReviewSubject(S)) : openReview());
   };
   playReview.test = { pool, choose: o => { const b = [...row.children].find(x => x.textContent === o); choose(o, b, pool[k].o[0]); }, next, get k() { return k; }, get right() { return right; }, finish };
