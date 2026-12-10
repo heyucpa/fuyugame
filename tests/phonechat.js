@@ -14,7 +14,7 @@ const path = require('path');
       const waitBtn = async re => { for (let i = 0; i < 70 && !btn(re); i++) await w(200); return btn(re); };
       phoneNoAnswer.force = false; phoneCallOut('service'); const chat = await waitBtn(/想跟你聊天/); o.offer = !!chat; chat.click(); await w(1600);
       const topicLine = document.querySelector('#phoneWrap .ph-line').textContent; o.topic = PHONE_PEOPLE.find(p => p.id === 'service').topics.some(T => phoneFill(T.m, phonePerson('service')) === topicLine);
-      await w(1400); const opts = [...document.querySelectorAll('#phoneWrap .ph-ch button')]; o.choices = opts.length === 3; opts[0].click(); await w(300);
+      await w(1400); const opts = [...document.querySelectorAll('#phoneWrap .ph-ch button')]; o.choices = opts.length >= 3; opts[0].click(); await w(300);
       const more = await waitBtn(/再聊一下/); o.more = !!more && !!btn(/掰掰/) && phoneCallScreen.test.state === 'talk';
       for (let r = 0; r < 4; r++) { const m = await waitBtn(/再聊一下/); if (!m) break; m.click(); await w(3000); const c = document.querySelector('#phoneWrap .ph-ch button'); if (c && !/再聊|掰掰/.test(c.textContent)) c.click(); await w(300); }
       for (let i = 0; i < 20 && phoneCallScreen.test.state === 'talk'; i++) await w(300); o.endsAfter4 = phoneCallScreen.test.state === 'end'; closePhone();

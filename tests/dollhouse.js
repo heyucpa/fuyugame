@@ -22,8 +22,8 @@ const path = require('path');
       cv.dispatchEvent(new MouseEvent('click', { clientX: r.left + r.width / 2, clientY: y, bubbles: true })); await w(400);
       o.enter = G.cur === 3 && $('#modal').hidden;
       // 右下角的大按鈕、大家走來走去、爬樓梯
-      o.fab = !!document.getElementById('btnDoll') && !document.getElementById('btnDoll').hidden && document.getElementById('btnDoll').getBoundingClientRect().width > 0;
-      document.getElementById('btnDoll').click(); await w(300); const A = openDollhouse.test.act.A; o.actors = A[0].who === 'kid' && !A.some(a => a.who === 'sis') && A.every(a => ['kid', 'pet'].includes(a.who));
+      o.fab = document.getElementById('btnDoll').hidden && document.querySelectorAll('.doll-tab').length === 1;
+      document.querySelector('.doll-tab').click(); await w(300); const A = openDollhouse.test.act.A; o.actors = A[0].who === 'kid' && !A.some(a => a.who === 'sis') && A.every(a => ['kid', 'pet'].includes(a.who));
       const x0 = A[0].x; A[0].tx = A[0].x > .5 ? .2 : .8; await w(900); o.walk = Math.abs(A[0].x - x0) > .02;
       A[0].f = 0; A[0].goStairs = 1; A[0].x = .5; A[0].tx = .74; await w(4200); o.climb = A[0].f === 1 || (A[0].climb && A[0].climb.to === 1);
       $('#modal').hidden = true;

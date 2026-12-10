@@ -20,6 +20,8 @@ const path = require('path');
       o.friendRow = /選朋友/.test(txt()); const fb = [...document.querySelectorAll('#phoneWrap button')].filter(b => NEIGHBORS.some(n => n && b.textContent.startsWith(n.short)));
       o.friendList = fb.length >= 3; fb[2].click(); await w(50); o.friendPick = T.S.budId === NEIGHBORS.filter(Boolean).find(n => fb[2].textContent.startsWith(n.short)).id;
       if ((G.pets || []).filter(p => p && p.stage !== 'egg').length > 1) { [...document.querySelectorAll('#phoneWrap button')].find(b => /🐾 寵物/.test(b.textContent)).click(); await w(50); o.petRow = /選寵物/.test(txt()); }
+      o.parents = /媽媽/.test(txt()) && /爸爸/.test(txt()) && SELFIE_POSES.length >= 8 && SELFIE_FACES.length >= 10;
+      { const c3 = document.createElement('canvas'); c3.width = 360; c3.height = 240; try { SELFIE_FACES.forEach(([f]) => SELFIE_POSES.forEach(([p]) => drawSelfie(c3.getContext('2d'), 360, 240, .3, { face: f, pose: p, stk: 'none', mom: true, dad: true }))); o.allCombos2 = true; } catch (e) { o.allCombos2 = String(e); } }
       const c2 = document.createElement('canvas'); c2.width = 360; c2.height = 240; try { drawSelfie(c2.getContext('2d'), 360, 240, 0, Object.assign({}, T.S, { pet: true, petI: 0 })); o.drawPick = true; } catch (e) { o.drawPick = false; }
       const n0 = loadPhotos().length; T.shoot(); await w(800); const ph = loadPhotos(); o.saved = ph.length === n0 + 1 && ph[0].place === '🤳 自拍' && ph[0].data.length > 8000 && /自拍 拍好了/.test(txt());
       o.share = [...document.querySelectorAll('#phoneWrap button')].some(b => /傳給朋友/.test(b.textContent));

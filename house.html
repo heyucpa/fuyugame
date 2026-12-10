@@ -1343,7 +1343,7 @@ button, .card, .place-pick, .lv-btn, .dex-tile, .adv-ep, .gift-opt, .trick-cell,
     <button class="zoom-btn" id="btnZoom" title="放大房間">🔍 放大</button>
     <button class="theme-btn" id="btnTheme">💡 小主題</button>
     <button class="photo-btn" id="btnPhoto" title="拍照">📷</button>
-    <button class="doll-btn" id="btnDoll" title="看整棟房子">🏠 整棟</button>
+    <button class="doll-btn" id="btnDoll" title="看整棟房子" hidden>🏠 整棟</button>
     <button class="phone-btn" id="btnPhone" title="小手機">📱<span class="phone-dot" id="phoneDot" hidden></span></button>
     <button class="decor-mode-btn" id="btnDecorMode" title="佈置家具">🛠️ 佈置</button>
     <button class="dup-btn" id="btnDup" hidden>🧺 重複的寵物</button>
@@ -6428,6 +6428,16 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T14:00', title: '🤳 自拍：爸爸媽媽也能一起拍', lines: [
+    ['👨‍👩‍👧', '自拍「一起拍」多了 👩 媽媽、👨 爸爸，站在後面一起入鏡'],
+    ['👋', '動作多了：揮手、OK、加油、抱抱'],
+    ['😆', '表情多了：大笑、酷酷（戴墨鏡）、好喜歡（愛心眼）、生氣氣、哭哭、好好吃']
+  ] },
+  { id: '2026-12-10T13:00', title: '💬 手機聊天會聊下去了', lines: [
+    ['💬', '手機多了 40 個新話題：爸媽、阿婆、叔叔、警官、消防員、賽車手、老師、服務處、朋友和妹妹都有'],
+    ['🔀', '新話題有 4 個選項，選了以後對方會接著問，再選一次，像真的在聊天'],
+    ['🧩', '有謎語、接龍、猜猜我是誰、安全小測驗，朋友也會說心事（吵架、怕打雷）一起想辦法']
+  ] },
   { id: '2026-12-10T12:00', title: '📚 時間到了還可以去複習考試', lines: [
     ['📚', '一天的時間到了，掰掰畫面多了「要不要去參加複習考試？」：選小一或小四、選科目，考 10 題'],
     ['⭐', '答對 6 題以上，多蓋一個收心章（一天最多多一個）'],
@@ -6526,7 +6536,7 @@ const NEWS = [
     ['🤳', '手機相機可以切換成自拍了！'],
     ['✌️', '選動作：比 YA、比愛心、讚、扮鬼臉'],
     ['🐱', '加貼紙：貓耳、兔耳、皇冠、愛心眼鏡、星星'],
-    ['👭', '還可以拉妹妹、寵物、朋友一起拍（朋友和寵物可以自己選）']
+    ['👭', '還可以拉爸爸、媽媽、妹妹、寵物、朋友一起拍（朋友和寵物可以自己選）']
   ] },
   { id: '2026-12-08T07:00', title: '💰 銀行搶匪', lines: [
     ['🚨', '去銀行的時候警報可能會響！看監視器，照線索找出搶匪'],
@@ -20274,6 +20284,7 @@ const dragPhoto = makeDraggable($('#btnPhoto'), $('#btnPhoto'), 'photo');
 const dragTheme = makeDraggable($('#btnTheme'), $('#btnTheme'), 'theme');
 const dragPhone = makeDraggable($('#btnPhone'), $('#btnPhone'), 'phone');   // 📱 手機、「◀ 收起選單」也可以拖（家長 12/10：會疊在一起）
 const dragZoom = makeDraggable($('#btnZoom'), $('#btnZoom'), 'zoom');
+const DOLL_FAB_ON = false;   // 右邊浮著的「🏠 整棟」：上面分頁列已經有一顆，重複了先關掉（要再打開改 true）
 const dragDoll = makeDraggable($('#btnDoll'), $('#btnDoll'), 'doll'); $('#btnDoll').onclick = () => { Sound.play('click'); cancelHold(); openDollhouse(); };
 /* 小卡展開／收起：手機（窄螢幕）一開始是收起來的——展開會佔房間三分之一（家長：手機上先收起來）。
    她自己按過之後就記住（這台機器、不進存檔）。 */
@@ -20627,7 +20638,7 @@ function refreshTop() {
   if (G.bells !== lastBells) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); lastBells = G.bells; }
   $('#score').textContent = fmt(totalScore());
   const tabs = $('#roomTabs');
-  { const dh = $('#btnDoll'); if (dh) dh.hidden = !!G.away; }   // 🏠 整棟：在家才有
+  { const dh = $('#btnDoll'); if (dh) dh.hidden = !DOLL_FAB_ON || !!G.away; }   // 🏠 整棟：在家才有（家長 12/10：上面已經有「整棟」分頁，右邊這顆先收起來）
   tabs.innerHTML = '';
   /* ⌨️ 家長：小孩不太會用滑鼠 → 上面這一排可以用數字鍵按：從左到右是 1、2、3…，「出門」是 0。
      電腦上每顆按鈕右下角會有小小的數字（iPad 不顯示）。 */
@@ -44601,6 +44612,245 @@ const PHONE_EXTRA_TOPICS = {   // 再多一些話題（家長：對話量多幾�
     { m: '島上的路燈壞了一盞，我們正在修理喔！', r: [['修好了嗎？', '快修好囉！'], ['謝謝服務員', '不客氣！'], ['我可以幫忙嗎？', '謝謝你，告訴我哪裡壞了就是幫忙！']] }]
 };
 PHONE_PEOPLE.forEach(P => { (PHONE_EXTRA_TOPICS[P.id] || []).forEach(T => P.topics.push(T)); });
+/* 💬 會聊下去的對話（家長 12/10：對話量、選項再多一些）：每個話題第一層 4 個選項，選了以後對方會接著問，再選一次（第二層）。
+   也多了一些「聊完以後對方會再問一句」的追問。 */
+const PHONE_DEEP_TOPICS = {
+  mom: [
+    { m: '{名字}，媽媽在想週末要去哪裡玩，你有想法嗎？', r: [
+      ['去海邊！', '海邊好呀！要撿貝殼還是玩沙？', [['撿貝殼', '好，媽媽幫你拿小桶子！'], ['堆沙堡', '我們來堆一座最大的沙堡！'], ['都要！', '哈哈，那要早點出門喔！']]],
+      ['去動物園', '好呀！你最想看哪一種動物？', [['長頸鹿', '脖子長長的，好可愛！'], ['企鵝', '企鵝走路搖搖擺擺的～'], ['獅子', '獅子好威風！要小聲看喔～']]],
+      ['在家烤蛋糕', '好溫馨的主意！要做什麼口味？', [['巧克力！', '好，媽媽買巧克力回家！'], ['草莓！', '草莓蛋糕粉紅粉紅的～'], ['你決定', '那就做你最愛的！']]],
+      ['都可以', '那我們一起抽籤決定吧！']] },
+    { m: '媽媽今天有點累，你可以說一件開心的事給我聽嗎？', r: [
+      ['我今天交到新朋友', '哇！他叫什麼名字？', [['我忘了問', '哈哈，下次記得問喔！'], ['是一隻小熊', '好可愛的朋友！'], ['祕密', '好，媽媽不問了～嘻嘻']]],
+      ['{寵物}今天好乖', '真的嗎？牠做了什麼？', [['自己去睡覺', '好乖的{寵物}！'], ['陪我玩', '你們感情真好！'], ['吃光光', '吃飽飽才會長大！']]],
+      ['我愛媽媽', '媽媽聽了一點都不累了！謝謝寶貝～'],
+      ['媽媽辛苦了', '有你這句話，媽媽好開心！']] },
+    { m: '今天在學校，有沒有遇到不開心的事？', r: [
+      ['有一點…', '可以說給媽媽聽嗎？', [['同學不跟我玩', '那一定很難過。明天試試看邀他一起玩好不好？'], ['我考不好', '沒關係，我們一起看看哪裡不會，下次就會了！'], ['不想說', '好，想說的時候媽媽都在喔。']]],
+      ['沒有！都很開心', '太好了！最開心的是什麼？', [['下課玩鬼抓人', '好好玩！要小心不要跌倒喔～'], ['吃營養午餐', '今天吃什麼好吃的呀？'], ['老師稱讚我', '哇！媽媽也要稱讚你！']]],
+      ['我幫同學撿東西', '好貼心！他一定很謝謝你！'],
+      ['等一下再說', '好，吃晚餐的時候再慢慢說～']] }
+  ],
+  dad: [
+    { m: '爸爸出一題謎語：什麼東西越洗越髒？', r: [
+      ['水！', '答對了！好厲害！要不要再一題？', [['要！', '什麼東西有腳卻不會走路？答案是桌子！'], ['換我出', '好呀，你出，爸爸來猜！'], ['不要了', '好，下次再考你～']]],
+      ['毛巾？', '差一點點！答案是「水」，洗完東西水就變髒了！'],
+      ['不知道', '答案是水！洗東西的水會越來越髒～'],
+      ['爸爸的襪子', '哈哈哈！爸爸的襪子是越穿越髒啦！']] },
+    { m: '爸爸今天在學校教小朋友做實驗，泡泡變超大的！', r: [
+      ['我也要做！', '好！週末我們在院子裡做大泡泡！', [['要很大很大', '比你還大的泡泡！'], ['要彩色的', '加一點顏料試試看！'], ['找朋友一起', '好呀，大家一起比賽！']]],
+      ['怎麼做的？', '用水、洗碗精，再加一點點糖，泡泡就不容易破！', [['為什麼加糖？', '糖會讓泡泡的皮比較牢，不會一下就破！'], ['好神奇', '科學很好玩吧！'], ['我記起來了', '好棒，做給爸爸看！']]],
+      ['泡泡破了嗎', '最後啪一聲破了，大家都笑了！'],
+      ['爸爸好厲害', '嘿嘿，你也很厲害！']] },
+    { m: '晚上要不要跟爸爸一起看星星？', r: [
+      ['要！', '你知道星星為什麼會一閃一閃的嗎？', [['因為它在眨眼', '哈哈，好可愛的想法！其實是空氣在晃動喔！'], ['不知道', '因為星光穿過空氣，空氣會晃動，看起來就一閃一閃！'], ['因為它在跟我打招呼', '那我們也跟它揮揮手！']]],
+      ['我想看月亮', '今天的月亮是彎彎的還是圓圓的呢？等一下我們一起看！'],
+      ['會不會冷', '多穿一件外套就不冷了！'],
+      ['我想睡覺了', '好，那早點睡，下次再看～晚安！']] }
+  ],
+  grandma: [
+    { m: '乖孫，阿婆的果園結了好多果子！你想吃什麼？', r: [
+      ['橘子！', '橘子甜甜的！要阿婆留幾顆給你？', [['十顆！', '好，阿婆挑最大的給你！'], ['一顆就好', '呵呵，真客氣，阿婆多留一點！'], ['我自己去摘', '好，來阿婆家一起摘！']]],
+      ['芭樂', '芭樂脆脆的！要沾梅子粉嗎？', [['要！', '酸酸甜甜最好吃了！'], ['不要', '原味也很好吃～'], ['什麼是梅子粉', '是酸酸甜甜的粉，下次給你試試看！']]],
+      ['都想吃', '呵呵，那阿婆一樣裝一點給你！'],
+      ['想去阿婆家', '好呀，阿婆煮好吃的等你！']] },
+    { m: '阿婆小時候沒有手機，都在外面玩跳房子喔！', r: [
+      ['跳房子怎麼玩？', '在地上畫格子，丟小石頭，用單腳跳過去！', [['好像很好玩', '下次阿婆教你畫格子！'], ['單腳好難', '多練習就會了，阿婆小時候也常常跌倒！'], ['我想試試看', '好，來院子裡一起玩！']]],
+      ['阿婆好厲害', '呵呵，阿婆以前跳得可快了！'],
+      ['沒有手機好無聊', '一點都不無聊！大家一起在外面玩，好開心的～'],
+      ['那時候玩什麼', '跳房子、跳繩、捉迷藏，還有抓蝴蝶！']] },
+    { m: '阿婆今天做了紅豆湯圓，好想給你吃！', r: [
+      ['我要吃！', '要幾顆呢？', [['五顆！', '好，阿婆煮五顆大湯圓！'], ['一百顆', '呵呵，那會變成小湯圓喔！'], ['跟阿婆一起吃', '好，一起吃最香了！']]],
+      ['我想學做湯圓', '好呀，把糯米糰搓成圓圓的就好了！'],
+      ['阿婆辛苦了', '乖孫真貼心，阿婆好開心～'],
+      ['湯圓燙燙的', '對，要吹一吹再吃喔！']] }
+  ],
+  uncle: [
+    { m: '叔叔的遊戲機又破關了！你最近玩什麼遊戲？', r: [
+      ['賽車！', '叔叔也愛賽車！你最快跑幾圈？', [['我拿第一名', '哇，比叔叔還厲害！'], ['我常常撞牆', '哈哈，叔叔也是！多練習就好！'], ['要不要比賽', '好！來叔叔家一決勝負！']]],
+      ['打地鼠', '打地鼠要眼明手快！你打到幾隻？', [['好多隻！', '真厲害！'], ['都打不到', '慢慢來，看到牠冒頭再打！'], ['我數不清', '哈哈，那就是很多隻！']]],
+      ['我在照顧寵物', '好有愛心！遊戲以外的事也很重要喔！'],
+      ['叔叔不要玩太久', '哈哈，被你發現了！叔叔會休息眼睛的！']] },
+    { m: '叔叔想學煮飯，你覺得要先學什麼？', r: [
+      ['煎蛋！', '好！要煎成荷包蛋還是炒蛋？', [['荷包蛋', '圓圓的像太陽！'], ['炒蛋', '炒蛋最簡單，叔叔試試看！'], ['蛋捲', '哇，這個好難，叔叔加油！']]],
+      ['煮泡麵', '哈哈，這個叔叔已經很會了！'],
+      ['做三明治', '好主意！不用開火，很安全！'],
+      ['叫媽媽教你', '好，叔叔去問問看！']] },
+    { m: '叔叔的院子跑來一隻小鳥，牠好像受傷了……', r: [
+      ['快幫牠！', '要怎麼幫牠呢？', [['放在紙箱裡', '好，放軟軟的毛巾，讓牠安靜休息！'], ['帶去看醫生', '對！叔叔帶牠去給獸醫看！'], ['給牠喝水', '好，用小盤子裝一點水！']]],
+      ['牠會不會痛', '有一點，我們要很溫柔地對牠。'],
+      ['我去叔叔家看', '好呀，要輕輕的、小聲的喔！'],
+      ['叔叔好善良', '你也是！我們一起照顧牠！']] }
+  ],
+  police: [
+    { m: '警官考你：在路上有陌生人說要給你糖果，怎麼辦？', r: [
+      ['說不要，趕快走開', '答對了！然後呢？', [['告訴爸爸媽媽', '很好！一定要跟家人說！'], ['去找警察', '對！也可以進便利商店找店員幫忙！'], ['自己吃掉', '不可以喔！陌生人給的東西不能吃！']]],
+      ['收下來', '不可以喔！陌生人給的東西不要拿，要趕快離開！'],
+      ['問他是誰', '最好不要跟陌生人說話，趕快走開、告訴大人！'],
+      ['大聲喊救命', '如果他拉你，就要大聲喊！做得好！']] },
+    { m: '今天警察局收到一個走失的小狗，好可憐！', r: [
+      ['要幫牠找主人', '對！你覺得要怎麼找？', [['看牠的項圈', '好聰明！項圈上可能有電話！'], ['貼海報', '好主意，把照片貼出去！'], ['問附近的人', '對，說不定有人認識牠！']]],
+      ['牠叫什麼名字', '還不知道呢，我們先叫牠「小黃」！'],
+      ['我想抱抱牠', '來警察局看牠吧！要輕輕的喔！'],
+      ['牠會害怕嗎', '有一點，我們給牠吃東西、陪牠，就不怕了！']] },
+    { m: '過馬路要注意什麼呢？', r: [
+      ['看紅綠燈！', '對！綠燈就可以馬上跑過去嗎？', [['要先左右看', '答對了！確定沒車再走！'], ['可以', '要先左右看看，確定沒有車喔！'], ['要牽大人的手', '很棒，小朋友要牽著大人！']]],
+      ['走斑馬線', '答對了！斑馬線是行人過馬路的地方！'],
+      ['用跑的', '不要用跑的，會跌倒，也容易被車撞到喔！'],
+      ['不要看手機', '太棒了！走路看手機很危險！']] }
+  ],
+  fireman: [
+    { m: '如果家裡的煙霧警報器響了，要怎麼辦？', r: [
+      ['趕快往外逃', '對！要怎麼逃呢？', [['低下身子走', '答對了！煙會往上飄！'], ['搭電梯', '火災不能搭電梯，要走樓梯喔！'], ['先拿玩具', '不行，生命最重要，東西不要拿！']]],
+      ['躲到衣櫃裡', '不可以躲起來！消防員會找不到你，要趕快往外逃！'],
+      ['打 119', '對！先到安全的地方，再打 119！'],
+      ['叫醒家人', '好棒！要大聲叫大家一起逃！']] },
+    { m: '消防局的狗狗今天學會一個新本領！', r: [
+      ['什麼本領？', '牠會聞味道找人！猜猜看牠要幫什麼忙？', [['找迷路的人', '答對了！搜救犬好厲害！'], ['找骨頭', '哈哈，那是牠下課的時候！'], ['找壞人', '那是警犬啦！搜救犬是找需要幫忙的人！']]],
+      ['我想摸摸牠', '來消防局玩，牠很溫柔喔！'],
+      ['好厲害', '牠每天都很認真練習！'],
+      ['牠叫什麼名字', '牠叫「阿勇」，因為牠很勇敢！']] },
+    { m: '你知道為什麼不能玩火嗎？', r: [
+      ['因為會燒傷', '對！還會怎麼樣？', [['會燒到房子', '對，一點點火也會變成大火！'], ['會很痛', '對，燒傷很痛很痛，要小心！'], ['會冒煙', '對，煙吸進去也很危險！']]],
+      ['我不會玩火', '好棒！你是安全小尖兵！'],
+      ['打火機很好玩', '打火機不是玩具，看到要交給大人喔！'],
+      ['大人可以玩嗎', '大人用火也要很小心，煮完飯要記得關火！']] }
+  ],
+  racer: [
+    { m: '我在想新賽車要漆什麼顏色，你幫我選？', r: [
+      ['粉紅色！', '粉紅色好特別！要畫什麼圖案？', [['愛心', '一顆大愛心，跑起來好可愛！'], ['星星', '閃亮亮的星星賽車！'], ['閃電', '閃電最快了！']]],
+      ['紅色！', '紅色最像火焰，好帥！'],
+      ['彩虹色', '哇，七種顏色的賽車，大家一定都會看！'],
+      ['跟我的車一樣', '那我們就是雙胞胎車隊了！']] },
+    { m: '比賽前我都會很緊張，你緊張的時候會怎麼辦？', r: [
+      ['深呼吸', '好方法！要吸幾次？', [['三次', '吸——吐——，好多了！'], ['十次', '哈哈，那會很放鬆！'], ['一直吸', '要記得吐氣喔，哈哈！']]],
+      ['抱抱寵物', '好溫暖的方法，我也要抱抱我的頭盔！'],
+      ['跟家人說', '說出來就不那麼緊張了！'],
+      ['我不會緊張', '哇，你好勇敢！']] },
+    { m: '賽車場明天要辦小朋友體驗日喔！', r: [
+      ['我要去！', '要開哪一種車？', [['卡丁車', '卡丁車小小的，最適合了！'], ['大卡車', '哈哈，大卡車要長大才能開喔！'], ['坐你的車', '好，我載你跑一圈！']]],
+      ['會不會很危險', '有戴安全帽、慢慢開，很安全的！'],
+      ['可以帶朋友嗎', '可以呀，越多人越熱鬧！'],
+      ['要準備什麼', '穿球鞋、帶水壺就好了！']] }
+  ],
+  teacher: [
+    { m: '老師考你一題：3 隻小鳥飛走 1 隻，還剩幾隻？', r: [
+      ['2 隻！', '答對了！再一題：2 隻青蛙每隻 4 條腿，一共幾條腿？', [['8 條', '太厲害了！'], ['6 條', '再想想看，4 加 4 是多少呢？答案是 8！'], ['好多條', '哈哈，數一數，是 8 條！']]],
+      ['4 隻', '飛走是要減掉喔！3 減 1 是 2 隻！'],
+      ['1 隻', '再數一次：3 隻飛走 1 隻，還有 2 隻！'],
+      ['小鳥會回來', '哈哈，說不定喔！不過現在是 2 隻～']] },
+    { m: '你最喜歡上什麼課呢？', r: [
+      ['體育課！', '運動好棒！你最喜歡玩什麼？', [['跑步', '跑得快快的，好厲害！'], ['跳繩', '跳繩可以練習耐力喔！'], ['躲避球', '要注意安全，不要打到臉喔！']]],
+      ['美勞課', '畫畫、做勞作，好有創意！'],
+      ['國語課', '多讀書，會認識好多字！'],
+      ['下課！', '哈哈，下課也很重要，要去喝水、上廁所喔！']] },
+    { m: '明天的作業是畫「我的家人」，你想畫誰？', r: [
+      ['畫媽媽', '好呀！你要畫媽媽在做什麼？', [['在煮飯', '香噴噴的畫面！'], ['在笑', '笑咪咪的媽媽最美了！'], ['在抱我', '好溫暖的一張畫！']]],
+      ['畫全家人', '全家人一起，好熱鬧！'],
+      ['畫{寵物}', '寵物也是家人，好棒！'],
+      ['我不會畫', '沒關係，用你的方法畫，老師最喜歡了！']] }
+  ],
+  service: [
+    { m: '服務處問大家：小島上還需要什麼新的地方？', r: [
+      ['遊樂園', '好主意！要有什麼設施？', [['摩天輪', '可以看到整座島！'], ['旋轉木馬', '音樂響起來好夢幻！'], ['水上樂園', '夏天一定很多人！']]],
+      ['圖書館', '多讀書很棒！我們記下來了！'],
+      ['冰淇淋店', '哈哈，好多小朋友都這樣說！'],
+      ['大公園', '有大草地可以跑跑跳跳，好棒！']] },
+    { m: '服務處小知識：垃圾要分類，你知道寶特瓶要丟哪裡嗎？', r: [
+      ['資源回收！', '答對了！那果皮呢？', [['廚餘', '答對了！你是環保小達人！'], ['一般垃圾', '果皮是廚餘喔，可以變成肥料！'], ['吃掉', '哈哈，果皮不能吃啦！']]],
+      ['一般垃圾', '寶特瓶可以回收再利用，要丟資源回收喔！'],
+      ['丟海裡', '不行喔！海龜會誤吃，要丟資源回收！'],
+      ['不知道', '寶特瓶要丟資源回收，記起來喔！']] }
+  ]
+};
+const PHONE_MORE_PLUS = {
+  mom: [{ m: '對了，今天有沒有喝很多水？', r: [['有！', '好棒，喝水身體好！'], ['忘了', '那現在去喝一杯吧！'], ['喝了果汁', '果汁甜甜的，也要喝白開水喔！']] }, { m: '媽媽好想你，等一下抱抱～', r: [['抱抱！', '抱緊緊！'], ['我也想媽媽', '媽媽快回家了！'], ['要親親', '親一個～啾！']] }],
+  dad: [{ m: '你今天有沒有運動呀？', r: [['有！跑步', '好棒，身體會越來越壯！'], ['還沒', '我們晚上一起去散步！'], ['跳舞算嗎', '算！跳舞也是運動！']] }, { m: '爸爸教你一句英文：Good night！', r: [['Good night！', '說得好標準！'], ['什麼意思', '就是「晚安」的意思！'], ['我會更多', '哇，說給爸爸聽！']] }],
+  grandma: [{ m: '要記得多穿一點衣服，不要著涼喔！', r: [['我有穿外套', '真乖！'], ['不冷啦', '還是要注意喔～'], ['阿婆也是', '呵呵，阿婆知道！']] }, { m: '阿婆好喜歡聽你說話～', r: [['我每天打給阿婆', '好呀，阿婆等你的電話！'], ['我也喜歡阿婆', '乖孫～'], ['阿婆說故事', '好，下次說虎姑婆給你聽！']] }],
+  uncle: [{ m: '你覺得叔叔要不要換個新髮型？', r: [['要！', '那叔叔去剪個帥帥的！'], ['不要', '好，聽你的！'], ['染成粉紅色', '哈哈哈，那叔叔會變很顯眼！']] }],
+  police: [{ m: '你記得家裡的地址嗎？迷路的時候很重要喔！', r: [['記得！', '好棒，不要隨便告訴陌生人喔！'], ['不太記得', '請爸爸媽媽教你背起來！'], ['記爸媽電話', '對，也要記爸媽的電話！']] }],
+  fireman: [{ m: '你家有滅火器嗎？可以跟爸媽一起找找看！', r: [['有！', '要記得放在哪裡喔！'], ['我去找', '找到了要告訴家人！'], ['不知道', '問問爸爸媽媽吧！']] }],
+  racer: [{ m: '你覺得什麼比賽最好玩？', r: [['賽跑', '跑步也很刺激！'], ['游泳', '游泳好厲害！'], ['賽車', '跟我一樣！']] }],
+  teacher: [{ m: '今天回家記得把書包整理好喔！', r: [['好！', '真棒！'], ['我已經整理了', '好有責任感！'], ['媽媽幫我', '自己試試看，你做得到的！']] }],
+  service: [{ m: '謝謝你常常幫忙島上的大家！', r: [['不客氣！', '你是好市民！'], ['我喜歡幫忙', '大家都很喜歡你！'], ['還有什麼要幫', '有任務的時候會打給你喔！']] }]
+};
+PHONE_PEOPLE.forEach(P => { (PHONE_DEEP_TOPICS[P.id] || []).forEach(T => P.topics.push(T)); if (Array.isArray(P.more)) (PHONE_MORE_PLUS[P.id] || []).forEach(T => P.more.push(T)); });
+[
+  { m: '{名字}，我們來玩「猜猜我是誰」！我有長長的耳朵，喜歡吃紅蘿蔔！', r: [
+    ['兔子！', '答對了！換你出題！', [['我很大、有長鼻子', '是大象！'], ['我會游泳、有鰭', '是魚！'], ['我會喵喵叫', '是小貓咪！']]],
+    ['驢子', '哈哈，驢子耳朵也長，不過是兔子啦！'],
+    ['是你！', '哈哈，被你猜到我在扮兔子了！'],
+    ['再給提示', '我會跳跳跳！答案是兔子！']] },
+  { m: '如果你有一個魔法，你想要什麼魔法？', r: [
+    ['會飛！', '好好喔！你想飛去哪裡？', [['雲上面', '可以躺在棉花糖雲上睡覺！'], ['你家', '那我在窗戶等你！'], ['月亮', '哇，要帶很多點心喔！']]],
+    ['變出點心', '我要草莓蛋糕！', [['給你一個！', '謝謝！我們一起吃！'], ['我要先吃', '哈哈，好啦，你先！'], ['變一百個', '那要分給全班同學！']]],
+    ['跟動物說話', '那你想先跟誰說話？', [['{寵物}', '牠一定會說最愛你！'], ['大象', '問問牠鼻子重不重！'], ['小鳥', '請牠唱歌給你聽！']]],
+    ['變隱形', '哈哈，那捉迷藏你一定贏！']] },
+  { m: '我今天跟弟弟吵架了……', r: [
+    ['為什麼？', '他把我的積木弄倒了……', [['跟他說你很難過', '好，我好好跟他說。'], ['一起重新蓋', '好主意！兩個人蓋得更快！'], ['他可能不是故意的', '嗯……也對，他還小。']]],
+    ['要不要和好', '我想和好，可是不知道怎麼說……', [['說對不起', '好，我先說對不起！'], ['給他抱抱', '他最喜歡抱抱了！'], ['一起吃點心', '吃完點心就和好了！']]],
+    ['我也會跟妹妹吵架', '那你們怎麼和好的？'],
+    ['不要難過', '謝謝你，聽你說完我好多了！']] },
+  { m: '我在畫畫，你猜我畫了什麼？', r: [
+    ['彩虹！', '答對了！你怎麼知道？', [['我猜的', '你好會猜！'], ['因為你喜歡彩虹', '對！你最懂我！'], ['我也想畫', '我們一起畫！']]],
+    ['{寵物}', '哈哈，我畫的是彩虹，下次畫{寵物}！'],
+    ['一棟房子', '差一點，我畫的是彩虹！'],
+    ['給我看', '下次來我家給你看！']] },
+  { m: '我好怕打雷喔……', r: [
+    ['不要怕，我陪你', '謝謝你……打雷的時候你都怎麼辦？', [['抱著娃娃', '我也去抱我的熊熊！'], ['摀住耳朵', '這樣就沒那麼大聲了！'], ['數到十', '數一數，雷聲就過去了！']]],
+    ['我也會怕', '那我們一起不怕！'],
+    ['打雷是雲在打鼓', '哈哈，雲在打鼓，好可愛！'],
+    ['去找爸爸媽媽', '好，我去找媽媽！']] },
+  { m: '你長大想做什麼？我想當麵包師傅！', r: [
+    ['我想當醫生', '好厲害！你想醫什麼？', [['醫小動物', '當獸醫，好有愛心！'], ['醫小朋友', '當小兒科醫生！'], ['醫大家', '那大家都不怕生病了！']]],
+    ['我想當老師', '你一定是很溫柔的老師！'],
+    ['我想當太空人', '哇！要去月亮上看看！'],
+    ['我要買你的麵包', '好！第一個麵包送給你！']] },
+  { m: '我們來接龍！我說「蘋果」，你接「果」開頭的！', r: [
+    ['果汁！', '汁……我想不到了！你贏了！', [['耶！', '再玩一次！'], ['汁液', '哇，你好厲害！'], ['換你出', '好，我出「花朵」！']]],
+    ['果凍', '凍……凍僵！好冷喔，哈哈！'],
+    ['水果', '要「果」開頭喔！像果汁、果凍！'],
+    ['好難', '那我們換一個：「小狗」接「狗狗」！']] },
+  { m: '你有沒有什麼祕密可以告訴我？我不會說出去！', r: [
+    ['我喜歡你！', '嘻嘻，我也喜歡你！', [['打勾勾', '說好了，永遠的好朋友！'], ['不要告訴別人', '好，這是我們的祕密！'], ['好害羞', '哈哈，我也是！']]],
+    ['我昨天偷吃糖果', '哈哈，要記得刷牙喔！'],
+    ['沒有祕密', '好，那我說一個：我晚上會抱娃娃睡覺！'],
+    ['祕密要保密', '對，好朋友也要互相尊重！']] },
+  { m: '今天天氣好熱！要做什麼最涼快？', r: [
+    ['吃冰！', '你最喜歡什麼口味？', [['芒果', '芒果冰最好吃了！'], ['巧克力', '巧克力冰淇淋！'], ['草莓', '粉紅色的，好可愛！']]],
+    ['去游泳', '游泳池見！要擦防曬喔！'],
+    ['吹電風扇', '呼呼呼～好涼！'],
+    ['在家玩', '好，在家吹冷氣玩積木！']] },
+  { m: '我做了一張卡片，要送給最好的朋友！', r: [
+    ['送給誰？', '是送給你的啦！', [['好感動！', '嘿嘿，要好好收著喔！'], ['我也做給你', '耶！我們交換卡片！'], ['上面寫什麼', '寫「謝謝你當我的好朋友」！']]],
+    ['我也想做', '那我們一起做！'],
+    ['好漂亮', '你還沒看到呢，哈哈！'],
+    ['卡片要畫什麼', '畫我們一起玩的樣子！']] }
+].forEach(T => PH_FRIEND_TOPICS.push(T));
+[
+  { m: '姊姊！我們來玩扮家家酒好不好？', r: [
+    ['好！我當媽媽', '那我當寶寶！要演什麼？', [['煮飯', '我要吃積木做的蛋糕！'], ['去公園', '牽著手一起去！'], ['睡覺', '晚安～要說故事給我聽！']]],
+    ['我當老師', '那我當學生！老師好！'],
+    ['等一下', '好，我先去準備玩具！'],
+    ['一起當公主', '耶！兩個公主！']] },
+  { m: '我想要跟你一起睡，可以嗎？', r: [
+    ['可以！', '耶！我們要講什麼故事？', [['小熊的故事', '小熊最可愛了！'], ['你說', '從前從前有一個……'], ['不講，睡覺', '好，晚安～']]],
+    ['你會踢被子', '我會乖乖的啦！'],
+    ['問媽媽', '好，我去問媽媽！'],
+    ['今天不行', '好吧，那明天！']] },
+  { m: '我把你的玩具弄壞了……對不起……', r: [
+    ['沒關係', '謝謝你！我們一起修好它！', [['用膠帶黏', '好，黏好了跟新的一樣！'], ['請爸爸修', '爸爸最會修東西了！'], ['不用修了', '真的嗎？你真好！']]],
+    ['我有點生氣', '對不起，我下次會小心……', [['好，原諒你', '謝謝你！'], ['你要小心喔', '我會的！'], ['抱抱和好', '抱抱～']]],
+    ['哪一個？', '是那個小汽車，輪子掉了……'],
+    ['下次要說喔', '好，我下次一定馬上說！']] },
+  { m: '我們一起幫媽媽一個忙好不好？', r: [
+    ['好！幫什麼？', '你覺得要幫什麼？', [['掃地', '我拿畚箕，你拿掃把！'], ['摺衣服', '摺得整整齊齊的！'], ['擺碗筷', '一人擺一邊！']]],
+    ['給媽媽驚喜', '我們畫一張卡片給她！'],
+    ['等一下', '好，你好了叫我！'],
+    ['媽媽會開心', '對！媽媽一定會笑！']] }
+].forEach(T => PH_SIB_TOPICS.push(T));
+
 /* ===== 📱 更多對話、對話事件（家長 12/06：對話內容多加一些、對話的事件也增加）=====
    ① 每個人再多幾段話題；② 看遊戲狀況說話（今天穿的衣服、寵物、存的錢、剛去過的地方、早上晚上、週末、聖誕節）；
    ③ 對話事件：📷 傳照片、🎂 生日派對邀請（可以去參加）、🛍️ 幫忙買東西（買好交給他有獎勵）、🏆 小遊戲下戰帖、📣 服務處公告。
@@ -44906,8 +45156,8 @@ function camApply(src, filter, frame, done) {   // 把濾鏡、相框加到照�
 /* 🤳 自拍模式（家長 12/08）：相機切到自拍，畫面是小可愛拿手機的大臉特寫，背景是現在在的地方（模糊）
    可以選動作（比 YA、比愛心、讚、扮鬼臉）、表情、貼紙（貓耳、兔耳、皇冠、愛心眼鏡、星星），也可以拉妹妹、寵物、陪你的朋友一起拍
    畫的是遊戲裡的小可愛，不會打開真的鏡頭 */
-const SELFIE_POSES = [['peace', '✌️ 比YA'], ['heart', '💗 愛心'], ['good', '👍 讚'], ['silly', '😜 鬼臉']];
-const SELFIE_FACES = [['joy', '😊 開心'], ['wow', '😮 驚訝'], ['shy', '😳 害羞'], ['sleepy', '😴 想睡']];
+const SELFIE_POSES = [['peace', '✌️ 比YA'], ['heart', '💗 愛心'], ['good', '👍 讚'], ['silly', '😜 鬼臉'], ['wave', '👋 揮手'], ['ok', '👌 OK'], ['flex', '💪 加油'], ['hug', '🤗 抱抱']];   // 家長 12/10：動作多一些
+const SELFIE_FACES = [['joy', '😊 開心'], ['wow', '😮 驚訝'], ['shy', '😳 害羞'], ['sleepy', '😴 想睡'], ['laugh', '😆 大笑'], ['cool', '😎 酷酷'], ['love', '😍 好喜歡'], ['pout', '😤 生氣氣'], ['sad', '😢 哭哭'], ['yum', '😋 好好吃']];   // 家長 12/10：表情多一些
 const SELFIE_STK = [['none', '無'], ['cat', '🐱 貓耳'], ['bunny', '🐰 兔耳'], ['crown', '👑 皇冠'], ['hglass', '💕 愛心眼鏡'], ['star', '✨ 星星']];
 function selfieSis() { try { const S = phoneSiblings()[0]; return S ? S.who() : null; } catch (e) { return null; } }
 function drawSelfie(g, W, H, t, S) {
@@ -44915,19 +45165,28 @@ function drawSelfie(g, W, H, t, S) {
   try { const sw = canvas.width, sh = canvas.height, k = Math.max(W / sw, H / sh), cw = W / k, ch = H / k; g.filter = (f0 ? f0 + ' ' : '') + 'blur(4px)'; g.drawImage(canvas, (sw - cw) / 2, (sh - ch) / 2, cw, ch, -8, -8, W + 16, H + 16); } catch (e) { g.fillStyle = '#ffe3ee'; g.fillRect(0, 0, W, H); }
   g.filter = f0 || 'none'; g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(0, 0, W, H);
   const K = H / 200 * 4, hx = W / 2, hy = H * .52, r = 16 * K, by = Math.sin(t * 2) * 2;   // 頭的中心、半徑
+  const parentAt = (who, x) => { try { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[who.outfit[key]] || PARENT_CLOTHES[who.outfit[key]]; }); g.save(); g.translate(x, hy + 40 * K + by * .5); g.scale(K * 1.08, K * 1.08); drawGirl(g, { t, blink: false, outfit, hair: who.hair, glasses: who.glasses, face: 'joy' }); g.restore(); } catch (e) {} };   // 👨‍👩‍👧 爸爸媽媽站在後面（家長 12/10）
+  if (S.mom) parentAt(PARENTS[0], S.dad ? W * .26 : W * .3); if (S.dad) parentAt(PARENTS[1], S.mom ? W * .74 : W * .7);
   if (S.sis) { const sl = selfieSis(); if (sl) { g.save(); g.translate(W * .16, H + 30 * K / 4); g.scale(2.7 * K / 4, 2.7 * K / 4); try { phDrawWho(g, sl, { happy: true }, t); } catch (e) {} g.restore(); } }
   if (S.bud) { try { const B = buddyNow(); const n = (S.budId && NEIGHBORS.find(z => z && z.id === S.budId)) || (B && B.P && B.P.who ? B.P.who() : NEIGHBORS.filter(Boolean)[0]); if (n && !n.sibLook) vevNb(g, n, W * .84, H + 6, 2.6 * K / 4, { happy: true }); } catch (e) {} }
   if (S.pet) { try { vevPet(g, S.bud ? W * .66 : W * .84, H - 4, 2.4 * K / 4, { pet: (Number.isInteger(S.petI) && G.pets && G.pets[S.petI]) || G.pet }); } catch (e) {} }
-  const face = S.face === 'shy' ? 'joy' : S.face === 'sleepy' ? 'sleepy' : S.face;
+  const face = { shy: 'joy', sleepy: 'sleepy', laugh: 'joy', cool: 'focus', love: 'joy', pout: 'angry', sad: 'worried', yum: 'joy' }[S.face] || S.face;
   g.save(); g.translate(hx, hy + 46 * K + by); g.scale(K, K); try { if (kidBaby()) drawBabyKid(g, { t }); else drawGirl(g, { t, blink: S.face === 'sleepy', outfit: currentOutfit(), face, stage: kidLookStage() }); } catch (e) {} g.restore();
   const Y = hy + by, eyeY = Y + r * .3;
+  { const em = (e, x, y, sz) => { g.save(); g.filter = 'none'; g.globalAlpha = 1; g.fillStyle = '#3a3240'; g.font = `${r * sz}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, x, y); g.restore(); };
+    if (S.face === 'laugh') { em('😆', hx + r * 1.05, Y - r * .6, .45); g.fillStyle = 'rgba(120,190,255,.8)'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(hx + s * r * .62, eyeY + r * .12, r * .07, r * .11, 0, 0, 7); g.fill(); }); }
+    if (S.face === 'cool') { g.fillStyle = '#1e1b22'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(hx + s * r * .36, eyeY, r * .3, r * .2, 0, 0, 7); g.fill(); }); g.fillRect(hx - r * .1, eyeY - r * .05, r * .2, r * .06); g.fillStyle = 'rgba(255,255,255,.6)'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(hx + s * r * .36 - r * .1, eyeY - r * .06, r * .07, r * .04, -.4, 0, 7); g.fill(); }); }
+    if (S.face === 'love') { g.fillStyle = 'rgba(255,60,120,.9)'; [-1, 1].forEach(s => { const x = hx + s * r * .36, y = eyeY; g.beginPath(); g.moveTo(x, y + r * .14); g.bezierCurveTo(x - r * .26, y - r * .02, x - r * .14, y - r * .22, x, y - r * .08); g.bezierCurveTo(x + r * .14, y - r * .22, x + r * .26, y - r * .02, x, y + r * .14); g.fill(); }); for (let i = 0; i < 3; i++) em('💕', hx + r * (1 + i * .25), Y - r * (.4 + i * .35) - (t * 12 + i * 9) % 12, .32); }
+    if (S.face === 'pout') em('💢', hx + r * .95, Y - r * .7, .42);
+    if (S.face === 'sad') { g.fillStyle = 'rgba(110,180,255,.9)'; [-1, 1].forEach(s => { const yy = eyeY + r * .2 + ((t * 30 + (s > 0 ? 8 : 0)) % (r * .5)); g.beginPath(); g.ellipse(hx + s * r * .42, yy, r * .07, r * .11, 0, 0, 7); g.fill(); }); }
+    if (S.face === 'yum') { em('🍰', hx - r * 1.1, Y + r * .5, .5); em('😋', hx + r * 1.05, Y - r * .6, .42); g.fillStyle = '#ff7a8a'; g.beginPath(); g.ellipse(hx + r * .12, Y + r * .78, r * .1, r * .08, 0, 0, Math.PI); g.fill(); } }
   if (S.face === 'shy') { g.fillStyle = 'rgba(255,110,150,.55)'; [-1, 1].forEach(s => { g.beginPath(); g.ellipse(hx + s * r * .6, Y + r * .66, r * .26, r * .15, 0, 0, 7); g.fill(); }); g.font = `${r * .4}px sans-serif`; g.textAlign = 'center'; g.fillText('💦', hx + r * 1.05, Y - r * .55); }
   if (S.stk === 'cat' || S.stk === 'bunny') { g.fillStyle = S.stk === 'cat' ? '#3a3240' : '#ffffff'; g.strokeStyle = '#3a3240'; g.lineWidth = 2; [-1, 1].forEach(s => { g.beginPath(); if (S.stk === 'cat') { g.moveTo(hx + s * r * .35, Y - r * .85); g.lineTo(hx + s * r * .8, Y - r * 1.55); g.lineTo(hx + s * r * .95, Y - r * .7); } else g.ellipse(hx + s * r * .42, Y - r * 1.55, r * .2, r * .62, s * .15, 0, 7); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ffb3c7'; g.beginPath(); if (S.stk === 'cat') { g.moveTo(hx + s * r * .45, Y - r * .9); g.lineTo(hx + s * r * .78, Y - r * 1.38); g.lineTo(hx + s * r * .86, Y - r * .82); } else g.ellipse(hx + s * r * .42, Y - r * 1.55, r * .09, r * .42, s * .15, 0, 7); g.fill(); g.fillStyle = S.stk === 'cat' ? '#3a3240' : '#ffffff'; }); }
   if (S.stk === 'crown') { g.font = `${r * .95}px sans-serif`; g.textAlign = 'center'; g.fillText('👑', hx, Y - r * .95); }
   if (S.stk === 'hglass') { g.fillStyle = 'rgba(255,60,120,.85)'; [-1, 1].forEach(s => { const x = hx + s * r * .36, y = eyeY; g.beginPath(); g.moveTo(x, y + r * .2); g.bezierCurveTo(x - r * .38, y - r * .05, x - r * .2, y - r * .32, x, y - r * .12); g.bezierCurveTo(x + r * .2, y - r * .32, x + r * .38, y - r * .05, x, y + r * .2); g.fill(); }); g.strokeStyle = '#c4185a'; g.lineWidth = 2; g.beginPath(); g.moveTo(hx - r * .1, eyeY - r * .05); g.lineTo(hx + r * .1, eyeY - r * .05); g.stroke(); }
   if (S.stk === 'star') { for (let i = 0; i < 6; i++) { const a = t * .8 + i, x = hx + Math.cos(a) * r * 1.45, y = Y + Math.sin(a) * r * 1.1; g.font = `${r * (.3 + .1 * Math.sin(t * 4 + i))}px sans-serif`; g.textAlign = 'center'; g.fillText('✨', x, y); } }
-  const P = { peace: '✌️', heart: '💗', good: '👍', silly: '😜' }[S.pose];
-  if (P) { g.font = `${r * .85}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const px = S.pose === 'silly' ? hx - r * 1.15 : hx + r * 1.15, py = Y + r * .75 + Math.sin(t * 3) * 3; if (S.pose === 'heart') { g.fillText(P, hx - r * 1.1, py); g.font = `${r * .5}px sans-serif`; g.fillText('💕', hx + r * 1.15, Y - r * .3 + Math.sin(t * 3) * 4); } else g.fillText(P, px, py); if (S.pose === 'silly') { g.fillStyle = '#ff6b8a'; g.beginPath(); g.ellipse(hx + r * .1, Y + r * .86, r * .13, r * .2, 0, 0, Math.PI); g.fill(); } g.textBaseline = 'alphabetic'; }
+  const P = { peace: '✌️', heart: '💗', good: '👍', silly: '😜', wave: '👋', ok: '👌', flex: '💪', hug: '🤗' }[S.pose];
+  if (P) { g.save(); g.filter = 'none'; g.globalAlpha = 1; g.fillStyle = '#3a3240'; g.font = `${r * .85}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const px = S.pose === 'silly' ? hx - r * 1.15 : hx + r * 1.15, py = Y + r * .75 + Math.sin(t * 3) * 3; if (S.pose === 'heart') { g.fillText(P, hx - r * 1.1, py); g.font = `${r * .5}px sans-serif`; g.fillText('💕', hx + r * 1.15, Y - r * .3 + Math.sin(t * 3) * 4); } else g.fillText(P, px, py); if (S.pose === 'silly') { g.fillStyle = '#ff6b8a'; g.beginPath(); g.ellipse(hx + r * .1, Y + r * .86, r * .13, r * .2, 0, 0, Math.PI); g.fill(); } g.restore(); }
 }
 function selfieData(S) {
   const W = 360, H = 240, k = 2, c = document.createElement('canvas'); c.width = W * k; c.height = (H + 22) * k; const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
@@ -44940,13 +45199,13 @@ function openPhoneCamera() {
   const sc = phoneShell(); phoneTop(sc, '📷 相機', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body);
   const vf = document.createElement('canvas'), dpr = window.devicePixelRatio || 1, W = 300, H = 200; vf.width = W * dpr; vf.height = H * dpr; vf.style.cssText = `width:100%;max-width:${W}px;display:block;margin:0 auto;border-radius:14px;background:#000`;
   body.appendChild(vf); const g = vf.getContext('2d');
-  let filter = 'none', frame = 'none', live = true, selfie = false; const S = { pose: 'peace', face: 'joy', stk: 'none', sis: false, pet: false, bud: false };
+  let filter = 'none', frame = 'none', live = true, selfie = false; const S = { pose: 'peace', face: 'joy', stk: 'none', sis: false, pet: false, bud: false, mom: false, dad: false };
   const flip = el('button', '', '🔄 切換成自拍'); flip.style.cssText = 'display:block;margin:0 auto 6px;border:0;border-radius:999px;background:#ff8fb3;color:#fff;font-weight:900;padding:6px 14px;cursor:pointer'; body.insertBefore(flip, vf); flip.onclick = () => { selfie = !selfie; flip.textContent = selfie ? '🔄 切換成一般相機' : '🔄 切換成自拍'; Sound.play('click'); redraw(); };
   const mkRow = (list, get, set, label) => { const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', label)).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center';
     list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${get() === k ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { set(k); Sound.play('click'); redraw(); }; r.appendChild(b); }); return r; };
   const opts = el('div', ''); body.appendChild(opts);
   const redraw = () => { opts.innerHTML = ''; if (selfie) { opts.append(mkRow(SELFIE_POSES, () => S.pose, v => { S.pose = v; }, '動作'), mkRow(SELFIE_FACES, () => S.face, v => { S.face = v; }, '表情'), mkRow(SELFIE_STK, () => S.stk, v => { S.stk = v; }, '貼紙'));
-      const who = [['sis', '👭 妹妹'], ['pet', '🐾 寵物'], ['bud', '🧑 朋友']].filter(([k]) => k !== 'pet' || (G.pet && G.pet.stage !== 'egg')); const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', '一起拍')).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; who.forEach(([k, n]) => { const b = el('button', '', (S[k] ? '✅ ' : '') + n); b.style.cssText = `border:2px solid ${S[k] ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { S[k] = !S[k]; Sound.play('click'); redraw(); }; r.appendChild(b); }); opts.appendChild(r);
+      const who = [['mom', '👩 媽媽'], ['dad', '👨 爸爸'], ['sis', '👭 妹妹'], ['pet', '🐾 寵物'], ['bud', '🧑 朋友']].filter(([k]) => k !== 'pet' || (G.pet && G.pet.stage !== 'egg')); const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', '一起拍')).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; who.forEach(([k, n]) => { const b = el('button', '', (S[k] ? '✅ ' : '') + n); b.style.cssText = `border:2px solid ${S[k] ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { S[k] = !S[k]; Sound.play('click'); redraw(); }; r.appendChild(b); }); opts.appendChild(r);
       const pickRow = (label, list, isOn, onPick) => { const r2 = el('div', ''); r2.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:2px 0 6px;padding:4px;background:#fff7ec;border-radius:12px'; r2.appendChild(el('span', '', label)).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${isOn(k) ? '#ff8fb3' : '#e7d9c3'};background:${isOn(k) ? '#ffe3ee' : '#fff'};border-radius:999px;padding:2px 8px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { onPick(k); Sound.play('click'); redraw(); }; r2.appendChild(b); }); opts.appendChild(r2); };
       if (S.bud) { const L = NEIGHBORS.filter(Boolean).map(n => { let h = 0; try { h = bondHearts('nb_' + n.id); } catch (e) {} return { n, h }; }).sort((a, b) => b.h - a.h).slice(0, 8); if (!S.budId && L[0]) S.budId = L[0].n.id; pickRow('選朋友', L.map(({ n, h }) => [n.id, `${n.short}${h ? ' ' + '♥'.repeat(Math.min(5, h)) : ''}`]), k => S.budId === k, k => { S.budId = k; }); }
       const pets = (G.pets || []).map((p, i) => [i, p]).filter(([, p]) => p && p.stage !== 'egg' && PET_SPECIES_BY_ID[p.species]);
