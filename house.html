@@ -6440,6 +6440,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T21:00', title: '☀️ 早安開場、🎄 節日開場', lines: [
+    ['☀️', '每天第一次打開，寵物會跳上床叫你起來！看時間說早安、午安、晚安，窗外的天氣每天不一樣'],
+    ['🎄', '聖誕節、元旦、除夕和初一、家人生日那天，打開會有特別的節日開場'],
+    ['⏭️', '不想看可以按右上角「跳過」']
+  ] },
   { id: '2026-12-10T20:00', title: '💵 零用錢改成一天 5 萬', lines: [
     ['💵', '爸爸媽媽的零用錢改成每天 50,000 元，想買的東西可以玩小遊戲、做任務慢慢存'],
     ['📞', '電話裡朋友請你幫忙的任務、小遊戲、期末複習，都可以賺錢喔']
@@ -8451,6 +8456,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.openD != null) { const o = out.openD; if (!o || typeof o !== 'object' || Array.isArray(o)) delete out.openD; else out.openD = Object.fromEntries(['h', 'm'].filter(k => typeof o[k] === 'string' && o[k].length < 12).map(k => [k, o[k]])); }   // 🎄☀️ 開場播過的日子
   ['sibMoved', 'sibGreet'].forEach(k => { if (out[k] != null && out[k] !== 1) delete out[k]; });   // 👭 姊妹搬回爸爸媽媽家
   if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; if (r.stat && typeof r.stat === 'object' && !Array.isArray(r.stat)) { out.review.stat = {}; Object.keys(r.stat).slice(0, 80).forEach(k => { const v = r.stat[k]; if (k.length < 40 && Array.isArray(v) && v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n <= 9999) && v[0] <= v[1]) out.review.stat[k] = [v[0], v[1]]; }); }
       if (Array.isArray(r.miss)) out.review.miss = r.miss.filter(m => m && typeof m === 'object' && ['k', 'q', 'a', 'w', 'd'].every(f => typeof m[f] === 'string' && m[f].length <= 60)).slice(-30).map(m => ({ k: m.k, q: m.q, a: m.a, w: m.w, d: m.d }));
@@ -22992,7 +22998,8 @@ function tabSave(body) {
   sfx.onclick = () => { G.seasonFx = G.seasonFx === 1 ? undefined : 1; saveGame(); renderTab(); };
   body.appendChild(sfx); }
   { const dn = el('button', 'mini', G.noDayNight ? '🌙 讓家裡跟著時間變天色（現在：關）' : '🌙 家裡不要跟著時間變天色（現在：開，晚上會變暗、燈會亮）'); dn.onclick = () => { G.noDayNight = G.noDayNight ? undefined : 1; saveGame(); requestDraw(); renderTab(); }; body.appendChild(dn); }
-  { const tb = el('button', 'mini', '🎬 再看一次「主島變大了」的介紹'); tb.onclick = () => { Sound.play('click'); if (G.away) goHome(); openIsland(); setTimeout(() => { if (isl) islBigTour(); }, 600); }; body.appendChild(tb); }
+  if (false) { const tb = el('button', 'mini', '🎬 再看一次「主島變大了」的介紹');   // 家長 12/10：沒什麼用了 → 先收起來（介紹的程式留著）
+     tb.onclick = () => { Sound.play('click'); if (G.away) goHome(); openIsland(); setTimeout(() => { if (isl) islBigTour(); }, 600); }; body.appendChild(tb); }
   { const rc = el('button', 'mini', G.realClock ? '🕐 天色現在跟著真實時間（點一下改成：一開始是白天，玩 30 分鐘變晚上）' : '🕐 天色現在跟著玩的時間：一開始是白天，玩 30 分鐘變晚上（點一下改成跟著真實時間）'); rc.onclick = () => { G.realClock = G.realClock ? undefined : 1; saveGame(); requestDraw(); renderTab(); }; body.appendChild(rc); }
   { const tb = el('button', 'mini', G.noThief ? '🐭 讓小偷鼠偶爾來家裡（現在：關）' : '🐭 不要讓小偷鼠來家裡（現在：開，一天最多一次）'); tb.onclick = () => { G.noThief = G.noThief ? undefined : 1; saveGame(); renderTab(); }; body.appendChild(tb); }
   const rp = el('button', 'mini', '↩️ 小卡、📷、💡、📱、收起選單 位置歸位');
@@ -23596,7 +23603,69 @@ function drawWelcome(g, t, info) {
 function maybeOpening() {
   if (SAVE_LOCKED != null || introPlaying) return;
   if (!G.introSeen && !LITE) playIntro();   // 💻 順暢模式不放開場動畫
+  else if (openNewOK() && openHolidayToday()) playHolidayOpen();   // 🎄 節日、生日當天第一次打開
+  else if (openNewOK() && openMorningDue()) playMorningOpen();     // ☀️ 每天第一次打開：早安
   else if (hoursAway >= WELCOME_BACK_HOURS) playWelcome();
+}
+/* ===== 🎄☀️ 新的開場（家長 12/10）=====
+   節日開場：聖誕節（12/24、12/25）、元旦、除夕和初一、家人生日當天，第一次打開播一段（一天一次）。
+   每天早安開場：每天第一次打開，小可愛起床、寵物來叫她，看時間說早安／午安／晚安，窗外的天氣每天不一樣（晴天、下雨、下雪）。
+   節日那天就播節日的，不再播早安。都可以跳過；時間到了、休息中不會播。G.openD = { h: 節日播過的日子, m: 早安播過的日子 } */
+function openNewOK() { try { if (!G.introSeen || G.guide !== 'done' || (navigator.webdriver && !window.OPEN_TEST)) return false; const r = restState(); return !(r.restUntil > Date.now()); } catch (e) { return false; } }   // 時間用完了（掰掰畫面）、新手教學還沒完、自動測試：不播
+function openMD() { const d = new Date(); return (typeof SEASON_TODAY !== 'undefined' && SEASON_TODAY) ? SEASON_TODAY : [d.getMonth() + 1, d.getDate()]; }
+function openState() { if (!G.openD || typeof G.openD !== 'object') G.openD = {}; return G.openD; }
+function openHolidayToday() {
+  if (openState().h === today()) return null; const [m, d] = openMD(), y = new Date().getFullYear();
+  if (m === 12 && (d === 24 || d === 25)) return { id: 'xmas' };
+  if (m === 1 && d === 1) return { id: 'newyear', y };
+  try { const L = FEST_NEWYEAR[y]; if (L) { const ny = new Date(y, L[0] - 1, L[1]), now = new Date(y, m - 1, d), diff = Math.round((now - ny) / 864e5); if (diff === -1 || diff === 0) return { id: 'lunar', eve: diff === -1 }; } } catch (e) {}
+  try { const F = famBday(), who = FAM_BDAY_IDS.filter(([k]) => F[k] && F[k][0] === m && F[k][1] === d).map(([k, nm]) => k === 'kid' ? charName() : k === 'sis' ? ((sibNow() || {}).name || '妹妹') : nm.replace(/（.*）/, '')); if (who.length) return { id: 'bday', who }; } catch (e) {}
+  return null;
+}
+function openMorningDue() { return openState().m !== today(); }
+function openWeather() { const t = today(), h = [...t].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % 10, [m] = openMD(), winter = m === 12 || m <= 2; return winter && h < 3 ? 'snow' : h < (winter ? 5 : 3) ? 'rain' : 'sun'; }
+function openSky(g, W, H, t, kind) {   // 窗外：晴天、下雨、下雪、晚上
+  const hr = new Date().getHours(), night = hr >= 18 || hr < 6, sk = g.createLinearGradient(0, 0, 0, H);
+  if (night) { sk.addColorStop(0, '#1d2550'); sk.addColorStop(1, '#3d4a86'); } else if (kind === 'sun') { sk.addColorStop(0, '#8fd3ff'); sk.addColorStop(1, '#dff3ff'); } else { sk.addColorStop(0, '#9aa7b8'); sk.addColorStop(1, '#d5dce6'); }
+  g.fillStyle = sk; g.fillRect(0, 0, W, H);
+  if (night) { g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(W * .8, 40, 16, 0, 7); g.fill(); for (let i = 0; i < 20; i++) g.fillRect((i * 53) % W, (i * 29) % 120, 2, 2); }
+  else if (kind === 'sun') { g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(W * .8, 42, 22 + Math.sin(t * 2) * 2, 0, 7); g.fill(); }
+  if (kind === 'rain') { g.strokeStyle = 'rgba(80,120,200,.7)'; g.lineWidth = 2; for (let i = 0; i < 40; i++) { const x = (i * 37 + t * 60) % W, y = (i * 53 + t * 260) % H; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 4, y + 12); g.stroke(); } }
+  if (kind === 'snow') { g.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { const x = (i * 37 + Math.sin(t + i) * 10) % W, y = (i * 53 + t * 40) % H; g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); } }
+}
+function openRoom(g, W, H, t, kind, pet) {   // 小可愛的房間：窗戶看得到天氣，床、寵物
+  g.fillStyle = '#fff1e0'; g.fillRect(0, 0, W, H); g.fillStyle = '#e8cfa8'; g.fillRect(0, 168, W, 60);
+  g.save(); g.beginPath(); g.rect(210, 26, 120, 86); g.clip(); openSky(g, W, H, t, kind); g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(210, 26, 120, 86); g.beginPath(); g.moveTo(270, 26); g.lineTo(270, 112); g.stroke();
+  g.fillStyle = '#c98d5a'; g.fillRect(16, 130, 130, 44); g.fillStyle = '#ffb3c7'; g.fillRect(20, 120, 122, 22); g.fillStyle = '#fff'; g.fillRect(20, 112, 36, 14);
+  if (pet) try { vevPet(g, 120 + Math.abs(Math.sin(t * 4)) * 0, 168 - Math.abs(Math.sin(t * 5)) * 16, 1.1, {}); } catch (e) {}
+}
+function playMorningOpen() {
+  openState().m = today(); saveGame();
+  const hr = new Date().getHours(), hi = hr < 11 ? '早安' : hr < 17 ? '午安' : '晚安', w = openWeather(), nm = charName(), pn = (() => { try { return G.pet && G.pet.stage !== 'egg' ? petName() : ''; } catch (e) { return ''; } })();
+  const tip = { sun: hr < 17 ? '今天是大晴天，出門走走、去公園玩吧！' : '外面星星好亮，今天也辛苦了～', rain: '今天下雨了，在家佈置房間、看故事書也很好玩！', snow: '外面在下雪！好漂亮，記得穿暖暖的喔！' }[w];
+  const frames = [
+    { text: pn ? `${pn}跳到床上：「${hi}！${nm}快起來，一起玩！」` : `${hi}，${nm}！新的一天開始囉！`, noBook: true, music: 'calm', draw: (g, W, H, t) => { openRoom(g, W, H, t, w, !!pn); copDrawKid(g, 70 + Math.min(1, t) * 20, 196, 1.05, t, false, 1, t < .8 ? 'sleepy' : 'joy'); if (t < 1.2) { g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('💤', 100, 120 - t * 20); } } },
+    { text: `${nm}伸了一個大懶腰：「${hi}！」${tip}`, noBook: true, music: 'calm', draw: (g, W, H, t) => { openRoom(g, W, H, t, w, !!pn); copDrawKid(g, 170, 196 - Math.abs(Math.sin(t * 3)) * 6, 1.15, t, false, 1, 'joy'); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText(w === 'snow' ? '⛄' : w === 'rain' ? '☔' : '🌞', 170, 100 + Math.sin(t * 3) * 4); } }
+  ];
+  vevScene(frames, () => {}); playMorningOpen.test = { w, hi };
+}
+function playHolidayOpen() {
+  const H0 = openHolidayToday(); if (!H0) return; openState().h = today(); openState().m = today(); saveGame();
+  const nm = charName(), sp = (g, W, H, t, n) => { for (let i = 0; i < n; i++) { const a = t * 2 + i * 1.3, r = 30 + (t * 60 + i * 17) % 70; g.fillStyle = ['#ff6b8a', '#ffd84a', '#6fb7e8', '#9be36b', '#e0c8ff'][i % 5]; g.beginPath(); g.arc(W / 2 + Math.cos(a) * r * 2, 80 + Math.sin(a) * r * .8, 3, 0, 7); g.fill(); } };
+  let frames = [];
+  if (H0.id === 'xmas') frames = [
+    { text: `🎄 聖誕快樂！外面下雪了，聖誕樹的燈一閃一閃的～`, big: true, noBook: true, music: 'xmas', draw: (g, W, H, t) => { openSky(g, W, H, t, 'snow'); g.fillStyle = '#eef6ff'; g.fillRect(0, 170, W, 60); g.fillStyle = '#8a5a33'; g.fillRect(252, 160, 16, 14); g.fillStyle = '#2f8f4e'; [[50, 60], [90, 100], [130, 140]].forEach(([y, w2]) => { g.beginPath(); g.moveTo(260, y - 40); g.lineTo(260 - w2 / 2, y + 30); g.lineTo(260 + w2 / 2, y + 30); g.closePath(); g.fill(); }); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('⭐', 260, 18); for (let i = 0; i < 8; i++) { g.fillStyle = Math.sin(t * 4 + i) > 0 ? '#ffd84a' : '#ff6b8a'; g.beginPath(); g.arc(225 + (i * 23) % 70, 80 + (i * 17) % 80, 4, 0, 7); g.fill(); } g.fillText('🎁', 220, 186); g.fillText('🎁', 300, 188); copDrawKid(g, 110, 198, 1.15, t, false, 1, 'joy'); } },
+    { text: `${nm}：「聖誕老公公今年會送什麼禮物呢？」去看看聖誕樹下、還有手機裡的消息吧！`, noBook: true, music: 'xmas', draw: (g, W, H, t) => { openSky(g, W, H, t, 'snow'); g.fillStyle = '#eef6ff'; g.fillRect(0, 170, W, 60); g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText('🎅', 270 + Math.sin(t) * 10, 90); g.fillText('🦌', 200 + Math.sin(t) * 10, 100); copDrawKid(g, 110, 198, 1.15, t, false, 1, 'wow'); } }];
+  else if (H0.id === 'newyear') frames = [
+    { text: `🎆 新年快樂！${H0.y} 年開始囉！`, big: true, noBook: true, music: 'party', draw: (g, W, H, t) => { openSky(g, W, H, t, 'night'); g.fillStyle = '#1d2550'; g.fillRect(0, 0, W, H); sp(g, W, H, t, 30); g.fillStyle = '#ffd84a'; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.fillText(String(H0.y), W / 2, 150); copDrawKid(g, 90, 198, 1.1, t, false, 1, 'joy'); } },
+    { text: `${nm}：「新的一年，我要開開心心、認真學習、好好照顧${(() => { try { return petName(); } catch (e) { return '寵物'; } })()}！」`, noBook: true, music: 'party', draw: (g, W, H, t) => { g.fillStyle = '#1d2550'; g.fillRect(0, 0, W, H); sp(g, W, H, t, 20); copDrawKid(g, 180, 198 - Math.abs(Math.sin(t * 3)) * 6, 1.2, t, false, 1, 'joy'); } }];
+  else if (H0.id === 'lunar') frames = [
+    { text: H0.eve ? '🧧 今天是除夕！晚上全家一起吃年夜飯～' : '🧧 新年快樂！恭喜發財，紅包拿來！', big: true, noBook: true, music: 'party', draw: (g, W, H, t) => { g.fillStyle = '#c8102e'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffd84a'; for (let i = 0; i < 4; i++) { const x = 50 + i * 90, y = 40 + Math.sin(t * 2 + i) * 4; g.beginPath(); g.ellipse(x, y, 20, 26, 0, 0, 7); g.fill(); g.fillStyle = '#c8102e'; g.font = '900 16px sans-serif'; g.textAlign = 'center'; g.fillText('福', x, y + 6); g.fillStyle = '#ffd84a'; } g.font = '28px sans-serif'; g.fillText('🧧', 270, 150); copDrawKid(g, 140, 198, 1.15, t, false, 1, 'joy'); } },
+    { text: H0.eve ? `${nm}：「年夜飯有好多好吃的！我最喜歡吃……全部！」` : `${nm}：「新年快樂！祝大家身體健康、天天開心！」`, noBook: true, music: 'party', draw: (g, W, H, t) => { g.fillStyle = '#c8102e'; g.fillRect(0, 0, W, H); g.font = '32px sans-serif'; g.textAlign = 'center'; ['🥟', '🐟', '🍊', '🧧'].forEach((e, i) => g.fillText(e, 70 + i * 70, 90 + Math.sin(t * 3 + i) * 5)); copDrawKid(g, 180, 198, 1.15, t, false, 1, 'joy'); } }];
+  else if (H0.id === 'bday') { const who = H0.who.join('、'), me = H0.who.includes(nm); frames = [
+    { text: me ? `🎂 生日快樂，${nm}！今天是你的生日！` : `🎂 今天是${who}的生日！`, big: true, noBook: true, music: 'party', draw: (g, W, H, t) => { g.fillStyle = '#fff0f6'; g.fillRect(0, 0, W, H); sp(g, W, H, t, 24); g.font = '44px sans-serif'; g.textAlign = 'center'; g.fillText('🎂', 260, 160); ['🎈', '🎈', '🎉'].forEach((e, i) => g.fillText(e, 40 + i * 110, 70 + Math.sin(t * 2 + i) * 8)); copDrawKid(g, 120, 198, 1.15, t, false, 1, 'joy'); } },
+    { text: me ? `大家都在等你！去服務處或手機的「🎂 生日」App 辦一場生日派對吧！` : `打電話說聲生日快樂，或去服務處幫${who}辦一場生日派對吧！`, noBook: true, music: 'party', draw: (g, W, H, t) => { g.fillStyle = '#fff0f6'; g.fillRect(0, 0, W, H); g.font = '36px sans-serif'; g.textAlign = 'center'; g.fillText('🎁', 250, 150); g.fillText('📞', 300, 120); copDrawKid(g, 140, 198, 1.15, t, false, 1, 'joy'); } }]; }
+  vevScene(frames, () => {}); playHolidayOpen.test = { id: H0.id };
 }
 
 /* ===== 🎃 節慶活動開始的提醒（家長：節慶活動時跳一張大圖提醒）=====
