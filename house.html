@@ -6428,6 +6428,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T17:00', title: '💾 每週備份小提醒', lines: [
+    ['💾', '超過一個禮拜沒備份，會跳一次「給大人：該備份囉」，按一下就能傳到 LINE；一個禮拜最多問一次'],
+    ['📋', '家長小報告也會寫上次備份是幾天前']
+  ] },
   { id: '2026-12-10T16:00', title: '🧯 安全小劇場：人物和音樂', lines: [
     ['👥', '故事裡的阿姨、媽媽、警衛、店員、老師、同學，畫面上都會出現了'],
     ['🎵', '地震、火災配緊張的音樂，走失、等不到爸媽配擔心的音樂，好的結局放勝利曲'],
@@ -21231,6 +21235,7 @@ function openParentReport() {
   const gs = Object.entries(t.g || {}).sort((a, b) => b[1] - a[1]);
   row('🎮 小遊戲', gs.length ? gs.slice(0, 12).map(([n, k]) => k > 1 ? `${n} ×${k}` : n).join('、') : '還沒有玩小遊戲');
   row('💰 賺了', `${fmt(Math.max(0, (t.e || 0) - (t.e0 || 0)))} 元`);
+  try { const bd = lastBackupAt() ? daysSinceBackup() : -1; row('💾 備份', bd < 0 ? `「${curSlotName()}」還沒有備份過（到「💾 備份」分頁按「📤 傳到 LINE」）` : `「${curSlotName()}」上次備份是 ${bd ? bd + ' 天前' : '今天'}${bd >= BACKUP_REMIND_DAYS ? '，該備份囉！' : ''}`); } catch (e) {}
   try { const R = (G.review && typeof G.review === 'object') ? G.review : {}, stat = R.stat || {}, miss = Array.isArray(R.miss) ? R.miss : [];   // 📚 錯題整理（家長 12/10）
     const unitName = k => { const [sid, uid] = k.split('.'), S = REVIEW_SUBJ.find(x => x.id === sid), U = S && S.units.find(u => u.id === uid); return S && U ? `${S.name}・${U.name.replace(/^\S+\s/, '')}` : k; };
     const rows = Object.entries(stat).filter(([, v]) => v[1] >= 3).map(([k, v]) => [k, v, v[0] / v[1]]).sort((a, b) => a[2] - b[2]);
@@ -22643,7 +22648,8 @@ function daysSinceBackup() {
 /* 家長：備份預設存在本機就好、不用傳到 LINE。
    本機的「存檔紀錄」每次打開遊戲、每 10 分鐘就自動存一份，所以不再跳「該備份囉」的視窗、也不掛紅點。
    傳到 LINE／複製／存成檔案還是在「備份」分頁，想用的時候再用。 */
-function backupDue() { return false; }
+function backupDue() { return false; }   // 分頁上的紅點照舊不掛
+function backupNagDue() { return daysSinceBackup() >= BACKUP_REMIND_DAYS; }   // 家長 12/10：一個禮拜跳一次小提醒（本機的存檔紀錄救不了「平板重置、換新」）
 /* 📤 一鍵傳到 LINE（家長：照建議做）：iPad／手機跳出分享選單，選 LINE 傳給自己就好。
    用「檔案」分享：備份太長，當成文字貼到 LINE 會超過一則訊息的長度。
    這台不能分享檔案（例如部分電腦瀏覽器）：改成存檔案到「下載」資料夾。 */
@@ -22668,15 +22674,16 @@ async function shareBackup() {
 const BACKUP_NAG_KEY = () => 'myHouse_backupNag:' + curSlotId();
 function maybeBackupNag(tries) {
   tries = tries || 0;
-  if (tries > 30 || SAVE_LOCKED != null || !G.openGift || !backupDue() || lsGet(BACKUP_NAG_KEY()) === today()) return;
+  if (tries > 30 || SAVE_LOCKED != null || !G.openGift || !backupNagDue() || G.guide !== 'done' || (navigator.webdriver && !window.BACKUP_NAG_TEST)) return;
+  { const lastNag = Number(lsGet(BACKUP_NAG_KEY() + ':t')) || 0; if (Date.now() - lastNag < 7 * 864e5) return; }   // 一個禮拜最多問一次（按「之後再說」也是下禮拜再問）
   if (!$('#modal').hidden || introPlaying || resting || hold || document.getElementById('showcase') || document.getElementById('pinBox')) { setTimeout(() => maybeBackupNag(tries + 1), 5000); return; }
-  lsSet(BACKUP_NAG_KEY(), today());
+  lsSet(BACKUP_NAG_KEY(), today()); lsSet(BACKUP_NAG_KEY() + ':t', String(Date.now()));
   const d = lastBackupAt() ? daysSinceBackup() : 0;
   const card = $('#modalCard');
   card.innerHTML = '';
   card.appendChild(el('h2', '', '👨‍👩‍👧 給大人：該備份囉'));
   card.appendChild(note(d ? `「${curSlotName()}」已經 ${d} 天沒有備份了。` : `「${curSlotName()}」還沒有備份過。`));
-  card.appendChild(note('按一下就能傳到 LINE（傳給自己），萬一這台電腦／iPad 的資料不見了，還救得回來。'));
+  card.appendChild(note('按一下就能傳到 LINE（傳給自己），或存到雲端硬碟。萬一這台平板重置、換新，或瀏覽器資料被清掉，還救得回來。一個禮拜只會問一次。'));
   const go = el('button', 'big', '📤 傳到 LINE（分享）');
   go.onclick = async () => { $('#modal').hidden = true; await shareBackup(); };
   const later = el('button', 'big alt', '之後再說');
