@@ -125,7 +125,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .farm-tool.on { border-color: var(--accent); background: #e8f6ec; box-shadow: 0 0 0 2px var(--accent) inset; }
 /* 搖樹剩幾次 */
 .tree-left { text-align: center; font-size: 14px; color: var(--muted); margin: -4px 0 8px; }
-.stats { display: flex; gap: 8px; }
+.stats { display: flex; gap: 8px; } .stats .pill { white-space: nowrap; }
 .pill { background: var(--chip); border-radius: 999px; padding: 4px 12px; font-size: 15px; }
 .pill b { font-variant-numeric: tabular-nums; }
 .pill.sound { border: none; cursor: pointer; padding: 4px 10px; position: relative; }
@@ -257,6 +257,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .game-status { font-weight: 700; min-height: 1.5em; margin: 6px 0; }
 .game-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .game-btns .big { margin: 0; }
+body:has(#vevScene) .topbar .stats { visibility: hidden; }   /* 看故事的時候：右上的「跳過」不要疊在金幣上 */
+.game-btns > :only-child, .game-btns > :last-child:nth-child(odd) { grid-column: 1 / -1; }   /* 只有一顆（或單數最後一顆）：整排置中，不要擠在左半邊（Gemini 檢查 12/10） */
 .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .memory-card {
   aspect-ratio: 1; border: none; border-radius: 12px; font-size: 30px;
@@ -1124,6 +1126,7 @@ body.isl-out .rooms { visibility: hidden; }   /* 家長：都出門了，上面�
 .en-week.on { background: #ffe9b8; border-color: #e7a94a; }
 .en-q { text-align: center; min-height: 52px; margin-bottom: 8px; }
 .en-say { font-size: 20px; padding: 12px 18px; }
+.en-say.big { width: auto; height: auto; border-radius: 999px; background: #2f6fd1; color: #fff; display: block; margin: 0 auto 14px; padding: 10px 24px; white-space: nowrap; }   /* 🔊 再聽一次：深藍膠囊、字不折行、不壓到下面的卡片 */
 .en-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .en-opt { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 3px solid var(--line); background: #fff; border-radius: 16px; padding: 10px 6px; min-height: 96px; }
 .en-pic { font-size: 46px; line-height: 1.15; } .en-zh { font-size: 12px; color: #8a7a64; }
@@ -17992,6 +17995,7 @@ function placeIsle(id) { if (id === 'sky') return '天空島・坐直升機'; if
 function openTravelMenu() {
   const card = $('#modalCard');
   card.innerHTML = '';
+  { const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x); }   // 右上角也能關（Gemini 檢查 12/10）
   card.appendChild(el('h2', '', '🚗 要去哪裡玩？'));
   const pick = (icon, title, desc, fn, here) => {
     const b = el('button', 'place-pick' + (here ? ' here' : ''));
@@ -20729,9 +20733,21 @@ function roomIcon(r, i) {
 }
 const roomLabel = (r, i) => `${roomIcon(r, i)} ${r.name}`;
 let lastBells = G.bells;
+/* ⌨️ Esc 關視窗（Gemini 檢查 12/10）：有 ✕ 就按 ✕；小遊戲按「不想玩了」；手機就關手機。休息畫面、輸入密碼、故事不受影響 */
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setTimeout(() => escClose(e), 0); });   // 等其他按鍵處理完（例如遊戲用 Esc 暫停）再看要不要關
+function escClose(e) {
+  if (e.defaultPrevented) return;
+  const ro = document.getElementById('restOverlay'); if ((ro && !ro.hidden) || document.getElementById('pinBox') || document.getElementById('vevScene')) return;
+  if (document.getElementById('phoneWrap')) { try { closePhone(); } catch (err) {} return; }
+  if ($('#modal').hidden) return;
+  const card = $('#modalCard'), x = card.querySelector('.modal-x'); if (x && x.offsetParent) { x.click(); return; }
+  const leave = [...card.querySelectorAll('button')].reverse().find(b => b.offsetParent && /^(不想玩了|不去了|不用了|好了|👋 好了|關閉|取消)/.test(b.textContent.trim())); if (leave) leave.click();
+}
+window.addEventListener('resize', () => { clearTimeout(refreshTop.rz); refreshTop.rz = setTimeout(() => { try { refreshTop(); } catch (e) {} }, 200); });
 function refreshTop() {
   const b = $('#bells');
-  b.textContent = fmt(G.bells);
+  b.textContent = window.innerWidth <= 560 && G.bells >= 100000 ? `${Math.floor(G.bells / 1000) / 10}萬` : fmt(G.bells);   // 窄螢幕：六位數改寫「萬」，不然會擠到第二行蓋住放大鍵（Gemini 檢查 12/10）
+  b.title = fmt(G.bells);
   if (G.bells !== lastBells) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); lastBells = G.bells; }
   $('#score').textContent = fmt(totalScore());
   const tabs = $('#roomTabs');
@@ -21828,7 +21844,7 @@ function tabBuild(body) {
 
 /* 家裡就能玩的小遊戲（「💰 賺錢」分頁和「🎮 遊戲」快速選單共用）：[圖示, 名字, 打開, 代號] */
 function earnGameList() {
-  return [['🃏', '翻牌配對', openMemoryGame], ['🧺', `${petName()}接水果`, openCatchGame], ['💦', '水槍射泡泡', openBubbleGame],
+  return [['🃏', '翻牌配對', openMemoryGame], ['🧺', `${G.pet && G.pet.stage === 'egg' ? '寵物' : petName()}接水果`, openCatchGame], ['💦', '水槍射泡泡', openBubbleGame],
     ['🥤', '杯子躲貓貓', openCupGame], ['🥞', '疊疊鬆餅', openStackGame], ['👗', '換裝走秀', openFashionShow],
     ['🎯', '彈弓丟蘋果', openSlingGame],
     ['🧩', '拼圖', openPuzzleGame],
@@ -46846,7 +46862,7 @@ function phoneCallScreen(id, out, opt) {
     if (state === 'ring') { g.strokeStyle = `rgba(232,80,91,${.5 + Math.sin(t * 10) * .4})`; g.lineWidth = 3; [0, 1].forEach(i => { g.beginPath(); g.arc(S / 2, S / 2, 50 + i * 12 + (t * 30) % 12, -.6, .6); g.stroke(); g.beginPath(); g.arc(S / 2, S / 2, 50 + i * 12 + (t * 30) % 12, Math.PI - .6, Math.PI + .6); g.stroke(); }); } };
   run.raf = requestAnimationFrame(draw);
   const hang = (msg) => { if (run.dead) return; clearInterval(run.ring); clearTimeout(run.tm); Sound.play(state === 'talk' ? 'hangup' : 'click'); if (run.duck) { run.duck = false; setTimeout(() => { try { Sound.duck(false); } catch (e) {} }, 700); } state = 'end'; sub.textContent = msg || '通話結束'; btns.innerHTML = ''; ch.innerHTML = ''; const lb1 = box.querySelector('.ph-lb'); if (lb1) lb1.remove(); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
-    const ok = el('button', 'ph-no', '📴'); ok.style.background = '#8a94a6'; ok.onclick = () => openPhone(); btns.appendChild(ok); };
+    const ok = el('button', 'ph-no', '👋 好'); ok.style.cssText = 'background:#8a94a6;width:auto;padding:0 22px;border-radius:999px;font-size:18px'; ok.onclick = () => openPhone(); btns.appendChild(ok); setTimeout(() => { if (ok.isConnected) openPhone(); }, 2500); };   // 掛掉以後：一下就回手機（Gemini 檢查 12/10：要按兩次才離開）
   const talk = () => { state = 'talk'; sub.textContent = '通話中'; btns.innerHTML = ''; const lb0 = box.querySelector('.ph-lb'); if (lb0) lb0.remove(); line.style.visibility = 'visible'; clearInterval(run.ring); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
     /* 💬 電話裡真的聊天（家長 12/07：按「想跟你聊天」結果沒有真的聊）：對方說一個話題、她選一句回答，可以「再聊一下」或「掰掰」，最多聊 4 輪 */
     let rounds = 0; const used = new Set();
