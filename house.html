@@ -500,7 +500,7 @@ body.pic-mode #modalCard .card .emoji { font-size: 44px; }
 .day-left.last { background: #ffe1d6; border-color: #ff8a5c; animation: dayPulse 1.2s ease-in-out infinite; }
 @keyframes dayPulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.08); } }
 .rest-stamp { font-size: 18px; font-weight: 900; color: #ffe08a; margin: 6px 12px; text-align: center; }
-.rest-pic { margin-bottom: 4px; } .rest-extra { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; } .rest-extra[hidden] { display: none; } .rest-zz[hidden] { display: none; }
+.rest-pic { margin-bottom: 4px; } .rest-rv { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 12px; max-width: 520px; } .rest-rv:empty { display: none; } .rest-rv-h { width: 100%; text-align: center; font-weight: 900; font-size: 18px; } .rest-rv-btn[hidden] { display: none; } .rest-extra { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; } .rest-extra[hidden] { display: none; } .rest-zz[hidden] { display: none; }
 .rest-zz { font-size: 96px; animation: restBob 2.4s ease-in-out infinite; }
 @keyframes restBob { 50% { transform: translateY(-10px); } }
 .rest-title { font-size: 26px; font-weight: 800; }
@@ -6428,6 +6428,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T12:00', title: '📚 時間到了還可以去複習考試', lines: [
+    ['📚', '一天的時間到了，掰掰畫面多了「要不要去參加複習考試？」：選小一或小四、選科目，考 10 題'],
+    ['⭐', '答對 6 題以上，多蓋一個收心章（一天最多多一個）'],
+    ['👋', '一天最多考 2 回，考完回到掰掰畫面']
+  ] },
   { id: '2026-12-10T11:00', title: '📚 期末複習', lines: [
     ['📚', '學校多了「📚 期末複習」（「🎮 遊戲」的「🧠 動動腦」也找得到）：數學、國語、自然、社會 4 上，還有國語 1 上'],
     ['📈', '照課本單元自己出的新題目，數學每次都不一樣；看折線圖的題目會畫出圖來'],
@@ -8394,7 +8399,8 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
-  if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; } }   // 📚 期末複習
+  if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; if (r.lock && typeof r.lock === 'object' && typeof r.lock.d === 'string' && r.lock.d.length < 12 && Number.isInteger(r.lock.n) && r.lock.n >= 0 && r.lock.n <= 9) out.review.lock = { d: r.lock.d, n: r.lock.n }; } }
+  if (out.calmBonusD != null && (typeof out.calmBonusD !== 'string' || out.calmBonusD.length > 12)) delete out.calmBonusD;   // 📚 期末複習
   if (out.calmStamp != null && !(Number.isInteger(out.calmStamp) && out.calmStamp >= 0 && out.calmStamp <= 1e5)) delete out.calmStamp;   // ⭐ 收心章
   if (out.calmStampD != null && (typeof out.calmStampD !== 'string' || out.calmStampD.length > 12)) delete out.calmStampD;   // 👧 看圖模式
   if (out.favGames != null) { if (Array.isArray(out.favGames)) out.favGames = out.favGames.filter(x => typeof x === 'string' && x.length < 40).slice(0, 24); else delete out.favGames; }   // 🎮 我的最愛
@@ -20879,6 +20885,31 @@ function restDayTick(c, s, now, visible) {
   }
   saveRestState(s);
 }
+/* 📚 時間到了，還可以去參加複習考試（家長 12/10）：選小一或小四 → 選科目 → 10 題（全部單元混在一起）。
+   一天最多考 2 回；考完回到「掰掰」畫面，不會回到遊戲。答對 6 題以上多蓋一個收心章（一天最多多一個）。G.review.lock = { d, n } */
+const RV_GRADES = [['🧒 小一', () => [RV_ZH1]], ['👧 小四', () => [RV_MATH4, RV_ZH4, RV_SCI4, RV_SOC4]]];
+function restRvLeft() { const R = rvState(), d = today(); if (!R.lock || R.lock.d !== d) R.lock = { d, n: 0 }; return Math.max(0, 2 - R.lock.n); }
+function restRvPanel(ov) {
+  const day = ov.dataset.mode === 'day', b = ov.querySelector('.rest-rv-btn'), box = ov.querySelector('.rest-rv'); if (!b || !box) return;
+  box.innerHTML = ''; const left = day ? restRvLeft() : 0; b.hidden = !left; b.textContent = `📚 要不要去參加複習考試？（今天還可以考 ${left} 回）`;
+}
+function restRvPick(ov) {
+  const box = ov.querySelector('.rest-rv'); box.innerHTML = ''; ov.querySelector('.rest-rv-btn').hidden = true;
+  box.appendChild(el('div', 'rest-rv-h', '誰要考呢？'));
+  RV_GRADES.forEach(([nm, subs]) => { const b = el('button', 'rest-bye', nm); b.onclick = () => { Sound.play('click'); const L = subs(); if (L.length === 1) restRvGo(ov, L[0]); else { box.innerHTML = ''; box.appendChild(el('div', 'rest-rv-h', `${nm}：考哪一科？`)); L.forEach(S => { const x = el('button', 'rest-bye', `${S.icon} ${S.name}`); x.onclick = () => { Sound.play('click'); restRvGo(ov, S); }; box.appendChild(x); }); } }; box.appendChild(b); });
+  const no = el('button', 'rest-parent', '不考了'); no.onclick = () => restRvPanel(ov); box.appendChild(no);
+}
+function restRvGo(ov, S) {
+  if (!restRvLeft()) { restRvPanel(ov); return; }
+  rvState().lock.n++; saveGame(); restReviewing = true; ov.hidden = true; playReview(S, 'all', { lock: true });
+}
+function restRvDone(right, total) {   // 考完：答對 6 題以上多蓋一個收心章（一天一個）
+  let msg = `📚 複習考試答對 ${right} / ${total} 題！`;
+  if (right >= 6 && G.calmBonusD !== today()) { G.calmBonusD = today(); G.calmStamp = Math.min(1e5, (G.calmStamp || 0) + 1); const n = G.calmStamp % 7 || 7; msg += `　⭐ 多蓋一個收心章！（${'⭐'.repeat(n)}${'・'.repeat(7 - n)}）`;
+    if (n === 7) { try { const r = calmStampGift(); if (r) msg += `　🏅 蓋滿 7 個，${r}`; } catch (e) {} } }
+  else if (right < 6) msg += '　答對 6 題以上可以多蓋一個收心章喔！';
+  saveGame(); const ov = document.getElementById('restOverlay'); if (ov) { let st = ov.querySelector('.rest-stamp'); if (!st) { st = el('div', 'rest-stamp'); ov.insertBefore(st, ov.querySelector('.rest-time')); } st.textContent = msg; }
+}
 function restExtraAsk(ov) { ov.querySelector('.rest-parent').hidden = true; ov.querySelector('.rest-extra').hidden = false; }   // 密碼對了：家長選再玩多久
 function restExtraGive(m) { const s = restState(); s.extra = (s.extra || 0) + m; s.restUntil = 0; s.dayLock = 0; s.dueAt = 0; s.dayWarned = false; s.dayWarn1 = false; s.lastSeen = Date.now(); saveRestState(s); endRest(); toast(`⏰ 家長說：今天可以再玩 ${m} 分鐘喔！`); }
 function dayLeftBadge(left) {
@@ -20896,14 +20927,15 @@ function calmStampGive() {
   if (G.calmStampD === d) return '';
   G.calmStampD = d; G.calmStamp = Math.min(1e5, (G.calmStamp || 0) + 1); const n = G.calmStamp % 7 || 7;
   let msg = `⭐ 自己準時說掰掰，蓋一個收心章！（${'⭐'.repeat(n)}${'・'.repeat(7 - n)}）`;
-  if (n === 7) {
-    const cl = Object.values(CLOTHES_BY_ID).filter(c => c.price > 0 && c.price <= 3000 && !c.season && !ownsClothes(c.id)), fs = FURNITURE.filter(f => f.price > 0 && f.price <= 3000 && !f.season && !f.gift && !(G.inv[f.id] > 0));
-    const useCl = (G.calmStamp / 7) % 2 === 1 ? cl.length : !fs.length;
-    if (useCl && cl.length) { const c = cl[Math.floor(Math.random() * cl.length)]; G.wardrobe.push(c.id); msg = `🏅 收心章蓋滿 7 個！送你「${c.name}」，放進換裝了！`; }
-    else if (fs.length) { const f = fs[Math.floor(Math.random() * fs.length)]; addItem(f.id); msg = `🏅 收心章蓋滿 7 個！送你「${f.name}」，放進我的東西了！`; }
-    try { Sound.play('fanfare'); } catch (e) {}
-  }
+  if (n === 7) { const r = calmStampGift(); if (r) msg = `🏅 收心章蓋滿 7 個！${r}`; }
   saveGame(); return msg;
+}
+function calmStampGift() {
+  const cl = Object.values(CLOTHES_BY_ID).filter(c => c.price > 0 && c.price <= 3000 && !c.season && !ownsClothes(c.id)), fs = FURNITURE.filter(f => f.price > 0 && f.price <= 3000 && !f.season && !f.gift && !(G.inv[f.id] > 0));
+  const useCl = (G.calmStamp / 7) % 2 === 1 ? cl.length : !fs.length; let r = '';
+  if (useCl && cl.length) { const c = cl[Math.floor(Math.random() * cl.length)]; G.wardrobe.push(c.id); r = `送你「${c.name}」，放進換裝了！`; }
+  else if (fs.length) { const f = fs[Math.floor(Math.random() * fs.length)]; addItem(f.id); r = `送你「${f.name}」，放進我的東西了！`; }
+  try { Sound.play('fanfare'); } catch (e) {} return r;
 }
 function parentPortrait(who, w, h) {
   const dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; c.style.width = w + 'px'; c.style.height = h + 'px';
@@ -20920,8 +20952,10 @@ function forceRestNow() {
   saveRestState(s);
   showRest(s.restUntil);
 }
+var restReviewing = false;   // 📚 時間到了去考複習：考試視窗開著的時候先把休息畫面收起來，關掉就回來
 function showRest(until) {
   let ov = document.getElementById('restOverlay');
+  if (restReviewing && ov) { if (!$('#modal').hidden) { ov.hidden = true; return; } restReviewing = false; restRvPanel(ov); }
   if (!ov) {
     ov = el('div', 'rest-overlay'); ov.id = 'restOverlay';
     ov.append(el('div', 'rest-zz', '😴'), el('div', 'rest-title', '眼睛累了，我們休息一下吧！'),
@@ -20941,6 +20975,8 @@ function showRest(until) {
       }
     };
     ov.appendChild(bye);
+    const rvb = el('button', 'rest-bye rest-rv-btn', ''); rvb.onclick = () => { Sound.play('click'); restRvPick(ov); }; ov.appendChild(rvb);
+    ov.appendChild(el('div', 'rest-rv'));
     const unlock = el('button', 'rest-parent', '👨‍👩‍👧 家長提早結束');
     unlock.onclick = () => ov.dataset.mode === 'day'
       ? askPin('讓她今天再玩一下', () => restExtraAsk(ov), true)
@@ -20960,6 +20996,7 @@ function showRest(until) {
     ov.querySelector('.rest-tips').textContent = day ? '我們改天再玩，好不好？\n💧 去喝水\n👀 看看窗外遠的地方\n📚 去看書、玩玩具、找家人聊天吧' : '💧 去喝水\n👀 看看窗外遠的地方\n🙆 伸伸懶腰';
     ov.querySelector('.rest-sub').textContent = day ? `${charName()}和寵物們會乖乖等你回來喔！` : `${charName()}和寵物們也在睡覺喔，等一下見！`;
     { const b = ov.querySelector('.rest-bye'); b.hidden = false; b.textContent = day ? '👋 好，改天再玩（存好進度）' : '👋 存好了，今天先玩到這裡'; }
+    restRvPanel(ov);
     ov.querySelector('.rest-parent').textContent = day ? '👨‍👩‍👧 家長：讓她再玩一下' : '👨‍👩‍👧 家長提早結束'; ov.querySelector('.rest-parent').hidden = false; ov.querySelector('.rest-extra').hidden = true;
     if (day) try { Sound.play('talk', ov.querySelector('.rest-title').textContent); } catch (e) {}
     resting = true;
@@ -25273,7 +25310,8 @@ function openReviewSubject(S) {
     .concat([['🎲 全部混在一起', '每個單元都有', () => playReview(S, 'all')], ['⬅️ 換一科', '', () => openReview()]]));
 }
 function rvShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function playReview(S, U) {
+function playReview(S, U, opt) {
+  opt = opt || {};
   const R = rvState(); let pool;
   if (!S) pool = rvShuffle(Object.keys(R.wrong).map(rvFindQ).filter(Boolean));
   else if (U === 'all') pool = rvShuffle([].concat(...S.units.map(u => rvShuffle(rvUnitQs(S, u)).slice(0, 4))));
@@ -25313,6 +25351,7 @@ function playReview(S, U) {
     w.stage.innerHTML = ''; w.stage.appendChild(el('div', 'quiz-end', all ? '💯' : right >= pool.length * .7 ? '🌟' : '💪'));
     const left = Object.keys(R.wrong).length;
     w.status.textContent = `答對 ${right} / ${pool.length} 題${all ? '，全對！' : ''}　💰 +${fmt(bells)}${left ? `　📒 錯題本還有 ${left} 題` : ''}`;
+    if (opt.lock) { try { restRvDone(right, pool.length); } catch (e) {} w.btns.innerHTML = ''; const b = el('button', 'big', '👋 考完了'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; }; w.btns.appendChild(b); saveGame(); return; }
     saveGame(); gameButtons(w, () => S ? (U === 'all' ? playReview(S, 'all') : openReviewSubject(S)) : openReview());
   };
   playReview.test = { pool, choose: o => { const b = [...row.children].find(x => x.textContent === o); choose(o, b, pool[k].o[0]); }, next, get k() { return k; }, get right() { return right; }, finish };
