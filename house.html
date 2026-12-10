@@ -8420,7 +8420,9 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
-  if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; if (r.lock && typeof r.lock === 'object' && typeof r.lock.d === 'string' && r.lock.d.length < 12 && Number.isInteger(r.lock.n) && r.lock.n >= 0 && r.lock.n <= 9) out.review.lock = { d: r.lock.d, n: r.lock.n, s: Number.isInteger(r.lock.s) && r.lock.s >= 0 && r.lock.s <= 9 ? r.lock.s : r.lock.n }; } }
+  if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; if (r.stat && typeof r.stat === 'object' && !Array.isArray(r.stat)) { out.review.stat = {}; Object.keys(r.stat).slice(0, 80).forEach(k => { const v = r.stat[k]; if (k.length < 40 && Array.isArray(v) && v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n <= 9999) && v[0] <= v[1]) out.review.stat[k] = [v[0], v[1]]; }); }
+      if (Array.isArray(r.miss)) out.review.miss = r.miss.filter(m => m && typeof m === 'object' && ['k', 'q', 'a', 'w', 'd'].every(f => typeof m[f] === 'string' && m[f].length <= 60)).slice(-30).map(m => ({ k: m.k, q: m.q, a: m.a, w: m.w, d: m.d }));
+      if (r.lock && typeof r.lock === 'object' && typeof r.lock.d === 'string' && r.lock.d.length < 12 && Number.isInteger(r.lock.n) && r.lock.n >= 0 && r.lock.n <= 9) out.review.lock = { d: r.lock.d, n: r.lock.n, s: Number.isInteger(r.lock.s) && r.lock.s >= 0 && r.lock.s <= 9 ? r.lock.s : r.lock.n }; } }
   if (out.safety != null) { const z = out.safety; if (!z || typeof z !== 'object' || Array.isArray(z)) delete out.safety; else { const e = {}, b = {}; ['quake', 'fire', 'lost', 'gate'].forEach(k => { if (z.e && Array.isArray(z.e[k])) e[k] = z.e[k].filter(x => typeof x === 'string' && x.length < 20).slice(0, 12); if (z.b && Number.isInteger(z.b[k]) && z.b[k] >= 0 && z.b[k] <= 4) b[k] = z.b[k]; }); out.safety = { e, b }; if (typeof z.d === 'string' && z.d.length < 12) out.safety.d = z.d; } }   // 🧯 安全小劇場
   if (out.calmBonusD != null && (typeof out.calmBonusD !== 'string' || out.calmBonusD.length > 12)) delete out.calmBonusD;   // 📚 期末複習
   if (out.calmStamp != null && !(Number.isInteger(out.calmStamp) && out.calmStamp >= 0 && out.calmStamp <= 1e5)) delete out.calmStamp;   // ⭐ 收心章
@@ -21221,6 +21223,13 @@ function openParentReport() {
   const gs = Object.entries(t.g || {}).sort((a, b) => b[1] - a[1]);
   row('🎮 小遊戲', gs.length ? gs.slice(0, 12).map(([n, k]) => k > 1 ? `${n} ×${k}` : n).join('、') : '還沒有玩小遊戲');
   row('💰 賺了', `${fmt(Math.max(0, (t.e || 0) - (t.e0 || 0)))} 元`);
+  try { const R = (G.review && typeof G.review === 'object') ? G.review : {}, stat = R.stat || {}, miss = Array.isArray(R.miss) ? R.miss : [];   // 📚 錯題整理（家長 12/10）
+    const unitName = k => { const [sid, uid] = k.split('.'), S = REVIEW_SUBJ.find(x => x.id === sid), U = S && S.units.find(u => u.id === uid); return S && U ? `${S.name}・${U.name.replace(/^\S+\s/, '')}` : k; };
+    const rows = Object.entries(stat).filter(([, v]) => v[1] >= 3).map(([k, v]) => [k, v, v[0] / v[1]]).sort((a, b) => a[2] - b[2]);
+    if (rows.length || miss.length) { card.appendChild(el('div', 'pr-h', '📚 期末複習：錯題整理'));
+      rows.slice(0, 8).forEach(([k, v, p]) => row(p < .7 ? '⚠️ 要加強' : p < .9 ? '🙂 還可以' : '🌟 很熟', `${unitName(k)}：答對 ${v[0]} / ${v[1]}（${Math.round(p * 100)}%）`));
+      if (miss.length) row('❌ 最近答錯', miss.slice(-8).reverse().map(m => `• ${unitName(m.k).split('・').pop()}｜${m.q} → 答案「${m.a}」（選了「${m.w}」）`).join('\n'));
+      const nw = Object.keys(R.wrong || {}).length; if (nw) row('📒 錯題本', `還有 ${nw} 題沒練熟（數學是亂數出題，不放進錯題本，看上面的「要加強」就好）`); } } catch (e) {}
   try { const sm = sessionSummary(); if (sm) row('📝 這次打開做了', sm.replace(/^今天做了：\n/, '').split('\n').join('、')); } catch (e) {}
   card.appendChild(el('div', 'pr-h', '📊 最近 7 天（分鐘）'));
   const chart = el('div', 'pr-chart'); card.appendChild(chart); const days = [];
@@ -25376,6 +25385,8 @@ function playReview(S, U, opt) {
   const choose = (o, b, ans) => {
     if (locked || ended) return; locked = true; const q = pool[k], ok = o === ans;
     [...row.children].forEach(x => { if (x.textContent === ans) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+    { const uk = q.id.split('.').slice(0, 2).join('.'); if (!R.stat || typeof R.stat !== 'object') R.stat = {}; const st = R.stat[uk] = Array.isArray(R.stat[uk]) ? R.stat[uk] : [0, 0]; st[1] = Math.min(9999, st[1] + 1); if (ok) st[0] = Math.min(9999, st[0] + 1);   // 📋 家長小報告的錯題整理
+      else { if (!Array.isArray(R.miss)) R.miss = []; R.miss.push({ k: uk, q: String(q.q).slice(0, 60), a: String(ans).slice(0, 30), w: String(o).slice(0, 30), d: today() }); if (R.miss.length > 30) R.miss.splice(0, R.miss.length - 30); } }
     if (ok) { right++; Sound.play('coin'); if (R.wrong[q.id] != null && !q.gen) { R.wrong[q.id]--; if (R.wrong[q.id] <= 0) delete R.wrong[q.id]; } }
     else { Sound.play('bad'); if (!q.gen) { R.wrong[q.id] = 2; const ks = Object.keys(R.wrong); if (ks.length > 80) delete R.wrong[ks[0]]; } }
     if (opt.lock && restRvCur) { restRvCur.answered++; if (ok) restRvCur.right++; }

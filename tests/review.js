@@ -30,6 +30,9 @@ const path = require('path');
       saveGame(); const raw = JSON.parse(localStorage.getItem(SAVE_KEY)); o.saved = raw.review && raw.review.best['zh4.idiom'] === 10;
       const nb = normalizeSave(Object.assign({}, raw, { review: { wrong: { a: 9, b: 1 }, best: { x: 'y', z: 5 } } })).review; o.bad = nb.wrong.a == null && nb.wrong.b === 1 && nb.best.x == null && nb.best.z === 5;
       o.bad2 = normalizeSave(Object.assign({}, raw, { review: 'x' })).review == null;
+      o.statRec = G.review.stat && G.review.stat['zh1.l1'] && G.review.stat['zh1.l1'][1] >= 3 && Array.isArray(G.review.miss) && G.review.miss.length >= 1;
+      openParentReport(); await w(50); const pr = document.getElementById('modalCard').textContent; o.report = /錯題整理/.test(pr) && /最近答錯/.test(pr) && /國語 1 上・第 1 課 拍拍手|國語 1 上/.test(pr); close();
+      { const r2 = JSON.parse(localStorage.getItem(SAVE_KEY)); const n2 = normalizeSave(Object.assign({}, r2, { review: { wrong: {}, best: {}, stat: { a: [5, 3], b: [1, 2] }, miss: [{ k: 'x', q: 'y', a: 'z', w: 'w', d: 'd' }, 5] } })).review; o.statBad = !n2.stat.a && n2.stat.b[1] === 2 && n2.miss.length === 1; }
       o.inMenu = allQuickGames().some(g => g.name === '期末複習' && g.where === 'school' && qgCat(g) === 'study');
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
