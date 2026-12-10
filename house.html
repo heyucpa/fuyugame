@@ -485,6 +485,12 @@ button.pass { font: inherit; }
 body.pic-mode .qg-i { font-size: 46px; } body.pic-mode .qg-tile b { font-size: 15px; } body.pic-mode .qg-tab span { font-size: 34px; }
 body.pic-mode #modalCard button.big { font-size: 19px; padding-top: 12px; padding-bottom: 12px; } body.pic-mode .toast { font-size: 18px; }
 body.pic-mode #modalCard .card .emoji { font-size: 44px; }
+.rv { max-width: 520px; margin: 0 auto; width: 100%; display: block; } .rv .rv-opts { width: 100%; } .rv-o { min-height: 54px; } .rv-unit { font-size: 13px; color: #8a7a6a; font-weight: 700; margin-bottom: 4px; }
+.rv-q { font-size: 21px; font-weight: 800; color: #4a3b2a; line-height: 1.5; white-space: pre-line; margin: 6px 0; } .rv-say { margin: 2px auto 8px; display: block; }
+.rv-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rv-o { font: inherit; font-size: 18px; font-weight: 800; padding: 12px 8px; border-radius: 14px; border: 2px solid var(--line); background: #fff; cursor: pointer; color: #4a3b2a; }
+.rv-o.right { background: #d9f3df; border-color: #5fae7c; } .rv-o.wrong { background: #fde0e0; border-color: #e8505b; }
+.rv-why { margin: 10px 0 6px; padding: 10px 12px; background: #fff7e0; border-radius: 12px; font-size: 16px; line-height: 1.5; color: #5a4636; } .rv-chart { margin: 4px auto; text-align: center; }
+@media (max-width: 480px) { .rv-opts { grid-template-columns: 1fr; } .rv-q { font-size: 19px; } }
 .pr-h { font-weight: 900; margin: 12px 0 6px; font-size: 16px; color: #4a3b2a; }
 .pr-row { display: flex; gap: 10px; padding: 6px 4px; border-bottom: 1px dashed #eadfcd; font-size: 14px; } .pr-row b { flex: 0 0 96px; color: #8a5a33; } .pr-row span { flex: 1; white-space: pre-wrap; }
 .pr-chart { display: flex; align-items: flex-end; justify-content: space-around; gap: 4px; height: 160px; padding: 6px; background: #fffaf2; border-radius: 12px; }
@@ -6422,6 +6428,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T11:00', title: '📚 期末複習', lines: [
+    ['📚', '學校多了「📚 期末複習」（「🎮 遊戲」的「🧠 動動腦」也找得到）：數學、國語、自然、社會 4 上，還有國語 1 上'],
+    ['📈', '照課本單元自己出的新題目，數學每次都不一樣；看折線圖的題目會畫出圖來'],
+    ['📒', '答錯會說為什麼，那題記進錯題本；錯題答對兩次就畢業'],
+    ['🔊', '國語 1 上的題目會念出來，也可以按「🔊 念題目」再聽一次']
+  ] },
   { id: '2026-12-10T10:00', title: '⏳ 快到時間先說一聲、⭐ 收心章', lines: [
     ['⏳', '一天的時間剩 5 分鐘，上面會出現沙漏倒數，爸爸或媽媽提醒「再 5 分鐘喔」；剩 1 分鐘再提醒一次'],
     ['⭐', '時間到了自己按「好，改天再玩」，就蓋一個收心章（一天一個）；集滿 7 個送一件特別的衣服或家具'],
@@ -8382,6 +8394,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; } }   // 📚 期末複習
   if (out.calmStamp != null && !(Number.isInteger(out.calmStamp) && out.calmStamp >= 0 && out.calmStamp <= 1e5)) delete out.calmStamp;   // ⭐ 收心章
   if (out.calmStampD != null && (typeof out.calmStampD !== 'string' || out.calmStampD.length > 12)) delete out.calmStampD;   // 👧 看圖模式
   if (out.favGames != null) { if (Array.isArray(out.favGames)) out.favGames = out.favGames.filter(x => typeof x === 'string' && x.length < 40).slice(0, 24); else delete out.favGames; }   // 🎮 我的最愛
@@ -17365,7 +17378,7 @@ function hostMenuEntries() {
   }
   if (host.n.id === 'teacher') {
     list.push(['🔔 上課（點名、數學、美勞、午睡）', openLessonMenu]);
-    list.push(['📝 來小考', openQuizGame]);
+    list.push(['📝 來小考', openQuizGame]); list.push(['📚 期末複習（數學、國語、自然、社會）', openReview]);
     list.push(['🔤 注音小遊戲', openZhuyinGame]);
     list.push(['🀄 小一國字', openHanziGame]);
     list.push(['🔤 小一英文（妹妹）', openKidEnGame]);
@@ -25224,6 +25237,367 @@ function playQuiz(w, L) {
                         next: () => { clearTimeout(timer); if (!ended) (n >= QUIZ_N ? finish() : show()); } };
   show();
 }
+
+/* ===== 📚 期末複習（家長 12/10：給了國小考卷 → 照單元自己出新題目，不抄原題）=====
+   選科目 → 選單元（或「全部混在一起」）→ 10 題選擇題。答錯會說為什麼，那題記進「📒 錯題本」，之後可以專門練錯的；
+   錯題答對兩次就從錯題本拿掉。數學的題目是用亂數出的，每次都不一樣。國語一上的題目可以按 🔊 念出來。
+   G.review = { wrong: { 題目代號: 還要答對幾次 }, best: { 單元: 最好答對幾題 } } */
+const REVIEW_N = 10;
+function rvChart(c) {   // 📈 折線圖：小小的 SVG，格線、點、數字
+  const W = 320, H = 170, L = 34, B = 26, T = 18, mx = Math.max(...c.vals), mn = Math.min(...c.vals), lo = Math.max(0, Math.floor((mn - (mx - mn) * .25) / 10) * 10), hi = Math.ceil((mx + (mx - mn) * .15 + 1) / 10) * 10;
+  const x = i => L + 12 + i * (W - L - 24) / (c.vals.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
+  let g = `<text x="${W / 2}" y="12" text-anchor="middle" font-size="12" font-weight="700" fill="#4a3b2a">${c.title}（${c.unit}）</text>`;
+  for (let k = 0; k <= 4; k++) { const v = Math.round(lo + (hi - lo) * k / 4), yy = y(v); g += `<line x1="${L}" x2="${W - 6}" y1="${yy}" y2="${yy}" stroke="#e8dcc8"/><text x="${L - 4}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#8a7a6a">${v}</text>`; }
+  g += `<polyline fill="none" stroke="#e8505b" stroke-width="2.5" points="${c.vals.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>`;
+  c.vals.forEach((v, i) => { g += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#e8505b"/><text x="${x(i)}" y="${y(v) - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#4a3b2a">${v}</text><text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="#4a3b2a">${c.labels[i]}</text>`; });
+  const d = el('div', 'rv-chart'); d.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:360px">${g}</svg>`; return d;
+}
+
+const rvPick = a => a[Math.floor(Math.random() * a.length)], rvR = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function rvState() { if (!G.review || typeof G.review !== 'object') G.review = {}; const R = G.review; if (!R.wrong || typeof R.wrong !== 'object' || Array.isArray(R.wrong)) R.wrong = {}; if (!R.best || typeof R.best !== 'object' || Array.isArray(R.best)) R.best = {}; return R; }
+function rvUnitQs(S, U) {   // 這個單元的題目：固定題＋亂數題（各給代號，錯題本用）
+  const out = (U.qs || []).map((q, i) => Object.assign({ id: `${S.id}.${U.id}.${i}`, unit: U.name }, q));
+  if (U.gen) for (let i = 0; i < 24; i++) { try { const q = U.gen(); if (q) out.push(Object.assign({ id: `${S.id}.${U.id}.g`, unit: U.name, gen: true }, q)); } catch (e) {} }
+  return out;
+}
+function rvFindQ(id) { for (const S of REVIEW_SUBJ) for (const U of S.units) { const qs = rvUnitQs(S, U); const q = qs.find(x => x.id === id); if (q) return q; } return null; }
+function openReview() {
+  const R = rvState(), nWrong = Object.keys(R.wrong).filter(id => rvFindQ(id)).length;
+  const items = REVIEW_SUBJ.map(S => [`${S.icon} ${S.name}`, S.sub, () => openReviewSubject(S)]);
+  if (nWrong) items.push([`📒 錯題本（${nWrong} 題）`, '專門練上次答錯的', () => playReview(null, null)]);
+  gamePicker('📚 期末複習', '要複習哪一科？題目是照課本單元自己出的新題目，答錯會告訴你為什麼。', items);
+}
+function openReviewSubject(S) {
+  const R = rvState();
+  gamePicker(`${S.icon} ${S.name}`, '選一個單元，或全部混在一起考！', S.units.map(U => [U.name, R.best[`${S.id}.${U.id}`] != null ? `最好 ${R.best[`${S.id}.${U.id}`]} / ${REVIEW_N}` : U.sub || '還沒考過', () => playReview(S, U)])
+    .concat([['🎲 全部混在一起', '每個單元都有', () => playReview(S, 'all')], ['⬅️ 換一科', '', () => openReview()]]));
+}
+function rvShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function playReview(S, U) {
+  const R = rvState(); let pool;
+  if (!S) pool = rvShuffle(Object.keys(R.wrong).map(rvFindQ).filter(Boolean));
+  else if (U === 'all') pool = rvShuffle([].concat(...S.units.map(u => rvShuffle(rvUnitQs(S, u)).slice(0, 4))));
+  else pool = rvShuffle(rvUnitQs(S, U));
+  const seen = new Set(); pool = pool.filter(q => { const k = q.q + '|' + q.o[0]; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, REVIEW_N);
+  if (!pool.length) { toast('這裡還沒有題目喔'); openReview(); return; }
+  const title = S ? `${S.icon} ${S.name}：${U === 'all' ? '全部' : U.name}` : '📒 錯題本';
+  const w = openGameWindow(title, '點你覺得對的答案。答錯沒關係，看看為什麼，下次就會了！'); w.stage.innerHTML = ''; w.btns.innerHTML = ''; leaveButton(w);
+  const n0 = gameInputMark(); let k = 0, right = 0, locked = false, ended = false, timer = 0; gameCleanup = () => clearTimeout(timer);
+  const box = el('div', 'quiz rv'), unitEl = el('div', 'rv-unit'), qEl = el('div', 'rv-q'), row = el('div', 'rv-opts'), why = el('div', 'rv-why'), nx = el('button', 'big', '下一題 →');
+  const say = el('button', 'mini rv-say', '🔊 念題目'); say.onclick = () => { try { speakPlain(pool[k].say || pool[k].q); } catch (e) {} };
+  box.append(unitEl, qEl, say, row, why, nx); w.stage.appendChild(box); nx.hidden = true; why.hidden = true;
+  const show = () => {
+    const q = pool[k]; locked = false; why.hidden = true; nx.hidden = true;
+    unitEl.textContent = `第 ${k + 1} / ${pool.length} 題　${q.unit || ''}`; qEl.textContent = q.q; { const oc = box.querySelector('.rv-chart'); if (oc) oc.remove(); if (q.chart) box.insertBefore(rvChart(q.chart), say); } say.hidden = !(S ? S.speak : q.id.startsWith('zh1'));
+    row.innerHTML = ''; const ans = q.o[0];
+    rvShuffle(q.o).forEach(o => { const b = el('button', 'rv-o', o); b.onclick = () => choose(o, b, ans); row.appendChild(b); });
+    w.status.textContent = `答對 ${right} 題`;
+    if (picOn() || (S && S.speak && S.autoSay)) setTimeout(() => { try { speakPlain(q.say || q.q); } catch (e) {} }, 300);
+  };
+  const choose = (o, b, ans) => {
+    if (locked || ended) return; locked = true; const q = pool[k], ok = o === ans;
+    [...row.children].forEach(x => { if (x.textContent === ans) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+    if (ok) { right++; Sound.play('coin'); if (R.wrong[q.id] != null && !q.gen) { R.wrong[q.id]--; if (R.wrong[q.id] <= 0) delete R.wrong[q.id]; } }
+    else { Sound.play('bad'); if (!q.gen) { R.wrong[q.id] = 2; const ks = Object.keys(R.wrong); if (ks.length > 80) delete R.wrong[ks[0]]; } }
+    why.hidden = false; why.textContent = (ok ? '⭕ 答對了！' : `❌ 答案是「${ans}」。`) + (q.why ? `　${q.why}` : '');
+    w.status.textContent = `答對 ${right} 題`;
+    if (ok && !q.why) timer = setTimeout(next, 900); else nx.hidden = false;
+    saveGame();
+  };
+  const next = () => { clearTimeout(timer); k++; if (k >= pool.length) finish(); else show(); };
+  nx.onclick = next;
+  const finish = () => {
+    if (ended) return; ended = true; clearTimeout(timer);
+    if (S && U !== 'all') { const key = `${S.id}.${U.id}`; R.best[key] = Math.max(R.best[key] || 0, right); }
+    const all = right === pool.length, bells = payReward(w, gameIdlePay(n0, right * 20 + (all ? 100 : 0)));
+    w.stage.innerHTML = ''; w.stage.appendChild(el('div', 'quiz-end', all ? '💯' : right >= pool.length * .7 ? '🌟' : '💪'));
+    const left = Object.keys(R.wrong).length;
+    w.status.textContent = `答對 ${right} / ${pool.length} 題${all ? '，全對！' : ''}　💰 +${fmt(bells)}${left ? `　📒 錯題本還有 ${left} 題` : ''}`;
+    saveGame(); gameButtons(w, () => S ? (U === 'all' ? playReview(S, 'all') : openReviewSubject(S)) : openReview());
+  };
+  playReview.test = { pool, choose: o => { const b = [...row.children].find(x => x.textContent === o); choose(o, b, pool[k].o[0]); }, next, get k() { return k; }, get right() { return right; }, finish };
+  show();
+}
+
+function rvOpts(ans, cands, more) {   // 正確答案放第一個，再補三個不一樣的錯誤答案
+  const out = [String(ans)];
+  cands.forEach(c => { c = String(c); if (out.length < 4 && !out.includes(c)) out.push(c); });
+  for (let i = 0; out.length < 4 && more && i < 60; i++) { const c = String(more()); if (!out.includes(c)) out.push(c); }
+  return out;
+}
+const rvDec = x => String(Math.round(x * 100) / 100);
+const rvMix = (w, n, d) => n === 0 ? String(w) : w === 0 ? `${n}/${d}` : `${w}又${n}/${d}`;
+const rvMixOf = (N, d) => rvMix(Math.floor(N / d), N % d, d);
+const RV_MATH4 = { id: 'math4', icon: '🧮', name: '數學 4 上', sub: '第 6～10 單元：統計圖、分數、小數、三角形、四則運算', units: [
+  { id: 'chart', name: '📈 長條圖、折線圖', sub: '看圖回答', gen() {
+    const thing = rvPick([['小美每個月存的錢', '元', 20, 90], ['班上每個月借的書', '本', 10, 60], ['阿公家每兩個月的用水', '度', 70, 95], ['果汁店每個月賣出的杯數', '杯', 200, 900]]);
+    const labels = thing[0].includes('兩個月') ? ['1～2月', '3～4月', '5～6月', '7～8月', '9～10月', '11～12月'] : ['1月', '2月', '3月', '4月', '5月', '6月'];
+    const step = thing[3] > 300 ? 50 : 1, vals = labels.map(() => rvR(thing[2] / step, thing[3] / step) * step);
+    const k = rvR(0, 3), chart = { labels, vals, unit: thing[1], title: thing[0] };
+    if (k === 0) { const mx = Math.max(...vals), i = vals.indexOf(mx); if (vals.lastIndexOf(mx) !== i) return null; return { q: `看折線圖：${thing[0]}，哪一段最多？`, chart, o: rvOpts(labels[i], rvShuffle(labels.filter((_, j) => j !== i))), why: `最高的點是 ${labels[i]}，${mx} ${thing[1]}。` }; }
+    if (k === 1) { const mn = Math.min(...vals), i = vals.indexOf(mn); if (vals.lastIndexOf(mn) !== i) return null; return { q: `看折線圖：${thing[0]}，哪一段最少？`, chart, o: rvOpts(labels[i], rvShuffle(labels.filter((_, j) => j !== i))), why: `最低的點是 ${labels[i]}，${mn} ${thing[1]}。` }; }
+    if (k === 2) { const i = rvR(0, 4), d = Math.abs(vals[i + 1] - vals[i]); if (!d) return null; return { q: `看折線圖：${labels[i]}和${labels[i + 1]}差了多少${thing[1]}？`, chart, o: rvOpts(d, [d + step, d > step ? d - step : d + 2 * step, vals[i] + vals[i + 1], d + 10 * step]), why: `${Math.max(vals[i], vals[i + 1])} − ${Math.min(vals[i], vals[i + 1])} = ${d}` }; }
+    const a = rvR(0, 2), s = vals[a] + vals[a + 1] + vals[a + 2];
+    return { q: `看折線圖：${labels[a]}到${labels[a + 2]}這三段，一共多少${thing[1]}？`, chart, o: rvOpts(s, [s + step * 10, s - step * 10, s + step]), why: `${vals[a]} + ${vals[a + 1]} + ${vals[a + 2]} = ${s}` };
+  } },
+  { id: 'frac', name: '🍰 分數', sub: '真分數、假分數、帶分數', gen() {
+    const d = rvR(3, 9), w = rvR(1, 5), n = rvR(1, d - 1), N = w * d + n, k = rvR(0, 6);
+    if (k === 0) return { q: `把 ${N}/${d} 改成帶分數`, o: rvOpts(rvMix(w, n, d), [rvMix(w + 1, n, d), rvMix(w, d - n === n ? n + 1 : d - n, d), rvMix(n, w < d ? w : 1, d)], () => rvMix(rvR(1, 6), rvR(1, d - 1), d)), why: `${N} ÷ ${d} = ${w} 餘 ${n}，所以是 ${rvMix(w, n, d)}。` };
+    if (k === 1) return { q: `把 ${rvMix(w, n, d)} 改成假分數`, o: rvOpts(`${N}/${d}`, [`${w * n + d}/${d}`, `${N + 1}/${d}`, `${w + n}/${d}`, `${N}/${d + 1}`]), why: `${w} × ${d} + ${n} = ${N}，所以是 ${N}/${d}。` };
+    if (k === 2) { const t = rvPick(['真', '假', '帶']), f = t === '真' ? `${n}/${d}` : t === '假' ? (Math.random() < .3 ? `${d}/${d}` : `${N}/${d}`) : rvMix(w, n, d);
+      return { q: `${f} 是哪一種分數？`, o: rvOpts(`${t}分數`, ['真分數', '假分數', '帶分數'].filter(x => x !== `${t}分數`)), why: t === '真' ? '分子比分母小，是真分數。' : t === '假' ? '分子大於或等於分母，是假分數（分子分母一樣也是假分數）。' : '整數和真分數合在一起，是帶分數。' }; }
+    if (k === 3) { const a = rvR(1, 3 * d), b = rvR(1, 3 * d); if (a === b) return null; return { q: `比比看：${a}/${d} ○ ${b}/${d}`, o: rvOpts(a > b ? '＞' : '＜', ['＞', '＜', '＝']), why: '分母一樣，分子大的就比較大。' }; }
+    if (k === 4) { const w1 = rvR(1, 4), n1 = rvR(1, d - 1), w2 = rvR(1, 3), n2 = rvR(1, d - 1), T = w1 * d + n1 + w2 * d + n2;
+      return { q: `${rvMix(w1, n1, d)} + ${rvMix(w2, n2, d)} = ？`, o: rvOpts(rvMixOf(T, d), [rvMixOf(T - d, d), rvMixOf(T + d, d), rvMix(w1 + w2, n1 + n2, d)], () => rvMixOf(T + rvR(1, 4), d)), why: `整數加整數、分數加分數，分子滿 ${d} 就進位 1。` }; }
+    if (k === 5) { const w1 = rvR(3, 6), n1 = rvR(1, d - 2), w2 = rvR(1, w1 - 1), n2 = rvR(n1 + 1, d - 1), T = (w1 * d + n1) - (w2 * d + n2);
+      return { q: `${rvMix(w1, n1, d)} − ${rvMix(w2, n2, d)} = ？`, o: rvOpts(rvMixOf(T, d), [rvMix(w1 - w2, n2 - n1, d), rvMixOf(T + d, d), rvMixOf(T + 1, d)], () => rvMixOf(T + rvR(1, 6), d)), why: `${n1}/${d} 不夠減 ${n2}/${d}，要跟整數借 1（= ${d}/${d}）。` }; }
+    const m = rvR(2, 9), P = n * m;
+    return { q: `${n}/${d} × ${m} = ？（用帶分數或整數表示）`, o: rvOpts(rvMixOf(P, d), [`${P}/${d * m}`, rvMixOf(P + d, d), rvMixOf(Math.max(1, P - 1), d)], () => rvMixOf(P + rvR(-5, 5) || 1, d)), why: `分子乘 ${m}：${n} × ${m} = ${P}，${P}/${d} = ${rvMixOf(P, d)}。` };
+  } },
+  { id: 'dec', name: '🔢 二位小數', sub: '公尺公分、比大小、加減', gen() {
+    const k = rvR(0, 6);
+    if (k === 0) { const c = rvR(101, 999); return { q: `${c} 公分 = 幾公尺？`, o: rvOpts(rvDec(c / 100), [rvDec(c / 10), rvDec(c / 1000), String(c)]), why: '1 公尺 = 100 公分，所以除以 100。' }; }
+    if (k === 1) { const m = rvR(1, 9), c = rvR(1, 99); return { q: `${m} 公尺 ${c} 公分 = 幾公尺？`, o: rvOpts(rvDec(m + c / 100), [c < 10 ? `${m}.${c}` : rvDec(m + c / 1000), rvDec(m * 10 + c / 10), `${m}.${String(c).padStart(2, '0').split('').reverse().join('')}`], () => rvDec(m + rvR(1, 99) / 100)), why: `${c} 公分 = ${rvDec(c / 100)} 公尺，${m} + ${rvDec(c / 100)} = ${rvDec(m + c / 100)}。` }; }
+    if (k === 2) { const m = rvR(1, 9), c = rvR(1, 9); return { q: `${m}.0${c} 公尺 = 幾公尺幾公分？`, o: rvOpts(`${m} 公尺 ${c} 公分`, [`${m} 公尺 ${c * 10} 公分`, `${m * 10} 公尺 ${c} 公分`, `${m} 公尺 ${c * 100} 公分`]), why: `0.0${c} 公尺 = ${c} 公分。` }; }
+    if (k === 3) { const pairs = [() => { const a = rvR(10, 98) / 100; return [a, Math.round(a * 10 + 1) / 10]; }, () => { const m = rvR(2, 9), c = rvR(1, 9); return [m + c / 100, m + c / 10, `${m} 公尺 ${c} 公分`, `${rvDec(m + c / 10)} 公尺`]; }, () => { const a = rvR(100, 999) / 100, b = a + rvPick([-.04, .04, -.3, .3]); return [a, Math.round(b * 100) / 100]; }];
+      const [a, b, sa, sb] = rvPick(pairs)(); return { q: `比比看：${sa || rvDec(a)} ○ ${sb || rvDec(b)}`, o: rvOpts(a > b ? '＞' : a < b ? '＜' : '＝', ['＞', '＜', '＝']), why: '先比整數，再比十分位，再比百分位。' }; }
+    if (k === 4) { const n = rvR(1, 9) + rvR(11, 99) / 100, s = rvDec(n).padEnd(4, '0'), dig = s.split('.')[1], which = rvR(0, 1);
+      return { q: `${s} 的${which ? '百分位' : '十分位'}是哪個數字？`, o: rvOpts(dig[which], [dig[1 - which], s[0], String((+dig[which] + 1) % 10)], () => rvR(0, 9)), why: '小數點後第一位是十分位，第二位是百分位。' }; }
+    if (k === 5) { const t = rvR(1, 9) * 10 + (Math.random() < .5 ? 0 : rvR(1, 9)), v = rvDec(t / 100); return { q: `${v} 是幾個 0.01？`, o: rvOpts(`${t} 個`, [`${t / 10} 個`, `${t * 10} 個`, `${t + 1} 個`]), why: `0.01 一個一個數，${v} 有 ${t} 個 0.01。` }; }
+    const a = rvR(100, 999) / 100, b = rvR(10, 99) / 100, plus = Math.random() < .5, r = plus ? a + b : a - b;
+    return { q: `${rvDec(a)} ${plus ? '+' : '−'} ${rvDec(b)} = ？`, o: rvOpts(rvDec(r), [rvDec(r + .1), rvDec(r - .1), rvDec(plus ? a + b / 10 : a - b / 10)], () => rvDec(r + rvR(-9, 9) / 100)), why: '小數點要對齊再算。' };
+  } },
+  { id: 'tri', name: '🔺 三角形', sub: '分類、內角和、全等', gen() {
+    const k = rvR(0, 5);
+    if (k === 0) { const t = rvR(0, 2), A = t === 1 ? 90 : t === 0 ? rvR(60, 85) : rvR(95, 140), B = rvR(20, Math.min(85, 170 - A)), C = 180 - A - B; if (C <= 0 || C >= 90 && t === 0) return null; const ang = rvShuffle([A, B, C]);
+      return { q: `三個角是 ${ang.join('°、')}°，這是什麼三角形？`, o: rvOpts(['銳角三角形', '直角三角形', '鈍角三角形'][t], ['銳角三角形', '直角三角形', '鈍角三角形']), why: t === 1 ? '有一個 90° 的角，是直角三角形。' : t === 2 ? '有一個角比 90° 大，是鈍角三角形。' : '三個角都比 90° 小，是銳角三角形。' }; }
+    if (k === 1) { const A = rvR(30, 100), B = rvR(20, 150 - A), C = 180 - A - B; return { q: `三角形的兩個角是 ${A}° 和 ${B}°，第三個角是幾度？`, o: rvOpts(`${C}°`, [`${360 - A - B}°`, `${C + 10}°`, `${A + B}°`]), why: `三角形三個角加起來 180°：180 − ${A} − ${B} = ${C}。` }; }
+    if (k === 2) { const t = rvR(10, 70) * 2, b = (180 - t) / 2; return { q: `等腰三角形的頂角是 ${t}°，一個底角是幾度？`, o: rvOpts(`${b}°`, [`${180 - t}°`, `${t}°`, `${b + 10}°`]), why: `兩個底角一樣大：(180 − ${t}) ÷ 2 = ${b}。` }; }
+    if (k === 3) return rvPick([{ q: '正三角形的每一個角是幾度？', o: ['60°', '90°', '45°', '180°'], why: '三個角一樣大：180 ÷ 3 = 60。' }, { q: '等腰直角三角形的兩個底角各是幾度？', o: ['45°', '90°', '60°', '30°'], why: '頂角 90°，(180 − 90) ÷ 2 = 45。' }, { q: '「全等」的兩個三角形是什麼意思？', o: ['形狀和大小都一樣', '只有形狀一樣', '只有顏色一樣', '只有周長一樣'] }, { q: '三個邊都一樣長的三角形叫什麼？', o: ['正三角形', '等腰三角形', '直角三角形', '鈍角三角形'] }]);
+    if (k === 4) { const a = rvR(5, 20), b = rvR(5, 20), c = rvR(Math.abs(a - b) + 1, a + b - 1); return { q: `甲、乙兩個三角形全等。甲的三邊是 ${a}、${b}、${c} 公分，乙的周長是幾公分？`, o: rvOpts(a + b + c, [a + b, a + b + c + a, (a + b + c) * 2]), why: `全等的對應邊一樣長，周長也一樣：${a} + ${b} + ${c} = ${a + b + c}。` }; }
+    const a = rvR(2, 9), b = rvR(2, 9), ok = Math.random() < .5, c = ok ? rvR(Math.abs(a - b) + 1, a + b - 1) : a + b + rvR(0, 3);
+    return { q: `${a} 公分、${b} 公分、${c} 公分的三根吸管，可以圍成三角形嗎？`, o: rvOpts(ok ? '可以' : '不可以', [ok ? '不可以' : '可以']), why: '兩條短邊加起來要比最長的邊長，才圍得起來。' };
+  } },
+  { id: 'ops', name: '➗ 四則運算', sub: '先乘除後加減、括號、併式', gen() {
+    const k = rvR(0, 5);
+    if (k === 0) { const a = rvR(10, 99), b = rvR(2, 9), c = rvR(2, 30), r = a + b * c; return { q: `${a} + ${b} × ${c} = ？`, o: rvOpts(r, [(a + b) * c, r + 10, r - b]), why: `先乘除後加減：${b} × ${c} = ${b * c}，再加 ${a}。` }; }
+    if (k === 1) { const a = rvR(10, 60), b = rvR(5, 40), c = rvR(2, 9), r = (a + b) * c; return { q: `(${a} + ${b}) × ${c} = ？`, o: rvOpts(r, [a + b * c, r + c, r - 10]), why: '括號裡的先算。' }; }
+    if (k === 2) { const c = rvR(2, 9), b = c * rvR(3, 40), a = rvR(b / c + 10, 400), r = a - b / c; return { q: `${a} − ${b} ÷ ${c} = ？`, o: rvOpts(r, [Number.isInteger((a - b) / c) && a > b ? (a - b) / c : r + 1, r + 10, a > b ? a - b : r + 20], () => r + rvR(1, 20)), why: `先算 ${b} ÷ ${c} = ${b / c}，再減。` }; }
+    if (k === 3) { const b = rvR(3, 15), c = rvR(3, 15), q = rvR(5, 30), a = q * (b + c), r = q; return { q: `${a} ÷ (${b} + ${c}) = ？`, o: rvOpts(r, [Number.isInteger(a / b) ? a / b + c : r + 2, r * 2, r + 5]), why: `先算括號：${b} + ${c} = ${b + c}，${a} ÷ ${b + c} = ${r}。` }; }
+    if (k === 4) { const a = rvR(300, 900), b = rvR(50, 200), c = rvR(10, 60), same = Math.random() < .5;
+      return same ? { q: `${a} − (${b} + ${c}) 和 ${a} − ${b} − ${c} 的答案一樣嗎？`, o: ['一樣', '不一樣'], why: '減掉兩個數的和，等於一個一個減。' } : { q: `${a} − (${b} + ${c}) 和 ${a} − ${b} + ${c} 的答案一樣嗎？`, o: ['不一樣', '一樣'], why: `一個是 ${a - b - c}，一個是 ${a - b + c}，括號拿掉要變號。` }; }
+    const per = rvR(6, 24), bags = rvR(20, 60), sold = rvR(5, bags - 5), tot = per * bags;
+    return { q: `一包裝 ${per} 顆水餃，${tot} 顆全部裝成包，賣掉 ${sold} 包，還剩幾包？`, o: rvOpts(`${tot} ÷ ${per} − ${sold} = ${bags - sold}`, [`${tot} − ${per} × ${sold} = ${tot - per * sold}`, `${per} × ${sold} = ${per * sold}`, `${tot} ÷ ${per} + ${sold} = ${bags + sold}`]), why: `先算一共幾包：${tot} ÷ ${per} = ${bags}，再減掉賣掉的 ${sold} 包。` };
+  } }
+] };
+const RV_SCI4 = { id: 'sci4', icon: '🔬', name: '自然 4 上', sub: '第 3、4 單元：聲音和光、電路', units: [
+  { id: 'sound', name: '🔊 聲音', qs: [
+    { q: '聲音是怎麼產生的？', o: ['東西振動', '東西變熱', '東西變亮', '東西變重'], why: '東西振動就會發出聲音，說話時摸喉嚨可以感覺到聲帶在振動。' },
+    { q: '橡皮筋拉開 4 公分再放手，跟拉開 1 公分比，聲音會怎樣？', o: ['比較大聲', '比較小聲', '一樣大聲', '沒有聲音'], why: '振動越大，聲音越大聲。' },
+    { q: '鼓面上放小紙片，打鼓打得越大力，紙片會怎樣？', o: ['跳得越高', '跳得越低', '完全不動', '變顏色'], why: '越大力，鼓面振動越大，聲音越大，紙片跳得越高。' },
+    { q: '下面哪一個動作「不會」發出聲音？', o: ['握緊拳頭', '敲桌子', '打鼓', '撥尺'], why: '握拳沒有讓東西振動發出聲音。' },
+    { q: '耳朵貼在桌上，聽到同學敲桌子的聲音，聲音是經過什麼傳過來的？', o: ['固體（桌子）', '液體', '只有空氣', '光'], why: '聲音可以在固體、液體、氣體裡傳播。' },
+    { q: '潛水時把頭放進水裡，還聽得到聲音嗎？', o: ['聽得到一些，聲音可以在水裡傳播', '完全聽不到', '只聽得到自己的心跳', '要戴耳機才聽得到'], why: '聲音可以在液體（水）裡傳播。' },
+    { q: '太空人在太空中為什麼要用電子設備才能講話？', o: ['太空沒有空氣，聲音不能傳播', '太空太吵了', '太空太冷了', '太空人不會說話'], why: '聲音要靠東西（固體、液體、氣體）傳播，太空沒有空氣。' },
+    { q: '在操場上聽到同學喊你，聲音主要是經過什麼傳過來的？', o: ['空氣', '地面的水', '光', '電線'], why: '平常聽到的聲音大多是經過空氣傳來的。' },
+    { q: '雄蟋蟀摩擦翅膀發出聲音，主要是為了什麼？', o: ['吸引母蟋蟀', '取暖', '找食物', '睡覺'], why: '動物會用聲音溝通，蟋蟀用叫聲吸引配偶。' },
+    { q: '聲音可以在哪些東西裡傳播？', o: ['固體、液體、氣體都可以', '只有空氣', '只有水', '只有固體'], why: '固體、液體、氣體都能傳播聲音。' }
+  ] },
+  { id: 'light', name: '💡 光', qs: [
+    { q: '下面哪一個是「光源」（自己會發光）？', o: ['點亮的燈泡', '鏡子', '關掉的電視螢幕', '月光下的白紙'], why: '自己會發光的才是光源，例如太陽、點燃的蠟燭、亮著的燈。' },
+    { q: '在完全沒有光的房間裡，為什麼看不到東西？', o: ['沒有光照到東西、也沒有光進到眼睛', '眼睛睡著了', '東西不見了', '房間太安靜'], why: '要有光從東西進到眼睛，我們才看得到。' },
+    { q: '太陽下樹會有影子，是因為光的什麼特性？', o: ['光直線前進', '光會轉彎', '光會變色', '光會發出聲音'], why: '光直線前進，被不透光的東西擋住，後面就形成影子。' },
+    { q: '下面哪一個是「光的反射」的例子？', o: ['轉角的反射鏡', '皮影戲', '手影遊戲', '門縫透出的一道光'], why: '反射鏡讓光改變方向；皮影戲、手影、門縫的光是光直線前進。' },
+    { q: '下面哪一個是「光直線前進」的例子？', o: ['路燈下的人影', '機車照後鏡', '萬花筒', '水面上的倒影'], why: '影子是光直線前進被擋住形成的；其他三個是反射。' },
+    { q: '下面哪一個東西最容易清楚地反射光？', o: ['不鏽鋼湯匙', '布', '紙', '書本'], why: '光滑、亮亮的表面（鏡子、不鏽鋼、玻璃、平靜的水面）反射得清楚。' },
+    { q: '光照到鏡子反射以後，光的顏色會怎樣？', o: ['不會改變', '變成白色', '變成黑色', '變成彩色'], why: '反射只改變光前進的方向，不會改變顏色。' },
+    { q: '把鏡子轉一個角度，反射的光會怎樣？', o: ['往不同的方向走', '消失不見', '變得更亮', '開始轉彎'], why: '鏡子角度改變，反射光的方向就跟著改變。' },
+    { q: '在透明盒子裡放煙，再用雷射光照，為什麼看得到光的路線？', o: ['煙讓光的路線顯現出來', '煙讓光轉彎', '煙讓光變色', '煙會自己發光'], why: '煙只是讓我們看見光走的路，不會改變光的方向。' },
+    { q: '下面哪一個燈光主要是用來「指示、警示」？', o: ['紅綠燈', '聖誕樹的燈', '燈會的花燈', '聲光秀'], why: '紅綠燈、救護車燈、燈塔是指示警示；聖誕燈、花燈是裝飾娛樂。' },
+    { q: '反光背心在晚上為什麼比較安全？', o: ['會反射車燈的光，讓別人看見', '自己會發光', '會發出聲音', '比較保暖'], why: '反光背心是利用光的反射。' }
+  ] },
+  { id: 'circuit', name: '🔋 電池和電路', qs: [
+    { q: '電池凸起來的那一端是什麼極？', o: ['正極（＋）', '負極（－）', '沒有極', '中間極'], why: '凸起的是正極，平的是負極。' },
+    { q: '電從電池的哪裡流出來？', o: ['從正極流出，流回負極', '從負極流出，流回負極', '從兩邊一起流出', '不會流動'], why: '電流從正極出發，繞一圈回到負極，形成通路。' },
+    { q: '電路接成一個完整的圈，燈泡會亮，這叫做什麼？', o: ['通路', '斷路', '短路', '迴紋'], why: '完整的圈是通路；中間斷掉是斷路。' },
+    { q: '下面哪一個東西「會導電」？', o: ['迴紋針', '橡皮擦', '塑膠吸管', '木頭尺'], why: '金屬大多會導電；塑膠、橡皮、紙、木頭不導電。' },
+    { q: '電線外面包一層塑膠，是為了什麼？', o: ['塑膠不導電，比較安全', '讓電流得更快', '讓電線比較重', '讓燈比較亮'], why: '塑膠是絕緣體，裡面的銅線才是導電的。' },
+    { q: '燈泡不亮，「不可能」是下面哪一個原因？', o: ['電線的顏色不一樣', '燈絲斷了', '電池沒電了', '接頭鬆掉了'], why: '電線顏色、長短不影響燈亮不亮。' },
+    { q: '電路上的開關有什麼用？', o: ['讓電路接通或斷開', '讓燈泡變更亮', '讓電池變大', '讓電線變長'], why: '開關控制通路和斷路，不會讓燈變亮。' },
+    { q: '兩個電池「串聯」，燈泡會怎樣？', o: ['比一個電池更亮', '比一個電池更暗', '完全不亮', '一樣亮'], why: '電池串聯，燈泡比較亮。' },
+    { q: '兩個電池「並聯」接一個燈泡，跟一個電池比？', o: ['差不多一樣亮，但可以用比較久', '亮兩倍', '完全不亮', '一下子就沒電'], why: '電池並聯亮度差不多，但用得比較久。' },
+    { q: '兩個燈泡「串聯」，其中一個燈泡壞掉，另一個會怎樣？', o: ['也不亮', '變得更亮', '還是一樣亮', '變成閃爍'], why: '串聯只有一條路，斷了一個，整條路都斷了。' },
+    { q: '家裡的燈為什麼要用「並聯」？', o: ['一盞燈壞了，其他的燈還會亮', '這樣比較省錢買電線', '燈會一起關', '燈會變顏色'], why: '並聯每個燈泡有自己的路，壞一個不影響其他。' },
+    { q: '把小馬達的電池正負極反過來接，馬達會怎樣？', o: ['反方向轉', '停止不動', '轉得更快', '冒煙'], why: '正負極對調，馬達轉動的方向就相反。' },
+    { q: '下面哪一個電器裡面「沒有」馬達？', o: ['手電筒', '果汁機', '吹風機', '電風扇'], why: '會轉的東西才有馬達，手電筒只有燈泡。' },
+    { q: '用過的電池應該怎麼處理？', o: ['拿到回收點回收', '丟進一般垃圾桶', '拿去燒掉', '埋進土裡'], why: '廢電池裡的化學物質會污染土壤，要回收。' },
+    { q: '下面哪一個是正確的用電習慣？', o: ['不用的電器拔掉插頭', '用濕濕的手拔插頭', '一個延長線插很多電器', '電線破了自己用膠帶包'], why: '手濕不能碰插頭、延長線不要插太多、電線壞了請專業的人換。' },
+    { q: '新電池和舊電池可以混在一起用嗎？', o: ['不可以', '可以，越多越好', '只有晚上可以', '只要顏色一樣就可以'], why: '新舊電池不要混用；很久不用的電器要把電池拿出來。' }
+  ] }
+] };
+const RV_ZH4 = { id: 'zh4', icon: '📖', name: '國語 4 上', sub: '第 7～12 課', units: [
+  { id: 'idiom', name: '💬 成語和詞語', qs: [
+    { q: '「大開眼界」是什麼意思？', o: ['看到從來沒看過的東西', '把眼睛睜得很大', '眼睛不舒服', '把窗戶打開'] },
+    { q: '「迫不及待」是什麼意思？', o: ['急得等不下去', '慢慢等', '被逼著等', '等了很久很生氣'] },
+    { q: '「居高臨下」是什麼意思？', o: ['站在高的地方往下看', '住在樓下', '從下面往上爬', '臨時搬家'] },
+    { q: '「念念不忘」是什麼意思？', o: ['一直想著、忘不掉', '一直唸書', '很快就忘了', '念錯字'] },
+    { q: '「山珍海味」是指什麼？', o: ['很珍貴、豐盛的食物', '山上的風景', '海邊的味道', '野生動物'] },
+    { q: '「東張西望」是什麼意思？', o: ['到處看來看去', '東西被拿走', '向東邊走', '張開手臂'] },
+    { q: '「半信半疑」是什麼意思？', o: ['有點相信、又有點懷疑', '完全相信', '只看一半', '一半是假的'] },
+    { q: '「此起彼落」常用來形容什麼？', o: ['聲音一個接一個，這裡響完那裡又響', '東西掉下來', '太陽升起落下', '跳上跳下'] },
+    { q: '「天馬行空」是形容什麼？', o: ['想像力很豐富、很自由', '馬在天上飛', '很會騎馬', '天氣很好'] },
+    { q: '「同舟共濟」是什麼意思？', o: ['大家一起合作，度過困難', '大家一起坐船去玩', '一起吃飯', '一起過河就散了'] },
+    { q: '「吃苦耐勞」是形容什麼樣的人？', o: ['能吃苦、肯努力工作', '喜歡吃苦瓜', '很容易累', '只想休息'] },
+    { q: '「不由自主」是什麼意思？', o: ['自己控制不住', '不想當主人', '自己作主', '沒有理由'] },
+    { q: '下面哪一個詞是「很有名」的意思？', o: ['遠近馳名', '四面八方', '各式各樣', '千山萬水'] },
+    { q: '「千山萬水」是形容什麼？', o: ['路途很遙遠、很辛苦', '山很多水很多的風景', '畫了一千座山', '很會游泳'] },
+    { q: '「旁敲側擊」是什麼意思？', o: ['不直接說，從旁邊拐彎問', '在旁邊敲門', '用力敲打', '從側面打人'] }
+  ] },
+  { id: 'char', name: '✏️ 選對的字', qs: [
+    { q: '冬天好冷，他（　）著雙手取暖。', o: ['搓', '嗟', '磋', '蹉'], why: '用手摩擦是「搓」，提手旁。' },
+    { q: '他做事很認真，又能吃苦耐（　）。', o: ['勞', '牢', '撈', '老'] },
+    { q: '這道菜的香味很濃（　）。', o: ['郁', '愈', '欲', '育'] },
+    { q: '他一直推三（　）四，不想去打掃。', o: ['阻', '組', '祖', '租'] },
+    { q: '路邊的（　）防可以擋住大水。', o: ['堤', '提', '題', '啼'], why: '河堤是用土堆的，所以是土字旁的「堤」。' },
+    { q: '下雨以後，低（　）的地方會積水。', o: ['窪', '挖', '蛙', '娃'] },
+    { q: '上學不要（　）到喔！', o: ['遲', '持', '池', '馳'] },
+    { q: '這座山的地勢很陡（　）。', o: ['峭', '俏', '消', '悄'] },
+    { q: '媽媽煮了一盤糖（　）排骨。', o: ['醋', '酷', '措', '惜'] },
+    { q: '再等三分（　）就好了。', o: ['鐘', '鍾', '種', '終'], why: '時間的分鐘用金字旁的「鐘」。' },
+    { q: '用湯（　）喝湯。', o: ['匙', '是', '題', '提'] },
+    { q: '媽媽去市場買了新鮮的食（　）。', o: ['材', '財', '才', '裁'] },
+    { q: '薯條要沾番茄（　）。', o: ['醬', '將', '獎', '漿'] },
+    { q: '這座塔很高，我們（　）電梯上去。', o: ['搭', '塔', '答', '褡'] },
+    { q: '他（　）不及待地打開禮物。', o: ['迫', '泊', '柏', '拍'] },
+    { q: '「是」加上「土」變成哪個字？', o: ['堤', '題', '提', '匙'] },
+    { q: '「扁」加上「糸」變成哪個字？', o: ['編', '遍', '篇', '騙'] }
+  ] },
+  { id: 'zhuyin', name: '🔤 注音和讀音', qs: [
+    { q: '「低窪」的「窪」怎麼念？', o: ['ㄨㄚ', 'ㄨㄚˇ', 'ㄨㄚˋ', 'ㄨㄛ'] },
+    { q: '「瞬間」的「瞬」怎麼念？', o: ['ㄕㄨㄣˋ', 'ㄕㄨㄣˇ', 'ㄙㄨㄣˋ', 'ㄕㄣˋ'] },
+    { q: '「划船」的「划」怎麼念？', o: ['ㄏㄨㄚˊ', 'ㄏㄨㄚˋ', 'ㄏㄨㄚ', 'ㄍㄨㄚˋ'] },
+    { q: '「急迫」的「迫」怎麼念？', o: ['ㄆㄛˋ', 'ㄅㄛˊ', 'ㄆㄞˇ', 'ㄅㄚˋ'] },
+    { q: '「龐大」的「龐」怎麼念？', o: ['ㄆㄤˊ', 'ㄆㄤˋ', 'ㄅㄤˋ', 'ㄆㄥˊ'] },
+    { q: '「逛街」的「逛」怎麼念？', o: ['ㄍㄨㄤˋ', 'ㄍㄨㄤˇ', 'ㄎㄨㄤˋ', 'ㄍㄤˋ'] },
+    { q: '「謎底」的「謎」怎麼念？', o: ['ㄇㄧˊ', 'ㄇㄧˇ', 'ㄇㄧˋ', 'ㄇㄟˊ'] },
+    { q: '「烙餅」的「烙」怎麼念？', o: ['ㄌㄠˋ', 'ㄌㄨㄛˋ', 'ㄍㄜˋ', 'ㄌㄠˇ'] },
+    { q: '「經濟」的「濟」怎麼念？', o: ['ㄐㄧˋ', 'ㄐㄧˇ', 'ㄑㄧˊ', 'ㄐㄧ'] }
+  ] },
+  { id: 'lesson', name: '📚 課文和句子', qs: [
+    { q: '台北 101 大樓的外形像什麼，代表「節節高升」？', o: ['竹子', '長頸鹿', '花朵', '火箭'] },
+    { q: '「有金字塔、首都是開羅、還有尼羅河」說的是哪個國家？', o: ['埃及', '荷蘭', '奧地利', '日本'] },
+    { q: '有很多風車、木鞋，被叫做「花之王國」的是哪個國家？', o: ['荷蘭', '埃及', '奧地利', '印度'], why: '荷蘭的風車以前用來把水抽到海裡。' },
+    { q: '被稱為「音樂之國」、出了很多音樂家的是哪個國家？', o: ['奧地利', '荷蘭', '埃及', '墨西哥'] },
+    { q: '「兔子先生等等我」這一課，是從哪個故事來的？', o: ['愛麗絲夢遊仙境', '白雪公主', '小紅帽', '三隻小豬'] },
+    { q: '「老鞋匠和小精靈」裡，晚上偷偷幫鞋匠做鞋子的是誰？', o: ['小精靈', '老鞋匠的太太', '隔壁的鄰居', '小貓'] },
+    { q: '「麵的香味飄過來」用的是哪一種感覺的描寫？', o: ['嗅覺（鼻子聞）', '觸覺（手摸）', '聽覺（耳朵聽）', '視覺（眼睛看）'] },
+    { q: '「碗摸起來燙燙的」用的是哪一種感覺的描寫？', o: ['觸覺（手摸）', '嗅覺（鼻子聞）', '聽覺（耳朵聽）', '味覺（舌頭嚐）'] },
+    { q: '「如果明天下雨，我們（　）在家看書。」括號裡填什麼最好？', o: ['就', '但是', '竟然', '而且'] },
+    { q: '「（　）在家發呆，（　）出去走走。」填哪一組最通順？', o: ['與其……不如', '只要……就', '因為……所以', '雖然……但是'] },
+    { q: '「我以為他會遲到，沒想到他（　）第一個到。」括號填什麼？', o: ['竟然', '如果', '以免', '所以'] },
+    { q: '「口袋」的「袋」和「一袋蘋果」的「袋」，意思一樣嗎？', o: ['不一樣：一個是東西，一個是量詞', '完全一樣', '都是量詞', '都是動詞'] },
+    { q: '「旋律在我耳邊跳舞」用了什麼修辭？', o: ['擬人（把東西寫得像人）', '譬喻（像……一樣）', '設問', '排比'] }
+  ] }
+] };
+const RV_SOC4 = { id: 'soc4', icon: '🌏', name: '社會 4 上', sub: '第 4、5 單元：多元文化、節慶和生命禮俗', units: [
+  { id: 'culture', name: '🧑‍🤝‍🧑 語言、名字、服飾、飲食', qs: [
+    { q: '台灣日常生活中會用到哪些語言？', o: ['國語、閩南語、客家語、原住民族語都有', '只有國語', '只有英語', '只有閩南語'] },
+    { q: '學習其他族群的語言，最主要的好處是什麼？', o: ['更了解他們的文化，也更好溝通', '可以拿來炫耀', '可以不用上學', '可以少講話'] },
+    { q: '和不同族群的朋友一起聊天，最好用什麼語言？', o: ['大家都聽得懂的語言', '只有自己會的語言', '不要說話', '越難越好的語言'] },
+    { q: '下面哪一句話是正確的？', o: ['不是每一位原住民族的名字都有姓', '台灣每個人的名字都有姓', '漢人一定只能跟爸爸姓', '名字都沒有意思'], why: '有些原住民族會把爸爸或媽媽的名字接在自己的名字後面（親子連名）。' },
+    { q: '漢人取名字，常常會放進什麼？', o: ['長輩的祝福和期望', '天氣', '當天吃的菜', '家裡的門牌號碼'] },
+    { q: '客家傳統服飾是哪一種？', o: ['樸素的藍衫', '鮮豔有很多刺繡的衣服', '和服', '西裝'], why: '色彩鮮豔、刺繡繁複的是原住民族傳統服飾。' },
+    { q: '原住民族的傳統服飾有什麼特色？', o: ['用自然材料、刺繡多、顏色鮮豔', '全部都是黑色', '都是塑膠做的', '跟西裝一樣'] },
+    { q: '各族群的服飾為什麼不一樣？', o: ['因為生活環境和需要不同', '因為大家亂穿', '因為要比賽', '因為天天都要換'] },
+    { q: '「炒粄條」是哪個族群常見的米食？', o: ['客家', '原住民族', '西方國家', '日本'] },
+    { q: '「竹筒飯」是哪個族群有特色的食物？', o: ['原住民族', '客家', '閩南', '法國'] },
+    { q: '閩南的「碗粿」主要是用什麼做的？', o: ['米', '麵粉', '馬鈴薯', '玉米'] },
+    { q: '越南河粉、日本壽司出現在台灣，代表什麼？', o: ['台灣有來自不同國家的飲食文化', '台灣沒有自己的食物', '大家都不吃米飯', '這些食物都是台灣發明的'] },
+    { q: '「米漢堡」是把米飯做成漢堡，這是什麼的例子？', o: ['飲食的融合和創新', '傳統祭典', '節日習俗', '服飾文化'] },
+    { q: '每個人喜歡的口味不一樣，主要是因為什麼？', o: ['不同的飲食文化', '牙齒的數量', '身高不同', '住幾樓'] }
+  ] },
+  { id: 'festival', name: '🏮 節慶和生命禮俗', qs: [
+    { q: '「潑水節」是哪個國家的節日？', o: ['緬甸（東南亞）', '日本', '美國', '台灣'] },
+    { q: '台灣過的「耶誕節」原本是從哪裡來的？', o: ['西方文化', '原住民族祭典', '客家習俗', '中秋節'] },
+    { q: '國慶日是幾月幾日？', o: ['10 月 10 日', '1 月 1 日', '9 月 28 日', '12 月 25 日'] },
+    { q: '教師節是幾月幾日？', o: ['9 月 28 日', '10 月 10 日', '5 月 1 日', '1 月 1 日'] },
+    { q: '下面哪一個「不是」漢人過新年的習俗？', o: ['吃月餅', '吃年夜飯', '拿壓歲錢', '到親戚家拜年'], why: '吃月餅是中秋節的習俗。' },
+    { q: '阿美族的「豐年祭」主要是為了什麼？', o: ['感謝收穫', '慶祝新年', '紀念國家', '迎接聖誕老人'] },
+    { q: '漢人寶寶的「抓週」、「收涎」，表示什麼心意？', o: ['對新生命的歡喜和祝福', '要寶寶快點上學', '處罰寶寶', '比賽誰比較快'] },
+    { q: '有些地方 16 歲時「鑽七娘媽亭」，是什麼禮俗？', o: ['成年禮', '婚禮', '新年', '收涎'] },
+    { q: '阿美族的成年禮包括什麼？', o: ['跑步訓練和學傳統歌舞', '抓週', '吃月餅', '拜別父母'] },
+    { q: '「盪秋千」是哪一族的傳統祭儀？', o: ['魯凱族', '阿美族', '客家', '閩南'] },
+    { q: '下面哪一個是傳統漢人婚禮的習俗？', o: ['拜別父母', '鑽七娘媽亭', '盪秋千', '跑步訓練'] },
+    { q: '人們在人生不同階段舉辦儀式，主要是為了什麼？', o: ['祈求祝福和平安，也代表有新的身分', '只是為了熱鬧', '為了收紅包', '為了放假'] },
+    { q: '原住民族的祭典有什麼特色？', o: ['種類很多，每一族都有自己的意義', '每一族都一模一樣', '只在冬天舉辦', '只有一種'] }
+  ] }
+] };
+const RV_ZH1 = { id: 'zh1', icon: '🀄', name: '國語 1 上', sub: '第 1～6 課（可以按 🔊 念題目）', speak: true, autoSay: true, units: [
+  { id: 'l1', name: '👏 第 1 課 拍拍手', qs: [
+    { q: '「拍手」的「拍」，注音是哪一個？', say: '拍手的拍，注音是哪一個？', o: ['ㄆㄞ', 'ㄅㄞ', 'ㄆㄚ', 'ㄆㄞˇ'] },
+    { q: '大家一起（　）球。', say: '大家一起，什麼，球？', o: ['拍', '伯', '怕', '白'] },
+    { q: '這是奶奶的（　）套。', say: '這是奶奶的，什麼，套？', o: ['手', '毛', '丰', '才'] },
+    { q: '講臺（　）站了兩個人。', say: '講臺，什麼，站了兩個人？', o: ['上', '土', '卜', '下'] },
+    { q: '我們在前面的路口（　）轉。', say: '我們在前面的路口，什麼，轉？', o: ['右', '石', '古', '左右'] },
+    { q: '「右」有幾畫？', say: '右，有幾畫？', o: ['5 畫', '4 畫', '6 畫', '3 畫'] },
+    { q: '「拍」有幾畫？', say: '拍，有幾畫？', o: ['8 畫', '7 畫', '6 畫', '9 畫'] },
+    { q: '哪一個字裡面有藏「扌」（手）？', say: '哪一個字裡面有藏提手旁？', o: ['打', '他', '你', '也'] },
+    { q: '你跑步，他（　）跑步。', say: '你跑步，他，什麼，跑步？', o: ['也', '他', '地', '池'] }
+  ] },
+  { id: 'l2', name: '🧸 第 2 課 這是誰的', qs: [
+    { q: '（　）是誰的書？', say: '什麼，是誰的書？', o: ['這', '裡', '那裡', '者'] },
+    { q: '這是（　）的積木。', say: '這是，什麼，的積木？', o: ['我', '找', '戎', '伐'] },
+    { q: '「誰」的注音是哪一個？', say: '誰的注音是哪一個？', o: ['ㄕㄟˊ', 'ㄕㄟˇ', 'ㄙㄟˊ', 'ㄕㄨㄟ'] },
+    { q: '「我」有幾畫？', say: '我，有幾畫？', o: ['7 畫', '6 畫', '8 畫', '5 畫'] },
+    { q: '「這」有幾畫？', say: '這，有幾畫？', o: ['11 畫', '10 畫', '9 畫', '12 畫'] },
+    { q: '哪一個字有「口」？', say: '哪一個字有口？', o: ['叫', '抓', '把', '挖'] },
+    { q: '他分（　）三個積木，真好！', say: '他分，什麼，三個積木，真好？', o: ['到', '倒', '道', '刀'] },
+    { q: '「的」和「拍」都有哪一個部件？', say: '的和拍，都有哪一個部件？', o: ['白', '日', '手', '口'] }
+  ] },
+  { id: 'l3', name: '🌳 第 3 課 秋千', qs: [
+    { q: '「月」加「月」變成什麼字？', say: '月加月，變成什麼字？', o: ['朋', '明', '服', '肚'] },
+    { q: '「禾」加「火」變成什麼字？', say: '禾加火，變成什麼字？', o: ['秋', '秀', '伙', '和'] },
+    { q: '「氵」加「每」變成什麼字？', say: '三點水加每，變成什麼字？', o: ['海', '梅', '悔', '敏'] },
+    { q: '好朋友（　）我一起盪秋千。', say: '好朋友，什麼，我一起盪秋千？', o: ['陪', '倍', '賠', '培'] },
+    { q: '「高」有幾畫？', say: '高，有幾畫？', o: ['10 畫', '9 畫', '11 畫', '8 畫'] },
+    { q: '「山」有幾畫？', say: '山，有幾畫？', o: ['3 畫', '2 畫', '4 畫', '5 畫'] },
+    { q: '哪一個字裡面有「山」？', say: '哪一個字裡面有山？', o: ['岩', '海', '秋', '和'] },
+    { q: '「大海」的「海」，注音是哪一個？', say: '大海的海，注音是哪一個？', o: ['ㄏㄞˇ', 'ㄏㄞˋ', 'ㄏㄚˇ', 'ㄏㄟˇ'] }
+  ] },
+  { id: 'l4', name: '🐸 第 4 課 大個子，小個子', qs: [
+    { q: '一（　）大青蛙。', say: '一，什麼，大青蛙？', o: ['隻', '本', '杯', '件'] },
+    { q: '一（　）課本。', say: '一，什麼，課本？', o: ['本', '隻', '杯', '朵'] },
+    { q: '池塘裡有一隻大青（　）。', say: '池塘裡有一隻大青，什麼？', o: ['蛙', '哇', '娃', '佳'] },
+    { q: '大家玩得好開（　）。', say: '大家玩得好開，什麼？', o: ['心', '新', '信', '星'] },
+    { q: '小朋友手（　）手，一起走。', say: '小朋友手，什麼，手，一起走？', o: ['拉', '位', '垃', '啦'] },
+    { q: '「課」有幾畫？', say: '課，有幾畫？', o: ['15 畫', '14 畫', '12 畫', '16 畫'] },
+    { q: '「開」和「們」都有哪一個部件？', say: '開和們，都有哪一個部件？', o: ['門', '口', '人', '日'] },
+    { q: '「矮」的注音是哪一個？', say: '矮的注音是哪一個？', o: ['ㄞˇ', 'ㄞˋ', 'ㄚˇ', 'ㄟˇ'] }
+  ] },
+  { id: 'l5', name: '⚖️ 第 5 課 比一比', qs: [
+    { q: '「早上」的相反是什麼？', say: '早上的相反是什麼？', o: ['晚上', '上面', '門外', '山上'] },
+    { q: '「門裡」的相反是什麼？', say: '門裡的相反是什麼？', o: ['門外', '門口', '晚上', '裡面'] },
+    { q: '「不同」的意思跟哪一個一樣？', say: '不同的意思，跟哪一個一樣？', o: ['不一樣', '一樣', '同學', '不要'] },
+    { q: '「日」加「十」變成什麼字？', say: '日加十，變成什麼字？', o: ['早', '旦', '田', '白'] },
+    { q: '「主」拿掉上面的一點，變成什麼字？', say: '主，拿掉上面的一點，變成什麼字？', o: ['王', '玉', '三', '土'] },
+    { q: '「什麼」的「什」，注音是哪一個？', say: '什麼的什，注音是哪一個？', o: ['ㄕㄣˊ', 'ㄕˊ', 'ㄕㄣ', 'ㄙㄣˊ'] },
+    { q: '「晚」有幾畫？', say: '晚，有幾畫？', o: ['11 畫', '10 畫', '12 畫', '9 畫'] },
+    { q: '照樣寫：比一比 → 看（　）看', say: '照樣寫，比一比，看，什麼，看？', o: ['一', '二', '了', '又'] }
+  ] },
+  { id: 'l6', name: '🌼 第 6 課 小路', qs: [
+    { q: '天上的（　）雲，一朵又一朵。', say: '天上的，什麼，雲，一朵又一朵？', o: ['白', '百', '日', '自'] },
+    { q: '一（　）小花。', say: '一，什麼，小花？', o: ['朵', '垛', '隻', '本'] },
+    { q: '小狗（　）在小路上。', say: '小狗，什麼，在小路上？', o: ['走', '起', '赴', '足'] },
+    { q: '（　）這一頭走到那一頭。', say: '什麼，這一頭走到那一頭？', o: ['從', '徒', '後', '往'] },
+    { q: '「長大」的「長」，注音是哪一個？', say: '長大的長，注音是哪一個？', o: ['ㄓㄤˇ', 'ㄔㄤˊ', 'ㄓㄤ', 'ㄔㄤˇ'] },
+    { q: '「長頸鹿」的「長」，注音是哪一個？', say: '長頸鹿的長，注音是哪一個？', o: ['ㄔㄤˊ', 'ㄓㄤˇ', 'ㄔㄤ', 'ㄓㄤˋ'] },
+    { q: '「言」加「兌」變成什麼字？', say: '言加兌，變成什麼字？', o: ['說', '話', '讀', '脫'] },
+    { q: '哪一個字裡面有「木」？', say: '哪一個字裡面有木？', o: ['樹', '說', '走', '路'] },
+    { q: '小鳥在樹上唱歌，小狗（　）在樹下唱歌。', say: '小鳥在樹上唱歌，小狗，什麼，在樹下唱歌？', o: ['也', '他', '池', '地'] }
+  ] }
+] };
+
+const REVIEW_SUBJ = [RV_MATH4, RV_ZH4, RV_SCI4, RV_SOC4, RV_ZH1];
 
 /* ===== 🏃 操場賽跑 =====
    照片參考：學校操場的藍色跑道（深藍、淺藍交錯，白線分道）。
@@ -33603,7 +33977,7 @@ const AWAY_GAMES = [
   ['🎬', '看電影', 'cinema', () => openMoviePicker()],
   ['🕹️', '打地鼠', 'uncle', () => openMoleGame()], ['🏎️', '賽車', 'uncle', () => openKart()], ['🖥️', '打磚塊', 'uncle', () => openBrickGame()],
   ['🐮', '照顧小牛小羊', 'grandma', () => openFarmGame()],
-  ['📝', '小考', 'school', () => openQuizGame()], ['🔤', '注音小遊戲', 'school', () => openZhuyinGame()], ['🏃', '跑步大會', 'school', () => openRunMeet()], ['🏃‍♀️', '大隊接力', 'school', () => openRelay()],
+  ['📝', '小考', 'school', () => openQuizGame()], ['📚', '期末複習', 'school', () => openReview()], ['🔤', '注音小遊戲', 'school', () => openZhuyinGame()], ['🏃', '跑步大會', 'school', () => openRunMeet()], ['🏃‍♀️', '大隊接力', 'school', () => openRelay()],
   ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
   ['🔎', '幫忙找書', 'library', () => openShelfGame()],
   ['🚓', '一起抓小偷', 'police', () => openCopChase()], ['🛣️', '高速公路追小偷', 'police', () => openHighwayChase()], ['🔍', '小偵探破案', 'police', () => openDetective()], ['🛏️', '病房照顧', 'hospital', () => openWard()], ['👶', '新生兒室小護士', 'hospital', () => openNursery()],
@@ -33638,7 +34012,7 @@ function quickPlay(g) {
 const QG_CATS = [['mine', '⭐', '我的'], ['fest', '🎉', '節日'], ['move', '🏃', '動一動'], ['brain', '🧠', '動動腦'], ['care', '🐾', '照顧'], ['work', '👮', '當小幫手'], ['make', '🎨', '做做看'], ['out', '🗺️', '出門逛逛']];
 const QG_CAT_OF = {
   move: ['大隊接力', '打雪仗', '彈弓丟蘋果', '水槍射泡泡', '彈珠台', '踢板', '跟著做動作', '節奏跆拳道', '對打（練習／比賽）', '水槍大戰', '打地鼠', '賽車', '打磚塊', '跑步大會', '籃球比賽', '投籃機', '躲避球', '桌球', '跑步機', '舉啞鈴', '飛輪', '跳箱', '瑜珈', '賽車場比賽', '世界闖關', '圓圓接水果', '撈金魚', '釣魚', '拍蝴蝶', '開飛機', '潛水撿寶', '跳水'],
-  brain: ['翻牌配對', '杯子躲貓貓', '拼圖', '字母找找看', '英文單字', '小一國字', '小一英文', '小考', '注音小遊戲', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
+  brain: ['期末複習', '翻牌配對', '杯子躲貓貓', '拼圖', '字母找找看', '英文單字', '小一國字', '小一英文', '小考', '注音小遊戲', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
   care: ['寵物收集模擬器', '寵物運動會', '照顧小牛小羊', '病房照顧', '新生兒室小護士', '小醫生', '救援任務'],
   work: ['一起抓小偷', '高速公路追小偷', '滅火任務', '空服員送餐', '餐廳打工', '甜點店大亨', '銀行存錢', '洗車'],
   make: ['換裝走秀', '烤餅乾', '疊疊鬆餅', '卡拉OK小舞台', '改裝我的車', '新家大採購（姊姊）', '新家大採購（小一）', '看房子・買房子', '故事扮演'],
