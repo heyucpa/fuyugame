@@ -21,6 +21,9 @@ const path = require('path');
       const L = []; parMenu(L, 'mom'); o.momMenu = L.some(([t]) => new RegExp('找' + S.name + '玩').test(t));
       sibPlay('snack'); await w(200); o.play = /餅乾/.test(document.getElementById('vevScene').textContent); document.querySelectorAll('#vevScene').forEach(x => x.remove());
       G.away = { place: 'sky', idx: 0 }; sibSkyGreet('sky'); o.greetFlag = G.sibGreet === 1; await w(1800); o.greet = !!document.getElementById('vevScene') && /新房間|你來啦/.test(document.getElementById('vevScene').textContent); document.querySelectorAll('#vevScene').forEach(x => x.remove()); G.away = null;
+      G.sibGreet = 1; travelArrive('sky', 2); await w(2500); document.querySelectorAll('#vevScene,#tripLayer,#showcase').forEach(x => x.remove()); $('#modal').hidden = true; await w(600);
+      o.room = new RegExp(S.name + '的房間').test(curRoom().name) && host.n && host.n.id === 'sib' && hostMenuEntries().some(e => /一起畫畫/.test(e[0])) && !/猴子/.test(hostChatLine());
+      goHome(); await w(300); $('#modal').hidden = true;
       saveGame(); const raw = JSON.parse(localStorage.getItem(SAVE_KEY)); o.save = raw.sibMoved === 1 && normalizeSave(Object.assign({}, raw, { sibMoved: 'x' })).sibMoved == null;
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
