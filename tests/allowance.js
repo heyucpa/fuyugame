@@ -29,13 +29,13 @@ const { chromium } = require('playwright');
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
     out.oldUp = normalizeSave(Object.assign({}, raw, { allow: { on: true, day: 0, amt: 3000, paid: 'x' } })).allow.amt;
     out.parentKept = normalizeSave(Object.assign({}, raw, { allow: { on: true, day: 0, amt: 3000, paid: 'x', v2: 1, v3: 1 } })).allow.amt;
-    out.parent5000 = normalizeSave(Object.assign({}, raw, { allow: { on: true, day: 0, amt: 5000, paid: 'x', v2: 1, v3: 1, v4: 1, v5: 1, v6: 1 } })).allow.amt;   // 11/29 之後家長調的照家長的
+    out.parent5000 = normalizeSave(Object.assign({}, raw, { allow: { on: true, day: 0, amt: 5000, paid: 'x', v2: 1, v3: 1, v4: 1, v5: 1, v6: 1, v7: 1 } })).allow.amt;   // 11/29 之後家長調的照家長的
     { const k3 = Date.now(); G.allow = { on: true, day: 0, amt: 100000, paid: (d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`)(new Date(k3 - 3 * 864e5)), daily: true, v2: 1, v3: 1, v4: 1, v5: 1 }; G.openGift = G.openGift || 1; G.bells = 0; bankState().sav = 0; const b3 = G.bells; openAllowanceBox(); const ob = [...document.querySelectorAll('#modalCard button')].find(x => /打開/.test(x.textContent)); ob && ob.click(); out.keep3 = G.bells - b3; document.getElementById('modal').hidden = true;
       G.allow.paid = (d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`)(new Date(k3 - 20 * 864e5)); G.bells = 0; bankState().sav = 0; const b4 = G.bells; openAllowanceBox(); const ob2 = [...document.querySelectorAll('#modalCard button')].find(x => /打開/.test(x.textContent)); ob2 && ob2.click(); out.keepMax = G.bells - b4; document.getElementById('modal').hidden = true; }
     // 改成每天送：新存檔每天、舊存檔（沒 v3）換成每天 10,000 一次；家長改回每週會留著
     out.newDaily = allowDefault().daily === true;
-    const mig = normalizeSave(Object.assign({}, raw, { allow: { on: true, day: 3, amt: 5000, paid: '2026-1-4', v2: 1 } })).allow; out.migDaily = mig.daily === true && mig.amt === 10000 && mig.v3 === 1 && mig.v6 === 1;   // 11/29：舊存檔換成每天 50,000
-    const kept = normalizeSave(Object.assign({}, raw, { allow: { on: true, day: 3, amt: 5000, paid: 'x', daily: false, v2: 1, v3: 1, v4: 1, v5: 1, v6: 1 } })).allow; out.weeklyKept = kept.daily === false && kept.amt === 5000;
+    const mig = normalizeSave(Object.assign({}, raw, { allow: { on: true, day: 3, amt: 5000, paid: '2026-1-4', v2: 1 } })).allow; out.migDaily = mig.daily === true && mig.amt === 50000 && mig.v3 === 1 && mig.v7 === 1;   // 11/29：舊存檔換成每天 50,000
+    const kept = normalizeSave(Object.assign({}, raw, { allow: { on: true, day: 3, amt: 5000, paid: 'x', daily: false, v2: 1, v3: 1, v4: 1, v5: 1, v6: 1, v7: 1 } })).allow; out.weeklyKept = kept.daily === false && kept.amt === 5000;
     // 每天送：今天領過就不再送，明天（paid 是昨天）又會來
     G.bells = 0; bankState().sav = 0; G.allow = { on: true, day: 0, amt: 10000, paid: today(), daily: true, v2: 1, v3: 1 }; out.dailyPaidToday = !allowanceWanted();
     const y = new Date(); y.setDate(y.getDate() - 1); G.allow.paid = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`; out.dailyDue = allowanceWanted();
@@ -45,7 +45,7 @@ const { chromium } = require('playwright');
     G.bells = 0; bankState().sav = 0; [...document.querySelectorAll('#modalCard button')].find(x => /儲存/.test(x.textContent)).click(); out.savedWeekly = G.allow.daily === false && !allowanceWanted();
     return out; });
   console.log(JSON.stringify(r), errs);
-  console.log(r.newAmt === 10000 && r.oldUp === 10000 && r.parentKept === 10000 && r.parent5000 === 5000 && r.keep3 === 300000 && r.keepMax === 500000 ? '✅ 預設 10,000（家長 12/10）、沒玩的日子最多存 5 天 正確' : '❌ 預設零用錢不對');   // 11/29：舊存檔一次換成每天 50,000
+  console.log(r.newAmt === 50000 && r.oldUp === 50000 && r.parentKept === 50000 && r.parent5000 === 5000 && r.keep3 === 300000 && r.keepMax === 500000 ? '✅ 預設 50,000（家長 12/10）、沒玩的日子最多存 5 天 正確' : '❌ 預設零用錢不對');   // 11/29：舊存檔一次換成每天 50,000
   const d = ['newDaily', 'migDaily', 'weeklyKept', 'dailyPaidToday', 'dailyDue', 'dailyGot', 'freqSel', 'dayShown', 'savedWeekly'];
   console.log(d.every(k => r[k]) && !errs.length ? '✅ 每天送零用錢正確' : '❌ 每天送零用錢不對 ' + d.filter(k => !r[k]).join(','));
   await b.close();
