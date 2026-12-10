@@ -2585,6 +2585,7 @@
     try {
       G.inviteId = 'myhouse01'; G.guestbook = [];
       // 妹妹那台：去姊姊家（姊姊的邀請卡編號 myhouse01）→ 送餅乾、選第 0 句
+      INVITE_ON = true;   // 邀請卡在遊戲裡收起來了（家長 12/10），測試照樣測
       var sisInv = cleanInvite(makeInvite()); sisInv.id = 'myhouse01'; sisInv.f = '姊姊';
       G.inviteId = 'littlesis1'; G.inviteFrom = '妹妹';
       walkTrip = function(l, d){ d(); }; G.away = null; visitFriend(sisInv);

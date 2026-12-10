@@ -4,6 +4,8 @@ const HOUSE = 'file://' + (process.env.HOUSE_DIR || '/home/user/fuyugame') + '/h
 const IPAD = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 (async()=>{
   const b = await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-sandbox']});
+
+  { const _nc = b.newContext.bind(b); b.newContext = async (...a) => { const c = await _nc(...a); await c.addInitScript(() => { try { localStorage.setItem('myHouse_inviteOn', '1'); } catch (e) {} }); return c; }; }   // 邀請卡收起來了：測試裡打開
   const ctx = await b.newContext({viewport:{width:1100,height:760}}); const p = await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
   await p.goto(HOUSE); await p.waitForTimeout(1500); try{await p.getByText('跳過').click({timeout:1500});}catch(e){} await p.waitForTimeout(800);
   const r = await p.evaluate(async()=>{

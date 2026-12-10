@@ -17981,7 +17981,7 @@ function openTravelMenu() {
     card.appendChild(tb);
   }
   if (loadInvites().length) { const rn = el('button', 'big alt', '✏️ 朋友家的名字寫錯了？'); rn.onclick = () => openInviteRename(); card.appendChild(rn); }
-  const row = el('div', 'invite-row');
+  const row = el('div', 'invite-row'); if (!INVITE_ON) row.hidden = true;
   const mk = el('button', 'big alt', '💌 做邀請卡');
   mk.onclick = openInviteMaker;
   const pst = el('button', 'big alt', '📥 收到邀請卡');
@@ -18129,13 +18129,17 @@ function sendByMail(subject, text, link) {
 }
 function inviteLink(code) { return location.href.split('#')[0] + '#visit=' + code; }
 function inviteDate(at) { const d = new Date(at || 0); return at ? `${d.getMonth() + 1}/${d.getDate()}` : '—'; }
-function loadInvites() {
+/* 🙈 家長 12/10：姊姊／妹妹的家（邀請卡）她們沒什麼在玩 → 先收起來：出門選單、朋友島、剪貼簿提示都不出現。
+   收到的邀請卡還留在這台（myHouse_invites），要再打開把 INVITE_ON 改成 true。 */
+var INVITE_ON = (() => { try { return localStorage.getItem('myHouse_inviteOn') === '1'; } catch (e) { return false; } })();   // 平常關著；測試（或家長想再打開）可以設 myHouse_inviteOn = 1
+function loadInvites() { return INVITE_ON ? loadInvitesRaw() : []; }
+function loadInvitesRaw() {
   try { const l = JSON.parse(localStorage.getItem(INVITE_KEY) || '[]'); return Array.isArray(l) ? l.map(cleanInvite).filter(Boolean) : []; } catch (e) { return []; }
 }
 function saveInvite(inv) {
   // 同一個人（同一個存檔編號）寄來的新卡蓋掉舊卡；舊的卡沒有編號，就看寄件人＋名字
   const same = x => inv.id ? x.id === inv.id : (!x.id && inviteWho(x) === inviteWho(inv) && x.n === inv.n);
-  const list = loadInvites().filter(x => !same(x));
+  const list = loadInvitesRaw().filter(x => !same(x));
   list.unshift(inv);
   try { localStorage.setItem(INVITE_KEY, JSON.stringify(list.slice(0, INVITE_MAX))); return true; } catch (e) { return false; }
 }
@@ -33912,7 +33916,7 @@ const CLIP_PILL_KEY = 'myHouse_clipPill';
 function clipPillGet() { try { return Object.assign({ last: 0, muteUntil: 0, ignored: 0 }, JSON.parse(localStorage.getItem(CLIP_PILL_KEY) || '{}')); } catch (e) { return { last: 0, muteUntil: 0, ignored: 0 }; } }
 function clipPillSet(patch) { try { localStorage.setItem(CLIP_PILL_KEY, JSON.stringify(Object.assign(clipPillGet(), patch))); } catch (e) {} }
 function showClipPill(awayMs) {
-  if (!isIosApp() || !(navigator.clipboard && navigator.clipboard.readText) || document.getElementById('clipInvite')) return;
+  if (!INVITE_ON || !isIosApp() || !(navigator.clipboard && navigator.clipboard.readText) || document.getElementById('clipInvite')) return;
   const st = clipPillGet(), now = Date.now();
   if (awayMs != null && (awayMs < 5000 || awayMs > 15 * 60000)) return;
   if (st.done) return;

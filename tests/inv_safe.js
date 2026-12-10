@@ -1,6 +1,8 @@
 const { chromium } = require('playwright');
 (async()=>{
   const b = await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-sandbox']});
+
+  { const _nc = b.newContext.bind(b); b.newContext = async (...a) => { const c = await _nc(...a); await c.addInitScript(() => { try { localStorage.setItem('myHouse_inviteOn', '1'); } catch (e) {} }); return c; }; }   // 邀請卡收起來了：測試裡打開
   const ctx = await b.newContext({viewport:{width:1100,height:700}});
   const p = await ctx.newPage();
   const errs=[]; p.on('pageerror',e=>errs.push(e.message));

@@ -5,6 +5,8 @@ const path = require('path');
 const IPAD = 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+
+  { const _nc = b.newContext.bind(b); b.newContext = async (...a) => { const c = await _nc(...a); await c.addInitScript(() => { try { localStorage.setItem('myHouse_inviteOn', '1'); } catch (e) {} }); return c; }; }   // 邀請卡收起來了：測試裡打開
   // 先在另一個存檔做一張邀請卡（姊姊的）
   const c1 = await b.newContext({ viewport: { width: 1100, height: 820 } }); const p1 = await c1.newPage();
   await p1.goto('file://' + path.resolve(__dirname, '../house.html')); await p1.waitForTimeout(1500);

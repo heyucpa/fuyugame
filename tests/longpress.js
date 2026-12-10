@@ -3,6 +3,8 @@ const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+
+  { const _nc = b.newContext.bind(b); b.newContext = async (...a) => { const c = await _nc(...a); await c.addInitScript(() => { try { localStorage.setItem('myHouse_inviteOn', '1'); } catch (e) {} }); return c; }; }   // 邀請卡收起來了：測試裡打開
   const p = await (await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
   await p.goto('file://' + path.resolve(__dirname, '../house.html')); await p.waitForTimeout(1500);
