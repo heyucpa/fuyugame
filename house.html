@@ -17394,7 +17394,7 @@ function hostMenuEntries() {
   }
   if (host.n.id === 'teacher') {
     list.push(['🔔 上課（點名、數學、美勞、午睡）', openLessonMenu]);
-    list.push(['📝 來小考', openQuizGame]); list.push(['📚 期末複習（數學、國語、自然、社會）', openReview]);
+    list.push(['📝 來小考', openQuizGame]); list.push(['📚 期末複習（小一、小四的考試題目）', openReview]);
     list.push(['🔤 注音小遊戲', openZhuyinGame]);
     list.push(['🀄 小一國字', openHanziGame]);
     list.push(['🔤 小一英文（妹妹）', openKidEnGame]);
@@ -25315,14 +25315,19 @@ function rvUnitQs(S, U) {   // 這個單元的題目：固定題＋亂數題（�
 function rvFindQ(id) { for (const S of REVIEW_SUBJ) for (const U of S.units) { const qs = rvUnitQs(S, U); const q = qs.find(x => x.id === id); if (q) return q; } return null; }
 function openReview() {
   const R = rvState(), nWrong = Object.keys(R.wrong).filter(id => rvFindQ(id)).length;
-  const items = REVIEW_SUBJ.map(S => [`${S.icon} ${S.name}`, S.sub, () => openReviewSubject(S)]);
+  const items = [['🧒 小一', '國語 1 上（第 1～6 課）', () => openReviewGrade(0)], ['👧 小四', '數學、國語、自然、社會 4 上', () => openReviewGrade(1)]];   // 家長 12/10：先選年級，一眼就看到小一、小四
   if (nWrong) items.push([`📒 錯題本（${nWrong} 題）`, '專門練上次答錯的', () => playReview(null, null)]);
-  gamePicker('📚 期末複習', '要複習哪一科？題目是照課本單元自己出的新題目，答錯會告訴你為什麼。', items);
+  gamePicker('📚 期末複習', '要考哪一個年級的題目？題目是照課本單元自己出的新題目，答錯會告訴你為什麼。', items);
+}
+function openReviewGrade(k) {
+  const [nm, subs] = RV_GRADES[k], L = subs();
+  if (L.length === 1) { openReviewSubject(L[0]); return; }
+  gamePicker(`📚 ${nm}`, '要複習哪一科？', L.map(S => [`${S.icon} ${S.name}`, S.sub, () => openReviewSubject(S)]).concat([['⬅️ 換年級', '', () => openReview()]]));
 }
 function openReviewSubject(S) {
   const R = rvState();
   gamePicker(`${S.icon} ${S.name}`, '選一個單元，或全部混在一起考！', S.units.map(U => [U.name, R.best[`${S.id}.${U.id}`] != null ? `最好 ${R.best[`${S.id}.${U.id}`]} / ${REVIEW_N}` : U.sub || '還沒考過', () => playReview(S, U)])
-    .concat([['🎲 全部混在一起', '每個單元都有', () => playReview(S, 'all')], ['⬅️ 換一科', '', () => openReview()]]));
+    .concat([['🎲 全部混在一起', '每個單元都有', () => playReview(S, 'all')], ['⬅️ 回上一頁', '', () => openReview()]]));
 }
 function rvShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function playReview(S, U, opt) {

@@ -10,7 +10,9 @@ const path = require('path');
     try {
       G.guide = 'done'; close(); speak = () => true; G.review = {};
       openReview(); await w(50); const t1 = document.getElementById('modalCard').textContent;
-      o.menu = ['數學 4 上', '國語 4 上', '自然 4 上', '社會 4 上', '國語 1 上'].every(x => t1.includes(x)) && !/錯題本/.test(t1);
+      o.menu = /小一/.test(t1) && /小四/.test(t1) && !/錯題本/.test(t1);
+      close(); openReviewGrade(1); await w(50); const t4 = document.getElementById('modalCard').textContent; o.grade4 = ['數學 4 上', '國語 4 上', '自然 4 上', '社會 4 上'].every(x => t4.includes(x));
+      close(); openReviewGrade(0); await w(50); o.grade1 = /第 1 課/.test(document.getElementById('modalCard').textContent);
       close(); playReview(RV_MATH4, RV_MATH4.units[0]); await w(50);
       o.chart = !!document.querySelector('.rv-chart svg polyline') && playReview.test.pool.length === 10;
       close(); playReview(RV_ZH1, RV_ZH1.units[0]); await w(50);
