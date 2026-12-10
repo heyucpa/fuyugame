@@ -14,7 +14,7 @@ const path = require('path');
       const t0 = Date.now(); for (let i = 0; i <= 15 * 60 + 2; i++) restTick(t0 + i * 1000, true);
       const ov = document.getElementById('restOverlay');
       o.locked = resting && ov && !ov.hidden && ov.dataset.mode === 'day';
-      o.dadSays = /爸爸/.test(ov.querySelector('.rest-title').textContent) && /改天再玩/.test(ov.querySelector('.rest-tips').textContent) && /明天見/.test(ov.querySelector('.rest-time').textContent);
+      o.dadSays = /爸爸/.test(ov.querySelector('.rest-title').textContent) && /改天再玩/.test(ov.querySelector('.rest-tips').textContent) && /掰掰/.test(ov.querySelector('.rest-time').textContent);
       o.pic = !!ov.querySelector('.rest-pic canvas');
       o.untilMidnight = restState().restUntil === restMidnight(t0 + 900000);
       restTick(t0 + 1000 * 2000, true); o.stillLocked = resting;
