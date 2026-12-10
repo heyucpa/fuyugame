@@ -2620,6 +2620,7 @@ const ACTIVITIES = {
   fish: { label: '🐟 看金魚', name: '看金魚', fx: '💦', lines: ['金魚游來游去', '小金魚你好～', '吐泡泡好可愛', '要不要吃飼料呀？'] },
   globe: { label: '🌏 轉地球儀', name: '轉地球儀', fx: '🌏', lines: ['台灣在這裡！', '好想去旅行～', '地球轉呀轉', '日本好近喔', '海好大好大'] },
   toys: { label: '🧸 玩玩具', name: '玩玩具', fx: '🧸', lines: ['玩具好好玩！', '積木疊好高～', '玩完要收好喔', '來玩扮家家酒'] },
+  momhug: { label: '🤗 抱抱媽媽的雕像', name: '抱抱雕像', fx: '💗', lines: ['不管發生什麼事，媽媽都最愛你！', '紀錄不見了也沒關係，媽媽一直都在', '抱抱～好溫暖', '媽媽說：你是我最棒的寶貝', '我也最愛媽媽了！', '有媽媽在，什麼都不怕'] },   // 🎁 媽媽的抱抱雕像（家長 12/10）
   hug: { label: '🤗 抱抱熊熊', name: '抱抱熊熊', fx: '💗', lines: ['熊熊抱抱～', '軟綿綿的', '熊熊是我的好朋友', '晚安熊熊'] },
   wash: { label: '🧼 洗手', name: '洗手', fx: '💦', sound: 'bath', lines: ['洗手手，搓搓搓', '洗乾淨了！', '手心手背都要洗', '吃飯前要洗手'] },
   laundry: { label: '👕 洗衣服', name: '洗衣服', fx: '💦', lines: ['衣服洗得香香的', '轟隆轟隆轉～', '幫忙做家事！', '襪子要翻過來'] },
@@ -2648,6 +2649,7 @@ const ACTIVITIES = {
 };
 // 家具 → 可以做的事
 const FURNITURE_ACT = {
+  hug_statue: 'momhug',   // 🎁 媽媽的抱抱雕像
   piano: 'piano', tv: 'tv', bookshelf: 'read', wall_shelf: 'read', desk: 'study', easel: 'paint',
   kitchen: 'cook', stove: 'cook', fridge: 'snack', cupboard: 'dishes', dining_table: 'dishes',
   dresser: 'mirror', wardrobe: 'dress', coat_rack: 'dress', fishtank: 'fish', globe: 'globe',
@@ -5888,6 +5890,13 @@ FURNITURE.push(
     x.price = scaledPrice(x.price);
   }));
 })();
+/* 🎁 媽媽的抱抱雕像（家長 12/10：補償禮物裡的隱藏驚喜）：白色石雕，媽媽抱著小可愛，上面一顆粉紅愛心。商店買不到、不能賣，點了會「抱抱雕像」 */
+FURNITURE.push({ id: 'hug_statue', name: '媽媽的抱抱雕像', price: 0, theme: 'cute', w: 1, d: 1, gift: true, parts: [
+  { x: .08, y: .08, w: .84, d: .84, z: 0, h: 12, c: '#d8d0c4' }, { x: .12, y: .12, w: .76, d: .76, z: 12, h: 3, c: '#e9e2d6' },
+  { x: .44, y: .3, w: .3, d: .32, z: 15, h: 36, c: '#f4efe6' }, { k: 'ball', x: .6, y: .46, z: 58, r: 9, c: '#faf6ee' }, { k: 'ball', x: .64, y: .52, z: 62, r: 8, c: '#ece4d6' },
+  { x: .22, y: .44, w: .24, d: .26, z: 15, h: 22, c: '#f4efe6' }, { k: 'ball', x: .34, y: .58, z: 42, r: 7, c: '#faf6ee' },
+  { x: .3, y: .42, w: .3, d: .12, z: 30, h: 5, c: '#ece4d6' }, { k: 'ball', x: .48, y: .48, z: 76, r: 5, c: '#ff8fb3' }
+] });
 const FURN_BY_ID = Object.fromEntries(FURNITURE.map(f => [f.id, f]));
 /* ===== 🎃 節日活動（依照真實日期）=====
    節日期間商店最上面有「限定」：家具、頭飾、糖果；動物朋友會打扮來玩。
@@ -21344,9 +21353,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { try
 const COMP_GIFT_BELLS = 300000, COMP_GIFT_FURN = ['cute_bed', 'sofa', 'cute_rug', 'dining_table', 'dining_chair', 'dining_chair', 'bookshelf', 'piano', 'tv', 'lamp', 'star_lamp', 'teddy', 'toybox', 'dresser', 'desk', 'plant_l', 'flower_vase', 'fridge', 'kitchen'];
 function giveCompGift() {
   if (G.giftComp) { toast('🎁 這個存檔已經送過補償禮物了'); return false; }
-  const got = COMP_GIFT_FURN.filter(id => FURN_BY_ID[id]); got.forEach(id => addItem(id)); addBells(COMP_GIFT_BELLS); G.giftComp = 1; saveGame(); refreshTop();
+  const got = COMP_GIFT_FURN.filter(id => FURN_BY_ID[id]); addItemQuiet = true; try { got.forEach(id => addItem(id)); } finally { addItemQuiet = false; } addBells(COMP_GIFT_BELLS);   // 20 樣一次給：不要一件一件跳「新的！」 G.giftComp = 1; saveGame(); refreshTop();
   try { Sound.play('fanfare'); showcase(el('div', 'magic-pic', '🎁'), '爸爸媽媽送你一份大禮物！', `💰 ${fmt(COMP_GIFT_BELLS)} 元，還有 ${got.length} 樣家具（床、沙發、鋼琴、電視、書櫃、小熊…），都放進「📦 我的東西」了！`, { head: '🎁 驚喜！' }); } catch (e) { toast('🎁 收到爸爸媽媽的大禮物！'); }
-  try { renderTab(); } catch (e) {} return true;
+  try { renderTab(); } catch (e) {}
+  setTimeout(() => {   // 🎁 隱藏驚喜：箱子底下還有一個東西
+    try { document.querySelectorAll('#showcase').forEach(x => x.remove()); } catch (e) {}
+    addItemQuiet = true; try { addItem('hug_statue'); } finally { addItemQuiet = false; } G.noSell = G.noSell || {}; G.noSell.hug_statue = (G.noSell.hug_statue || 0) + 1; saveGame();
+    try { Sound.play('fanfare'); showcase(renderThumb(FURN_BY_ID.hug_statue, 130), '咦？箱子底下還有一個東西……', '是「媽媽的抱抱雕像」！媽媽說：「不管發生什麼事，媽媽都最愛你。」擺在房間裡，想媽媽的時候就去抱抱它吧！', { head: '💗 隱藏的禮物' }); } catch (e) { toast('💗 收到「媽媽的抱抱雕像」！'); }
+    try { renderTab(); } catch (e) {} }, 4500);
+  return true;
 }
 function openParentReport() {
   playLogSave(); const card = plainModalCard(); closeGameWindow(); card.innerHTML = '';
