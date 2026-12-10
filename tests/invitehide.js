@@ -8,12 +8,20 @@ const path = require('path');
   const o = await p.evaluate(async () => {
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
     try {
-      G.guide = 'done'; close(); localStorage.removeItem('myHouse_inviteOn');
-      const inv = { v: 1 }; localStorage.setItem(INVITE_KEY, JSON.stringify([]));
-      o.flagOff = INVITE_ON === false && loadInvites().length === 0;
-      openTravelMenu(); await w(50); const tx = document.getElementById('modalCard'); const row = tx.querySelector('.invite-row');
-      o.menuHidden = row && row.hidden && ![...tx.querySelectorAll('button')].some(b => /的家/.test(b.textContent) && /邀請卡/.test(b.textContent));
-      o.guestbookStays = /訪客簿/.test(tx.textContent); close();
+      G.guide = 'done'; close(); localStorage.removeItem('myHouse_inviteOn'); speak = () => true;
+      const inv0 = cleanInvite(makeInvite()); inv0.id = 'sistest1'; inv0.f = '姊姊'; localStorage.setItem(INVITE_KEY, JSON.stringify([inv0]));
+      o.flagOff = INVITE_ON === false && loadInvites().length === 1;
+      openTravelMenu(); await w(50); const card = document.getElementById('modalCard'); const row = card.querySelector('.invite-row');
+      o.menu = row && row.hidden && /搬家囉/.test(card.textContent) && /訪客簿/.test(card.textContent); close();
+      visitFriend(loadInvites()[0]); await w(200); o.sign = /搬家囉/.test(document.getElementById('vevScene').textContent) && !(G.away && G.away.place === 'friend');
+      const nx = [...document.querySelectorAll('#vevScene button')].find(b => /好！|下一頁/.test(b.textContent)); if (nx) nx.click(); else document.getElementById('vevScene').click(); await w(300);
+      o.goBtn = [...document.querySelectorAll('#modalCard .lv-btn')].some(b => /去爸爸媽媽家找她/.test(b.textContent)); close();
+      delete G.sibMoved; delete G.sibGreet; const S = sibNow(); o.sib = !!S;
+      sibMovedMsg(); o.msg = G.sibMoved === 1 && (G.phone.th[S.id] || []).some(m => /搬回爸爸媽媽家/.test(m[1])); const n1 = G.phone.th[S.id].length; sibMovedMsg(); o.msgOnce = G.phone.th[S.id].length === n1;
+      const L = []; parMenu(L, 'mom'); o.momMenu = L.some(([t]) => new RegExp('找' + S.name + '玩').test(t));
+      sibPlay('snack'); await w(200); o.play = /餅乾/.test(document.getElementById('vevScene').textContent); document.querySelectorAll('#vevScene').forEach(x => x.remove());
+      G.away = { place: 'sky', idx: 0 }; sibSkyGreet('sky'); o.greetFlag = G.sibGreet === 1; await w(1800); o.greet = !!document.getElementById('vevScene') && /新房間|你來啦/.test(document.getElementById('vevScene').textContent); document.querySelectorAll('#vevScene').forEach(x => x.remove()); G.away = null;
+      saveGame(); const raw = JSON.parse(localStorage.getItem(SAVE_KEY)); o.save = raw.sibMoved === 1 && normalizeSave(Object.assign({}, raw, { sibMoved: 'x' })).sibMoved == null;
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
   });

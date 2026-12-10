@@ -6433,6 +6433,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T19:00', title: '👭 姊姊、妹妹搬回爸爸媽媽家了', lines: [
+    ['☁️', '姊姊、妹妹搬回爸爸媽媽家住了！坐直升機去天空島，她會在門口等你、帶你看她的新房間'],
+    ['👭', '在爸爸媽媽家找媽媽，選「找她玩」：一起吃點心、看她的房間、一起畫畫'],
+    ['🏠', '原來的房子還在，門口掛著「搬家囉」的牌子，點一下就能直接去爸爸媽媽家找她']
+  ] },
   { id: '2026-12-10T18:00', title: '📱 相機變摺疊機', lines: [
     ['📱', '平板上打開相機，手機會打開變寬：左邊是相機和快門，右邊是動作、表情、一起拍這些選項，不用滑來滑去'],
     ['📲', '手機比較窄，相機畫面會黏在上面，往下滑選項也看得到相機']
@@ -8433,6 +8438,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  ['sibMoved', 'sibGreet'].forEach(k => { if (out[k] != null && out[k] !== 1) delete out[k]; });   // 👭 姊妹搬回爸爸媽媽家
   if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; if (r.stat && typeof r.stat === 'object' && !Array.isArray(r.stat)) { out.review.stat = {}; Object.keys(r.stat).slice(0, 80).forEach(k => { const v = r.stat[k]; if (k.length < 40 && Array.isArray(v) && v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n <= 9999) && v[0] <= v[1]) out.review.stat[k] = [v[0], v[1]]; }); }
       if (Array.isArray(r.miss)) out.review.miss = r.miss.filter(m => m && typeof m === 'object' && ['k', 'q', 'a', 'w', 'd'].every(f => typeof m[f] === 'string' && m[f].length <= 60)).slice(-30).map(m => ({ k: m.k, q: m.q, a: m.a, w: m.w, d: m.d }));
       if (r.lock && typeof r.lock === 'object' && typeof r.lock.d === 'string' && r.lock.d.length < 12 && Number.isInteger(r.lock.n) && r.lock.n >= 0 && r.lock.n <= 9) out.review.lock = { d: r.lock.d, n: r.lock.n, s: Number.isInteger(r.lock.s) && r.lock.s >= 0 && r.lock.s <= 9 ? r.lock.s : r.lock.n }; } }
@@ -17152,7 +17158,30 @@ function hostHit(w) {
 /* 👨👩 天空島：爸爸媽媽可以一起做的事（每天一次的有記在 G.par = { meal, story, lift, kite }，值是日期） */
 function parState() { if (!G.par || typeof G.par !== 'object') G.par = {}; return G.par; }
 function parOnce(k) { const p = parState(); if (p[k] === today()) return false; p[k] = today(); return true; }
+/* 👭 姊姊／妹妹住在爸爸媽媽家（家長 12/10）：第一次去的時候在門口迎接、帶你參觀她的房間；之後媽媽的選單有「找她玩」 */
+function sibMovedMsg() {   // 📱 搬家的消息（一次）
+  if (G.sibMoved || G.guide !== 'done') return; const S = sibNow(); if (!S) return;
+  G.sibMoved = 1; phoneAdd(S.id, 0, '我搬回爸爸媽媽家住了！房間佈置好了，坐直升機來天空島找我玩～ ☁️'); saveGame();
+}
+setTimeout(() => { try { sibMovedMsg(); } catch (e) {} }, 20000);
+function sibSkyGreet(place) {
+  if (place !== 'sky' || G.sibGreet || !sibNow() || G.guide !== 'done') return; G.sibGreet = 1; G.sibMoved = 1; saveGame();
+  setTimeout(() => { if (!G.away || G.away.place !== 'sky' || document.getElementById('vevScene')) return; sibPlay('greet'); }, 1500);
+}
+function sibPlay(kind) {
+  const S = sibNow(); if (!S) return; const nm = S.name, room = (g, W, H, t) => { g.fillStyle = '#ffe9f1'; g.fillRect(0, 0, W, H); g.fillStyle = '#f2c9d8'; g.fillRect(0, 168, W, 60); g.fillStyle = '#c9e7ff'; g.fillRect(250, 30, 70, 60); g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(250, 30, 70, 60);
+    g.fillStyle = '#b5838d'; g.fillRect(20, 120, 110, 50); g.fillStyle = '#fff'; g.fillRect(24, 112, 102, 16); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('🧸', 110, 110); g.fillText('🌷', 290, 160); g.fillText('📚', 200, 100); };
+  const F = {
+    greet: [[`${nm}在門口揮手：「你來啦！我搬回爸爸媽媽家住了！」`, 'yard'], [`${nm}：「來，我帶你看我的新房間！」`, 'room'], ['房間有小熊、花、還有一整排故事書，好溫馨！', 'room'], [`${nm}：「以後來爸爸媽媽家，就可以一起玩喔！」`, 'room']],
+    snack: [[`${nm}：「媽媽烤了餅乾，我們一起吃！」`, 'room', '🍪'], ['兩個人分著吃，一人一半，好好吃！', 'room', '🥛']],
+    room: [[`${nm}：「你看！我又多了一個新玩偶！」`, 'room', '🐰'], [`${nm}：「下次你也帶你的玩偶來，我們一起扮家家酒！」`, 'room', '💕']],
+    draw: [[`${nm}：「我們來畫畫！你畫一半、我畫一半。」`, 'room', '🎨'], ['畫好了！是一張兩個人手牽手的圖，貼在冰箱上！', 'room', '🖼️']]
+  }[kind] || [];
+  vevScene(F.map(([text, bg, prop]) => ({ text, noBook: true, draw: (g, W, H, t) => { if (bg === 'room') room(g, W, H, t); else vevBg(g, W, H, 'yard', t);
+    copDrawKid(g, 120, 198, 1.1, t, false, 1, 'joy'); sibDraw(g, 240, 198, 1.1, t, { happy: true }); if (prop) { g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText(prop, 180, 110 + Math.sin(t * 3) * 4); } try { vevHearts(g, 180, 80, t); } catch (e) {} } })), () => { if (kind !== 'greet' && parOnce('sib_' + kind)) kidMoodUp(8); });
+}
 function parMenu(list, who) {
+  { const S = sibNow(); if (S && who === 'mom') list.push([`👭 找${S.name}玩`, () => { $('#modal').hidden = true; gamePicker(`👭 跟${S.name}玩`, `${S.name}住在爸爸媽媽家，要一起做什麼？`, [['🍪 一起吃點心', '媽媽烤的餅乾', () => sibPlay('snack')], [`🛏️ 看${S.name}的房間`, '她又多了新玩偶', () => sibPlay('room')], ['🎨 一起畫畫', '你畫一半、她畫一半', () => sibPlay('draw')]]); }]); }
   if (who === 'mom') {
     list.push(['🍚 跟媽媽一起吃飯', () => { if (!parOnce('meal')) { hostSay('今天已經吃飽飽了，明天再來吃喔！', 2600); return; } G.kid.hunger = 100; kidMoodUp(12); const d = ['咖哩飯', '番茄蛋炒飯', '玉米濃湯', '水餃', '蛋包飯'][Math.floor(Math.random() * 5)]; Sound.play('pickUp'); hostSay(`媽媽煮了${d}，多吃一點喔！`, 3000); toast(`🍚 媽媽煮的${d}好好吃！肚子飽飽、心情變好了`); saveGame(); refreshTop(); }]);
     list.push(['📖 聽媽媽講床邊故事', () => { if (parOnce('story')) kidMoodUp(10); hostSay('來，媽媽講故事給你聽～', 2200); setTimeout(() => { try { openNextStorybook({ aloud: true }); } catch (e) {} }, 600); }]);
@@ -17852,7 +17881,7 @@ function travelArrive(place, roomIdx) {
   toast(`🚗 出發去${PLACES[place].name}！`);
   Sound.play('jump');
   commit();
-  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {} try { safeOnArrive(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
+  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {} try { safeOnArrive(place); } catch (e) {} try { sibSkyGreet(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
 }
 /* 🚪 同一個地方的不同房間：房間牆上有真的門（家長：畫面中間應該要有出入口，不是只有左上角有標示）。
    左邊牆的門通到上一間、右邊牆的門通到下一間；門上掛牌子寫要去哪一間。點門 → 走過去、開門、進到下一間，
@@ -17970,7 +17999,7 @@ function openTravelMenu() {
   // 🏡 收到邀請卡的家（姊姊／妹妹的家）
   loadInvites().forEach((inv, ii) => {
     const here = !!(G.away && G.away.place === 'friend' && PLACES.friend && PLACES.friend.inviteAt === inv.at && PLACES.friend.inviteName === inv.n);
-    pick(renderInviteGirl(inv, 64, 58), `🏡 ${inviteWho(inv)}的家${here ? '（你在這裡）' : ''}`, `${inv.f ? inv.n + '・' : ''}邀請卡（${inviteDate(inv.at)}）・房間 ${inv.r.length} 間・寵物 ${inv.pn.length} 隻`, () => (typeof friendByBoat === 'function' && ii < ISL_FRIEND_SPOTS.length ? friendByBoat(ii) : visitFriend(inv)), here);   // 🏡 朋友家在朋友島：一樣坐船過去
+    pick(renderInviteGirl(inv, 64, 58), `🏡 ${inviteWho(inv)}的家${here ? '（你在這裡）' : ''}`, (INVITE_ON ? `${inv.f ? inv.n + '・' : ''}邀請卡（${inviteDate(inv.at)}）・房間 ${inv.r.length} 間・寵物 ${inv.pn.length} 隻` : '🏠 搬家囉！住到爸爸媽媽家了'), () => (typeof friendByBoat === 'function' && ii < ISL_FRIEND_SPOTS.length ? friendByBoat(ii) : visitFriend(inv)), here);   // 🏡 朋友家在朋友島：一樣坐船過去
   });
   if (typeof champIsleOn === 'function' && champIsleOn()) pick(el('div', 'place-emoji', CHAMP_ISLE.icon), `🏝️ ${CHAMP_ISLE.icon} ${CHAMP_ISLE.name}`, CHAMP_ISLE.desc + '（走到碼頭坐船去）', () => isletByBoat('champ'), false);
   // 🏝️ 闖關送的小島（破完那個世界才有）
@@ -18129,10 +18158,11 @@ function sendByMail(subject, text, link) {
 }
 function inviteLink(code) { return location.href.split('#')[0] + '#visit=' + code; }
 function inviteDate(at) { const d = new Date(at || 0); return at ? `${d.getMonth() + 1}/${d.getDate()}` : '—'; }
-/* 🙈 家長 12/10：姊姊／妹妹的家（邀請卡）她們沒什麼在玩 → 先收起來：出門選單、朋友島、剪貼簿提示都不出現。
-   收到的邀請卡還留在這台（myHouse_invites），要再打開把 INVITE_ON 改成 true。 */
+/* 🙈 家長 12/10：姊姊／妹妹的家（邀請卡）她們沒什麼在玩 → 姊妹「搬回爸爸媽媽家」：
+   房子在大地圖、出門選單還看得到，但進不去，門口掛「搬家囉」，可以直接去爸爸媽媽家找她；做邀請卡、收邀請卡、剪貼簿提示收起來。
+   收到的邀請卡還留在這台（myHouse_invites）；要整個打開回來，設 myHouse_inviteOn = 1。 */
 var INVITE_ON = (() => { try { return localStorage.getItem('myHouse_inviteOn') === '1'; } catch (e) { return false; } })();   // 平常關著；測試（或家長想再打開）可以設 myHouse_inviteOn = 1
-function loadInvites() { return INVITE_ON ? loadInvitesRaw() : []; }
+function loadInvites() { return loadInvitesRaw(); }   // 房子還看得到（大地圖、出門選單），只是進不去：門口掛「搬家囉」
 function loadInvitesRaw() {
   try { const l = JSON.parse(localStorage.getItem(INVITE_KEY) || '[]'); return Array.isArray(l) ? l.map(cleanInvite).filter(Boolean) : []; } catch (e) { return []; }
 }
@@ -18155,7 +18185,19 @@ function renderInviteGirl(inv, w, h) {
 }
 // 去收到邀請卡的那個家：當成一個「出門的地方」，主人是對方的小可愛
 let friendUid = -500000;
+function sibNow() { try { return phoneSiblings()[0] || null; } catch (e) { return null; } }
+function sibDraw(g, x, y, k, t, look) { const S = sibNow(); if (!S) return; g.save(); g.translate(x, y); g.scale(k, k); try { phDrawWho(g, S.who(), look || { happy: true }, t); } catch (e) {} g.restore(); }
+function sibMovedSign(inv) {   // 🏠 搬家囉：進不去，帶她去爸爸媽媽家
+  const who = inviteWho(inv);
+  vevScene([{ text: `🏠 門口掛著一個牌子：「搬家囉！${who}住到爸爸媽媽家了 ❤️ 來天空島找我玩！」`, noBook: true, draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t);
+      g.fillStyle = '#f3d9b1'; g.fillRect(110, 70, 140, 120); g.fillStyle = '#c0504d'; g.beginPath(); g.moveTo(96, 74); g.lineTo(180, 24); g.lineTo(264, 74); g.closePath(); g.fill(); g.fillStyle = '#8a5a33'; g.fillRect(166, 130, 30, 60);
+      g.save(); g.translate(181, 112 + Math.sin(t * 2) * 1.5); g.rotate(Math.sin(t * 1.5) * .04); g.fillStyle = '#fff7e0'; g.strokeStyle = '#8a5a33'; g.lineWidth = 2; g.fillRect(-46, -14, 92, 28); g.strokeRect(-46, -14, 92, 28); g.fillStyle = '#8a5a33'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('搬家囉！❤️', 0, 5); g.restore();
+      copDrawKid(g, 70, 198, 1.1, t, false, 1, 'wow'); } }], () => {
+    gamePicker(`🏠 ${who}的家`, `${who}搬回爸爸媽媽家住了，房子進不去囉～`, [['☁️ 去爸爸媽媽家找她', '坐直升機飛上天', () => { try { if (typeof isl !== 'undefined' && isl) closeIsland(); } catch (e) {} travelTo('sky'); }], ['👋 好，等一下再去', '', () => {}]]);
+  });
+}
 function visitFriend(inv, direct) {   // direct：已經在小島上走過來了，不用再播坐車的過場
+  if (!INVITE_ON) { sibMovedSign(inv); return; }
   PLACES.friend = {
     name: `${inviteWho(inv)}的家`, emoji: '🏡', host: 'friend', invite: true, inviteAt: inv.at, inviteName: inv.n, inviteId: inv.id || '', desc: '收到邀請卡的家',
     rooms: inv.r.map(r => ({
