@@ -6440,6 +6440,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T20:00', title: '💵 零用錢改成一天 1 萬', lines: [
+    ['💵', '爸爸媽媽的零用錢改成每天 10,000 元，想買的東西可以玩小遊戲、做任務慢慢存'],
+    ['📞', '電話裡朋友請你幫忙的任務、小遊戲、期末複習，都可以賺錢喔']
+  ] },
   { id: '2026-12-10T19:00', title: '👭 姊姊、妹妹搬回爸爸媽媽家了', lines: [
     ['☁️', '姊姊、妹妹搬回爸爸媽媽家住了！坐直升機去天空島，她會在門口等你、帶你看她的新房間'],
     ['👭', '爸爸媽媽家多了「她的房間」（粉紅色的），她就在房間裡，點她可以一起吃點心、看新玩偶、一起畫畫；找媽媽也可以選「找她玩」'],
@@ -8248,7 +8252,7 @@ function normalizeSave(g) {
       paid: typeof a.paid === 'string' ? a.paid : allowPeriod(Number.isInteger(a.day) && a.day >= 0 && a.day <= 6 ? a.day : def.day),
       daily: !a.v5 ? true : typeof a.daily === 'boolean' ? a.daily : def.daily,
       ...(a.held === 1 ? { held: 1 } : {}),   // 💰 零用錢暫停中（到 50 萬停、低於 10 萬才再發）
-      v2: 1, v3: 1, v4: 1, v5: 1
+      v2: 1, v3: 1, v4: 1, v5: 1, v6: 1
     } : def;
     /* 預設從 3,000 改成 10,000（家長）：舊存檔還是舊的預設 3,000、家長沒改過的，換成 10,000；只換一次（v2），之後家長再調成多少都照家長的 */
     if (a && typeof a === 'object' && !a.v2 && out.allow.amt === 3000) out.allow.amt = 10000;
@@ -8256,7 +8260,8 @@ function normalizeSave(g) {
        上次領的日子（paid）不動：今天還沒領過的，今天就會來一次；今天剛好領過每週的，就明天再來。 */
     if (a && typeof a === 'object' && !a.v3) { out.allow.daily = true; out.allow.amt = 10000; }
     /* 家長 11/29：改成每天 50,000、沒玩的日子最多存 5 天：還沒換過的舊存檔（沒有 v4）換成每天 50,000，只換一次；之後家長再調都照家長的 */
-    if (a && typeof a === 'object' && !a.v5) { out.allow.daily = true; out.allow.amt = 100000; } }   // v5（11/29 第二次）：每天 100,000，一個禮拜買得光
+    if (a && typeof a === 'object' && !a.v5) { out.allow.daily = true; out.allow.amt = 100000; }   // v5（11/29 第二次）：每天 100,000，一個禮拜買得光
+    if (a && typeof a === 'object' && !a.v6) { out.allow.daily = true; out.allow.amt = 10000; } }   // v6（家長 12/10）：想買的都買得差不多了 → 每天 10,000，只換一次；之後家長再調都照家長的
   out.hwPrize = (Array.isArray(out.hwPrize) ? out.hwPrize : []).filter(x => typeof x === 'string');
   if (!num(out.hwEarned) || out.hwEarned < 0) out.hwEarned = 0;
   if (out.ghost && (!Number.isInteger(out.ghost.n) || out.ghost.n < 1 || out.ghost.n > 9)) out.ghost.n = 1;
@@ -8821,7 +8826,7 @@ function allowPeriod(day) {
   const d = new Date(), back = (d.getDay() - day + 7) % 7, s = new Date(d.getFullYear(), d.getMonth(), d.getDate() - back);
   return `${s.getFullYear()}-${s.getMonth() + 1}-${s.getDate()}`;
 }
-function allowDefault() { return { on: true, day: 0, amt: 100000, paid: today(), daily: true, v2: 1, v3: 1, v4: 1, v5: 1 }; }   // 家長 11/29：一個禮拜就能買光所有東西（全部約 58 萬）→ 每天 100,000、最多存 5 天（週五＋週日就有 70 萬）
+function allowDefault() { return { on: true, day: 0, amt: 10000, paid: today(), daily: true, v2: 1, v3: 1, v4: 1, v5: 1, v6: 1 }; }   // 家長 12/10：每天 10,000（原本 100,000）   // 家長 11/29：一個禮拜就能買光所有東西（全部約 58 萬）→ 每天 100,000、最多存 5 天（週五＋週日就有 70 萬）
 function allowKey(a) { return a.daily ? today() : allowPeriod(a.day); }   // 最近一個送錢日：每天送就是今天，每週送就是最近的星期X   // function（不是 const）：讀存檔的時候就會用到，const 會是「還沒定義」
 function today() {
   const d = new Date();
@@ -15913,7 +15918,7 @@ function openAllowanceSettings() {
   const day = document.createElement('select'), amt = document.createElement('select'), on = document.createElement('select');
   [['1', '要送'], ['0', '不送']].forEach(([v, t]) => { const o = new Option(t, v); on.add(o); }); on.value = a.on ? '1' : '0';
   ['日', '一', '二', '三', '四', '五', '六'].forEach((t, i) => day.add(new Option('星期' + t, String(i)))); day.value = String(a.day);
-  ALLOW_AMTS.filter(v => v > 0).forEach(v => amt.add(new Option(fmt(v) + ' 元', String(v)))); amt.value = String(ALLOW_AMTS.includes(a.amt) ? a.amt : 100000);
+  ALLOW_AMTS.filter(v => v > 0).forEach(v => amt.add(new Option(fmt(v) + ' 元', String(v)))); amt.value = String(ALLOW_AMTS.includes(a.amt) ? a.amt : 10000);
   [on, freq, day, amt].forEach(x => { x.className = 'textin'; x.style.marginBottom = '8px'; card.appendChild(x); });
   const syncDay = () => { day.hidden = freq.value === '1'; }; freq.onchange = syncDay; syncDay();   // 每天送就不用選星期幾
   const ok = el('button', 'big', '儲存');
