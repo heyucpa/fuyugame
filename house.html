@@ -8456,6 +8456,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.giftComp != null && out.giftComp !== 1) delete out.giftComp;   // 🎁 補償禮物送過了
   if (out.openD != null) { const o = out.openD; if (!o || typeof o !== 'object' || Array.isArray(o)) delete out.openD; else out.openD = Object.fromEntries(['h', 'm'].filter(k => typeof o[k] === 'string' && o[k].length < 12).map(k => [k, o[k]])); }   // 🎄☀️ 開場播過的日子
   ['sibMoved', 'sibGreet'].forEach(k => { if (out[k] != null && out[k] !== 1) delete out[k]; });   // 👭 姊妹搬回爸爸媽媽家
   if (out.review != null) { const r = out.review; if (!r || typeof r !== 'object' || Array.isArray(r)) delete out.review; else { const clean = (o, ok) => { if (!o || typeof o !== 'object' || Array.isArray(o)) return {}; const z = {}; Object.keys(o).slice(0, 120).forEach(k => { if (k.length < 40 && ok(o[k])) z[k] = o[k]; }); return z; }; out.review = { wrong: clean(r.wrong, v => Number.isInteger(v) && v > 0 && v <= 2), best: clean(r.best, v => Number.isInteger(v) && v >= 0 && v <= 10) }; if (r.stat && typeof r.stat === 'object' && !Array.isArray(r.stat)) { out.review.stat = {}; Object.keys(r.stat).slice(0, 80).forEach(k => { const v = r.stat[k]; if (k.length < 40 && Array.isArray(v) && v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n <= 9999) && v[0] <= v[1]) out.review.stat[k] = [v[0], v[1]]; }); }
@@ -21335,6 +21336,14 @@ function playLogTick(now, visible) {
 }
 window.addEventListener('pagehide', () => { try { playLogSave(); } catch (e) {} try { if (resting) saveGame(); } catch (e) {} });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { try { playLogSave(); } catch (e) {} try { if (resting) saveGame(); } catch (e) {} } });   // 時間到了直接關機、切走：也存好
+/* 🎁 補償禮物（家長 12/10：電腦清 Cookie 把紀錄清掉了 → 送一些錢和家具，讓她不用全部重來）：設定裡家長輸入密碼才送，一個存檔只能送一次（G.giftComp） */
+const COMP_GIFT_BELLS = 300000, COMP_GIFT_FURN = ['cute_bed', 'sofa', 'cute_rug', 'dining_table', 'dining_chair', 'dining_chair', 'bookshelf', 'piano', 'tv', 'lamp', 'star_lamp', 'teddy', 'toybox', 'dresser', 'desk', 'plant_l', 'flower_vase', 'fridge', 'kitchen'];
+function giveCompGift() {
+  if (G.giftComp) { toast('🎁 這個存檔已經送過補償禮物了'); return false; }
+  const got = COMP_GIFT_FURN.filter(id => FURN_BY_ID[id]); got.forEach(id => addItem(id)); addBells(COMP_GIFT_BELLS); G.giftComp = 1; saveGame(); refreshTop();
+  try { Sound.play('fanfare'); showcase(el('div', 'magic-pic', '🎁'), '爸爸媽媽送你一份大禮物！', `💰 ${fmt(COMP_GIFT_BELLS)} 元，還有 ${got.length} 樣家具（床、沙發、鋼琴、電視、書櫃、小熊…），都放進「📦 我的東西」了！`, { head: '🎁 驚喜！' }); } catch (e) { toast('🎁 收到爸爸媽媽的大禮物！'); }
+  try { renderTab(); } catch (e) {} return true;
+}
 function openParentReport() {
   playLogSave(); const card = plainModalCard(); closeGameWindow(); card.innerHTML = '';
   const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
@@ -23011,6 +23020,7 @@ function tabSave(body) {
   body.appendChild(ib);
   restSettings(body);
   { const rb = el('button', 'mini', '📋 家長小報告：今天玩了多久、玩了什麼'); rb.onclick = () => openParentReport(); body.appendChild(rb); }
+  { const gb = el('button', 'mini', G.giftComp ? '🎁 補償禮物已經送過了' : '🎁 送補償禮物（紀錄不見了的時候用，只能送一次）'); gb.disabled = !!G.giftComp; gb.onclick = () => askPin('送補償禮物', () => giveCompGift(), true); body.appendChild(gb); }
   { body.appendChild(h3('📝 現在在準備哪一次考試')); body.appendChild(note('時間到之後的「複習考試」會用這次考試的範圍出題。期中考的題目要等有考卷再加，還沒有的話會先考全部。'));
     const r = el('div', 'filter themes'); RV_EXAMS.forEach(([ex, nm]) => { const b = el('button', rvExamNow() === ex ? 'on' : '', nm); b.onclick = () => { lsSet(RV_EXAM_KEY, ex); Sound.play('click'); renderTab(); }; r.appendChild(b); }); body.appendChild(r); }
   { body.appendChild(h3('🎂 家人生日')); body.appendChild(note('預設是原本的日期，可以改。改過的只存在這台平板／電腦；選回「－」就回到預設。'));
