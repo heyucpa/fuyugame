@@ -6428,6 +6428,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T16:00', title: '🧯 安全小劇場：人物和音樂', lines: [
+    ['👥', '故事裡的阿姨、媽媽、警衛、店員、老師、同學，畫面上都會出現了'],
+    ['🎵', '地震、火災配緊張的音樂，走失、等不到爸媽配擔心的音樂，好的結局放勝利曲'],
+    ['🎂', '家人的生日改到「⚙️ 設定 → 🎂 家人生日」裡填，只存在這台平板']
+  ] },
   { id: '2026-12-10T15:00', title: '🧯 安全小劇場、🔍 自拍遠近、📚 學習分類', lines: [
     ['🧯', '新的「安全小劇場」：地震來了、廚房起火了、賣場走失、等不到爸媽，自己選要怎麼做，看看會走到哪個結局'],
     ['🏫', '到學校、百貨公司，在家裡，偶爾會遇到這些狀況（可以按「下次再說」）；消防員、老師和「🎮 遊戲」也找得到'],
@@ -22869,6 +22874,11 @@ function tabSave(body) {
   body.appendChild(ib);
   restSettings(body);
   { const rb = el('button', 'mini', '📋 家長小報告：今天玩了多久、玩了什麼'); rb.onclick = () => openParentReport(); body.appendChild(rb); }
+  { body.appendChild(h3('🎂 家人生日')); body.appendChild(note('填了才會有生日派對、生日卡片。只存在這台平板／電腦裡，不會放到網路上。'));
+    const F = famBday(); FAM_BDAY_IDS.forEach(([k, nm]) => { const r = el('div', 'filter'); r.appendChild(el('span', 'flabel', nm));
+      const ms = document.createElement('select'), ds = document.createElement('select'); ms.add(new Option('－月', '0')); for (let m = 1; m <= 12; m++) ms.add(new Option(`${m} 月`, String(m))); ds.add(new Option('－日', '0')); for (let d = 1; d <= 31; d++) ds.add(new Option(`${d} 日`, String(d)));
+      if (F[k]) { ms.value = String(F[k][0]); ds.value = String(F[k][1]); }
+      const upd = () => { const m = +ms.value, d = +ds.value; famBdaySet(k, m && d ? [m, d] : null); }; ms.onchange = upd; ds.onchange = upd; r.append(ms, ds); body.appendChild(r); }); }
   // 👇 小手教學：可以關掉，也可以再打開重看一次
   body.appendChild(h3('👇 小手教學'));
   const gOn = G.guide !== 'done';
@@ -23731,6 +23741,10 @@ let gameCleanup = null;
    恐龍島 → 恐龍探險；其他（照顧、畫畫、拼圖、破案…）→ 輕鬆小曲。闖關自己會換成闖關冒險曲／大魔王。 */
 function gameMusicFor(title) {
   const t = String(title || '');
+  if (/完美結局|只差一步|驚險結局/.test(t)) return 'hero';   // 🧯 安全小劇場（家長 12/10：背景音樂要搭）
+  if (/再試結局|安全小劇場/.test(t)) return 'calm';
+  if (/地震|起火|火災/.test(t)) return 'tense';
+  if (/走失|等不到/.test(t)) return 'sad';
   if (/演習|幽靈|躲貓貓/.test(t)) return 'sneak';
   if (/恐龍|火山|隕石|🌋|🦕/.test(t)) return 'adventure';
   if (/旅行|護照/.test(t)) return 'calm';
@@ -25690,15 +25704,35 @@ function safeDraw(id, key, ending) {
     const em = id === 'fire' && !ending ? '🔥' : id === 'lost' && !ending ? '❓' : id === 'gate' && !ending ? '⏰' : id === 'quake' && shake ? '💥' : ending ? SAFE_GRADE[ending.grade][0] : '';
     if (em) { g.font = `${30 + Math.sin(t * 6) * 3}px sans-serif`; g.textAlign = 'center'; g.fillText(em, id === 'fire' ? 210 : W * .72, id === 'fire' ? 104 : 90); }
     if (id === 'fire' && ending && ending.grade !== 'bad') { g.font = '28px sans-serif'; g.textAlign = 'center'; g.fillText('🧯', 230, 150); }
-    try { copDrawKid(g, W * .3, 198, 1.1, t, false, 1, face); } catch (e) {}
+    if (id === 'quake' && key === 'under' && !ending) { try { copDrawKid(g, 75, 214, .8, t, false, 1, 'worried'); } catch (e) {} g.fillStyle = '#a8794e'; g.fillRect(40, 140, 70, 10); g.fillRect(46, 150, 6, 22); g.fillRect(98, 150, 6, 22); }   // 🌏 鑽到桌子底下、抓住桌腳
+    else try { copDrawKid(g, W * .3, 198, 1.1, t, false, 1, face); } catch (e) {}
     if (ending && ending.grade !== 'bad') try { vevHearts(g, W * .3, 90, t); } catch (e) {} };
 }
-const safePages = (txt, mk) => String(txt).split(/\n\n+/).filter(Boolean).map(p => ({ text: p.replace(/\n/g, ' '), draw: mk, noBook: true }));
+const safeMusic = id => id === 'quake' || id === 'fire' ? 'tense' : 'sad';   // 🎵 地震、火災：警報響了；走失、等不到爸媽：下雨的心情
+/* 👥 故事裡出現的人也要畫出來（家長 12/10：劇情有阿姨，畫面卻沒有）：看這一頁的字，畫說話或在場的人在右邊 */
+const SAFE_AUNT = { outfit: { head: 'head_none', top: 'ol_blazer', bottom: 'ol_skirt', shoes: 'black_shoes' }, hair: { style: 'bun', color: 'black' } };
+function safeWho(g, W, H, t, txt) {
+  const who = [], momAway = /不見|找不到|沒看到|不在這|等媽媽|等不到|聯絡不上|打給媽媽|媽媽的名字|媽媽的聲音|媽媽的車|你媽媽|媽媽上樓|媽媽也找不到/.test(txt);
+  if (/阿姨/.test(txt)) who.push('aunt');
+  if (/媽媽/.test(txt) && (!momAway || /跑過來|衝過來|衝進來|衝出來|抱住|抱得|找回來|趕來|大喊|一起離開|陪你/.test(txt))) who.push('mom');
+  if (/警衛/.test(txt)) who.push('guard');
+  if (/店員|服務台/.test(txt) && !/牌子/.test(txt)) who.push('clerk');
+  if (/老師/.test(txt)) who.push('teacher');
+  if (/同學/.test(txt) && !/阿姨是你同學/.test(txt)) who.push('pal');
+  who.slice(0, 2).forEach((k, i) => { const x = W * (i ? .88 : .7), y = 198, bob = Math.sin(t * 3 + i) * 1.5;
+    try { if (k === 'aunt' || k === 'mom') { const P = k === 'mom' ? PARENTS[0] : SAFE_AUNT, outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[P.outfit[key]] || PARENT_CLOTHES[P.outfit[key]]; });
+        g.save(); g.translate(x, y + bob); g.scale(-1.55, 1.55); drawGirl(g, { t, blink: false, outfit, hair: P.hair, glasses: P.glasses, face: 'joy' }); g.restore(); }
+      else if (k === 'guard') vevNb(g, HOSTS.police, x, y + bob, 2.4, { happy: true });
+      else if (k === 'clerk') vevNb(g, HOSTS.clerk, x, y + bob, 2.4, { happy: true });
+      else if (k === 'teacher') vevNb(g, HOSTS.teacher, x, y + bob, 2.4, {});
+      else vevNb(g, NEIGHBORS.filter(Boolean)[1], x, y + bob, 1.8, {}); } catch (e) {} });
+}
+const safePages = (txt, mk, mus) => String(txt).split(/\n\n+/).filter(Boolean).map(p => ({ text: p.replace(/\n/g, ' '), draw: (g, W, H, t) => { mk(g, W, H, t); safeWho(g, W, H, t, p); }, noBook: true, music: mus }));
 function safePlay(id, fromEvent) {
   const S = SAFE_STORIES.find(x => x.id === id); if (!S) return;
   const node = key => {
     const N = S.nodes[key]; if (!N) { const E = S.endings[key]; if (E) end(key, E); return; }
-    vevScene(safePages(N.text, safeDraw(id, key)), () => {
+    vevScene(safePages(N.text, safeDraw(id, key), safeMusic(id)), () => {
       const w = gamePicker(`${S.emoji} ${S.title}`, `要怎麼做呢？${N.hint ? '\n🤔 提示：' + N.hint : ''}`, N.choices.map(([label, to]) => [label, '', () => node(to)]));
       try { if (picOn()) picSay(N.choices.map(c => c[0]).join('。還是，')); } catch (e) {}
     });
@@ -25709,17 +25743,17 @@ function safePlay(id, fromEvent) {
     let pay = 0; if (first && M[3]) { pay = M[3]; addBells(pay); try { kidMoodUp(5); } catch (e) {} }
     saveGame(); try { refreshTop(); } catch (e) {}
     const total = Object.keys(S.endings).length, mk = safeDraw(id, key, E);
-    const frames = safePages(E.text, mk); frames[0] = Object.assign({}, frames[0], { big: true, music: E.grade === 'bad' ? undefined : 'hero', text: `${M[0]} ${M[1]}：${E.title}\n${frames[0].text}` });
-    frames.push({ text: `💡 學到了什麼：${E.lesson.replace(/\n+/g, ' ')}`, draw: mk, noBook: true });
-    if (E.grade === 'bad') frames.push({ text: '沒關係，這一次沒走好，不代表下一次也是。再試一次，找找看更好的做法！', draw: mk, noBook: true });
-    frames.push({ text: `💬 跟爸爸媽媽聊聊：${S.talk}`, draw: mk, noBook: true });
+    const endMus = E.grade === 'bad' ? 'calm' : E.grade === 'escape' ? 'calm' : 'hero', frames = safePages(E.text, mk, endMus); frames[0] = Object.assign({}, frames[0], { big: true, music: endMus, text: `${M[0]} ${M[1]}：${E.title}\n${frames[0].text}` });
+    frames.push({ text: `💡 學到了什麼：${E.lesson.replace(/\n+/g, ' ')}`, draw: mk, noBook: true, music: endMus });
+    if (E.grade === 'bad') frames.push({ text: '沒關係，這一次沒走好，不代表下一次也是。再試一次，找找看更好的做法！', draw: mk, noBook: true, music: endMus });
+    frames.push({ text: `💬 跟爸爸媽媽聊聊：${S.talk}`, draw: mk, noBook: true, music: endMus });
     vevScene(frames, () => {
       Sound.play(E.grade === 'bad' ? 'click' : 'fanfare');
       gamePicker(`${S.emoji} ${S.title}：${M[0]} ${M[1]}`, `你走過 ${seen.length} / ${total} 種結局${pay ? `　💰 +${pay}（第一次走到這個結局）` : ''}${st.b[id] > before && before ? '　🎉 比上次更好了！' : ''}`,
         [['🔁 再玩一次', '試試看別的選擇', () => safePlay(id)], ['🧯 選別的故事', '', () => openSafeMenu()], ['👋 好了', '', () => {}]]);
     });
   };
-  vevScene([{ text: `${S.emoji} ${S.title}（${S.tag}）\n${S.intro}`, big: true, draw: safeDraw(id, S.start), noBook: true }], () => node(S.start));
+  vevScene([{ text: `${S.emoji} ${S.title}（${S.tag}）\n${S.intro}`, big: true, draw: safeDraw(id, S.start), noBook: true, music: safeMusic(id) }], () => node(S.start));
   safePlay.test = { node, end, S };
 }
 function openSafeMenu() {
@@ -45562,15 +45596,20 @@ function stayMorningScene(n) {
     () => { if (!isPar) G.friends[n.id] = (G.friends[n.id] || 0) + 2; else try { bondAdd(n.id, 2, '來家裡住'); } catch (e) {} addBells(200); kidMoodUp(8); Sound.play('fanfare'); saveGame(); refreshTop(); toast(`🛏️ ${nm}在家裡住了一晚！💰 +200`); });
 }
 /* 🎂 生日 */
-const BDAY_FIXED = { dad: [12, 7], mom: [2, 24], kid: [1, 16], sis: [7, 28], grandma: [12, 24], uncle: [2, 13], abu: [3, 15], mimi: [4, 8], lulu: [10, 31], qiqi: [9, 9], meme: [5, 20], wangwang: [8, 8], miaomiao: [6, 6], bobo: [11, 11], prince: [6, 8] };   // 🏰 鯊魚王子：6/8 世界海洋日（家長 12/07：不要跟爸爸同一天）
-function bdayOfSlot(name) { return /妹妹/.test(name || '') ? BDAY_FIXED.sis : BDAY_FIXED.kid; }
-function bdayOf(id) { if (BDAY_FIXED[id]) return BDAY_FIXED[id]; const h = [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 11); return [1 + h % 12, 1 + (h >> 4) % 28]; }
+/* 🎂 家人的生日（家長 12/10：網頁是公開的 → 家人真正的生日不寫在程式裡）：在「⚙️ 設定 → 🎂 家人生日」填，只存在這台機器（myHouse_famBday），
+   兩個存檔（姊姊、妹妹）共用。沒填的人就不會有生日活動。島上朋友的生日是遊戲裡編的，照舊。 */
+const FAM_BDAY_KEY = 'myHouse_famBday', FAM_BDAY_IDS = [['kid', '自己（姊姊）'], ['sis', '妹妹'], ['dad', '爸爸'], ['mom', '媽媽'], ['grandma', '阿婆'], ['uncle', '叔叔']];
+function famBday() { let o = null; try { o = JSON.parse(lsGet(FAM_BDAY_KEY) || 'null'); } catch (e) { o = null; } const out = {}; if (o && typeof o === 'object') FAM_BDAY_IDS.forEach(([k]) => { const v = o[k]; if (Array.isArray(v) && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 1 && v[0] <= 12 && v[1] >= 1 && v[1] <= 31) out[k] = [v[0], v[1]]; }); return out; }
+function famBdaySet(k, v) { const o = famBday(); if (v) o[k] = v; else delete o[k]; lsSet(FAM_BDAY_KEY, JSON.stringify(o)); }
+const BDAY_FIXED = { abu: [3, 15], mimi: [4, 8], lulu: [10, 31], qiqi: [9, 9], meme: [5, 20], wangwang: [8, 8], miaomiao: [6, 6], bobo: [11, 11], prince: [6, 8] };   // 🏰 鯊魚王子：6/8 世界海洋日（家長 12/07：不要跟爸爸同一天）
+function bdayOfSlot(name) { const F = famBday(); return (/妹妹/.test(name || '') ? F.sis : F.kid) || null; }
+function bdayOf(id) { if (FAM_BDAY_IDS.some(([k]) => k === id)) return famBday()[id] || null; if (BDAY_FIXED[id]) return BDAY_FIXED[id]; const h = [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 11); return [1 + h % 12, 1 + (h >> 4) % 28]; }
 function bdayPeople() {   // 生日名單：自己、家人（其他存檔）、爸爸媽媽、阿婆叔叔、朋友
   const L = [{ id: 'kid', name: charName(), md: bdayOfSlot(curSlotName()), kid: true }];
   try { phoneSiblings().forEach(P => L.push({ id: P.id, name: P.name, md: bdayOfSlot(P.name), P })); } catch (e) {}
   [['dad', '爸爸'], ['mom', '媽媽'], ['grandma', '阿婆'], ['uncle', '叔叔']].forEach(([id, nm]) => L.push({ id, name: nm, md: bdayOf(id), P: phonePerson(id) }));
   NEIGHBORS.filter(Boolean).slice(0, 8).forEach(n => L.push({ id: 'nb_' + n.id, name: n.name, md: bdayOf(n.id), P: phonePerson('nb_' + n.id), n }));
-  return L;
+  return L.filter(x => Array.isArray(x.md));   // 家人沒填生日的先不算
 }
 function bdayToday() { const d = new Date(), m = d.getMonth() + 1, dd = d.getDate(); return bdayPeople().filter(x => x.md[0] === m && x.md[1] === dd); }
 const BDAY_WEEK = 7;   // 🎂 生日派對可以辦一個禮拜（家長 12/06：以免生日當天玩不到）：生日當天到 6 天後都可以辦，每年一次

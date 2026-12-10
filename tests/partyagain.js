@@ -12,7 +12,7 @@ const path = require('path');
       G.guide = 'done'; $('#modal').hidden = true; document.querySelectorAll('#vevScene').forEach(x => x.remove());
       const btn = re => [...document.querySelectorAll('#modalCard button')].find(b => re.test(b.textContent));
       const nextAll = async () => { for (let i = 0; i < 8; i++) { const nx = [...document.querySelectorAll('#vevScene button')].find(b => /下一頁|好！/.test(b.textContent)); if (!nx) break; nx.click(); await w(200); } };
-      const d = new Date(); d.setDate(d.getDate() - 1); const keep = BDAY_FIXED.dad.slice(); BDAY_FIXED.dad = [d.getMonth() + 1, d.getDate()];
+      const d = new Date(); d.setDate(d.getDate() - 1); const keep = famBday().dad; famBdaySet('dad', [d.getMonth() + 1, d.getDate()]);
       G.bday = { d: today(), sent: 1, party: [], gift: [] };
       const x0 = bdayWeek().find(x => x.id === 'dad');
       openPhone(); openPhoneBday(); await w(100); o.phoneCan = /還能辦派對 6 天/.test(document.getElementById('phoneWrap').textContent); closePhone();
@@ -29,11 +29,11 @@ const path = require('path');
       closeGameWindow(); $('#modal').hidden = true;
       bdayPartyScene(x0); await w(150); o.plainBlocked = !document.querySelector('#vevScene');
       // 超過一週：沒有再辦
-      const d2 = new Date(); d2.setDate(d2.getDate() - 9); BDAY_FIXED.dad = [d2.getMonth() + 1, d2.getDate()];
+      const d2 = new Date(); d2.setDate(d2.getDate() - 9); famBdaySet('dad', [d2.getMonth() + 1, d2.getDate()]);
       openServiceDesk(); await w(150); o.oldNo = !btn(/再幫爸爸辦一次派對/); closeGameWindow(); $('#modal').hidden = true;
       // 王子不會出現「辦過了」
       openPhone(); openPhoneBday(); await w(100); const rows = [...document.querySelectorAll('#phoneWrap .ph-row')]; const pr = rows.find(r => /鯊魚王子/.test(r.textContent)); o.prince = !!pr && /6 月 8 日/.test(pr.textContent) && !/辦過了|還能辦派對/.test(pr.textContent); closePhone();
-      BDAY_FIXED.dad = keep;
+      famBdaySet('dad', keep || null);
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
   });

@@ -11,7 +11,7 @@ const path = require('path');
     try {
       G.guide = 'done'; $('#modal').hidden = true; delete G.castle; delete G.phone;
       const next = async n => { for (let i = 0; i < n; i++) { const nx = [...document.querySelectorAll('button')].find(b => /下一頁|好！/.test(b.textContent) && b.offsetParent); if (nx) nx.click(); await w(250); } };
-      o.princeDay = BDAY_FIXED.prince.join('/') === '6/8' && BDAY_FIXED.dad.join('/') === '12/7';
+      o.princeDay = BDAY_FIXED.prince.join('/') === '6/8' && !('dad' in BDAY_FIXED);
       const d = new Date(); BDAY_FIXED.prince = [d.getMonth() + 1, d.getDate()]; o.on = princeBdayOn() && !princeBdayDone();
       travelArrive('castle', 0); await w(700); $('#modal').hidden = true; host.n = HOSTS.prince;
       princeBdayBall(); await w(100); const gb = [...document.querySelectorAll('#modalCard button')].find(b => /生日蛋糕/.test(b.textContent)); o.gifts = !!gb; const b0 = G.bells; gb.click(); await w(300); await next(3);

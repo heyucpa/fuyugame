@@ -11,7 +11,7 @@ const path = require('path');
     try {
       G.guide = 'done'; $('#modal').hidden = true; delete G.bday;
       const next = async n => { for (let i = 0; i < n; i++) { const nx = [...document.querySelectorAll('button')].find(b => /下一頁|好！/.test(b.textContent) && b.offsetParent); if (nx) nx.click(); await w(250); } };
-      const d = new Date(); BDAY_FIXED.mom = [d.getMonth() + 1, d.getDate()]; const x = bdayWeek().find(q => q.id === 'mom');
+      const d = new Date(); famBdaySet('mom', [d.getMonth() + 1, d.getDate()]); const x = bdayWeek().find(q => q.id === 'mom');
       travelArrive('service', 0); await w(600); $('#modal').hidden = true; openServiceDesk(); await w(100);
       o.noReplayYet = ![...document.querySelectorAll('#modalCard button')].some(b => /再幫媽媽遊行/.test(b.textContent));
       [...document.querySelectorAll('#modalCard button')].find(b => /幫媽媽辦/.test(b.textContent)).click(); await w(300); await next(3); await w(1200);
@@ -27,8 +27,8 @@ const path = require('path');
       rp.click(); await w(200); T = openParade.test; const pr0 = bdayState().pr.length; T.finish(); await w(300); o.noDoubleReward = bdayState().pr.length === pr0;
       const ag = [...document.querySelectorAll('#modalCard button')].find(b => /再遊行一次/.test(b.textContent)); o.againBtn = !!ag;
       closeGameWindow(); $('#modal').hidden = true;
-      const kx = { id: 'kid', name: charName(), md: [1, 16], kid: true, key: 'kid@2026' }; openParade(kx); await w(200); o.kidBig = openParade.test.crowd.length >= 5; closeGameWindow(); $('#modal').hidden = true;
-      BDAY_FIXED.mom = [2, 24];
+      const kx = { id: 'kid', name: charName(), md: [9, 1], kid: true, key: 'kid@2026' }; openParade(kx); await w(200); o.kidBig = openParade.test.crowd.length >= 5; closeGameWindow(); $('#modal').hidden = true;
+      famBdaySet('mom', [6, 16]);
       const bad = JSON.parse(JSON.stringify(G)); bad.bday.pr = ['mom@2026', 5]; bad.bday.fw = 'x'; const nb = normalizeSave(bad).bday; o.save = nb.pr.length === 1 && Array.isArray(nb.fw) && nb.fw.length === 0;
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
