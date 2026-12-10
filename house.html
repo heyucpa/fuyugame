@@ -15259,9 +15259,17 @@ function islEvTick() {
   if (!isl || G.guide !== 'done' || copRun || dispatch || (typeof smis !== 'undefined' && smis) || !$('#modal').hidden || document.getElementById('vevScene') || (typeof xmasRun !== 'undefined' && xmasRun)) return;
   const st = islEvState(); if (st.n >= 3) return;   // 一天最多 3 個小鎮事件（家長 12/08：小鎮事件多一些）
   const night = islPhase() === 'night';
-  if (night && Math.random() < .3) islEvStart('meteor'); else if (Math.random() < .15) islEvStart('balloon');
+  if (night && Math.random() < .3) islEvOffer('meteor'); else if (Math.random() < .15) islEvOffer('balloon');
   else if (Math.random() < .45) { const done = Array.isArray(st.done) ? st.done : [], pool = ISL_TOWN_EVENTS.filter(e => !done.includes(e.id) && !(night && e.day)); if (pool.length) islTownEvent(pool[Math.floor(Math.random() * pool.length)].id); }
   else if (!st.q && !G.quarrel && Math.random() < .35 && islQuarrelStart()) { st.q = 1; saveGame(); }   // 💢 一天最多一次居民吵架
+}
+/* 🌠🎈 流星、熱氣球（家長 12/10：看完就有獎勵 → 改成先問她要不要去看，自己選了才有） */
+function islEvOffer(kind) {
+  const st = islEvState(); st.n++; saveGame();   // 問過就算一次，不會一直跳出來
+  const m = kind === 'meteor';
+  gamePicker(m ? '🌠 天空亮亮的……' : '🎈 天上有一顆大氣球！', m ? '好像有流星雨！要不要去看看、許一個願望？' : '熱氣球降落在草地上了！要不要去坐坐看？',
+    [[m ? '🌠 去看流星！' : '🎈 去坐熱氣球！', m ? '可以許一個願望' : '飛到天上看小島', () => { if (!isl) return; st.n--; islEvStart(kind); }], ['⏭️ 不用了', '繼續玩', () => {}]]);
+  islEvOffer.test = { kind };
 }
 function islEvStart(kind) {
   const st = islEvState(); st.n++; saveGame(); isl.path = [];

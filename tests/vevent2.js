@@ -27,7 +27,7 @@ const path = require('path');
     const wish = [...document.querySelectorAll('#modalCard button')].find(x => /玩具/.test(x.textContent)); o.wishCard = !!wish; wish.click(); await w(200);
     o.wished = Object.keys(G.inv).length > inv0 || G.bells > 0; document.querySelectorAll('#showcase').forEach(x => x.remove());
     const b0 = G.bells; islEvStart('balloon'); sc(); sc(); sc(); await w(100); o.balloon = G.bells === b0 + 150 && G.islEv.n === 2;
-    const n0 = G.islEv.n; for (let i = 0; i < 5; i++) { islEvNext = 1; islEvTick(); } o.dayCap = G.islEv.n === n0 && !document.getElementById('vevScene');
+    G.islEv.n = 3; const n0 = G.islEv.n; for (let i = 0; i < 5; i++) { islEvNext = 1; islEvTick(); } o.dayCap = G.islEv.n === n0 && !document.getElementById('vevScene');
     closeIsland(); await w(200); document.getElementById('modal').hidden = true;
     const nn = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { islEv: { d: 'x', n: -1 }, vev: { last: 'bday', n: 1 } }));
     o.save = nn.islEv === undefined && nn.vev.last === 'bday';
