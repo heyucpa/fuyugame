@@ -33,6 +33,9 @@ const path = require('path');
       o.statRec = G.review.stat && G.review.stat['zh1.l1'] && G.review.stat['zh1.l1'][1] >= 3 && Array.isArray(G.review.miss) && G.review.miss.length >= 1;
       openParentReport(); await w(50); const pr = document.getElementById('modalCard').textContent; o.report = /錯題整理/.test(pr) && /最近答錯/.test(pr) && /國語 1 上・第 1 課 拍拍手|國語 1 上/.test(pr); close();
       { const r2 = JSON.parse(localStorage.getItem(SAVE_KEY)); const n2 = normalizeSave(Object.assign({}, r2, { review: { wrong: {}, best: {}, stat: { a: [5, 3], b: [1, 2] }, miss: [{ k: 'x', q: 'y', a: 'z', w: 'w', d: 'd' }, 5] } })).review; o.statBad = !n2.stat.a && n2.stat.b[1] === 2 && n2.miss.length === 1; }
+      openReviewSubject(RV_MATH4); await w(50); { const tx = document.getElementById('modalCard').textContent; o.rangeBtn = /期末考範圍/.test(tx) && !/期中考範圍/.test(tx); } close();
+      playReview(RV_MATH4, { exam: 'final' }); await w(50); o.rangePlay = playReview.test.pool.length === 10 && new Set(playReview.test.pool.map(q => q.unit)).size >= 3 && /期末考範圍/.test(document.getElementById('modalCard').textContent); close();
+      localStorage.setItem(RV_EXAM_KEY, 'mid'); o.examMid = rvExamNow() === 'mid' && rvExamUnits(RV_MATH4, 'mid').length === 0; localStorage.removeItem(RV_EXAM_KEY); o.examDef = rvExamNow() === 'final';
       o.inMenu = allQuickGames().some(g => g.name === '期末複習' && g.where === 'school' && qgCat(g) === 'study');
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
