@@ -18,8 +18,10 @@ const path = require('path');
       o.warn5 = toasts.some(m => /爸爸：再 5 分鐘/.test(m)) && /還可以玩 4:5/.test((document.getElementById('dayLeft') || {}).textContent || '');
       for (let i = 10 * 60 + 3; i <= 14 * 60 + 2; i++) restTick(t0 + i * 1000, true);
       o.warn1 = toasts.some(m => /最後 1 分鐘/.test(m)) && document.getElementById('dayLeft').classList.contains('last');
+      G.bells = (G.bells || 0) + 777;
       for (let i = 14 * 60 + 3; i <= 15 * 60 + 2; i++) restTick(t0 + i * 1000, true); toast = rt;
       o.badgeGone = !document.getElementById('dayLeft');
+      { const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); o.savedAtLock = !!raw && Math.abs((raw.bells || 0) - (G.bells || 0)) < 1; }
       const ov = document.getElementById('restOverlay');
       o.locked = resting && ov && !ov.hidden && ov.dataset.mode === 'day';
       o.dadSays = /爸爸/.test(ov.querySelector('.rest-title').textContent) && /改天再玩/.test(ov.querySelector('.rest-tips').textContent) && /掰掰/.test(ov.querySelector('.rest-time').textContent);

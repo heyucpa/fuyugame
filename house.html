@@ -20881,7 +20881,8 @@ function restDayTick(c, s, now, visible) {
   if (left <= 0) {
     if (!s.dueAt) s.dueAt = now;
     const inGame = !$('#modal').hidden && $('#modalCard').classList.contains('in-game');
-    if (!inGame || now - s.dueAt >= REST_GRACE_MS) { s.restUntil = restMidnight(now); s.dayLock = 1; s.dueAt = 0; saveRestState(s); dayLeftBadge(-1); showRest(s.restUntil); return; }
+    if (!inGame || now - s.dueAt >= REST_GRACE_MS) { s.restUntil = restMidnight(now); s.dayLock = 1; s.dueAt = 0; saveRestState(s); try { saveGame(); } catch (e) {}   // 上鎖的時候先存好：她沒按「好」就直接關機也不會掉進度
+      dayLeftBadge(-1); showRest(s.restUntil); return; }
   }
   saveRestState(s);
 }
@@ -21183,7 +21184,8 @@ function playLogTick(now, visible) {
   if (!(visible === undefined ? document.visibilityState === 'visible' : visible) || resting || parentPaused(now || Date.now())) return;
   const x = playLogDay(); x.s += 1; x.e = G.earned || 0; if (++playLogDirty >= 15) playLogSave();
 }
-window.addEventListener('pagehide', () => { try { playLogSave(); } catch (e) {} });
+window.addEventListener('pagehide', () => { try { playLogSave(); } catch (e) {} try { if (resting) saveGame(); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { playLogSave(); } catch (e) {} try { if (resting) saveGame(); } catch (e) {} } });   // 時間到了直接關機、切走：也存好
 function openParentReport() {
   playLogSave(); const card = plainModalCard(); closeGameWindow(); card.innerHTML = '';
   const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
