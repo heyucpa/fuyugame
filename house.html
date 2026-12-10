@@ -6440,6 +6440,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T22:00', title: '💾 備份：存到電腦／iPad 的資料夾', lines: [
+    ['💾', '「💾 備份」最上面多了「存到電腦／iPad 的資料夾」：存成一個檔案，清掉 Cookie、瀏覽紀錄也不會不見，是最安全的備份'],
+    ['🕒', '下面的「存檔紀錄」只存在這個瀏覽器裡，清 Cookie 會一起不見，要保險請用上面那顆']
+  ] },
   { id: '2026-12-10T21:00', title: '☀️ 早安開場、🎄 節日開場', lines: [
     ['☀️', '每天第一次打開，寵物會跳上床叫你起來！看時間說早安、午安、晚安，窗外的天氣每天不一樣'],
     ['🎄', '聖誕節、元旦、除夕和初一、家人生日那天，打開會有特別的節日開場'],
@@ -22805,7 +22809,8 @@ function maybeBackupNag(tries) {
   card.appendChild(el('h2', '', '👨‍👩‍👧 給大人：該備份囉'));
   card.appendChild(note(d ? `「${curSlotName()}」已經 ${d} 天沒有備份了。` : `「${curSlotName()}」還沒有備份過。`));
   card.appendChild(note('按一下就能傳到 LINE（傳給自己），或存到雲端硬碟。萬一這台平板重置、換新，或瀏覽器資料被清掉，還救得回來。一個禮拜只會問一次。'));
-  const go = el('button', 'big', '📤 傳到 LINE（分享）');
+  const fileB = el('button', 'big', '💾 存到電腦／iPad 的資料夾'); fileB.onclick = () => { $('#modal').hidden = true; saveToFile(); }; card.appendChild(fileB);   // 家長 12/10：最安全的放第一個
+  const go = el('button', 'big alt', '📤 傳到 LINE（分享）');
   go.onclick = async () => { $('#modal').hidden = true; await shareBackup(); };
   const later = el('button', 'big alt', '之後再說');
   later.onclick = () => { $('#modal').hidden = true; };
@@ -22829,6 +22834,10 @@ function versionUpdateSection(body) {
   body.appendChild(upd);
   body.appendChild(note('按了不會動到任何進度，只是把遊戲本身重新下載。'));
 }
+function saveToFile() {   // 💾 存成檔案：電腦到「下載」資料夾、iPad 到「檔案」App
+  const txt = freshBackup(); if (txt == null) { toast(BACKUP_LOCKED_MSG); return false; }
+  try { downloadText(txt, `我的小屋備份-${curSlotName()}-${today()}.txt`); markBackedUp(); toast('💾 存好了！電腦在「下載」資料夾，iPad 在「檔案」App 的「下載項目」'); return true; } catch (e) { toast('存不了，請用「📋 複製備份」'); return false; }
+}
 function tabBackup(body) {
   const code = makeBackup();
   if (SAVE_LOCKED != null) {
@@ -22843,7 +22852,11 @@ function tabBackup(body) {
       body.appendChild(fb);
     }
   }
-  versionUpdateSection(body);   // 🔄 家長 11/24：強制更新移到備份區最上面，一點進來就看到（不用家長密碼）
+  /* 💾 家長 12/10：電腦清 Cookie 把紀錄清掉了，「手動存一份」跟著不見 → 最上面放「存到電腦／iPad 的資料夾」，這個才是清 Cookie 也不怕的 */
+  body.appendChild(h3('💾 存到電腦／iPad 的資料夾（最安全）'));
+  body.appendChild(note('存成一個檔案，放在電腦的「下載」資料夾（iPad 在「檔案」App 的「下載項目」）。清掉 Cookie、瀏覽紀錄也不會不見。紀錄不見的時候，到下面「📥 把備份放回來」選這個檔案就救得回來。'));
+  { const fb = el('button', 'big', '💾 存到電腦／iPad 的資料夾'); fb.onclick = () => { Sound.play('click'); if (saveToFile()) renderTab(); }; body.appendChild(fb); }
+  versionUpdateSection(body);   // 🔄 家長 11/24：強制更新（12/10 起排在「存到資料夾」下面）
   snapSection(body);   // 本機的存檔紀錄接在下面（強制更新之後的第一顆按鈕是「手動存一份」，排在傳 LINE 前面）
   body.appendChild(h3('📦 備份到別的地方（想要的話）'));
   const share = el('button', 'big alt', '📤 傳到 LINE（備份到手機）');
@@ -23809,8 +23822,8 @@ function restoreSnap(raw) {
 }
 function snapSection(body) {
   body.appendChild(h3('🕒 存檔紀錄（可以回到之前）'));
-  body.appendChild(note('每次打開遊戲、之後每 10 分鐘會自動存一份；也可以自己按「手動存一份」。萬一紀錄不見了或玩壞了，選一份「回到這份」就好（現在的會先留著，可以反悔）。'));
-  const man = el('button', 'big', '💾 手動存一份（現在的進度）');
+  body.appendChild(note('⚠️ 這些紀錄跟遊戲存在同一個瀏覽器裡：清掉 Cookie、網站資料的時候會一起不見，要保險請用上面的「💾 存到電腦／iPad 的資料夾」。\n每次打開遊戲、之後每 10 分鐘會自動存一份；也可以自己按「手動存一份」。萬一紀錄不見了或玩壞了，選一份「回到這份」就好（現在的會先留著，可以反悔）。'));
+  const man = el('button', 'big alt', '🕒 在這個瀏覽器裡手動存一份');
   man.onclick = () => {
     if (SAVE_LOCKED != null) { toast('這份紀錄讀不出來，現在玩的不能存'); return; }
     saveGame();

@@ -22,7 +22,7 @@ const path = require('path');
       window.dadTeachDay = keep;
       close(); openTab('backup'); await w(200);
       const bigs = [...document.querySelectorAll('#tabBody button.big')].map(b => b.textContent);
-      o.updateTop = /強制更新/.test(bigs[0] || '') && /手動存一份/.test(bigs.filter(t => !/強制更新/.test(t))[0] || '');
+      o.updateTop = /存到電腦／iPad 的資料夾/.test(bigs[0] || '') && bigs.some(t => /強制更新/.test(t)) && bigs.some(t => /手動存一份/.test(t));   // 家長 12/10：最安全的放最上面
       openTab('inv');
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
