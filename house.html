@@ -493,6 +493,7 @@ body.pic-mode #modalCard .card .emoji { font-size: 44px; }
 .rv-o.right { background: #d9f3df; border-color: #5fae7c; } .rv-o.wrong { background: #fde0e0; border-color: #e8505b; }
 .rv-why { margin: 10px 0 6px; padding: 10px 12px; background: #fff7e0; border-radius: 12px; font-size: 16px; line-height: 1.5; color: #5a4636; } .rv-chart { margin: 4px auto; text-align: center; }
 @media (max-width: 480px) { .rv-opts { grid-template-columns: 1fr; } .rv-q { font-size: 19px; } }
+.fs-chip { position: fixed; right: 12px; bottom: 64px; z-index: 70; border: 2px solid #f0b429; background: #fff7e0; color: #6b4a10; font-weight: 900; border-radius: 999px; padding: 8px 14px; box-shadow: 0 3px 10px rgba(0,0,0,.15); cursor: pointer; }
 .pr-h { font-weight: 900; margin: 12px 0 6px; font-size: 16px; color: #4a3b2a; }
 .pr-row { display: flex; gap: 10px; padding: 6px 4px; border-bottom: 1px dashed #eadfcd; font-size: 14px; } .pr-row b { flex: 0 0 96px; color: #8a5a33; } .pr-row span { flex: 1; white-space: pre-wrap; }
 .pr-chart { display: flex; align-items: flex-end; justify-content: space-around; gap: 4px; height: 160px; padding: 6px; background: #fffaf2; border-radius: 12px; }
@@ -6471,6 +6472,10 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-10T23:00', title: '🗂️ 電腦自動備份', lines: [
+    ['🗂️', '電腦（Chrome、Edge）的「💾 備份」可以選一個資料夾，之後每天打開遊戲會自動把備份存進去，不用記得按'],
+    ['📱', 'iPad 沒有這個功能，請在每週提醒出現時按「存到電腦／iPad 的資料夾」']
+  ] },
   { id: '2026-12-10T22:00', title: '💾 備份：存到電腦／iPad 的資料夾', lines: [
     ['💾', '「💾 備份」最上面多了「存到電腦／iPad 的資料夾」：存成一個檔案，清掉 Cookie、瀏覽紀錄也不會不見，是最安全的備份'],
     ['🕒', '下面的「存檔紀錄」只存在這個瀏覽器裡，清 Cookie 會一起不見，要保險請用上面那顆']
@@ -22891,6 +22896,43 @@ function versionUpdateSection(body) {
   body.appendChild(upd);
   body.appendChild(note('按了不會動到任何進度，只是把遊戲本身重新下載。'));
 }
+/* 🗂️ 電腦自動備份到資料夾（家長 12/10：電腦清 Cookie 把紀錄清掉了 → 不用記得按）：
+   電腦上的 Chrome、Edge 才有（iPad 的 Safari 沒有這個功能，照舊用每週提醒）。家長第一次在「💾 備份」選一個資料夾，
+   之後每天第一次打開遊戲（過 30 秒）自動把備份存進去：「我的小屋備份-存檔名-日期.txt」，同一天蓋掉同一個檔，每個存檔留最近 14 天。
+   資料夾的「鑰匙」存在 IndexedDB（myHouse_fs），跟遊戲存檔分開；瀏覽器重開以後如果要再同意一次，畫面右下會出現「🗂️ 按一下繼續自動備份」。 */
+const FS_OK = typeof window.showDirectoryPicker === 'function', FS_KEEP = 14, FS_LOG = 'myHouse_fsLog';
+function fsIdb(mode, fn) { return new Promise(res => { try { const r = indexedDB.open('myHouse_fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onerror = () => res(null);
+  r.onsuccess = () => { try { const tx = r.result.transaction('h', mode), st = tx.objectStore('h'), q = fn(st); tx.oncomplete = () => res(q && 'result' in q ? q.result : true); tx.onerror = () => res(null); } catch (e) { res(null); } }; } catch (e) { res(null); } }); }
+const fsGetDir = () => fsIdb('readonly', st => st.get('dir'));
+const fsSetDir = h => fsIdb('readwrite', st => h ? st.put(h, 'dir') : st.delete('dir'));
+function fsLog() { try { return JSON.parse(lsGet(FS_LOG) || '{}') || {}; } catch (e) { return {}; } }
+async function fsWriteBackup(dir) {   // 寫一份今天的備份，再把太舊的刪掉（只動「我的小屋備份-這個存檔名-」開頭的檔）
+  const txt = freshBackup(); if (txt == null || !dir) return false;
+  const pre = `我的小屋備份-${curSlotName()}-`, name = `${pre}${today()}.txt`;
+  const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable(); await w.write(txt); await w.close();
+  try { const old = []; for await (const [n] of dir.entries()) if (n.startsWith(pre) && n.endsWith('.txt')) old.push(n);
+    old.sort((a, b) => (fsDateNum(b.slice(pre.length, -4)) - fsDateNum(a.slice(pre.length, -4)))).slice(FS_KEEP).forEach(n => { try { dir.removeEntry(n); } catch (e) {} }); } catch (e) {}
+  lsSet(FS_LOG, JSON.stringify({ at: Date.now(), d: today(), dir: dir.name || '', file: name })); markBackedUp(); return true;
+}
+const fsDateNum = k => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(k); return m ? +m[1] * 10000 + +m[2] * 100 + +m[3] : 0; };
+async function fsPerm(dir, ask) { try { const o = { mode: 'readwrite' }; if ((await dir.queryPermission(o)) === 'granted') return true; return ask ? (await dir.requestPermission(o)) === 'granted' : false; } catch (e) { return false; } }
+async function fsPickDir() {   // 家長按「選資料夾」
+  if (!FS_OK) { toast('這台的瀏覽器不能自動備份，請用「💾 存到電腦／iPad 的資料夾」'); return false; }
+  let dir = null; try { dir = await window.showDirectoryPicker({ id: 'myhouse-backup', mode: 'readwrite' }); } catch (e) { return false; }
+  if (!(await fsPerm(dir, true))) { toast('沒有給權限，自動備份沒有打開'); return false; }
+  await fsSetDir(dir); const ok = await fsWriteBackup(dir).catch(() => false); toast(ok ? `🗂️ 好了！之後每天會自動備份到「${dir.name}」資料夾` : '⚠️ 資料夾選好了，但第一份備份存不進去'); try { renderTab(); } catch (e) {} return ok;
+}
+async function fsAutoBackup(userClick, testDir) {   // 每天一次；userClick：按了右下角的提示（可以再要一次權限）；testDir：測試用
+  if ((!FS_OK && !testDir) || SAVE_LOCKED != null) return false; const dir = testDir || await fsGetDir(); if (!dir) return false;
+  if (!userClick && fsLog().d === today()) return false;
+  if (!(await fsPerm(dir, !!userClick))) { fsNeedClick(true); return false; }
+  fsNeedClick(false); const ok = await fsWriteBackup(dir).catch(() => false); if (ok && userClick) toast(`🗂️ 備份好了（${dir.name}）`); return ok;
+}
+function fsNeedClick(on) {   // 瀏覽器重開以後要再同意一次：右下角一顆小按鈕
+  let b = document.getElementById('fsChip'); if (!on) { if (b) b.remove(); return; } if (b) return;
+  b = el('button', 'fs-chip', '🗂️ 按一下繼續自動備份'); b.id = 'fsChip'; b.title = '電腦自動備份到資料夾，需要你同意一次'; b.onclick = () => { Sound.play('click'); fsAutoBackup(true, fsNeedClick.testDir); }; document.body.appendChild(b);
+}
+setTimeout(() => { try { fsAutoBackup(false); } catch (e) {} }, 30000);
 function saveToFile() {   // 💾 存成檔案：電腦到「下載」資料夾、iPad 到「檔案」App
   const txt = freshBackup(); if (txt == null) { toast(BACKUP_LOCKED_MSG); return false; }
   try { downloadText(txt, `我的小屋備份-${curSlotName()}-${today()}.txt`); markBackedUp(); toast('💾 存好了！電腦在「下載」資料夾，iPad 在「檔案」App 的「下載項目」'); return true; } catch (e) { toast('存不了，請用「📋 複製備份」'); return false; }
@@ -22913,6 +22955,14 @@ function tabBackup(body) {
   body.appendChild(h3('💾 存到電腦／iPad 的資料夾（最安全）'));
   body.appendChild(note('存成一個檔案，放在電腦的「下載」資料夾（iPad 在「檔案」App 的「下載項目」）。清掉 Cookie、瀏覽紀錄也不會不見。紀錄不見的時候，到下面「📥 把備份放回來」選這個檔案就救得回來。'));
   { const fb = el('button', 'big', '💾 存到電腦／iPad 的資料夾'); fb.onclick = () => { Sound.play('click'); if (saveToFile()) renderTab(); }; body.appendChild(fb); }
+  if (FS_OK) {   // 🗂️ 電腦自動備份
+    body.appendChild(h3('🗂️ 電腦自動備份（每天自動存到資料夾）'));
+    const log = fsLog(), st = el('div', 'backup-state', '檢查中…'); body.appendChild(st);
+    fsGetDir().then(dir => { st.textContent = dir ? `✅ 已經打開：每天自動存到「${dir.name}」資料夾${log.at ? `，上次 ${new Date(log.at).getMonth() + 1}/${new Date(log.at).getDate()} ${String(new Date(log.at).getHours()).padStart(2, '0')}:${String(new Date(log.at).getMinutes()).padStart(2, '0')}` : ''}` : '還沒打開：選一個資料夾，之後每天自動備份，不用記得按'; });
+    const pick = el('button', 'big alt', '🗂️ 選一個資料夾，打開自動備份'); pick.onclick = () => { Sound.play('click'); fsPickDir(); }; body.appendChild(pick);
+    const now = el('button', 'mini', '現在備份一次'); now.onclick = () => fsAutoBackup(true); body.appendChild(now);
+    body.appendChild(note('建議選「文件」裡新建一個「我的小屋備份」資料夾。每天第一次打開遊戲會自動存一份，每個存檔留最近 14 天。瀏覽器問「要不要每次都允許」時選允許，之後就不用再按。'));
+  }
   versionUpdateSection(body);   // 🔄 家長 11/24：強制更新（12/10 起排在「存到資料夾」下面）
   snapSection(body);   // 本機的存檔紀錄接在下面（強制更新之後的第一顆按鈕是「手動存一份」，排在傳 LINE 前面）
   body.appendChild(h3('📦 備份到別的地方（想要的話）'));
