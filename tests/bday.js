@@ -10,7 +10,8 @@ const path = require('path');
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
     try {
       G.guide = 'done'; $('#modal').hidden = true; delete G.phone; delete G.bday; const nb = NEIGHBORS[1], fid = 'nb_' + nb.id;
-      localStorage.removeItem(FAM_BDAY_KEY); o.noFamInCode = !['dad', 'mom', 'kid', 'sis', 'grandma', 'uncle'].some(k => k in BDAY_FIXED) && !bdayPeople().some(x => ['dad', 'mom', 'kid'].includes(x.id));
+      localStorage.removeItem(FAM_BDAY_KEY); o.defaults = ['dad', 'mom', 'kid', 'sis', 'grandma', 'uncle'].every(k => JSON.stringify(bdayOf(k)) === JSON.stringify(FAM_BDAY_DEFAULT[k])) && bdayPeople().some(x => x.id === 'dad');
+      famBdaySet('dad', [3, 9]); o.override = bdayOf('dad').join('/') === '3/9'; famBdaySet('dad', null); o.backToDefault = JSON.stringify(bdayOf('dad')) === JSON.stringify(FAM_BDAY_DEFAULT.dad);
       [['uncle', [3, 3]], ['grandma', [4, 4]], ['dad', [5, 5]], ['mom', [6, 16]], ['kid', [9, 1]], ['sis', [10, 2]]].forEach(([k, v]) => famBdaySet(k, v)); o.fixed = bdayOf('dad').join('/') === '5/5' && bdayOf('uncle').join('/') === '3/3';
       o.slot = bdayOfSlot('妹妹').join('/') === '10/2' && bdayOfSlot('姊姊').join('/') === '9/1';
       openPhoneBday(); await w(100); const t = document.getElementById('phoneWrap').textContent; o.app = /爸爸/.test(t) && /5 月 5 日/.test(t) && /6 月 16 日/.test(t) && document.querySelectorAll('#phoneWrap .ph-row').length >= 10; closePhone();

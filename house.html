@@ -6435,7 +6435,7 @@ const NEWS = [
   { id: '2026-12-10T16:00', title: '🧯 安全小劇場：人物和音樂', lines: [
     ['👥', '故事裡的阿姨、媽媽、警衛、店員、老師、同學，畫面上都會出現了'],
     ['🎵', '地震、火災配緊張的音樂，走失、等不到爸媽配擔心的音樂，好的結局放勝利曲'],
-    ['🎂', '家人的生日改到「⚙️ 設定 → 🎂 家人生日」裡填，只存在這台平板']
+    ['🎂', '家人的生日可以在「⚙️ 設定 → 🎂 家人生日」改（預設是原本的日期）']
   ] },
   { id: '2026-12-10T15:00', title: '🧯 安全小劇場、🔍 自拍遠近、📚 學習分類', lines: [
     ['🧯', '新的「安全小劇場」：地震來了、廚房起火了、賣場走失、等不到爸媽，自己選要怎麼做，看看會走到哪個結局'],
@@ -22900,7 +22900,7 @@ function tabSave(body) {
   { const rb = el('button', 'mini', '📋 家長小報告：今天玩了多久、玩了什麼'); rb.onclick = () => openParentReport(); body.appendChild(rb); }
   { body.appendChild(h3('📝 現在在準備哪一次考試')); body.appendChild(note('時間到之後的「複習考試」會用這次考試的範圍出題。期中考的題目要等有考卷再加，還沒有的話會先考全部。'));
     const r = el('div', 'filter themes'); RV_EXAMS.forEach(([ex, nm]) => { const b = el('button', rvExamNow() === ex ? 'on' : '', nm); b.onclick = () => { lsSet(RV_EXAM_KEY, ex); Sound.play('click'); renderTab(); }; r.appendChild(b); }); body.appendChild(r); }
-  { body.appendChild(h3('🎂 家人生日')); body.appendChild(note('填了才會有生日派對、生日卡片。只存在這台平板／電腦裡，不會放到網路上。'));
+  { body.appendChild(h3('🎂 家人生日')); body.appendChild(note('預設是原本的日期，可以改。改過的只存在這台平板／電腦；選回「－」就回到預設。'));
     const F = famBday(); FAM_BDAY_IDS.forEach(([k, nm]) => { const r = el('div', 'filter'); r.appendChild(el('span', 'flabel', nm));
       const ms = document.createElement('select'), ds = document.createElement('select'); ms.add(new Option('－月', '0')); for (let m = 1; m <= 12; m++) ms.add(new Option(`${m} 月`, String(m))); ds.add(new Option('－日', '0')); for (let d = 1; d <= 31; d++) ds.add(new Option(`${d} 日`, String(d)));
       if (F[k]) { ms.value = String(F[k][0]); ds.value = String(F[k][1]); }
@@ -45631,11 +45631,12 @@ function stayMorningScene(n) {
     () => { if (!isPar) G.friends[n.id] = (G.friends[n.id] || 0) + 2; else try { bondAdd(n.id, 2, '來家裡住'); } catch (e) {} addBells(200); kidMoodUp(8); Sound.play('fanfare'); saveGame(); refreshTop(); toast(`🛏️ ${nm}在家裡住了一晚！💰 +200`); });
 }
 /* 🎂 生日 */
-/* 🎂 家人的生日（家長 12/10：網頁是公開的 → 家人真正的生日不寫在程式裡）：在「⚙️ 設定 → 🎂 家人生日」填，只存在這台機器（myHouse_famBday），
-   兩個存檔（姊姊、妹妹）共用。沒填的人就不會有生日活動。島上朋友的生日是遊戲裡編的，照舊。 */
+/* 🎂 家人的生日：預設是原本的日期（家長 12/10），在「⚙️ 設定 → 🎂 家人生日」可以改，改過的存在這台機器（myHouse_famBday），
+   兩個存檔（姊姊、妹妹）共用。選回「－」就回到預設。島上朋友的生日是遊戲裡編的，照舊。 */
 const FAM_BDAY_KEY = 'myHouse_famBday', FAM_BDAY_IDS = [['kid', '自己（姊姊）'], ['sis', '妹妹'], ['dad', '爸爸'], ['mom', '媽媽'], ['grandma', '阿婆'], ['uncle', '叔叔']];
-function famBday() { let o = null; try { o = JSON.parse(lsGet(FAM_BDAY_KEY) || 'null'); } catch (e) { o = null; } const out = {}; if (o && typeof o === 'object') FAM_BDAY_IDS.forEach(([k]) => { const v = o[k]; if (Array.isArray(v) && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 1 && v[0] <= 12 && v[1] >= 1 && v[1] <= 31) out[k] = [v[0], v[1]]; }); return out; }
-function famBdaySet(k, v) { const o = famBday(); if (v) o[k] = v; else delete o[k]; lsSet(FAM_BDAY_KEY, JSON.stringify(o)); }
+const FAM_BDAY_DEFAULT = { dad: [12, 7], mom: [2, 24], kid: [1, 16], sis: [7, 28], grandma: [12, 24], uncle: [2, 13] };   // 家長 12/10：預設用原本的日期，設定裡可以改
+function famBday() { let o = null; try { o = JSON.parse(lsGet(FAM_BDAY_KEY) || 'null'); } catch (e) { o = null; } const out = Object.assign({}, FAM_BDAY_DEFAULT); if (o && typeof o === 'object') FAM_BDAY_IDS.forEach(([k]) => { const v = o[k]; if (Array.isArray(v) && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 1 && v[0] <= 12 && v[1] >= 1 && v[1] <= 31) out[k] = [v[0], v[1]]; }); return out; }
+function famBdaySet(k, v) { let o = null; try { o = JSON.parse(lsGet(FAM_BDAY_KEY) || 'null'); } catch (e) { o = null; } if (!o || typeof o !== 'object') o = {}; if (v) o[k] = v; else delete o[k]; lsSet(FAM_BDAY_KEY, JSON.stringify(o)); }   // 清掉＝回到預設
 const BDAY_FIXED = { abu: [3, 15], mimi: [4, 8], lulu: [10, 31], qiqi: [9, 9], meme: [5, 20], wangwang: [8, 8], miaomiao: [6, 6], bobo: [11, 11], prince: [6, 8] };   // 🏰 鯊魚王子：6/8 世界海洋日（家長 12/07：不要跟爸爸同一天）
 function bdayOfSlot(name) { const F = famBday(); return (/妹妹/.test(name || '') ? F.sis : F.kid) || null; }
 function bdayOf(id) { if (FAM_BDAY_IDS.some(([k]) => k === id)) return famBday()[id] || null; if (BDAY_FIXED[id]) return BDAY_FIXED[id]; const h = [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 11); return [1 + h % 12, 1 + (h >> 4) % 28]; }
