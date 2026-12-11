@@ -6481,6 +6481,7 @@ const NEWS = [
     ['💬', '奇奇、朋友、爸爸媽媽、園長都會聊爬樹：教你祕訣、問你比賽結果；比完賽奇奇還會傳訊息給你'],
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
+    ['🤪', '搞笑玩法：爬樹按「猛爬」褲子可能被勾住；賽跑按「衝刺」鞋子可能飛走；菜園的蟲蟲會跳水花舞；鬆餅倒了會變成鬆餅帽子！'],
     ['🦷', '新遊戲「拔搖搖牙」：用紗布捏住搖搖牙，左右輕輕搖，緊張就一起深呼吸，啵！一點都不痛'],
     ['🦠', '拔搖搖牙：牙醫媽媽穿白袍上場！還有「🤪 用力搖」搞笑大搖晃，和要刷掉的蛀牙蟲'],
     ['🥕', '新遊戲「保護小菜園」：在阿婆家種噴水豆、仙人掌，把貪吃的蟲蟲噴濕送回家'],
@@ -24718,7 +24719,7 @@ function openStackGame(skin) {
   const w = openGameWindow(S.title, `${S.thing}會左右滑動，點一下（或按空白鍵）放下去。沒對齊的部分會掉下去，對得剛剛好有「完美」加分！`);
   const W = 360, H = 420, { c, g } = gameCanvas(w.stage, W, H);
   const LAYER_H = 16, BASE_Y = H - 40, MAX_LAYERS = 20;
-  let layers = [{ x: W / 2, w: 150 }], moving, falling = [], perfects = 0, raf = 0, ended = false, flash = 0, camY = 0;
+  let layers = [{ x: W / 2, w: 150 }], moving, falling = [], perfects = 0, raf = 0, ended = false, flash = 0, camY = 0, hat = [], hatT = 0, toppled = false, tt = 0;   // 🤪 hat：掉到小可愛頭上的鬆餅
   let last = performance.now();
   gameCleanup = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); };
 
@@ -24752,9 +24753,10 @@ function openStackGame(skin) {
   }
   function finish(full) {
     ended = true; moving = null;
+    if (!full && layers.length > 3) { toppled = true; hatT = 0; const n = Math.min(6, layers.length - 1); for (let i = 0; i < n; i++) { const L0 = layers[layers.length - 1 - i]; hat.push({ x: L0.x, y: layerY(layers.length - 1 - i), w: Math.min(56, L0.w), t: i * .12, done: 0 }); } layers = layers.slice(0, Math.max(1, layers.length - n)); setTimeout(() => { try { Sound.play('boing'); } catch (e) {} }, 500); }   // 🤪 倒下來，最上面幾片飛到小可愛頭上
     const n = layers.length - 1;
     const bells = payReward(w, n * 30 + perfects * 20 + (full ? 200 : 0));
-    w.status.textContent = `🎉 ${full ? '疊到最高了！' : '倒了！'}疊了 ${n} 層、完美 ${perfects} 次，拿到 ${fmt(bells)} 元`;
+    w.status.textContent = `🎉 ${full ? '疊到最高了！' : toppled ? `倒了！${S.thing}掉到小可愛頭上，變成${S.thing}帽子了，哈哈！` : '倒了！'}疊了 ${n} 層、完美 ${perfects} 次，拿到 ${fmt(bells)} 元`;
     gameButtons(w, () => openStackGame(skin));
   }
   const onKey = e => { if (e.code === 'Space') { e.preventDefault(); drop(); } };
@@ -24780,6 +24782,7 @@ function openStackGame(skin) {
       if (moving.x > W - moving.w / 2) { moving.x = W - moving.w / 2; moving.dir = -1; }
       if (moving.x < moving.w / 2) { moving.x = moving.w / 2; moving.dir = 1; }
     }
+    tt += dt; if (toppled) hatT += dt;
     falling.forEach(f => { f.vy += 900 * dt; f.y += f.vy * dt; });
     falling = falling.filter(f => f.y < H + camY + 60);
     flash = Math.max(0, flash - dt * 2);
@@ -24798,7 +24801,16 @@ function openStackGame(skin) {
       g.fillStyle = S.base; g.beginPath(); g.ellipse(W / 2, BASE_Y + 6, 100, 12, 0, 0, Math.PI * 2); g.fill();
       g.strokeStyle = S.baseEdge; g.lineWidth = 2; g.stroke();
     }
+    const n0 = layers.length - 1, sway = n0 > 6 && !ended ? Math.sin(tt * 2.2) * Math.min(.07, (n0 - 6) * .007) : 0;   // 🤪 疊越高越搖搖晃晃
+    g.save(); g.translate(W / 2, BASE_Y); g.rotate(sway); g.translate(-W / 2, -BASE_Y);
     layers.slice(1).forEach((L, i) => drawPancake(L.x, layerY(i + 1), L.w, i === layers.length - 2 && ended));
+    g.restore();
+    { const kx = 44, ky = BASE_Y + 34 - camY * 0, face = toppled ? (hatT < 1.2 ? 'wow' : 'joy') : n0 > 8 && !ended ? 'worried' : 'joy';   // 盤子旁邊的小可愛
+      try { g.save(); g.translate(kx, ky); g.scale(.62, .62); drawGirl(g, { t: tt, blink: false, outfit: currentOutfit(), hair: G.hair, stage: kidLookStage(), face }); g.restore(); } catch (e) {}
+      if (n0 > 8 && !ended) { g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillText(Math.sin(tt * 4) > 0 ? '💦' : '', kx + 16, ky - 56); }
+      hat.forEach((p, i) => { const k = Math.max(0, Math.min(1, (hatT - p.t) / .7)), e = k * k * (3 - 2 * k), tx = kx, ty = ky - 43 - i * 9, x = p.x + (tx - p.x) * e, y = p.y + (ty - p.y) * e - Math.sin(e * Math.PI) * 60;
+        g.save(); g.translate(x, y); g.rotate((1 - e) * 6); drawPancake(0, -LAYER_H / 2, p.w * (1 - e * .3), i === hat.length - 1 && k >= 1); g.restore(); });
+      if (toppled && hatT > 1.3) { g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#e8505b'; g.fillText(`${S.thing}帽子！`, kx + 4, ky - 60 - hat.length * 9 - Math.abs(Math.sin(tt * 4)) * 4); } }
     if (layers.length === 1) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(layers[0].x - layers[0].w / 2, BASE_Y - 2, layers[0].w, 3); }
     falling.forEach(f => drawPancake(f.x, f.y, f.w, false));
     if (moving) drawPancake(moving.x, layerY(layers.length), moving.w, false);
@@ -24814,6 +24826,7 @@ function openStackGame(skin) {
 
   // 第一層的底座寬度就是盤子上的範圍
   layers = [{ x: W / 2, w: 150 }];
+  openStackGame.test = { drop, get layers() { return layers; }, get hat() { return hat; }, get toppled() { return toppled; }, finish };
   newMoving();
   w.status.textContent = `點一下放${S.thing}！`;
   gameButtons(w, () => openStackGame(skin));
@@ -26190,14 +26203,17 @@ function playTreeClimb(w, L) {
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
   const { cv, g, W, H } = beaverCanvas(w, 320), n0 = gameInputMark(), sq = NEIGHBORS.find(n => n && n.id === 'qiqi') || NEIGHBORS.filter(Boolean)[0];
   const BN = buddyPlayMate(), opp = BN ? BN.P.name : '奇奇', oppIc = BN ? '👫' : '🐿️';   // 👫 約朋友一起來：對手換成朋友
-  let pose = 0, cp = 0, h = 0, sh = 0, side = 0, lastHand = null, slip = 0, bump = 0, t = 0, last = performance.now(), raf = 0, ended = false, msg = '預備……開始！', msgT = 1.5, sqRest = 0, nextCone = 2.5, dodged = 0, hits = 0;
+  let snagT = 0, rushCd = 0, oppSlip = 0, nextSlip = 10 + Math.random() * 8, pose = 0, cp = 0, h = 0, sh = 0, side = 0, lastHand = null, slip = 0, bump = 0, t = 0, last = performance.now(), raf = 0, ended = false, msg = '預備……開始！', msgT = 1.5, sqRest = 0, nextCone = 2.5, dodged = 0, hits = 0;
   const cones = [];   // { s: 哪一邊, y: 高度（公尺）, warn: 還要閃多久 }
   const say = (m, d) => { msg = m; msgT = d || 1.4; };
-  const hand = k => { if (ended || t < 1) return; if (k === lastHand) { h = Math.max(0, h - .3); slip = .35; Sound.play('miss'); say('哎呀滑了一下！要左右手輪流喔～'); return; } lastHand = k; pose = k === 'L' ? -1 : 1; h = Math.min(CLIMB_GOAL, h + .42); bump = .15; Sound.play('pop'); if (h >= CLIMB_GOAL) finish(); };
+  const hand = k => { if (ended || t < 1) return; if (snagT > 0) { say('等一下～褲子被樹枝勾住了！'); return; } if (k === lastHand) { h = Math.max(0, h - .3); slip = .35; Sound.play('miss'); say('哎呀滑了一下！要左右手輪流喔～'); return; } lastHand = k; pose = k === 'L' ? -1 : 1; h = Math.min(CLIMB_GOAL, h + .42); bump = .15; Sound.play('pop'); if (h >= CLIMB_GOAL) finish(); };
   const swap = () => { if (ended) return; side = 1 - side; Sound.play('click'); };
+  const rush = () => { if (ended || t < 1 || snagT > 0 || rushCd > 0) return; rushCd = 2.2; h = Math.min(CLIMB_GOAL, h + 1.4); bump = .3; Sound.play('boing');   // 🤪 猛爬（家長 12/11：搞笑）
+    if (h < CLIMB_GOAL && Math.random() < .4) { snagT = 1.8; say('嘶～褲子被樹枝勾住了！掛在樹上晃來晃去～', 1.9); } else say('🤪 咻咻咻～猛爬！', 1); if (h >= CLIMB_GOAL) finish(); };
   const row = el('div', 'quest-pad'); const bL = el('button', 'quest-btn', '✋ 左手'), bS = el('button', 'quest-btn qb-j', '↔ 換邊'), bR = el('button', 'quest-btn', '右手 ✋');
-  [[bL, () => hand('L')], [bS, swap], [bR, () => hand('R')]].forEach(([b, f]) => b.addEventListener('pointerdown', e => { e.preventDefault(); f(); })); row.append(bL, bS, bR); w.stage.appendChild(row);
-  const key = e => { if (e.repeat) return; if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); hand('L'); } else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); hand('R'); } else if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); swap(); } };
+  const bRush = el('button', 'big alt', '🤪 猛爬！'); bRush.style.cssText = 'display:block;margin:4px auto 0;font-size:15px;padding:6px 16px'; bRush.addEventListener('pointerdown', e => { e.preventDefault(); rush(); });
+  [[bL, () => hand('L')], [bS, swap], [bR, () => hand('R')]].forEach(([b, f]) => b.addEventListener('pointerdown', e => { e.preventDefault(); f(); })); row.append(bL, bS, bR); w.stage.appendChild(row); w.stage.appendChild(bRush);
+  const key = e => { if (e.repeat) return; if (e.code === 'KeyW' || e.code === 'Enter') { e.preventDefault(); rush(); return; } if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); hand('L'); } else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); hand('R'); } else if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); swap(); } };
   document.addEventListener('keydown', key); gameCleanup = () => { ended = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
   function finish(timeUp) {
     if (ended && !timeUp) return; ended = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key);
@@ -26210,6 +26226,8 @@ function playTreeClimb(w, L) {
   const draw = now => {
     if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!ended) t += dt;
     if (!ended && t > 1) {
+      snagT = Math.max(0, snagT - dt); rushCd = Math.max(0, rushCd - dt); oppSlip = Math.max(0, oppSlip - dt);
+      if ((nextSlip -= dt) <= 0 && sh > 3 && sh < CLIMB_GOAL - 2) { nextSlip = 12 + Math.random() * 10; sh = Math.max(0, sh - 1.6); oppSlip = 1.4; sqRest = 1; say(`${opp}踩到松果，「哇啊啊～」滑下去了！`, 1.8); Sound.play('boing'); }   // 🤪 對手也會出糗
       if (sqRest > 0) sqRest -= dt; else { sh = Math.min(CLIMB_GOAL, sh + L.sq * dt); if (Math.random() < dt * .25) { sqRest = .8 + Math.random(); } }
       if (sh >= CLIMB_GOAL && h < CLIMB_GOAL) finish();
       if ((nextCone -= dt) <= 0) { nextCone = L.cone * (.7 + Math.random() * .6); cones.push({ s: Math.random() < .5 ? 0 : 1, y: h + 7, warn: 1.3 }); }
@@ -26229,8 +26247,9 @@ function playTreeClimb(w, L) {
     const kx = side ? tx + 30 : tx - 30, ky = Y(h) + (slip > 0 ? Math.sin(t * 40) * 2 : 0) - bump * 10;
     g.strokeStyle = '#ffb04a'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(kx, ky - 30); g.lineTo(tx + 80, Y(0) + 20); g.stroke(); g.setLineDash([]);   // 🧗 安全繩（園長拉著）
     cp += (pose - cp) * Math.min(1, dt * 14);
-    try { if (kidBaby() || ended && h >= CLIMB_GOAL) copDrawKid(g, kx, ky, .7, t, false, side ? -1 : 1, slip > .3 ? 'wow' : 'joy'); else { g.save(); g.translate(kx + (slip > 0 ? Math.sin(t * 40) * 1.5 : 0), ky); g.scale(.7, .7); drawGirl(g, { t, back: true, climb: cp, blink: false, outfit: currentOutfit(), hair: G.hair, stage: kidLookStage() }); g.restore(); } } catch (e) {}   // 🧗 背對鏡頭抱著樹爬，左右手輪流往上
-    const sx = side ? tx - 30 : tx + 30, syy = Y(sh); if (syy > -40 && syy < H + 40) try { if (BN) climbOppDraw(g, BN, sx, syy, sqRest <= 0); else vevNb(g, sq, sx, syy, 1.1, { happy: sqRest <= 0 }); } catch (e) {}
+    if (snagT > 0) { g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText('🌿', kx, ky - 52); }
+    try { if (kidBaby() || ended && h >= CLIMB_GOAL) copDrawKid(g, kx, ky, .7, t, false, side ? -1 : 1, slip > .3 ? 'wow' : 'joy'); else { g.save(); g.translate(kx + (slip > 0 ? Math.sin(t * 40) * 1.5 : 0), ky); if (snagT > 0) { g.translate(0, -40); g.rotate(Math.sin(t * 7) * .45); g.translate(0, 40); } g.scale(.7, .7); drawGirl(g, { t, back: true, climb: cp, blink: false, outfit: currentOutfit(), hair: G.hair, stage: kidLookStage() }); g.restore(); } } catch (e) {}   // 🧗 背對鏡頭抱著樹爬，左右手輪流往上
+    const sx = side ? tx - 30 : tx + 30, syy = Y(sh); if (syy > -40 && syy < H + 40) { try { if (BN) climbOppDraw(g, BN, sx, syy, sqRest <= 0); else vevNb(g, sq, sx, syy, 1.1, { happy: sqRest <= 0, scared: oppSlip > 0 }); } catch (e) {} if (oppSlip > 0) { g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText('💫', sx, syy - 40); g.fillText('🌰', sx + 14, syy + 8); } }
     else { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(sx - 34, syy < 0 ? 52 : H - 64, 68, 22, 11); g.fill(); g.fillStyle = '#4a3b2a'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillText(`${oppIc} ${opp}在${syy < 0 ? '上面 ⬆' : '下面 ⬇'}`, sx, syy < 0 ? 67 : H - 49); }   // 奇奇不在畫面裡：邊邊告訴你她在上面還是下面
     cones.forEach(c => { const cx = c.s ? tx + 30 : tx - 30; if (c.warn > 0) { if (Math.sin(t * 20) > 0) { g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('⚠️', cx, 26); } } else { const cy = Y(c.y) - 30; g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('🌰', cx, cy); } });
     g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(6, 6, 150, 40, 8); g.fill(); g.fillStyle = '#3a3240'; g.font = '700 12px sans-serif'; g.textAlign = 'left'; g.fillText(`🧒 ${Math.round(h)} / ${CLIMB_GOAL} 公尺`, 12, 22); g.fillText(`${oppIc} ${opp} ${Math.round(sh)} 公尺`, 12, 39);
@@ -26238,7 +26257,7 @@ function playTreeClimb(w, L) {
   };
   raf = requestAnimationFrame(draw); leaveButton(w);
   w.status.textContent = '園長：「爬樹一定要有大人在旁邊，安全繩綁好了！」左右手輪流按～';
-  playTreeClimb.test = { hand, swap, get h() { return h; }, set h(v) { h = v; }, get sh() { return sh; }, set sh(v) { sh = v; }, get side() { return side; }, cone: s => cones.push({ s, y: h + .3, warn: 0 }), get dodged() { return dodged; }, get hits() { return hits; }, finish, get ended() { return ended; }, skip: () => { t = 1.1; } };
+  playTreeClimb.test = { hand, swap, rush, get snag() { return snagT; }, set snag(v) { snagT = v; }, get h() { return h; }, set h(v) { h = v; }, get sh() { return sh; }, set sh(v) { sh = v; }, get side() { return side; }, cone: s => cones.push({ s, y: h + .3, warn: 0 }), get dodged() { return dodged; }, get hits() { return hits; }, finish, get ended() { return ended; }, skip: () => { t = 1.1; } };
 }
 
 /* ===== 🥕 保護小菜園（家長 12/11：想要「一排一排擺植物守護」的遊戲 → 我們自己的版本）=====
@@ -26292,7 +26311,7 @@ function playGardenGuard(w, L) {
   };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); const [x, y] = pos(e); tap(x, y); });
   const spawn = (k, r) => { const P = GG_PESTS[k]; pests.push({ k, r: r != null ? r : Math.floor(Math.random() * R), x: W + 12, hp: P.hp, sp: P.sp * (1 + (L.mul - 1) * .12), wet: 0, home: 0, eat: 0, wob: Math.random() * 6 }); spawned++; };
-  const goHome = (p, why) => { if (p.home) return; p.home = why || 1; sent++; pop(p.x, cy(p.r) - 14, '濕答答～回家囉', '#2f6fb0'); Sound.play('splash'); };
+  const goHome = (p, why) => { if (p.home) return; p.home = why || 1; p.dance = why === 2 ? 0 : 1; p.fly = 0; sent++; pop(p.x, cy(p.r) - 14, why === 2 ? '咻～～飛走了！' : '濕答答～跳個水花舞再回家♪', why === 2 ? '#e8505b' : '#2f6fb0'); Sound.play(why === 2 ? 'boing' : 'splash'); };
   gameCleanup = () => { ended = true; cancelAnimationFrame(raf); };
   function finish(win) {
     if (ended) return; ended = true; cancelAnimationFrame(raf);
@@ -26308,11 +26327,11 @@ function playGardenGuard(w, L) {
     for (let r = 0; r < R; r++) for (let c = 0; c < GG_COLS; c++) { const pl = plants[r][c]; if (!pl) continue; pl.cd -= dt;
       if (pl.k === 'flower' && pl.cd <= 0) { pl.cd = 9; drops.push({ x: cx(c) + 10, y: cy(r) - 6, ty: cy(r) + 8, v: 25, age: 0 }); }
       else if (pl.k === 'pea' && pl.cd <= 0 && pests.some(p => !p.home && p.r === r && p.x > cx(c) && p.x < W + 4)) { pl.cd = 1.5; shots.push({ r, x: cx(c) + 12 }); Sound.play('click'); }
-      else if (pl.k === 'pepper' && pl.cd <= 0) { plants[r][c] = null; pests.forEach(p => { if (p.r === r && !p.home) goHome(p, 2); }); pop(cx(c), cy(r) - 16, '哈～啾！', '#e8505b'); Sound.play('boing'); } }
+      else if (pl.k === 'pepper' && pl.cd <= 0) { plants[r][c] = null; plants[r].forEach(q => { if (q) q.hop = .7; }); pests.forEach(p => { if (p.r === r && !p.home) goHome(p, 2); }); pop(cx(c), cy(r) - 16, '哈～啾！', '#e8505b'); Sound.play('boing'); } }
     for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += 170 * dt; const hit = pests.find(p => !p.home && p.r === s.r && Math.abs(p.x - s.x) < 13);
       if (hit) { hit.hp--; hit.wet = .35; shots.splice(i, 1); if (hit.hp <= 0) goHome(hit); } else if (s.x > W + 10) shots.splice(i, 1); }
     for (let i = pests.length - 1; i >= 0; i--) { const p = pests[i]; p.wet = Math.max(0, p.wet - dt);
-      if (p.home) { p.x += 70 * dt; if (p.x > W + 30) pests.splice(i, 1); continue; }
+      if (p.home) { if (p.dance > 0) { p.dance -= dt; continue; } if (p.home === 2) { p.fly += dt; p.x += 90 * dt; if (p.fly > 1.6) pests.splice(i, 1); continue; } p.x += 70 * dt; if (p.x > W + 30) pests.splice(i, 1); continue; }   // 🤪 先跳水花舞；被辣椒噴嚏吹的直接飛上天
       const c = Math.floor((p.x - 14 - GG_X0) / GG_CW), pl = c >= 0 && c < GG_COLS ? plants[p.r][c] : null;
       if (pl && pl.k !== 'pepper') { p.eat -= dt; if (p.eat <= 0) { p.eat = 1; pl.hp--; if (pl.hp <= 0) { plants[p.r][c] = null; say(`${GG_PLANTS[pl.k].ic} 被咬掉了！`, 1.4); Sound.play('miss'); } } continue; }
       p.x -= p.sp * dt;
@@ -26332,10 +26351,11 @@ function playGardenGuard(w, L) {
     g.fillStyle = '#ffffff'; for (let x = 6; x < W; x += 22) { g.fillRect(x, GG_Y0 - 10, 4, 12); } g.fillRect(0, GG_Y0 - 6, W, 3);   // 白色小籬笆
     const fs = Math.min(30, CH * .62);
     for (let r = 0; r < R; r++) for (let c = 0; c < GG_COLS; c++) { const pl = plants[r][c]; if (!pl) continue; const sw = Math.sin(t * 2 + pl.sway) * .08, P = GG_PLANTS[pl.k];
-      g.save(); g.translate(cx(c), cy(r) + fs * .3); g.rotate(sw); g.font = `${pl.k === 'pepper' ? fs * (1 + Math.max(0, 1 - pl.cd) * .4) : fs}px sans-serif`; g.fillText(P.ic, 0, -fs * .3); g.restore();
+      if (pl.hop > 0) pl.hop = Math.max(0, pl.hop - 1 / 60); g.save(); g.translate(cx(c), cy(r) + fs * .3 - (pl.hop > 0 ? Math.abs(Math.sin(pl.hop * 9)) * 14 : 0)); g.rotate(sw + (pl.hop > 0 ? Math.sin(pl.hop * 30) * .3 : 0)); g.font = `${pl.k === 'pepper' ? fs * (1 + Math.max(0, 1 - pl.cd) * .4) : fs}px sans-serif`; g.fillText(P.ic, 0, -fs * .3); g.restore();
       if (pl.hp < P.hp && P.hp < 50) { g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(cx(c) - 14, cy(r) + fs * .45, 28, 3); g.fillStyle = '#5aae7a'; g.fillRect(cx(c) - 14, cy(r) + fs * .45, 28 * pl.hp / P.hp, 3); } }
     shots.forEach(s => { g.fillStyle = '#4aa8ff'; g.beginPath(); g.arc(s.x, cy(s.r) - 4, 5, 0, 7); g.fill(); g.fillStyle = '#d9f0ff'; g.beginPath(); g.arc(s.x - 1.5, cy(s.r) - 5.5, 1.8, 0, 7); g.fill(); });
-    pests.forEach(p => { const P = GG_PESTS[p.k], y = cy(p.r) + Math.sin(t * 6 + p.wob) * 1.5; g.save(); g.globalAlpha = p.home ? .7 : 1; g.translate(p.x, y);
+    pests.forEach(p => { const P = GG_PESTS[p.k], dn = p.home && p.dance > 0, fl = p.home === 2 ? p.fly : 0, y = cy(p.r) + Math.sin(t * 6 + p.wob) * 1.5 - (dn ? Math.abs(Math.sin(t * 12)) * 10 : 0) - fl * fl * 120; g.save(); g.globalAlpha = p.home ? .85 : 1; g.translate(p.x, y);
+      if (dn) { g.rotate(Math.sin(t * 14) * .5); g.font = '11px sans-serif'; g.fillText('♪', 12, -14); } if (fl) g.rotate(fl * 12);   // 🤪 水花舞／被吹上天轉圈圈
       if (!p.home) g.scale(-1, 1); if (p.wet > 0) g.translate(Math.sin(t * 60) * 1.5, 0); g.font = `${fs * .9}px sans-serif`; g.fillText(P.ic, 0, 0); g.restore();
       if (p.wet > 0 || p.home) { g.font = '12px sans-serif'; g.fillText('💦', p.x + 10, y - fs * .45); } });
     drops.forEach(d => { const b = 1 + Math.sin(t * 6) * .08; g.font = `${22 * b}px sans-serif`; g.fillText('💧', d.x, d.y); });
@@ -26686,7 +26706,8 @@ function playRun(w, L) {
   const row = el('div', 'run-row');
   const go = el('button', 'big run-go', '🏃 跑！');
   const hop = el('button', 'big alt run-go run-jump', '🦘 跳！');
-  row.append(go, hop);
+  const dashB = el('button', 'big alt run-go', '🤪 衝刺');   // 🤪 搞笑（家長 12/11）：衝一大段，可是鞋子可能飛走，要單腳跳
+  row.append(go, hop, dashB);
   w.stage.appendChild(row);
   if (window.matchMedia && matchMedia('(hover: hover)').matches) w.stage.appendChild(el('div', 'run-keys', '用鍵盤：空白鍵（或 →）＝ 跑，↑（或 W）＝ 跳'));
   const li = Math.max(0, RUN_LEVELS.indexOf(L));
@@ -26728,11 +26749,18 @@ function playRun(w, L) {
     });
     if (me >= RUN_LEN && !myDone) { myDone = true; order.push('me'); } // 用 true，不要存時間：t 可能剛好是 0
   }
+  let dashCd = 0, shoeT = 0, shoe = null;
   function tap() {
     if (ended || countdown > 0 || jumpT > 0) return;
-    advance(RUN_STEP * examMul('track', .04), false);
+    advance(RUN_STEP * examMul('track', .04) * (shoeT > 0 ? .5 : 1), false);   // 鞋子飛走了：單腳跳，跑一半
     bounce = 1;
   }
+  function dash() {
+    if (ended || countdown > 0 || jumpT > 0 || dashCd > 0) return;
+    dashCd = 3; advance(6, false); bounce = 1.6; Sound.play('boing'); pop('🤪 衝啊～～', xOf(me), TOP + 3 * LANE_H - 4, '#ff9f1c');
+    if (shoeT <= 0 && Math.random() < .4) { shoeT = 2.2; shoe = { x: xOf(me), y: TOP + 3 * LANE_H + LANE_H - 14, vx: 70, vy: -190, r: 0 }; setTimeout(() => { if (!ended) pop('👟 鞋子飛走了！單腳跳～', xOf(me), TOP + 3 * LANE_H - 20, '#ffffff'); }, 120); }
+  }
+  dashB.onclick = dash;
   function jump() {
     if (ended || countdown > 0 || jumpT > 0 || restT > 0) return;
     jumpT = RUN_JUMP.dur;
@@ -26750,7 +26778,8 @@ function playRun(w, L) {
   function tick(dt) {
     if (ended) return;
     if (countdown > 0) { countdown -= dt; return; }
-    t += dt;
+    t += dt; dashCd = Math.max(0, dashCd - dt);
+    if (shoeT > 0) { shoeT -= dt; if (shoeT <= 0) { shoe = null; pop('👟 穿回去了！', xOf(me), TOP + 3 * LANE_H - 4, '#8be07a'); } }
     if (jumpT > 0) {
       const d = Math.min(dt, jumpT);
       advance(RUN_JUMP.dist / RUN_JUMP.dur * d, true);
@@ -26798,10 +26827,10 @@ function playRun(w, L) {
     toast(`🏃 賽跑第 ${p} 名 ${medal}，拿到 💰 ${fmt(bells)}`);
     Sound.play(p === 1 ? 'fanfare' : 'coin');
     if (p <= 3) for (let k = 0; k < 40; k++) confetti.push({ x: Math.random() * W, y: -Math.random() * H * .6, v: 60 + Math.random() * 80, r: Math.random() * 6, c: ['#ff6b8b', '#ffd35c', '#5fd0ff', '#8be07a', '#c79bff'][k % 5] });
-    go.disabled = true; hop.disabled = true;
+    go.disabled = true; hop.disabled = true; dashB.disabled = true;
     gameButtons(w, openRunGame); examHook('run', { place: p }, w);
   }
-  openRunGame.test = { tap, jump, tick, me: () => me, mates, place, finish, level: L, hurdles, stars, standings,
+  openRunGame.test = { tap, jump, tick, dash, shoeT: () => shoeT, forceShoe: () => { shoeT = 2.2; }, me: () => me, mates, place, finish, level: L, hurdles, stars, standings,
                        jumping: () => jumpT > 0, skipCountdown: () => { countdown = 0; } };
 
   const LANE_H = 50, TOP = 60, X0 = 30, X1 = W - 30;
@@ -26879,7 +26908,10 @@ function playRun(w, L) {
     const air = jumpT > 0 ? Math.sin((1 - jumpT / RUN_JUMP.dur) * Math.PI) * 24 : 0;
     const shake = bumpT > 0 ? Math.sin(now / 25) * 2 : 0;
     if (boostT > 0) { g.fillStyle = 'rgba(255,224,102,.55)'; g.fillRect(xOf(me) - 40, TOP + 3 * LANE_H + 18, 34, 8); }
-    drawRunner('me', xOf(me) + shake, TOP + 3 * LANE_H + LANE_H - 6 - bounce * 4 - air, now, 1);
+    const hopY = shoeT > 0 && !ended ? Math.abs(Math.sin(now / 90)) * 9 : 0;   // 單腳跳：一直蹦蹦蹦
+    drawRunner('me', xOf(me) + shake, TOP + 3 * LANE_H + LANE_H - 6 - bounce * 4 - air - hopY, now, 1);
+    if (shoeT > 0 && !ended) { g.font = '11px sans-serif'; g.fillText('🦶 單腳跳～', xOf(me), TOP + 3 * LANE_H + 6); }
+    if (shoe) { shoe.vy += 420 * dt; shoe.x += shoe.vx * dt; shoe.y += shoe.vy * dt; shoe.r += dt * 9; const gy = TOP + 3 * LANE_H + LANE_H - 10; if (shoe.y > gy) { shoe.y = gy; shoe.vy = -Math.abs(shoe.vy) * .35; shoe.vx *= .6; } g.save(); g.translate(shoe.x, shoe.y); g.rotate(shoe.r); g.font = '16px sans-serif'; g.fillText('👟', 0, 0); g.restore(); }
     // 碼錶
     g.font = 'bold 13px sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'right';
     g.fillText(`⏱️ ${(ended ? endT : t).toFixed(1)}`, W - 6, TOP - 12);
