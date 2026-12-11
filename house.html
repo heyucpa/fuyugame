@@ -6472,6 +6472,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-11T10:00', title: '🌳 爬樹比賽', lines: [
+    ['🌳', '公園多了「爬樹比賽」：跟松鼠奇奇比，誰先爬到樹頂的旗子！'],
+    ['✋', '左手、右手輪流按就會往上爬；看到 ⚠️ 就按「↔ 換邊」躲松果'],
+    ['🪢', '老虎園長拉著安全繩保護你：爬樹一定要有大人在旁邊喔']
+  ] },
   { id: '2026-12-10T23:00', title: '🗂️ 電腦自動備份', lines: [
     ['🗂️', '電腦（Chrome、Edge）的「💾 備份」可以選一個資料夾，之後每天打開遊戲會自動把備份存進去，不用記得按'],
     ['📱', 'iPad 沒有這個功能，請在每週提醒出現時按「存到電腦／iPad 的資料夾」']
@@ -17550,6 +17555,7 @@ function hostMenuEntries() {
   if (host.n.id === 'ranger') {
     list.push(['🎤 卡拉OK小舞台', () => openKaraoke()]);
     list.push(['🎣 一起釣魚', openFishing]);
+    list.push(['🌳 爬樹比賽（跟奇奇比）', () => openTreeClimb()]);
     list.push(['📷 一起拍蝴蝶', openButterflyGame]);
     list.push(['📖 蝴蝶相簿', openButterflyAlbum]);
   }
@@ -26118,6 +26124,71 @@ setInterval(() => {   // 🔥 在家：偶爾廚房起火（一天最多一次�
     const st = safeState(); if (st.d === today() || Math.random() > .05) return; safeOffer('fire'); } catch (e) {}
 }, 60000);
 
+/* ===== 🌳 爬樹比賽（家長 12/11：奇奇說要辦爬樹比賽，但遊戲裡沒有 → 真的做一個）=====
+   在公園跟松鼠奇奇比賽，誰先爬到樹頂的旗子。左手、右手輪流按就往上爬（同一隻手連按會滑一下）。
+   樹上會掉松果：那一邊先閃 ⚠️，按「↔ 換邊」躲到樹的另一邊；被打到的話安全繩接住，只往下滑一點。
+   樹下老虎園長拉著安全繩：爬樹一定要有大人在旁邊、要綁安全繩。三種難度，奇奇的速度不一樣。 */
+const CLIMB_GOAL = 20, CLIMB_LEVELS = [
+  { name: '🐢 慢慢爬', sub: '奇奇會讓你', sq: .55, cone: 5.5, mul: 1 },
+  { name: '🌳 普通', sub: '松果比較多', sq: .8, cone: 4, mul: 2 },
+  { name: '🏆 比賽', sub: '奇奇很認真', sq: 1.05, cone: 3, mul: 3 }
+];
+function openTreeClimb() {
+  const w = openGameWindow('🌳 爬樹比賽', '跟松鼠奇奇比賽，誰先爬到樹頂的旗子！左手、右手輪流按就會往上爬；看到 ⚠️ 就按「↔ 換邊」躲松果。園長拉著安全繩保護你喔！');
+  pickLevelRow(w, CLIMB_LEVELS, L => `${L.sub}・第一名 💰 ${60 * L.mul}`, L => playTreeClimb(w, L));
+}
+function playTreeClimb(w, L) {
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const { cv, g, W, H } = beaverCanvas(w, 320), n0 = gameInputMark(), sq = NEIGHBORS.find(n => n && n.id === 'qiqi') || NEIGHBORS.filter(Boolean)[0];
+  let h = 0, sh = 0, side = 0, lastHand = null, slip = 0, bump = 0, t = 0, last = performance.now(), raf = 0, ended = false, msg = '預備……開始！', msgT = 1.5, sqRest = 0, nextCone = 2.5, dodged = 0, hits = 0;
+  const cones = [];   // { s: 哪一邊, y: 高度（公尺）, warn: 還要閃多久 }
+  const say = (m, d) => { msg = m; msgT = d || 1.4; };
+  const hand = k => { if (ended || t < 1) return; if (k === lastHand) { h = Math.max(0, h - .3); slip = .35; Sound.play('miss'); say('哎呀滑了一下！要左右手輪流喔～'); return; } lastHand = k; h = Math.min(CLIMB_GOAL, h + .42); bump = .15; Sound.play('pop'); if (h >= CLIMB_GOAL) finish(); };
+  const swap = () => { if (ended) return; side = 1 - side; Sound.play('click'); };
+  const row = el('div', 'quest-pad'); const bL = el('button', 'quest-btn', '✋ 左手'), bS = el('button', 'quest-btn qb-j', '↔ 換邊'), bR = el('button', 'quest-btn', '右手 ✋');
+  [[bL, () => hand('L')], [bS, swap], [bR, () => hand('R')]].forEach(([b, f]) => b.addEventListener('pointerdown', e => { e.preventDefault(); f(); })); row.append(bL, bS, bR); w.stage.appendChild(row);
+  const key = e => { if (e.repeat) return; if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); hand('L'); } else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); hand('R'); } else if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); swap(); } };
+  document.addEventListener('keydown', key); gameCleanup = () => { ended = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
+  function finish(timeUp) {
+    if (ended && !timeUp) return; ended = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key);
+    const first = h >= CLIMB_GOAL && h >= sh, place = first ? 1 : 2, bells = payReward(w, gameIdlePay(n0, (first ? 60 : 30) * L.mul + dodged * 5, h > 0));
+    w.status.textContent = `${first ? '🥇 第一名！你比奇奇先爬到樹頂！' : timeUp ? '⏱️ 時間到！' + `爬到 ${Math.round(h)} 公尺` : '🥈 第二名！奇奇先到了，差一點點！'}　躲過 ${dodged} 顆松果　💰 +${fmt(bells)}`;
+    try { hostSay(first ? '好厲害！而且一直都有綁好安全繩，很棒！' : '爬得很穩！安全最重要，下次再挑戰！'); } catch (e) {}
+    Sound.play(first ? 'fanfare' : 'coin'); kidMoodUp(6); gameButtons(w, openTreeClimb); playTreeClimb.test && (playTreeClimb.test.place = place);
+  }
+  const draw = now => {
+    if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!ended) t += dt;
+    if (!ended && t > 1) {
+      if (sqRest > 0) sqRest -= dt; else { sh = Math.min(CLIMB_GOAL, sh + L.sq * dt); if (Math.random() < dt * .25) { sqRest = .8 + Math.random(); } }
+      if (sh >= CLIMB_GOAL && h < CLIMB_GOAL) finish();
+      if ((nextCone -= dt) <= 0) { nextCone = L.cone * (.7 + Math.random() * .6); cones.push({ s: Math.random() < .5 ? 0 : 1, y: h + 7, warn: 1.3 }); }
+      for (let i = cones.length - 1; i >= 0; i--) { const c = cones[i]; if (c.warn > 0) { c.warn -= dt; continue; } c.y -= 9 * dt;
+        if (Math.abs(c.y - h) < .6) { if (c.s === side) { hits++; h = Math.max(0, h - 1); slip = .6; say('咚！被松果打到了～安全繩接住你了！', 1.8); Sound.play('boing'); } else { dodged++; say('躲開了！✨', .9); Sound.play('coin'); } cones.splice(i, 1); }
+        else if (c.y < h - 3) cones.splice(i, 1); }
+      if (t > 75) finish(true);
+    }
+    slip = Math.max(0, slip - dt); bump = Math.max(0, bump - dt); msgT -= dt;
+    const cam = h, Y = m => H - 70 - (m - cam) * 26;   // 鏡頭跟著小可愛
+    const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#9fd8ff'); sk.addColorStop(1, '#dff3ff'); g.fillStyle = sk; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,.8)'; [[60, 50], [280, 90], [150, 30]].forEach(([x, y], i) => { const yy = (y + cam * 6 + i * 40) % (H + 40) - 20; g.beginPath(); g.arc(x, yy, 18, 0, 7); g.arc(x + 18, yy + 4, 14, 0, 7); g.fill(); });
+    const tx = W / 2; g.fillStyle = '#8a5a33'; g.fillRect(tx - 34, 0, 68, H); g.fillStyle = '#7a4c2a'; for (let k = 0; k < 14; k++) { const yy = ((k * 46 + cam * 26) % (H + 46)) - 23; g.fillRect(tx - 30, yy, 20, 4); g.fillRect(tx + 6, yy + 20, 22, 4); }
+    for (let m = 0; m <= CLIMB_GOAL; m += 5) { const yy = Y(m); if (yy < -20 || yy > H + 20) continue; g.fillStyle = '#2f9e44'; g.beginPath(); g.ellipse(m % 10 ? tx + 70 : tx - 70, yy, 44, 16, 0, 0, 7); g.fill(); g.fillStyle = '#4a3b2a'; g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.fillText(`${m} 公尺`, m % 10 ? tx + 70 : tx - 70, yy + 4); }
+    { const yy = Y(CLIMB_GOAL) - 20; if (yy > -40) { g.fillStyle = '#6b6f7c'; g.fillRect(tx - 2, yy - 30, 4, 40); g.fillStyle = '#e8505b'; g.beginPath(); g.moveTo(tx + 2, yy - 30); g.lineTo(tx + 30, yy - 22); g.lineTo(tx + 2, yy - 14); g.fill(); g.font = '18px sans-serif'; g.fillText('🏁', tx + 40, yy - 14); } }
+    { const yg = Y(0) + 40; if (yg < H + 60) { g.fillStyle = '#a8d672'; g.fillRect(0, yg - 10, W, 80); try { vevNb(g, HOSTS.ranger, tx + 90, yg + 6, 1.3, { happy: true }); } catch (e) {} } }
+    const kx = side ? tx + 30 : tx - 30, ky = Y(h) + (slip > 0 ? Math.sin(t * 40) * 2 : 0) - bump * 10;
+    g.strokeStyle = '#ffb04a'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(kx, ky - 30); g.lineTo(tx + 80, Y(0) + 20); g.stroke(); g.setLineDash([]);   // 🪢 安全繩（園長拉著）
+    try { copDrawKid(g, kx, ky, .7, t, false, side ? -1 : 1, slip > .3 ? 'wow' : 'joy'); } catch (e) {}
+    const sx = side ? tx - 30 : tx + 30, syy = Y(sh); if (syy > -40 && syy < H + 40) try { vevNb(g, sq, sx, syy, 1.1, { happy: sqRest <= 0 }); } catch (e) {}
+    else { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(sx - 34, syy < 0 ? 52 : H - 64, 68, 22, 11); g.fill(); g.fillStyle = '#4a3b2a'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillText(syy < 0 ? '🐿️ 奇奇在上面 ⬆' : '🐿️ 奇奇在下面 ⬇', sx, syy < 0 ? 67 : H - 49); }   // 奇奇不在畫面裡：邊邊告訴你她在上面還是下面
+    cones.forEach(c => { const cx = c.s ? tx + 30 : tx - 30; if (c.warn > 0) { if (Math.sin(t * 20) > 0) { g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('⚠️', cx, 26); } } else { const cy = Y(c.y) - 30; g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('🌰', cx, cy); } });
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(6, 6, 150, 40, 8); g.fill(); g.fillStyle = '#3a3240'; g.font = '700 12px sans-serif'; g.textAlign = 'left'; g.fillText(`🧒 ${Math.round(h)} / ${CLIMB_GOAL} 公尺`, 12, 22); g.fillText(`🐿️ 奇奇 ${Math.round(sh)} 公尺`, 12, 39);
+    if (msgT > 0) { g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(msg, W / 2, H - 16); g.fillStyle = '#4a3b2a'; g.fillText(msg, W / 2, H - 16); }
+  };
+  raf = requestAnimationFrame(draw); leaveButton(w);
+  w.status.textContent = '園長：「爬樹一定要有大人在旁邊，安全繩綁好了！」左右手輪流按～';
+  playTreeClimb.test = { hand, swap, get h() { return h; }, set h(v) { h = v; }, get sh() { return sh; }, set sh(v) { sh = v; }, get side() { return side; }, cone: s => cones.push({ s, y: h + .3, warn: 0 }), get dodged() { return dodged; }, get hits() { return hits; }, finish, get ended() { return ended; }, skip: () => { t = 1.1; } };
+}
+
 /* ===== 🏃 操場賽跑 =====
    照片參考：學校操場的藍色跑道（深藍、淺藍交錯，白線分道）。
    一直點「跑！」就會往前跑，跟熊熊阿布、兔兔米米、狐狸露露比賽。
@@ -34497,7 +34568,7 @@ const AWAY_GAMES = [
   ['🕹️', '打地鼠', 'uncle', () => openMoleGame()], ['🏎️', '賽車', 'uncle', () => openKart()], ['🖥️', '打磚塊', 'uncle', () => openBrickGame()],
   ['🐮', '照顧小牛小羊', 'grandma', () => openFarmGame()],
   ['📝', '小考', 'school', () => openQuizGame()], ['📚', '期末複習', 'school', () => openReview()], ['🧯', '安全小劇場', 'firestation', () => openSafeMenu()], ['🔤', '注音小遊戲', 'school', () => openZhuyinGame()], ['🏃', '跑步大會', 'school', () => openRunMeet()], ['🏃‍♀️', '大隊接力', 'school', () => openRelay()],
-  ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
+  ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['🌳', '爬樹比賽', 'park', () => openTreeClimb()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
   ['🔎', '幫忙找書', 'library', () => openShelfGame()],
   ['🚓', '一起抓小偷', 'police', () => openCopChase()], ['🛣️', '高速公路追小偷', 'police', () => openHighwayChase()], ['🔍', '小偵探破案', 'police', () => openDetective()], ['🛏️', '病房照顧', 'hospital', () => openWard()], ['👶', '新生兒室小護士', 'hospital', () => openNursery()],
   ['✈️', '搭飛機旅行', 'airport', () => openAirTravel()], ['🛩️', '開飛機', 'airport', () => openPlaneGame()], ['🧳', '行李安檢', 'airport', () => openSecurity()], ['🗼', '塔台指揮', 'airport', () => openTower()], ['🥤', '空服員送餐', 'airport', () => openMeal()],
@@ -34530,7 +34601,7 @@ function quickPlay(g) {
    ⭐ 我的：最近玩過＋按 ♡ 收藏的；🎲 隨便玩一個：不知道玩什麼就點它。記住上次看的分類（G.qgTab）。 */
 const QG_CATS = [['mine', '⭐', '我的'], ['fest', '🎉', '節日'], ['move', '🏃', '動一動'], ['study', '📚', '學習'], ['brain', '🧠', '動動腦'], ['care', '🐾', '照顧'], ['work', '👮', '當小幫手'], ['make', '🎨', '做做看'], ['out', '🗺️', '出門逛逛']];
 const QG_CAT_OF = {
-  move: ['大隊接力', '打雪仗', '彈弓丟蘋果', '水槍射泡泡', '彈珠台', '踢板', '跟著做動作', '節奏跆拳道', '對打（練習／比賽）', '水槍大戰', '打地鼠', '賽車', '打磚塊', '跑步大會', '籃球比賽', '投籃機', '躲避球', '桌球', '跑步機', '舉啞鈴', '飛輪', '跳箱', '瑜珈', '賽車場比賽', '世界闖關', '圓圓接水果', '撈金魚', '釣魚', '拍蝴蝶', '開飛機', '潛水撿寶', '跳水'],
+  move: ['爬樹比賽', '大隊接力', '打雪仗', '彈弓丟蘋果', '水槍射泡泡', '彈珠台', '踢板', '跟著做動作', '節奏跆拳道', '對打（練習／比賽）', '水槍大戰', '打地鼠', '賽車', '打磚塊', '跑步大會', '籃球比賽', '投籃機', '躲避球', '桌球', '跑步機', '舉啞鈴', '飛輪', '跳箱', '瑜珈', '賽車場比賽', '世界闖關', '圓圓接水果', '撈金魚', '釣魚', '拍蝴蝶', '開飛機', '潛水撿寶', '跳水'],
   study: ['期末複習', '小考', '注音小遊戲', '小一國字', '小一英文', '字母找找看', '英文單字', '安全小劇場'],   // 家長 12/10：學習的遊戲集中在「📚 學習」，動動腦留給益智遊戲
   brain: ['翻牌配對', '杯子躲貓貓', '拼圖', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
   care: ['寵物收集模擬器', '寵物運動會', '照顧小牛小羊', '病房照顧', '新生兒室小護士', '小醫生', '救援任務'],
@@ -46599,8 +46670,8 @@ const PH_STORIES = {
       ['不要碰！', '對，鳥媽媽會擔心的，我們遠遠看就好。', { fr: 1, b: 20 }],
       ['幾顆蛋？', '三顆！藍藍的好漂亮！', {}],
       ['會孵出小鳥嗎？', '會！再過幾天就會聽到啾啾聲了！', [['我想看小鳥', '那我們每天來看！', { fr: 1 }], ['好期待', '我也是！', {}]]]] },
-    { m: '明天島上要辦爬樹比賽，你要參加嗎？', r: [
-      ['要！', '那我們一起練習！要抓穩喔～', { fr: 1 }],
+    { m: '公園有爬樹比賽喔！園長會拉安全繩保護大家，你要跟我比嗎？', r: [
+      ['要！', '那我們公園見！要抓穩喔～', { fr: 1, go: 'park' }],
       ['爬樹好危險', '對，要有大人在旁邊，而且不要爬太高！', { b: 20 }],
       ['我幫你加油', '有你加油，我一定第一名！', { stk: '🏆' }]] },
     { m: '下雨天好無聊……', r: [
