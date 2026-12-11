@@ -72,6 +72,7 @@
 .help-letter{background:#fffaf0;border:2px solid #f0dcb8;border-radius:14px;padding:10px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .help-l-t{font-weight:800;font-size:16px}.help-l-s{font-size:14px;color:#6b5a48;line-height:1.5}
 @media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) { .fox-chip { top: 164px !important; } .help-chip { top: 128px; left: auto; right: 10px; transform: none; animation: none; font-size: 13px; padding: 4px 10px; } }
+@media (max-width: 480px) { #btnPraise { display: none; } }   /* 🏅 手機太窄：收起來（設定裡還有），平板、電腦看得到 */
 </style></head><body>
 <style>
 :root {
@@ -1323,6 +1324,7 @@ button, .card, .place-pick, .lv-btn, .dex-tile, .adv-ep, .gift-opt, .trick-cell,
     <button class="pill sound" id="btnBgm" title="背景音樂">🎵</button>
     <button class="pill games" id="btnGames" title="小遊戲">🎮<span class="pill-txt"> 遊戲</span></button>
     <button class="pill" id="btnPic" title="看圖模式：點什麼都念給你聽（妹妹玩的時候打開）">👧<span class="pill-txt"> 念給我聽</span></button>
+    <button class="pill" id="btnPraise" title="爸爸媽媽送鼓勵（要家長密碼）" aria-label="爸爸媽媽送鼓勵">🏅</button>
     <button class="pill sound" id="btnSfx" title="音效">🔊</button>
     <span class="pill" title="居家評分">⭐ <b id="score">0</b></span>
     <span class="pill bells" title="錢">💰 <b id="bells">0</b></span>
@@ -21495,6 +21497,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button, .qg-tile, .card, .tile, [role="button"]'); if (!b) return;
   const tx = plainText(b.textContent); picSay(b.getAttribute('aria-label') || (tx ? b.textContent : b.title));   // 只有圖示的按鈕：念 title
 }, true);
+(function () { const b = document.getElementById('btnPraise'); if (b) b.onclick = () => { Sound.play('click'); askPin('送鼓勵', () => openPraisePick(), true); }; })();   // 🏅 家長 12/11：放在上面，不用進設定
 (function () { const b = document.getElementById('btnPic'); if (!b) return; b.onclick = () => { G.picMode = !G.picMode; saveGame(); picRefresh(); Sound.play('click'); if (G.picMode) { picLast = ''; picSay('看圖模式打開了！點什麼都會念給你聽喔！'); toast('👧 看圖模式：點什麼都會念給你聽'); } else toast('看圖模式關掉了'); }; setTimeout(picRefresh, 0); })();
 setInterval(() => { try { restTick(); } catch (e) { /* 提醒出錯也不能讓遊戲壞掉 */ } }, 1000);
 setInterval(() => { try { if (!resting) { themeTick(); refreshThemeBtn(); } } catch (e) {} }, 1500);
@@ -26414,7 +26417,7 @@ const PRAISE_BELLS = 500;
 function praiseState() { let P = G.praise; if (!P || typeof P !== 'object') P = { d: '', got: [], n: 0, tooth: 0 }; if (P.d !== today()) { P.d = today(); P.got = []; } G.praise = P; return P; }
 function openPraisePick() {
   const P = praiseState();
-  gamePicker('🏅 爸爸媽媽送鼓勵', '今天孩子哪件事做得很棒？遊戲裡爸爸媽媽會出來誇獎她，送勇敢獎章和零用錢。（每件事一天送一次）',
+  gamePicker('🏅 爸爸媽媽送鼓勵', '今天孩子哪件事做得很棒？遊戲裡爸爸媽媽會出來誇獎她，送勇敢獎章和零用錢。（每件事一天送一次）' + (restCfg().pin ? '' : '\n⚠️ 還沒設定家長密碼，小朋友自己也按得到喔（設定 → 遊戲時間提醒 可以設密碼）'),
     PRAISE_LIST.map(R => [`${R.ic} ${R.name}${P.got.includes(R.id) ? '（今天送過了）' : ''}`, '', () => { if (P.got.includes(R.id)) { toast('今天已經送過這個鼓勵了'); return; } givePraise(R.id); }]));
 }
 function praiseParent(g, who, x, y, k, t) { try { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[who.outfit[key]] || PARENT_CLOTHES[who.outfit[key]]; }); g.save(); g.translate(x, y); g.scale(k, k); drawGirl(g, { t, blink: false, outfit, hair: who.hair, glasses: who.glasses, face: 'joy' }); g.restore(); } catch (e) {} }

@@ -17,6 +17,7 @@ const path = require('path');
       G.praise.d = '2000-01-01'; o.nextDay = praiseState().got.length === 0 && G.praise.n === 2;
       G.praise = { d: 'x', got: [1], n: 1, tooth: 0 }; o.norm = !normalizeSave(JSON.parse(JSON.stringify(G))).praise;
       G.praise = { d: today(), got: ['tooth'], n: 3, tooth: 1 }; o.normOk = normalizeSave(JSON.parse(JSON.stringify(G))).praise.n === 3;
+      close(); document.getElementById('btnPraise').click(); await w(150); o.topBtn = !!document.getElementById('pinPad') || /送鼓勵/.test(document.getElementById('modalCard').textContent); close(); document.querySelectorAll('.pin-wrap, #pinWrap').forEach(e => e.remove());
       // 爬樹姿勢：drawGirl 吃 climb 不出錯
       const c = document.createElement('canvas').getContext('2d'); drawGirl(c, { t: 0, back: true, climb: -1, outfit: currentOutfit(), hair: G.hair }); o.pose = girlBakeKey({ climb: 0 }) === '';
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
