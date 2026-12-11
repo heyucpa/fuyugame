@@ -2480,7 +2480,7 @@ const FURN_KIND_OF = {
   wood_chair: 'sit', cute_chair: 'sit', lemon_chair: 'sit', log_stool: 'sit',
   wood_table: 'sit', cute_table: 'sit', lemon_table: 'sit',
   // 玩具
-  teddy: 'toy', toybox: 'toy', mini_figure: 'toy', game_cart: 'toy', hug_statue: 'toy', flower_trophy: 'toy',
+  teddy: 'toy', toybox: 'toy', mini_figure: 'toy', game_cart: 'toy', hug_statue: 'toy', flower_trophy: 'toy', tooth_box: 'toy',
   robot_toy: 'toy', piano: 'toy',
   // 植物
   plant_s: 'plant', plant_l: 'plant', sunflower: 'plant', cactus: 'plant', planter: 'plant',
@@ -6478,6 +6478,7 @@ const NEWS = [
     ['🧗', '老虎園長拉著安全繩保護你：爬樹一定要有大人在旁邊喔'],
     ['💬', '奇奇、朋友、爸爸媽媽、園長都會聊爬樹：教你祕訣、問你比賽結果；比完賽奇奇還會傳訊息給你'],
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
+    ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
     ['🥕', '新遊戲「保護小菜園」：在阿婆家種噴水豆、仙人掌，把貪吃的蟲蟲噴濕送回家'],
     ['🌷', '每週一次「小島花卉比賽」：拿花盆開的花去公園比賽，綁上最配的緞帶，第一名有獎盃！']
   ] },
@@ -8522,6 +8523,8 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.praise != null && !(isObj(out.praise) && typeof out.praise.d === 'string' && out.praise.d.length <= 12 && Array.isArray(out.praise.got) && out.praise.got.length <= 20 && out.praise.got.every(x => typeof x === 'string' && x.length <= 12) && Number.isInteger(out.praise.n) && out.praise.n >= 0 && Number.isInteger(out.praise.tooth) && out.praise.tooth >= 0)) delete out.praise;   // 🏅 爸爸媽媽送鼓勵
+  if (out.toothBox != null && out.toothBox !== 1) delete out.toothBox;
   if (out.flowerShow != null && !(isObj(out.flowerShow) && typeof out.flowerShow.wk === 'string' && out.flowerShow.wk.length <= 12 && [0, 1].includes(out.flowerShow.done) && Number.isInteger(out.flowerShow.rank) && out.flowerShow.rank >= 0 && out.flowerShow.rank <= 4 && Number.isInteger(out.flowerShow.wins) && out.flowerShow.wins >= 0)) delete out.flowerShow;   // 🌷 花卉比賽
   if (out.fshowTrophy != null && out.fshowTrophy !== 1) delete out.fshowTrophy;
   if (out.climbMsgD != null && (typeof out.climbMsgD !== 'string' || out.climbMsgD.length > 12)) delete out.climbMsgD;   // 🌳 爬樹後奇奇的訊息
@@ -9653,7 +9656,7 @@ function kidMakeFace(kind, ms) { fufu.faceKind = kind; fufu.faceUntil = performa
 const GIRL_X0 = -54, GIRL_Y0 = -112, GIRL_W = 108, GIRL_H = 132;
 const girlSprites = new Map();
 function girlBakeKey(o) {
-  if (!o || o.walking || o.prop || o.hairC || o.sit) return '';
+  if (!o || o.walking || o.prop || o.hairC || o.sit || o.climb != null) return '';
   try { if (typeof kidMagic === 'function' && kidMagic() === 'color') return ''; } catch (e) {}
   const fit = outfitOf(o);
   const bit = it => it ? [it.id, it.style, it.color, it.trim, it.collar, it.bow, it.print, it.band, it.pom, it.inner, it.belt, it.dots, it.stitch, it.dress ? 1 : 0].join('/') : '';
@@ -9725,6 +9728,18 @@ function drawGirlLive(ctx, o) {
     [[-7, -41, 2.2], [-4.5, -39, 1.4], [7.5, -43, 1.8]].forEach(([x, y, r]) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); });
   }
   drawFacewear(ctx, o, fit.face);
+  ctx.restore();
+  if (o.climb != null && !o.headOnly) drawClimbArms(ctx, o, fit, bk);
+}
+function drawClimbArms(ctx, o, fit, bk) {   // 🧗 爬樹：兩手往上抓樹幹，左右輪流伸高（背對鏡頭，手畫在頭髮外面）
+  const L = GIRL.line, top = fit.top, long = top.style === 'hoodie' || top.style === 'sweater' || top.style === 'jacket' || top.style === 'cape';
+  ctx.save(); if (bk !== 1) ctx.scale(1, bk);
+  [-1, 1].forEach(side => { const reach = Math.max(0, -o.climb * side);
+    ctx.save(); ctx.translate(side * 10, -32); ctx.rotate(-side * (Math.PI * .87 + reach * .07));   // 往上、往外斜
+    const len = 22 + reach * 8;
+    if (long) rr(ctx, -2.4, -1, 4.8, len, 2.2, top.color, L); else { rr(ctx, -2, 2, 4, len - 2, 2, GIRL.skin, L); if (top.style !== 'swim') rr(ctx, -2.8, -1, 5.6, 6, 2, top.color, L); }
+    ctx.beginPath(); ctx.arc(0, len + 1, 3, 0, Math.PI * 2); ctx.fillStyle = GIRL.skin; ctx.fill(); ctx.strokeStyle = L; ctx.lineWidth = 1; ctx.stroke();   // 小手抓著樹
+    ctx.restore(); });
   ctx.restore();
 }
 /* 👶 小寶寶（喝了變小藥水、本來就是第一階）：用爬的，嘴巴含著奶嘴，穿寶寶裝（不能換衣服）。
@@ -9887,7 +9902,12 @@ function drawGirlBody(ctx, o, swing, fit) {
       rr(ctx, x - 2.5, -12, 5, 7 - kick, 2, legColor, L);
       shoe(x, -5 - kick);
     });
-  } else [[-1, -4], [1, 4]].forEach(([side, x]) => {
+  } else if (o.climb != null) [[-1, -5], [1, 5]].forEach(([side, x]) => {   // 🧗 爬樹：兩腳張開夾住樹幹，一腳往上踩、一腳撐著
+    const lift = Math.max(0, o.climb * side) * 6;
+    ctx.save(); ctx.translate(x, -12 - lift); ctx.rotate(side * (.35 + lift * .05)); rr(ctx, -2.5, 0, 5, 9, 2, legColor, L); ctx.restore();
+    shoe(x + side * (2.5 + lift * .3), -2.5 - lift);
+  });
+  else [[-1, -4], [1, 4]].forEach(([side, x]) => {
     const lift = o.walking ? Math.max(0, swing * side) * 2.5 : 0;
     const dx = swing * side * 1.5;
     rr(ctx, x - 2.5 + dx, -12 - lift, 5, 9, 2, legColor, L);
@@ -9905,7 +9925,7 @@ function drawGirlBody(ctx, o, swing, fit) {
   // 手：從袖口垂下，走路時前後擺
   const sleeve = top.color;
   const longSleeve = top.style === 'hoodie' || top.style === 'sweater' || top.style === 'jacket' || top.style === 'cape' || (top.style === 'dobok' && !top.tee);
-  [-1, 1].forEach(side => {
+  if (o.climb == null) [-1, 1].forEach(side => {   // 🧗 爬樹的手另外畫在頭的外面（drawClimbArms）
     ctx.save();
     ctx.translate(side * 10.5, -31);
     ctx.rotate(-side * .22 + (o.walking ? swing * side * .3 : 0));
@@ -23155,6 +23175,7 @@ function tabSave(body) {
   body.appendChild(ib);
   restSettings(body);
   { const rb = el('button', 'mini', '📋 家長小報告：今天玩了多久、玩了什麼'); rb.onclick = () => openParentReport(); body.appendChild(rb); }
+  { const pb = el('button', 'mini', '🏅 爸爸媽媽送鼓勵（今天拔牙很勇敢、功課自己寫完…）'); pb.onclick = () => askPin('送鼓勵', () => openPraisePick(), true); body.appendChild(pb); }
   { const gb = el('button', 'mini', G.giftComp ? '🎁 補償禮物已經送過了' : '🎁 送補償禮物（紀錄不見了的時候用，只能送一次）'); gb.disabled = !!G.giftComp; gb.onclick = () => askPin('送補償禮物', () => giveCompGift(), true); body.appendChild(gb); }
   { body.appendChild(h3('📝 現在在準備哪一次考試')); body.appendChild(note('時間到之後的「複習考試」會用這次考試的範圍出題。期中考的題目要等有考卷再加，還沒有的話會先考全部。'));
     const r = el('div', 'filter themes'); RV_EXAMS.forEach(([ex, nm]) => { const b = el('button', rvExamNow() === ex ? 'on' : '', nm); b.onclick = () => { lsSet(RV_EXAM_KEY, ex); Sound.play('click'); renderTab(); }; r.appendChild(b); }); body.appendChild(r); }
@@ -26145,7 +26166,7 @@ const CLIMB_GOAL = 20, CLIMB_LEVELS = [
 ];
 function climbOppDraw(g, N, x, y, happy) {   // 👫 約來的朋友（爸爸媽媽、姊妹畫成人）
   const pw = phParentWho(N.n);
-  if (pw && pw.outfit) { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[pw.outfit[key]] || PARENT_CLOTHES[pw.outfit[key]]; }); g.save(); g.translate(x, y + 14); g.scale(.62, .62); drawGirl(g, { t: performance.now() / 1000, blink: false, outfit, hair: pw.hair, glasses: pw.glasses, face: 'joy' }); g.restore(); return; }
+  if (pw && pw.outfit) { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[pw.outfit[key]] || PARENT_CLOTHES[pw.outfit[key]]; }); g.save(); g.translate(x, y + 14); g.scale(.62, .62); drawGirl(g, { t: performance.now() / 1000, blink: false, outfit, hair: pw.hair, glasses: pw.glasses, face: 'joy', back: true, climb: Math.sin(performance.now() / 260) }); g.restore(); return; }
   vevNb(g, N.n, x, y, 1.1, { happy });
 }
 function climbAfterMsg(won) {   // 📱 比完賽，奇奇過一下會傳訊息來（一天一次）
@@ -26161,10 +26182,10 @@ function playTreeClimb(w, L) {
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
   const { cv, g, W, H } = beaverCanvas(w, 320), n0 = gameInputMark(), sq = NEIGHBORS.find(n => n && n.id === 'qiqi') || NEIGHBORS.filter(Boolean)[0];
   const BN = buddyPlayMate(), opp = BN ? BN.P.name : '奇奇', oppIc = BN ? '👫' : '🐿️';   // 👫 約朋友一起來：對手換成朋友
-  let h = 0, sh = 0, side = 0, lastHand = null, slip = 0, bump = 0, t = 0, last = performance.now(), raf = 0, ended = false, msg = '預備……開始！', msgT = 1.5, sqRest = 0, nextCone = 2.5, dodged = 0, hits = 0;
+  let pose = 0, cp = 0, h = 0, sh = 0, side = 0, lastHand = null, slip = 0, bump = 0, t = 0, last = performance.now(), raf = 0, ended = false, msg = '預備……開始！', msgT = 1.5, sqRest = 0, nextCone = 2.5, dodged = 0, hits = 0;
   const cones = [];   // { s: 哪一邊, y: 高度（公尺）, warn: 還要閃多久 }
   const say = (m, d) => { msg = m; msgT = d || 1.4; };
-  const hand = k => { if (ended || t < 1) return; if (k === lastHand) { h = Math.max(0, h - .3); slip = .35; Sound.play('miss'); say('哎呀滑了一下！要左右手輪流喔～'); return; } lastHand = k; h = Math.min(CLIMB_GOAL, h + .42); bump = .15; Sound.play('pop'); if (h >= CLIMB_GOAL) finish(); };
+  const hand = k => { if (ended || t < 1) return; if (k === lastHand) { h = Math.max(0, h - .3); slip = .35; Sound.play('miss'); say('哎呀滑了一下！要左右手輪流喔～'); return; } lastHand = k; pose = k === 'L' ? -1 : 1; h = Math.min(CLIMB_GOAL, h + .42); bump = .15; Sound.play('pop'); if (h >= CLIMB_GOAL) finish(); };
   const swap = () => { if (ended) return; side = 1 - side; Sound.play('click'); };
   const row = el('div', 'quest-pad'); const bL = el('button', 'quest-btn', '✋ 左手'), bS = el('button', 'quest-btn qb-j', '↔ 換邊'), bR = el('button', 'quest-btn', '右手 ✋');
   [[bL, () => hand('L')], [bS, swap], [bR, () => hand('R')]].forEach(([b, f]) => b.addEventListener('pointerdown', e => { e.preventDefault(); f(); })); row.append(bL, bS, bR); w.stage.appendChild(row);
@@ -26199,7 +26220,8 @@ function playTreeClimb(w, L) {
     { const yg = Y(0) + 40; if (yg < H + 60) { g.fillStyle = '#a8d672'; g.fillRect(0, yg - 10, W, 80); try { vevNb(g, HOSTS.ranger, tx + 90, yg + 6, 1.3, { happy: true }); } catch (e) {} } }
     const kx = side ? tx + 30 : tx - 30, ky = Y(h) + (slip > 0 ? Math.sin(t * 40) * 2 : 0) - bump * 10;
     g.strokeStyle = '#ffb04a'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(kx, ky - 30); g.lineTo(tx + 80, Y(0) + 20); g.stroke(); g.setLineDash([]);   // 🧗 安全繩（園長拉著）
-    try { copDrawKid(g, kx, ky, .7, t, false, side ? -1 : 1, slip > .3 ? 'wow' : 'joy'); } catch (e) {}
+    cp += (pose - cp) * Math.min(1, dt * 14);
+    try { if (kidBaby() || ended && h >= CLIMB_GOAL) copDrawKid(g, kx, ky, .7, t, false, side ? -1 : 1, slip > .3 ? 'wow' : 'joy'); else { g.save(); g.translate(kx + (slip > 0 ? Math.sin(t * 40) * 1.5 : 0), ky); g.scale(.7, .7); drawGirl(g, { t, back: true, climb: cp, blink: false, outfit: currentOutfit(), hair: G.hair, stage: kidLookStage() }); g.restore(); } } catch (e) {}   // 🧗 背對鏡頭抱著樹爬，左右手輪流往上
     const sx = side ? tx - 30 : tx + 30, syy = Y(sh); if (syy > -40 && syy < H + 40) try { if (BN) climbOppDraw(g, BN, sx, syy, sqRest <= 0); else vevNb(g, sq, sx, syy, 1.1, { happy: sqRest <= 0 }); } catch (e) {}
     else { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(sx - 34, syy < 0 ? 52 : H - 64, 68, 22, 11); g.fill(); g.fillStyle = '#4a3b2a'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillText(`${oppIc} ${opp}在${syy < 0 ? '上面 ⬆' : '下面 ⬇'}`, sx, syy < 0 ? 67 : H - 49); }   // 奇奇不在畫面裡：邊邊告訴你她在上面還是下面
     cones.forEach(c => { const cx = c.s ? tx + 30 : tx - 30; if (c.warn > 0) { if (Math.sin(t * 20) > 0) { g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('⚠️', cx, 26); } } else { const cy = Y(c.y) - 30; g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('🌰', cx, cy); } });
@@ -26374,6 +26396,51 @@ function fshowJudge(fid, rib, n) {
   ], () => { Sound.play(rank === 1 ? 'fanfare' : 'coin'); kidMoodUp(rank === 1 ? 8 : 4); });
 }
 FURN_BY_ID.flower_trophy = { id: 'flower_trophy', name: '花卉比賽獎盃', price: 0, theme: 'cute', w: 1, d: 1, gift: true, parts: [{ x: .3, y: .3, w: .4, d: .4, z: 0, h: 5, c: '#5aa04a' }, { x: .43, y: .43, w: .14, d: .14, z: 5, h: 9, c: '#e0b832' }, { x: .32, y: .32, w: .36, d: .36, z: 14, h: 10, c: '#ffd23f' }, { k: 'ball', x: .4, y: .45, z: 28, r: 4, c: '#ff6b9a' }, { k: 'ball', x: .6, y: .45, z: 28, r: 4, c: '#ffd35c' }, { k: 'ball', x: .5, y: .6, z: 30, r: 4, c: '#b18cff' }, { k: 'ball', x: .5, y: .5, z: 32, r: 2.6, c: '#ffffff' }] };   // 🌷 花卉比賽第一名
+
+/* ===== 🏅 爸爸媽媽送鼓勵（家長 12/11：今天拔牙很勇敢）=====
+   設定裡（要家長密碼）選一件今天做得很棒的事：遊戲裡爸爸媽媽會走出來誇獎，送勇敢獎章和零用錢。
+   🦷 拔牙：晚上把小牙齒放在枕頭下，牙仙子會來送禮物（第一次送「小牙齒寶盒」家具）。
+   每件事一天只能送一次。G.praise = { d: 日期, got: [今天送過的], n: 總共幾個獎章, tooth: 掉了幾顆牙 } */
+const PRAISE_LIST = [
+  { id: 'tooth', ic: '🦷', name: '拔牙很勇敢', say: '今天去看牙醫拔牙，一點都沒有哭，好勇敢！' },
+  { id: 'shot', ic: '💉', name: '打針很勇敢', say: '今天打針好勇敢，爸爸媽媽好驕傲！' },
+  { id: 'study', ic: '📝', name: '考試很認真', say: '考試準備得好認真，努力最棒了！' },
+  { id: 'hw', ic: '✏️', name: '自己寫完功課', say: '今天自己把功課寫完了，好厲害！' },
+  { id: 'chore', ic: '🧹', name: '幫忙做家事', say: '謝謝你幫忙做家事，你是家裡的小幫手！' },
+  { id: 'kind', ic: '💗', name: '很有禮貌、很體貼', say: '今天對大家好有禮貌，好體貼喔！' },
+  { id: 'sister', ic: '👭', name: '姊妹好好相處', say: '今天跟姊妹好好相處、互相幫忙，好棒！' }
+];
+const PRAISE_BELLS = 500;
+function praiseState() { let P = G.praise; if (!P || typeof P !== 'object') P = { d: '', got: [], n: 0, tooth: 0 }; if (P.d !== today()) { P.d = today(); P.got = []; } G.praise = P; return P; }
+function openPraisePick() {
+  const P = praiseState();
+  gamePicker('🏅 爸爸媽媽送鼓勵', '今天孩子哪件事做得很棒？遊戲裡爸爸媽媽會出來誇獎她，送勇敢獎章和零用錢。（每件事一天送一次）',
+    PRAISE_LIST.map(R => [`${R.ic} ${R.name}${P.got.includes(R.id) ? '（今天送過了）' : ''}`, '', () => { if (P.got.includes(R.id)) { toast('今天已經送過這個鼓勵了'); return; } givePraise(R.id); }]));
+}
+function praiseParent(g, who, x, y, k, t) { try { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[who.outfit[key]] || PARENT_CLOTHES[who.outfit[key]]; }); g.save(); g.translate(x, y); g.scale(k, k); drawGirl(g, { t, blink: false, outfit, hair: who.hair, glasses: who.glasses, face: 'joy' }); g.restore(); } catch (e) {} }
+function praiseRoomBg(g, W, H, night) { g.fillStyle = night ? '#2b3a6b' : '#fff3df'; g.fillRect(0, 0, W, H); g.fillStyle = night ? '#3d4c80' : '#f3dcc0'; g.fillRect(0, H * .72, W, H * .28);
+  g.fillStyle = night ? '#1d2850' : '#bfe6ff'; g.fillRect(250, 30, 70, 60); g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.strokeRect(250, 30, 70, 60); g.beginPath(); g.moveTo(285, 30); g.lineTo(285, 90); g.stroke();
+  if (night) { g.fillStyle = '#fff3b0'; g.beginPath(); g.arc(300, 50, 10, 0, 7); g.fill(); g.fillStyle = '#1d2850'; g.beginPath(); g.arc(305, 46, 9, 0, 7); g.fill(); } }
+function givePraise(id) {
+  const R = PRAISE_LIST.find(x => x.id === id); if (!R) return false; const P = praiseState(); if (P.got.includes(id)) return false;
+  P.got.push(id); P.n = (P.n || 0) + 1; if (id === 'tooth') P.tooth = (P.tooth || 0) + 1;
+  let box = false; if (id === 'tooth' && !G.toothBox) { G.toothBox = 1; addItem('tooth_box', 1); box = true; }
+  addBells(PRAISE_BELLS); saveGame(); refreshTop();
+  const nm = charName(), mom = (typeof bankMom === 'function' ? bankMom() : PARENTS[0]), dad = (typeof dadTeacherWho === 'function' ? dadTeacherWho() : PARENTS[1]);
+  const praiseFrame = { text: `👨‍👩‍👧 爸爸媽媽：「${nm}，${R.say}」`, music: 'party', draw: (g, W, H, t) => { praiseRoomBg(g, W, H, false); praiseParent(g, mom, 95, 200, 1.25, t); praiseParent(g, dad, 265, 200, 1.25, t); copDrawKid(g, 180, 206, 1.05, t, false, 1, 'joy');
+    g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText(R.ic, 180, 60 + Math.sin(t * 3) * 5); for (let i = 0; i < 6; i++) { const a = t * 1.5 + i; g.font = '16px sans-serif'; g.fillText(i % 2 ? '💗' : '✨', 180 + Math.cos(a) * 120, 110 + Math.sin(a) * 40); } } };
+  const medal = (g, x, y, k) => { g.save(); g.translate(x, y); g.scale(k, k); g.fillStyle = '#e8505b'; g.beginPath(); g.moveTo(-10, -34); g.lineTo(0, -12); g.lineTo(10, -34); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 0, 16, 0, 7); g.fill(); g.strokeStyle = '#e0a020'; g.lineWidth = 3; g.stroke(); g.font = '16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(R.ic, 0, 1); g.textBaseline = 'alphabetic'; g.restore(); };
+  const end = { text: `🏅 送你「${R.name}」勇敢獎章！　💰 +${fmt(PRAISE_BELLS)}${box ? '　🎁 還有「小牙齒寶盒」放進「我的東西」了！' : ''}　（獎章已經有 ${P.n} 個了）`, draw: (g, W, H, t) => { praiseRoomBg(g, W, H, id === 'tooth'); copDrawKid(g, 140, 206, 1.15, t, false, 1, 'joy'); medal(g, 240, 120 + Math.sin(t * 2.5) * 4, 1.6 + Math.sin(t * 4) * .05); } };
+  const frames = id !== 'tooth' ? [praiseFrame, end] : [praiseFrame,
+    { text: '晚上睡覺前，把拔下來的小牙齒放進小盒子，擺在枕頭下面……', draw: (g, W, H, t) => { praiseRoomBg(g, W, H, true); g.fillStyle = '#ffb3c7'; g.fillRect(70, 150, 220, 40); g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(80, 136, 70, 22, 10); g.fill(); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('🦷', 115, 132 + Math.sin(t * 2) * 2); g.fillStyle = '#ffffff'; g.font = '16px sans-serif'; ['💤', '⭐'].forEach((e, i) => g.fillText(e, 200 + i * 40, 110 - ((t * 20 + i * 30) % 40))); } },
+    { text: `叮～✨ 牙仙子來了！「${nm}，你今天好勇敢喔！小牙齒我收下了，新的牙齒會長得又白又漂亮！記得每天刷牙喔～」`, draw: (g, W, H, t) => { praiseRoomBg(g, W, H, true); g.fillStyle = '#ffb3c7'; g.fillRect(70, 150, 220, 40); g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(80, 136, 70, 22, 10); g.fill();
+        const fx = 200 + Math.sin(t * 1.3) * 60, fy = 80 + Math.sin(t * 2.6) * 14; g.font = '44px sans-serif'; g.textAlign = 'center'; g.fillText('🧚', fx, fy);
+        for (let i = 0; i < 10; i++) { const p = (t * .6 + i / 10) % 1; g.globalAlpha = 1 - p; g.font = '12px sans-serif'; g.fillText('✨', fx - Math.sin(t * 1.3 - p * 2) * 60 * p, fy + 10 + p * 50); } g.globalAlpha = 1; } },
+    end];
+  vevScene(frames, () => { Sound.play('fanfare'); kidMoodUp(10); });
+  return true;
+}
+FURN_BY_ID.tooth_box = { id: 'tooth_box', name: '小牙齒寶盒', price: 0, theme: 'cute', w: 1, d: 1, gift: true, parts: [{ x: .3, y: .32, w: .4, d: .36, z: 0, h: 8, c: '#ffb3c7' }, { x: .28, y: .3, w: .44, d: .4, z: 8, h: 3, c: '#ff8fb8' }, { k: 'ball', x: .5, y: .5, z: 14, r: 4, c: '#ffffff' }, { k: 'ball', x: .42, y: .5, z: 12, r: 2, c: '#ffffff' }, { k: 'ball', x: .58, y: .5, z: 12, r: 2, c: '#ffffff' }, { k: 'ball', x: .62, y: .36, z: 13, r: 2.2, c: '#ffd23f' }] };   // 🦷 牙仙子送的
 
 /* ===== 🏃 操場賽跑 =====
    照片參考：學校操場的藍色跑道（深藍、淺藍交錯，白線分道）。
