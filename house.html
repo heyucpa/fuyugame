@@ -17576,6 +17576,7 @@ function hostMenuEntries() {
       .filter(([, i]) => i !== G.away.idx).forEach(([label, i]) => list.push([label, () => goPlaceRoom(i)]));
   }
   if (host.n.id === 'grandma') { // 阿婆帶你去其他地方
+    list.push(['🥕 保護小菜園（趕走貪吃蟲）', () => openGardenGuard()]);
     list.push(['📖 動物圖鑑', () => { openTab('book'); const t = document.getElementById('dexAnimal'); if (t) t.scrollIntoView({ block: 'start' }); }]);
     [['🏡 回屋裡', 0], ['🧺 一起去果園', 1], ['🐮 一起去小農場', 2]]
       .filter(([, i]) => i !== G.away.idx).forEach(([label, i]) => list.push([label, () => goPlaceRoom(i)]));
@@ -26204,6 +26205,115 @@ function playTreeClimb(w, L) {
   playTreeClimb.test = { hand, swap, get h() { return h; }, set h(v) { h = v; }, get sh() { return sh; }, set sh(v) { sh = v; }, get side() { return side; }, cone: s => cones.push({ s, y: h + .3, warn: 0 }), get dodged() { return dodged; }, get hits() { return hits; }, finish, get ended() { return ended; }, skip: () => { t = 1.1; } };
 }
 
+/* ===== 🥕 保護小菜園（家長 12/11：想要「一排一排擺植物守護」的遊戲 → 我們自己的版本）=====
+   阿婆的菜園：貪吃的蟲蟲從右邊爬過來要偷吃左邊的紅蘿蔔。
+   收集 💧 水滴（天上會掉、水滴花會冒），用水滴種植物：
+     🌼 水滴花：每隔一下冒出水滴　🌱 噴水豆：朝同一排噴水　🌵 仙人掌：擋住蟲蟲　🌶️ 辣椒（挑戰）：打噴嚏，整排蟲蟲都吹回家
+   蟲蟲被噴濕就「濕答答，回家囉～」跑掉（不會受傷）。蟲蟲走到最左邊會叼走那一排的紅蘿蔔；全部被叼走才算輸，所以很難輸。 */
+const GG_PLANTS = {
+  flower: { ic: '🌼', name: '水滴花', cost: 25, hp: 4, tip: '會冒水滴' },
+  pea: { ic: '🌱', name: '噴水豆', cost: 50, hp: 4, tip: '噴水趕蟲' },
+  cactus: { ic: '🌵', name: '仙人掌', cost: 50, hp: 16, tip: '擋住蟲蟲' },
+  pepper: { ic: '🌶️', name: '辣椒', cost: 100, hp: 99, tip: '整排吹走' }
+};
+const GG_PESTS = { bug: { ic: '🐛', name: '毛毛蟲', hp: 3, sp: 9 }, snail: { ic: '🐌', name: '蝸牛', hp: 6, sp: 5.5 }, lady: { ic: '🐞', name: '瓢蟲', hp: 2, sp: 14 } };
+const GG_LEVELS = [
+  { name: '🐢 簡單', sub: '3 排、毛毛蟲', rows: 3, n: 8, gap: 7, kinds: ['bug'], water: 100, cards: ['flower', 'pea', 'cactus'], mul: 1 },
+  { name: '🌱 普通', sub: '5 排、蝸牛和瓢蟲也來了', rows: 5, n: 14, gap: 5, kinds: ['bug', 'bug', 'snail', 'lady'], water: 75, cards: ['flower', 'pea', 'cactus'], mul: 2 },
+  { name: '🏆 挑戰', sub: '蟲蟲大軍＋🌶️ 辣椒', rows: 5, n: 22, gap: 3.6, kinds: ['bug', 'snail', 'lady', 'lady'], water: 75, cards: ['flower', 'pea', 'cactus', 'pepper'], mul: 3 }
+];
+const GG_COLS = 7, GG_X0 = 42, GG_CW = 44, GG_Y0 = 40, GG_GH = 230;   // 每一排左邊一根紅蘿蔔
+function openGardenGuard() {
+  const w = openGameWindow('🥕 保護小菜園', '蟲蟲要來偷吃阿婆的紅蘿蔔！點 💧 收集水滴，再選一種植物、點菜園的格子種下去。噴水豆會把蟲蟲噴濕，蟲蟲就會乖乖回家喔！');
+  pickLevelRow(w, GG_LEVELS, L => `${L.sub}・守住 💰 ${60 * L.mul}`, L => playGardenGuard(w, L));
+}
+function playGardenGuard(w, L) {
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const { cv, g, W, H, pos } = beaverCanvas(w, 300), n0 = gameInputMark(), R = L.rows, CH = GG_GH / R;
+  const plants = Array.from({ length: R }, () => Array(GG_COLS).fill(null)), pests = [], drops = [], shots = [], pops = [];
+  const rowCarrot = Array(R).fill(true); let water = L.water, carrots = R, sel = L.cards[0], spawned = 0, nextSpawn = 14, nextSky = 3, t = 0, last = performance.now(), raf = 0, ended = false, placed = 0, sent = 0, msg = '先種 🌼 水滴花，水滴才會變多喔！', msgT = 4;
+  const cy = r => GG_Y0 + CH * r + CH / 2, cx = c => GG_X0 + GG_CW * c + GG_CW / 2;
+  const say = (m, d) => { msg = m; msgT = d || 1.8; };
+  const pop = (x, y, tx, col) => pops.push({ x, y, tx, col: col || '#2f6fb0', a: 1 });
+  // 🌱 植物卡片
+  const row = el('div', 'gg-cards'); row.style.cssText = 'display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0';
+  const cardBtns = {};
+  L.cards.forEach(k => { const P = GG_PLANTS[k], b = el('button', 'big alt', `${P.ic} ${P.name}\n💧${P.cost}`); b.style.cssText = 'white-space:pre-line;line-height:1.2;padding:6px 10px;min-width:72px;font-size:14px'; b.title = P.tip;
+    b.onclick = () => { sel = k; Sound.play('click'); paint(); say(`${P.ic} ${P.name}：${P.tip}，點菜園的格子種下去`, 2); }; cardBtns[k] = b; row.appendChild(b); });
+  const paint = () => L.cards.forEach(k => { const b = cardBtns[k]; b.style.outline = sel === k ? '3px solid #ff9f1c' : ''; b.style.opacity = water >= GG_PLANTS[k].cost ? '1' : '.5'; });
+  w.stage.appendChild(row); paint();
+  const plant = (k, r, c) => {
+    if (ended || r < 0 || r >= R || c < 0 || c >= GG_COLS) return false; const P = GG_PLANTS[k]; if (!P) return false;
+    if (plants[r][c]) { say('這一格已經有植物了～'); Sound.play('miss'); return false; }
+    if (water < P.cost) { say(`水滴不夠，要 💧${P.cost}！先點天上掉下來的水滴`); Sound.play('miss'); return false; }
+    water -= P.cost; placed++; plants[r][c] = { k, hp: P.hp, cd: k === 'flower' ? 5 : k === 'pepper' ? 1 : .6, sway: Math.random() * 6 }; Sound.play('pop'); paint(); return true;
+  };
+  const collect = d => { if (d.got) return; d.got = 1; water += d.v; Sound.play('coin'); pop(d.x, d.y, `+${d.v}💧`); paint(); };
+  const tap = (x, y) => {
+    if (ended) return;
+    const d = drops.find(d => !d.got && Math.hypot(d.x - x, d.y - y) < 22); if (d) { collect(d); return; }
+    const c = Math.floor((x - GG_X0) / GG_CW), r = Math.floor((y - GG_Y0) / CH); if (y >= GG_Y0 && y < GG_Y0 + GG_GH && x >= GG_X0) plant(sel, r, c);
+  };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); const [x, y] = pos(e); tap(x, y); });
+  const spawn = (k, r) => { const P = GG_PESTS[k]; pests.push({ k, r: r != null ? r : Math.floor(Math.random() * R), x: W + 12, hp: P.hp, sp: P.sp * (1 + (L.mul - 1) * .12), wet: 0, home: 0, eat: 0, wob: Math.random() * 6 }); spawned++; };
+  const goHome = (p, why) => { if (p.home) return; p.home = why || 1; sent++; pop(p.x, cy(p.r) - 14, '濕答答～回家囉', '#2f6fb0'); Sound.play('splash'); };
+  gameCleanup = () => { ended = true; cancelAnimationFrame(raf); };
+  function finish(win) {
+    if (ended) return; ended = true; cancelAnimationFrame(raf);
+    const amt = win ? (60 + carrots * 15) * L.mul : Math.min(30, sent * 3) * L.mul, bells = payReward(w, gameIdlePay(n0, amt, placed > 0));
+    w.status.textContent = win ? `🎉 守住菜園了！紅蘿蔔還有 ${'🥕'.repeat(carrots)}　趕走 ${sent} 隻蟲蟲　💰 +${fmt(bells)}` : `🥕 紅蘿蔔被叼光了……趕走 ${sent} 隻蟲蟲，再試一次！　💰 +${fmt(bells)}`;
+    try { hostSay(win ? '謝謝乖孫！菜園守住了，晚上煮紅蘿蔔湯給你喝！' : '沒關係，阿婆再種就有了！下次多種一點水滴花喔～'); } catch (e) {}
+    Sound.play(win ? 'fanfare' : 'coin'); kidMoodUp(win ? 6 : 2); gameButtons(w, openGardenGuard); playGardenGuard.test && (playGardenGuard.test.result = win ? 'win' : 'lose');
+  }
+  const step = dt => {
+    t += dt; msgT -= dt;
+    if (spawned < L.n && (nextSpawn -= dt) <= 0) { const last3 = spawned >= L.n - 3 && L.mul > 1; spawn(L.kinds[Math.floor(Math.random() * L.kinds.length)]); nextSpawn = last3 ? 1.2 : L.gap * (.75 + Math.random() * .5); if (spawned === 1) say('蟲蟲來了！快種 🌱 噴水豆！', 2.4); if (spawned === L.n - 2) say('最後一波了！加油！', 2); }
+    if ((nextSky -= dt) <= 0) { nextSky = 7 + Math.random() * 3; const x = GG_X0 + 20 + Math.random() * (GG_CW * GG_COLS - 40); drops.push({ x, y: 20, ty: GG_Y0 + 20 + Math.random() * (GG_GH - 40), v: 25, age: 0 }); }
+    for (let r = 0; r < R; r++) for (let c = 0; c < GG_COLS; c++) { const pl = plants[r][c]; if (!pl) continue; pl.cd -= dt;
+      if (pl.k === 'flower' && pl.cd <= 0) { pl.cd = 9; drops.push({ x: cx(c) + 10, y: cy(r) - 6, ty: cy(r) + 8, v: 25, age: 0 }); }
+      else if (pl.k === 'pea' && pl.cd <= 0 && pests.some(p => !p.home && p.r === r && p.x > cx(c) && p.x < W + 4)) { pl.cd = 1.5; shots.push({ r, x: cx(c) + 12 }); Sound.play('click'); }
+      else if (pl.k === 'pepper' && pl.cd <= 0) { plants[r][c] = null; pests.forEach(p => { if (p.r === r && !p.home) goHome(p, 2); }); pop(cx(c), cy(r) - 16, '哈～啾！', '#e8505b'); Sound.play('boing'); } }
+    for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += 170 * dt; const hit = pests.find(p => !p.home && p.r === s.r && Math.abs(p.x - s.x) < 13);
+      if (hit) { hit.hp--; hit.wet = .35; shots.splice(i, 1); if (hit.hp <= 0) goHome(hit); } else if (s.x > W + 10) shots.splice(i, 1); }
+    for (let i = pests.length - 1; i >= 0; i--) { const p = pests[i]; p.wet = Math.max(0, p.wet - dt);
+      if (p.home) { p.x += 70 * dt; if (p.x > W + 30) pests.splice(i, 1); continue; }
+      const c = Math.floor((p.x - 14 - GG_X0) / GG_CW), pl = c >= 0 && c < GG_COLS ? plants[p.r][c] : null;
+      if (pl && pl.k !== 'pepper') { p.eat -= dt; if (p.eat <= 0) { p.eat = 1; pl.hp--; if (pl.hp <= 0) { plants[p.r][c] = null; say(`${GG_PLANTS[pl.k].ic} 被咬掉了！`, 1.4); Sound.play('miss'); } } continue; }
+      p.x -= p.sp * dt;
+      if (p.x < GG_X0 - 6) { pests.splice(i, 1); if (!rowCarrot[p.r]) { say(`${GG_PESTS[p.k].ic} 這一排沒有紅蘿蔔，走掉了`, 1.4); continue; } rowCarrot[p.r] = false; carrots--; say(carrots > 0 ? `${GG_PESTS[p.k].ic} 叼走一根紅蘿蔔！還剩 ${carrots} 根` : '紅蘿蔔被叼光了……', 2); Sound.play('boing'); if (carrots <= 0) { finish(false); return; } } }
+    for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d.got) { drops.splice(i, 1); continue; } if (d.y < d.ty) d.y = Math.min(d.ty, d.y + 60 * dt); d.age += dt; if (d.age > 7) collect(d); }   // 沒點到的 7 秒後自己收進來
+    pops.forEach(q => { q.y -= 18 * dt; q.a -= dt * .7; }); for (let i = pops.length - 1; i >= 0; i--) if (pops[i].a <= 0) pops.splice(i, 1);
+    if (spawned >= L.n && !pests.some(p => !p.home)) finish(true);
+    paint();
+  };
+  const draw = now => {
+    if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!ended) step(dt);
+    g.fillStyle = '#bfe6ff'; g.fillRect(0, 0, W, GG_Y0); g.fillStyle = '#8fce6a'; g.fillRect(0, GG_Y0, W, H - GG_Y0);
+    for (let r = 0; r < R; r++) for (let c = 0; c < GG_COLS; c++) { g.fillStyle = (r + c) % 2 ? '#7fc35c' : '#92d06d'; g.fillRect(GG_X0 + c * GG_CW, GG_Y0 + r * CH, GG_CW, CH); }
+    g.fillStyle = '#a8794a'; g.fillRect(0, GG_Y0, GG_X0 - 2, GG_GH); g.fillStyle = '#c9965f'; for (let r = 0; r < R; r++) g.fillRect(4, GG_Y0 + r * CH + 4, GG_X0 - 10, CH - 8);   // 紅蘿蔔田
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let r = 0; r < R; r++) { g.font = `${Math.min(24, CH * .5)}px sans-serif`; g.globalAlpha = rowCarrot[r] ? 1 : .2; g.fillText('🥕', GG_X0 / 2 - 2, cy(r)); g.globalAlpha = 1; }
+    g.fillStyle = '#ffffff'; for (let x = 6; x < W; x += 22) { g.fillRect(x, GG_Y0 - 10, 4, 12); } g.fillRect(0, GG_Y0 - 6, W, 3);   // 白色小籬笆
+    const fs = Math.min(30, CH * .62);
+    for (let r = 0; r < R; r++) for (let c = 0; c < GG_COLS; c++) { const pl = plants[r][c]; if (!pl) continue; const sw = Math.sin(t * 2 + pl.sway) * .08, P = GG_PLANTS[pl.k];
+      g.save(); g.translate(cx(c), cy(r) + fs * .3); g.rotate(sw); g.font = `${pl.k === 'pepper' ? fs * (1 + Math.max(0, 1 - pl.cd) * .4) : fs}px sans-serif`; g.fillText(P.ic, 0, -fs * .3); g.restore();
+      if (pl.hp < P.hp && P.hp < 50) { g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(cx(c) - 14, cy(r) + fs * .45, 28, 3); g.fillStyle = '#5aae7a'; g.fillRect(cx(c) - 14, cy(r) + fs * .45, 28 * pl.hp / P.hp, 3); } }
+    shots.forEach(s => { g.fillStyle = '#4aa8ff'; g.beginPath(); g.arc(s.x, cy(s.r) - 4, 5, 0, 7); g.fill(); g.fillStyle = '#d9f0ff'; g.beginPath(); g.arc(s.x - 1.5, cy(s.r) - 5.5, 1.8, 0, 7); g.fill(); });
+    pests.forEach(p => { const P = GG_PESTS[p.k], y = cy(p.r) + Math.sin(t * 6 + p.wob) * 1.5; g.save(); g.globalAlpha = p.home ? .7 : 1; g.translate(p.x, y);
+      if (!p.home) g.scale(-1, 1); if (p.wet > 0) g.translate(Math.sin(t * 60) * 1.5, 0); g.font = `${fs * .9}px sans-serif`; g.fillText(P.ic, 0, 0); g.restore();
+      if (p.wet > 0 || p.home) { g.font = '12px sans-serif'; g.fillText('💦', p.x + 10, y - fs * .45); } });
+    drops.forEach(d => { const b = 1 + Math.sin(t * 6) * .08; g.font = `${22 * b}px sans-serif`; g.fillText('💧', d.x, d.y); });
+    pops.forEach(q => { g.globalAlpha = Math.max(0, q.a); g.font = '900 13px sans-serif'; g.lineWidth = 3; g.strokeStyle = '#fff'; g.strokeText(q.tx, q.x, q.y); g.fillStyle = q.col; g.fillText(q.tx, q.x, q.y); g.globalAlpha = 1; });
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(4, 4, 214, 26, 10); g.fill(); g.fillStyle = '#3a3240'; g.font = '800 13px sans-serif'; g.textAlign = 'left';
+    g.fillText(`💧 ${water}　🥕 ${carrots}　蟲蟲 ${Math.max(0, L.n - sent)}/${L.n}`, 12, 18);
+    if (msgT > 0) { g.textAlign = 'center'; g.font = '900 14px sans-serif'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(msg, W / 2, H - 16); g.fillStyle = '#4a3b2a'; g.fillText(msg, W / 2, H - 16); }
+    g.textBaseline = 'alphabetic';
+  };
+  raf = requestAnimationFrame(draw); leaveButton(w);
+  w.status.textContent = '阿婆：「乖孫，蟲蟲要來偷吃紅蘿蔔了，幫阿婆守住菜園！」';
+  playGardenGuard.test = { plant, tap, spawn, step, finish, get water() { return water; }, set water(v) { water = v; }, get carrots() { return carrots; }, get pests() { return pests; }, get drops() { return drops; }, get sent() { return sent; }, get ended() { return ended; }, get plants() { return plants; }, setSpawned: n => { spawned = n; }, R, cy, cx, CH, result: null };
+}
+
 /* ===== 🏃 操場賽跑 =====
    照片參考：學校操場的藍色跑道（深藍、淺藍交錯，白線分道）。
    一直點「跑！」就會往前跑，跟熊熊阿布、兔兔米米、狐狸露露比賽。
@@ -34583,7 +34693,7 @@ const AWAY_GAMES = [
   ['🕹️', '打地鼠', 'uncle', () => openMoleGame()], ['🏎️', '賽車', 'uncle', () => openKart()], ['🖥️', '打磚塊', 'uncle', () => openBrickGame()],
   ['🐮', '照顧小牛小羊', 'grandma', () => openFarmGame()],
   ['📝', '小考', 'school', () => openQuizGame()], ['📚', '期末複習', 'school', () => openReview()], ['🧯', '安全小劇場', 'firestation', () => openSafeMenu()], ['🔤', '注音小遊戲', 'school', () => openZhuyinGame()], ['🏃', '跑步大會', 'school', () => openRunMeet()], ['🏃‍♀️', '大隊接力', 'school', () => openRelay()],
-  ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['🌳', '爬樹比賽', 'park', () => openTreeClimb()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
+  ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['🌳', '爬樹比賽', 'park', () => openTreeClimb()], ['🥕', '保護小菜園', 'grandma', () => openGardenGuard()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
   ['🔎', '幫忙找書', 'library', () => openShelfGame()],
   ['🚓', '一起抓小偷', 'police', () => openCopChase()], ['🛣️', '高速公路追小偷', 'police', () => openHighwayChase()], ['🔍', '小偵探破案', 'police', () => openDetective()], ['🛏️', '病房照顧', 'hospital', () => openWard()], ['👶', '新生兒室小護士', 'hospital', () => openNursery()],
   ['✈️', '搭飛機旅行', 'airport', () => openAirTravel()], ['🛩️', '開飛機', 'airport', () => openPlaneGame()], ['🧳', '行李安檢', 'airport', () => openSecurity()], ['🗼', '塔台指揮', 'airport', () => openTower()], ['🥤', '空服員送餐', 'airport', () => openMeal()],
@@ -34618,7 +34728,7 @@ const QG_CATS = [['mine', '⭐', '我的'], ['fest', '🎉', '節日'], ['move',
 const QG_CAT_OF = {
   move: ['爬樹比賽', '大隊接力', '打雪仗', '彈弓丟蘋果', '水槍射泡泡', '彈珠台', '踢板', '跟著做動作', '節奏跆拳道', '對打（練習／比賽）', '水槍大戰', '打地鼠', '賽車', '打磚塊', '跑步大會', '籃球比賽', '投籃機', '躲避球', '桌球', '跑步機', '舉啞鈴', '飛輪', '跳箱', '瑜珈', '賽車場比賽', '世界闖關', '圓圓接水果', '撈金魚', '釣魚', '拍蝴蝶', '開飛機', '潛水撿寶', '跳水'],
   study: ['期末複習', '小考', '注音小遊戲', '小一國字', '小一英文', '字母找找看', '英文單字', '安全小劇場'],   // 家長 12/10：學習的遊戲集中在「📚 學習」，動動腦留給益智遊戲
-  brain: ['翻牌配對', '杯子躲貓貓', '拼圖', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
+  brain: ['保護小菜園', '翻牌配對', '杯子躲貓貓', '拼圖', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
   care: ['寵物收集模擬器', '寵物運動會', '照顧小牛小羊', '病房照顧', '新生兒室小護士', '小醫生', '救援任務'],
   work: ['一起抓小偷', '高速公路追小偷', '滅火任務', '空服員送餐', '餐廳打工', '甜點店大亨', '銀行存錢', '洗車'],
   make: ['換裝走秀', '烤餅乾', '疊疊鬆餅', '卡拉OK小舞台', '改裝我的車', '新家大採購（姊姊）', '新家大採購（小一）', '看房子・買房子', '故事扮演'],
@@ -45046,6 +45156,7 @@ const PH_STK_SAY = {   // 對方看到貼圖會回的話（爸媽阿婆 / 朋友
   '🐱': [['好可愛的貓咪！'], ['喵～', '我也喜歡貓咪！']], '👋': [['嗨，寶貝！'], ['嗨嗨！', '你好呀～']] };
 const PH_STK_REPLY = ['哈哈～', '嘻嘻！', '好可愛的貼圖！', '收到！', '😆', '👍'];
 const PH_GO = {
+  garden: ['🥕 去阿婆家守菜園', () => { closePhone(); quickPlay({ id: 'a:grandma:保護小菜園', icon: '🥕', name: '保護小菜園', where: 'grandma', go: () => openGardenGuard() }); }],
   climb: ['🧗 去公園比爬樹', () => { closePhone(); quickPlay({ id: 'a:park:爬樹比賽', icon: '🌳', name: '爬樹比賽', where: 'park', go: () => openTreeClimb() }); }],
   pool: ['🏊 去游泳池', () => { closePhone(); travelTo('pool'); }], library: ['📚 去圖書館', () => { closePhone(); travelTo('library'); }], amusement: ['🎡 去遊樂園', () => { closePhone(); travelTo('amusement'); }], museum: ['🏛️ 去博物館', () => { closePhone(); travelTo('museum'); }], beaver: ['🌲 去河狸森林', () => { closePhone(); travelTo('beaver'); }], garage: ['🔧 去改車店', () => { closePhone(); travelTo('garage'); }],
   beaverfire: ['🌲 去森林救河狸', () => { closePhone(); openBeaverFire(); }],
@@ -45077,6 +45188,7 @@ const PHONE_PEOPLE = [
       { m: '爸爸再出一題：5 減 2 是多少？', r: [['3！', '又答對了！你是數學小天才！'], ['4？', '差一點點，是 3 喔！'], ['不要考了啦', '哈哈，好好好～']] }] },
   { id: 'grandma', who: () => HOSTS.grandma, name: '阿婆', love: '阿婆最疼你了～', topics: [
     { m: '乖孫～果園的水果熟了，要不要來摘？', r: [['要！我馬上去', '好好好，阿婆等你～'], ['阿婆最好了！', '呵呵，阿婆最疼你了'], ['我想吃蘋果', '阿婆幫你留最大顆的！']], go: 'grandma' },
+    { m: '乖孫，菜園裡來了好多貪吃的蟲蟲，要偷吃紅蘿蔔！可以來幫阿婆嗎？', r: [['我來幫忙！', '好乖！種噴水豆把蟲蟲噴濕，牠們就會回家了～'], ['蟲蟲會痛嗎？', '不會啦，只是噴濕濕，牠們就乖乖回家了！'], ['我要種仙人掌', '好主意！仙人掌可以擋住蟲蟲！']], go: 'garden' },
     { m: '天氣冷了，要多穿一件衣服喔！', r: [['好～', '乖孫真聽話'], ['我有穿外套', '真好，不要感冒了～'], ['阿婆也要穿暖暖', '呵呵，好～阿婆知道']] },
     { m: '阿婆家的小牛小羊說想你了！', r: [['我去看牠們！', '牠們一定很開心！'], ['牠們乖嗎？', '很乖喔，每天都吃飽飽～'], ['我想餵牠們', '好呀，來阿婆家餵～']], go: 'grandma' },
     { m: '阿婆今天做了紅豆湯，好甜好好喝～', r: [['我要喝！', '幫你留一大碗！'], ['阿婆好厲害', '呵呵，煮了好多年囉～'], ['我喜歡綠豆湯', '下次煮綠豆湯給你！']], go: 'grandma' },
