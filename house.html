@@ -2480,7 +2480,7 @@ const FURN_KIND_OF = {
   wood_chair: 'sit', cute_chair: 'sit', lemon_chair: 'sit', log_stool: 'sit',
   wood_table: 'sit', cute_table: 'sit', lemon_table: 'sit',
   // 玩具
-  teddy: 'toy', toybox: 'toy', mini_figure: 'toy', game_cart: 'toy', hug_statue: 'toy',
+  teddy: 'toy', toybox: 'toy', mini_figure: 'toy', game_cart: 'toy', hug_statue: 'toy', flower_trophy: 'toy',
   robot_toy: 'toy', piano: 'toy',
   // 植物
   plant_s: 'plant', plant_l: 'plant', sunflower: 'plant', cactus: 'plant', planter: 'plant',
@@ -6476,7 +6476,10 @@ const NEWS = [
     ['🌳', '公園多了「爬樹比賽」：跟松鼠奇奇比，誰先爬到樹頂的旗子！'],
     ['✋', '左手、右手輪流按就會往上爬；看到 ⚠️ 就按「↔ 換邊」躲松果'],
     ['🧗', '老虎園長拉著安全繩保護你：爬樹一定要有大人在旁邊喔'],
-    ['💬', '奇奇、朋友、爸爸媽媽、園長都會聊爬樹：教你祕訣、問你比賽結果；比完賽奇奇還會傳訊息給你']
+    ['💬', '奇奇、朋友、爸爸媽媽、園長都會聊爬樹：教你祕訣、問你比賽結果；比完賽奇奇還會傳訊息給你'],
+    ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
+    ['🥕', '新遊戲「保護小菜園」：在阿婆家種噴水豆、仙人掌，把貪吃的蟲蟲噴濕送回家'],
+    ['🌷', '每週一次「小島花卉比賽」：拿花盆開的花去公園比賽，綁上最配的緞帶，第一名有獎盃！']
   ] },
   { id: '2026-12-10T23:00', title: '🗂️ 電腦自動備份', lines: [
     ['🗂️', '電腦（Chrome、Edge）的「💾 備份」可以選一個資料夾，之後每天打開遊戲會自動把備份存進去，不用記得按'],
@@ -8519,6 +8522,8 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.flowerShow != null && !(isObj(out.flowerShow) && typeof out.flowerShow.wk === 'string' && out.flowerShow.wk.length <= 12 && [0, 1].includes(out.flowerShow.done) && Number.isInteger(out.flowerShow.rank) && out.flowerShow.rank >= 0 && out.flowerShow.rank <= 4 && Number.isInteger(out.flowerShow.wins) && out.flowerShow.wins >= 0)) delete out.flowerShow;   // 🌷 花卉比賽
+  if (out.fshowTrophy != null && out.fshowTrophy !== 1) delete out.fshowTrophy;
   if (out.climbMsgD != null && (typeof out.climbMsgD !== 'string' || out.climbMsgD.length > 12)) delete out.climbMsgD;   // 🌳 爬樹後奇奇的訊息
   if (out.giftComp != null && out.giftComp !== 1) delete out.giftComp;   // 🎁 補償禮物送過了
   if (out.giftCompAt != null && !(Number.isFinite(out.giftCompAt) && out.giftCompAt > 0)) delete out.giftCompAt;
@@ -11165,7 +11170,7 @@ function gardenWater(it, now) {
     const isNew = !(G.flowerDex || {})[f.id];
     G.flowerDex = Object.assign({}, G.flowerDex, { [f.id]: true });
     setTimeout(() => {
-      fufuSay(`開花了！是${f.name}！`, 3200);
+      fufuSay(`開花了！是${f.name}！${(() => { try { return fshowState().done ? '' : '可以拿去公園參加花卉比賽喔！'; } catch (e) { return ''; } })()}`, 3600);
       if (isNew) { const n = Object.keys(G.flowerDex).length; try { showcase(f.icon, `開花了！${f.name}`, `🌷 花朵圖鑑 ${n} / ${FLOWERS.length}`, { n, all: FLOWERS.length }); } catch (e) {} }
     }, 900);
     saveGame();
@@ -17558,6 +17563,7 @@ function hostMenuEntries() {
     list.push(['🎤 卡拉OK小舞台', () => openKaraoke()]);
     list.push(['🎣 一起釣魚', openFishing]);
     list.push(['🌳 爬樹比賽（跟奇奇比）', () => openTreeClimb()]);
+    list.push([`🌷 花卉比賽（每週一次）${fshowState().done ? '・這週比過了' : ''}`, () => openFlowerShow()]);
     list.push(['📷 一起拍蝴蝶', openButterflyGame]);
     list.push(['📖 蝴蝶相簿', openButterflyAlbum]);
   }
@@ -26314,6 +26320,61 @@ function playGardenGuard(w, L) {
   playGardenGuard.test = { plant, tap, spawn, step, finish, get water() { return water; }, set water(v) { water = v; }, get carrots() { return carrots; }, get pests() { return pests; }, get drops() { return drops; }, get sent() { return sent; }, get ended() { return ended; }, get plants() { return plants; }, setSpawned: n => { spawned = n; }, R, cy, cx, CH, result: null };
 }
 
+/* ===== 🌷 小島花卉比賽（家長 12/11）：每週一次，在公園 =====
+   拿自己花盆開的花去參加。分數看：開了幾盆花（有沒有用心照顧）、花朵圖鑑收集幾種、緞帶顏色配不配。
+   跟三位朋友比，評審是阿婆和園長。第一名第一次送「花卉比賽獎盃」。G.flowerShow = { wk, done, rank, wins } */
+const FSHOW_PRIZE = [0, 500, 300, 150, 80];
+const FSHOW_RIBBONS = [
+  { id: 'pink', ic: '🎀', name: '粉紅緞帶', c: '#ff8fb8', fit: ['red', 'pink', 'white'] },
+  { id: 'blue', ic: '💙', name: '藍色緞帶', c: '#5aa8ff', fit: ['blue', 'purple'] },
+  { id: 'yellow', ic: '💛', name: '黃色緞帶', c: '#ffd23f', fit: ['yellow', 'white'] }
+];
+function fshowState() { const wk = weekKey(); let S = G.flowerShow; if (!S || typeof S !== 'object') S = {}; if (S.wk !== wk) S = { wk, done: 0, rank: 0, wins: S.wins || 0 }; G.flowerShow = S; return S; }
+function fshowBlooms() {   // 現在開著花的花盆（還擺在房間裡的）
+  const uids = new Set(); (G.rooms || []).forEach(r => (r.items || []).forEach(it => { if (it && it.uid != null) uids.add(String(it.uid)); }));
+  return Object.keys(G.garden || {}).filter(u => uids.has(String(u)) && G.garden[u] && G.garden[u].s >= 4 && FLOWER_BY_ID[G.garden[u].f]).map(u => G.garden[u].f);
+}
+function fshowScore(fid, rib, blooms) {
+  const dex = Object.keys(G.flowerDex || {}).length, R = FSHOW_RIBBONS.find(x => x.id === rib);
+  return 6 + Math.min(3, blooms) + Math.min(3, dex * .5) + (R && R.fit.includes(fid) ? 2 : 0) + Math.random() * 1.5;
+}
+function openFlowerShow() {
+  const S = fshowState(), B = fshowBlooms();
+  if (S.done) { gamePicker('🌷 小島花卉比賽', `這週已經比過了，你得到${['', '🥇 第一名', '🥈 第二名', '🥉 第三名', '🎖️ 參加獎'][S.rank] || '參加獎'}！下週一再來比賽喔～（花盆記得每天澆水）`, [['👍 好', '', () => {}]]); return; }
+  if (!B.length) { gamePicker('🌷 小島花卉比賽', '每週一次！拿自己種的花來比賽。可是你還沒有開花的花盆……去陽台的花盆澆水（每次要隔 2 分鐘），開花了再來報名喔！', [['🌱 好，我去種花', '「🏗️ 蓋房間」可以蓋陽台花園，商店也有賣種花盆', () => {}]]); return; }
+  const kinds = [...new Set(B)];
+  gamePicker('🌷 小島花卉比賽：要拿哪一朵花？', `你有 ${B.length} 盆開花了！開越多盆、花朵圖鑑收集越多種，評審越喜歡喔。`, kinds.map(f => [`${FLOWER_BY_ID[f].icon} ${FLOWER_BY_ID[f].name}`, '', () => fshowRibbon(f, B.length)]));
+}
+function fshowRibbon(fid, n) {
+  gamePicker('🎀 幫花綁一條緞帶', `選一條跟「${FLOWER_BY_ID[fid].name}」最配的顏色，評審會加分喔！`, FSHOW_RIBBONS.map(R => [`${R.ic} ${R.name}`, '', () => fshowJudge(fid, R.id, n)]));
+}
+function fshowJudge(fid, rib, n) {
+  const S = fshowState(); if (S.done) return;
+  const F = FLOWER_BY_ID[fid], R = FSHOW_RIBBONS.find(x => x.id === rib), me = fshowScore(fid, rib, n);
+  const nbs = NEIGHBORS.filter(Boolean).slice().sort(() => Math.random() - .5).slice(0, 3);
+  const rivals = nbs.map((nb, i) => ({ nb, f: FLOWERS[(FLOWERS.indexOf(F) + 1 + i * 2) % FLOWERS.length], sc: 7 + Math.random() * 5 }));
+  const all = [{ me: 1, f: F, sc: me }].concat(rivals).sort((a, b) => b.sc - a.sc), rank = all.findIndex(x => x.me) + 1;
+  S.done = 1; S.rank = rank; if (rank === 1) S.wins = (S.wins || 0) + 1;
+  let bells = FSHOW_PRIZE[rank] || 80, trophy = false; addBells(bells);
+  if (rank === 1 && !G.fshowTrophy) { G.fshowTrophy = 1; addItem('flower_trophy', 1); trophy = true; }
+  saveGame(); refreshTop(); fshowState.last = { rank, me, all };
+  const pot = (g, x, y, f, k, rc) => { g.fillStyle = '#c9744a'; g.beginPath(); g.moveTo(x - 16 * k, y - 18 * k); g.lineTo(x + 16 * k, y - 18 * k); g.lineTo(x + 11 * k, y); g.lineTo(x - 11 * k, y); g.fill(); g.fillStyle = '#5aa04a'; g.fillRect(x - 1.5 * k, y - 40 * k, 3 * k, 22 * k); g.font = `${26 * k}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(f.icon, x, y - 46 * k); g.textBaseline = 'alphabetic'; if (rc) { g.fillStyle = rc; g.fillRect(x - 16 * k, y - 14 * k, 32 * k, 4 * k); } };
+  const table = (g, W, H, t) => { vevBg(g, W, H, 'yard', t); g.fillStyle = '#ffffff'; g.fillRect(30, 150, 300, 10); g.fillStyle = '#e8d9c0'; g.fillRect(40, 160, 6, 40); g.fillRect(314, 160, 6, 40); };
+  const xs = [70, 143, 217, 290];
+  const order = [{ me: 1, f: F }].concat(rivals);
+  const nbOf = x => x.me ? null : x.nb;
+  vevScene([
+    { text: `🌷 小島花卉比賽開始囉！你帶了「${F.name}」，還綁上${R.ic}${R.name}～`, draw: (g, W, H, t) => { table(g, W, H, t); order.forEach((x, i) => pot(g, xs[i], 150, x.f, 1, x.me ? R.c : null)); copDrawKid(g, xs[0], 214, .8, t, false, 1, 'joy'); rivals.forEach((x, i) => { try { vevNb(g, x.nb, xs[i + 1], 212, 1, { happy: true }); } catch (e) {} }); } },
+    { text: '評審阿婆和園長仔細看每一盆花：花開得漂不漂亮？緞帶配不配？', draw: (g, W, H, t) => { table(g, W, H, t); order.forEach((x, i) => pot(g, xs[i], 150, x.f, 1, x.me ? R.c : null)); const jx = 40 + ((t * 50) % 280); try { vevNb(g, HOSTS.grandma, jx, 212, 1.2, {}); vevNb(g, HOSTS.ranger, jx + 40, 212, 1.2, {}); } catch (e) {} g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('🔍', jx + 18, 120 + Math.sin(t * 4) * 4); } },
+    { text: rank === 1 ? `🥇 第一名是……你的${F.name}！評審說：「看得出來每天都有用心澆水！」` : rank === 2 ? `🥈 第二名！好棒！評審說：「${F.name}好漂亮！」` : rank === 3 ? `🥉 第三名！評審說：「再多種幾盆花，下次會更好喔！」` : `🎖️ 參加獎！評審說：「多開幾盆花、緞帶選跟花一樣的顏色，下週再挑戰！」`, music: rank <= 2 ? 'party' : undefined,
+      draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); const pod = [[180, 120, 1], [110, 140, 2], [250, 150, 3]]; pod.forEach(([x, y, r]) => { g.fillStyle = r === 1 ? '#ffd23f' : r === 2 ? '#d7dde6' : '#e0a36a'; g.fillRect(x - 32, y, 64, 210 - y); g.fillStyle = '#4a3b2a'; g.font = '900 18px sans-serif'; g.textAlign = 'center'; g.fillText(String(r), x, y + 24);
+          const who = all[r - 1]; if (!who) return; pot(g, x, y - 2, who.f, .8, who.me ? R.c : null); if (who.me) copDrawKid(g, x + 22, y + 4, .55, t, false, 1, 'joy'); else try { vevNb(g, nbOf(who), x + 24, y + 2, .8, { happy: r === 1 }); } catch (e) {} });
+        if (rank === 1) { g.font = '30px sans-serif'; g.fillText('🏆', 180, 40 + Math.sin(t * 3) * 4); } } },
+    { text: `💰 +${fmt(bells)}${trophy ? '　🏆 送你「花卉比賽獎盃」，放進「我的東西」了！' : ''}　下週一可以再比一次喔！`, draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); copDrawKid(g, 180, 200, 1.1, t, false, 1, 'joy'); pot(g, 120, 200, F, 1.2, R.c); if (trophy) { g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText('🏆', 245, 170); } } }
+  ], () => { Sound.play(rank === 1 ? 'fanfare' : 'coin'); kidMoodUp(rank === 1 ? 8 : 4); });
+}
+FURN_BY_ID.flower_trophy = { id: 'flower_trophy', name: '花卉比賽獎盃', price: 0, theme: 'cute', w: 1, d: 1, gift: true, parts: [{ x: .3, y: .3, w: .4, d: .4, z: 0, h: 5, c: '#5aa04a' }, { x: .43, y: .43, w: .14, d: .14, z: 5, h: 9, c: '#e0b832' }, { x: .32, y: .32, w: .36, d: .36, z: 14, h: 10, c: '#ffd23f' }, { k: 'ball', x: .4, y: .45, z: 28, r: 4, c: '#ff6b9a' }, { k: 'ball', x: .6, y: .45, z: 28, r: 4, c: '#ffd35c' }, { k: 'ball', x: .5, y: .6, z: 30, r: 4, c: '#b18cff' }, { k: 'ball', x: .5, y: .5, z: 32, r: 2.6, c: '#ffffff' }] };   // 🌷 花卉比賽第一名
+
 /* ===== 🏃 操場賽跑 =====
    照片參考：學校操場的藍色跑道（深藍、淺藍交錯，白線分道）。
    一直點「跑！」就會往前跑，跟熊熊阿布、兔兔米米、狐狸露露比賽。
@@ -34693,7 +34754,7 @@ const AWAY_GAMES = [
   ['🕹️', '打地鼠', 'uncle', () => openMoleGame()], ['🏎️', '賽車', 'uncle', () => openKart()], ['🖥️', '打磚塊', 'uncle', () => openBrickGame()],
   ['🐮', '照顧小牛小羊', 'grandma', () => openFarmGame()],
   ['📝', '小考', 'school', () => openQuizGame()], ['📚', '期末複習', 'school', () => openReview()], ['🧯', '安全小劇場', 'firestation', () => openSafeMenu()], ['🔤', '注音小遊戲', 'school', () => openZhuyinGame()], ['🏃', '跑步大會', 'school', () => openRunMeet()], ['🏃‍♀️', '大隊接力', 'school', () => openRelay()],
-  ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['🌳', '爬樹比賽', 'park', () => openTreeClimb()], ['🥕', '保護小菜園', 'grandma', () => openGardenGuard()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
+  ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['🌳', '爬樹比賽', 'park', () => openTreeClimb()], ['🥕', '保護小菜園', 'grandma', () => openGardenGuard()], ['🌷', '花卉比賽', 'park', () => openFlowerShow()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
   ['🔎', '幫忙找書', 'library', () => openShelfGame()],
   ['🚓', '一起抓小偷', 'police', () => openCopChase()], ['🛣️', '高速公路追小偷', 'police', () => openHighwayChase()], ['🔍', '小偵探破案', 'police', () => openDetective()], ['🛏️', '病房照顧', 'hospital', () => openWard()], ['👶', '新生兒室小護士', 'hospital', () => openNursery()],
   ['✈️', '搭飛機旅行', 'airport', () => openAirTravel()], ['🛩️', '開飛機', 'airport', () => openPlaneGame()], ['🧳', '行李安檢', 'airport', () => openSecurity()], ['🗼', '塔台指揮', 'airport', () => openTower()], ['🥤', '空服員送餐', 'airport', () => openMeal()],
@@ -34729,7 +34790,7 @@ const QG_CAT_OF = {
   move: ['爬樹比賽', '大隊接力', '打雪仗', '彈弓丟蘋果', '水槍射泡泡', '彈珠台', '踢板', '跟著做動作', '節奏跆拳道', '對打（練習／比賽）', '水槍大戰', '打地鼠', '賽車', '打磚塊', '跑步大會', '籃球比賽', '投籃機', '躲避球', '桌球', '跑步機', '舉啞鈴', '飛輪', '跳箱', '瑜珈', '賽車場比賽', '世界闖關', '圓圓接水果', '撈金魚', '釣魚', '拍蝴蝶', '開飛機', '潛水撿寶', '跳水'],
   study: ['期末複習', '小考', '注音小遊戲', '小一國字', '小一英文', '字母找找看', '英文單字', '安全小劇場'],   // 家長 12/10：學習的遊戲集中在「📚 學習」，動動腦留給益智遊戲
   brain: ['保護小菜園', '翻牌配對', '杯子躲貓貓', '拼圖', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
-  care: ['寵物收集模擬器', '寵物運動會', '照顧小牛小羊', '病房照顧', '新生兒室小護士', '小醫生', '救援任務'],
+  care: ['花卉比賽', '寵物收集模擬器', '寵物運動會', '照顧小牛小羊', '病房照顧', '新生兒室小護士', '小醫生', '救援任務'],
   work: ['一起抓小偷', '高速公路追小偷', '滅火任務', '空服員送餐', '餐廳打工', '甜點店大亨', '銀行存錢', '洗車'],
   make: ['換裝走秀', '烤餅乾', '疊疊鬆餅', '卡拉OK小舞台', '改裝我的車', '新家大採購（姊姊）', '新家大採購（小一）', '看房子・買房子', '故事扮演'],
   out: ['看電影', '參觀博物館', '搭飛機旅行', '百貨公司', '搭郵輪', '扭蛋機']
@@ -45156,6 +45217,7 @@ const PH_STK_SAY = {   // 對方看到貼圖會回的話（爸媽阿婆 / 朋友
   '🐱': [['好可愛的貓咪！'], ['喵～', '我也喜歡貓咪！']], '👋': [['嗨，寶貝！'], ['嗨嗨！', '你好呀～']] };
 const PH_STK_REPLY = ['哈哈～', '嘻嘻！', '好可愛的貼圖！', '收到！', '😆', '👍'];
 const PH_GO = {
+  flowershow: ['🌷 去公園參加花卉比賽', () => { closePhone(); quickPlay({ id: 'a:park:花卉比賽', icon: '🌷', name: '花卉比賽', where: 'park', go: () => openFlowerShow() }); }],
   garden: ['🥕 去阿婆家守菜園', () => { closePhone(); quickPlay({ id: 'a:grandma:保護小菜園', icon: '🥕', name: '保護小菜園', where: 'grandma', go: () => openGardenGuard() }); }],
   climb: ['🧗 去公園比爬樹', () => { closePhone(); quickPlay({ id: 'a:park:爬樹比賽', icon: '🌳', name: '爬樹比賽', where: 'park', go: () => openTreeClimb() }); }],
   pool: ['🏊 去游泳池', () => { closePhone(); travelTo('pool'); }], library: ['📚 去圖書館', () => { closePhone(); travelTo('library'); }], amusement: ['🎡 去遊樂園', () => { closePhone(); travelTo('amusement'); }], museum: ['🏛️ 去博物館', () => { closePhone(); travelTo('museum'); }], beaver: ['🌲 去河狸森林', () => { closePhone(); travelTo('beaver'); }], garage: ['🔧 去改車店', () => { closePhone(); travelTo('garage'); }],
@@ -45188,6 +45250,7 @@ const PHONE_PEOPLE = [
       { m: '爸爸再出一題：5 減 2 是多少？', r: [['3！', '又答對了！你是數學小天才！'], ['4？', '差一點點，是 3 喔！'], ['不要考了啦', '哈哈，好好好～']] }] },
   { id: 'grandma', who: () => HOSTS.grandma, name: '阿婆', love: '阿婆最疼你了～', topics: [
     { m: '乖孫～果園的水果熟了，要不要來摘？', r: [['要！我馬上去', '好好好，阿婆等你～'], ['阿婆最好了！', '呵呵，阿婆最疼你了'], ['我想吃蘋果', '阿婆幫你留最大顆的！']], go: 'grandma' },
+    { m: '這週公園有花卉比賽喔！阿婆年輕的時候拿過第一名呢～你有種花嗎？', r: [['我有種！', '好棒！開越多盆，評審越喜歡喔！'], ['還沒開花', '每天澆澆水，很快就開了～'], ['要怎麼贏？', '緞帶要選跟花一樣的顏色，阿婆偷偷跟你說的！']], go: 'flowershow' },
     { m: '乖孫，菜園裡來了好多貪吃的蟲蟲，要偷吃紅蘿蔔！可以來幫阿婆嗎？', r: [['我來幫忙！', '好乖！種噴水豆把蟲蟲噴濕，牠們就會回家了～'], ['蟲蟲會痛嗎？', '不會啦，只是噴濕濕，牠們就乖乖回家了！'], ['我要種仙人掌', '好主意！仙人掌可以擋住蟲蟲！']], go: 'garden' },
     { m: '天氣冷了，要多穿一件衣服喔！', r: [['好～', '乖孫真聽話'], ['我有穿外套', '真好，不要感冒了～'], ['阿婆也要穿暖暖', '呵呵，好～阿婆知道']] },
     { m: '阿婆家的小牛小羊說想你了！', r: [['我去看牠們！', '牠們一定很開心！'], ['牠們乖嗎？', '很乖喔，每天都吃飽飽～'], ['我想餵牠們', '好呀，來阿婆家餵～']], go: 'grandma' },
