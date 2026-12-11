@@ -23,6 +23,12 @@ const path = require('path');
       openToothGame(); await w(50); document.querySelectorAll('#modalCard .lv-btn')[1].click(); await w(100); const T2 = playToothGame.test;
       for (let k = 0; k < 2; k++) { T2.grip(); let sd = -1; for (let i = 0; i < 14 && T2.phase === 'wiggle'; i++) { T2.setSwing(sd * .9); T2.wiggle(sd); sd = -sd; } await w(2700); }
       o.two = T2.ended; close();
+      openToothGame(); await w(50); document.querySelectorAll('#modalCard .lv-btn')[0].click(); await w(100); const T3 = playToothGame.test;
+      o.momDoc = typeof momDentistWho === 'function' && momDentistWho().outfit.top === 'doc_coat';
+      T3.grip(); const l0 = T3.loose, c3 = T3.calm; T3.bigShake(); o.shake = T3.loose > l0 + 20 && T3.calm < c3;
+      T3.spawnBug(0); o.bug = T3.bugs.length >= 1; const b0 = T3.brushed; T3.tapBug(T3.bugs[0]); o.brush = T3.brushed === b0 + 1;
+      T3.spawnBug(7); T3.age(9); await w(100); o.cavity = T3.cav[7] === 1;
+      o.shakeBtn = [...document.querySelectorAll('#modalCard button')].some(b => /用力搖/.test(b.textContent)); close();
       o.menu = allQuickGames().some(g => g.name === '拔搖搖牙' && qgCat(g) === 'care');
       // 故事：請媽媽幫忙拔
       toothEvent(true); await pages(); o.homeOpt = await pick(/請媽媽幫忙拔/); await pages(); o.homeQ = await pick(/抱著小熊/); await pages();
