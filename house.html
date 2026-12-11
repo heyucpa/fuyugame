@@ -24245,6 +24245,7 @@ function payReward(w, bells, extra) {
   try { dailyHit('game'); } catch (e) {}
   didSomething(); // 玩完一場小遊戲，樹長回一顆果子
   if (extra) extra();
+  try { buddyPlayDone(); } catch (e) {}   // 👫 約好一起玩的朋友
   Sound.play('catchFish');
   saveGame();
   refreshTop();
@@ -26135,18 +26136,24 @@ const CLIMB_GOAL = 20, CLIMB_LEVELS = [
   { name: '🌳 普通', sub: '松果比較多', sq: .8, cone: 4, mul: 2 },
   { name: '🏆 比賽', sub: '奇奇很認真', sq: 1.05, cone: 3, mul: 3 }
 ];
+function climbOppDraw(g, N, x, y, happy) {   // 👫 約來的朋友（爸爸媽媽、姊妹畫成人）
+  const pw = phParentWho(N.n);
+  if (pw && pw.outfit) { const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[pw.outfit[key]] || PARENT_CLOTHES[pw.outfit[key]]; }); g.save(); g.translate(x, y + 14); g.scale(.62, .62); drawGirl(g, { t: performance.now() / 1000, blink: false, outfit, hair: pw.hair, glasses: pw.glasses, face: 'joy' }); g.restore(); return; }
+  vevNb(g, N.n, x, y, 1.1, { happy });
+}
 function climbAfterMsg(won) {   // 📱 比完賽，奇奇過一下會傳訊息來（一天一次）
   try { if (G.climbMsgD === today() || !phonePeople().some(q => q.id === 'nb_qiqi')) return; G.climbMsgD = today(); saveGame();
     const L = won ? ['你今天好快喔！我輸得心服口服～下次我要贏回來！🌳', '你比松鼠還會爬樹耶！明天再比一次好不好？', '哇，你第一名！園長說你安全繩也綁得很好！'] : ['我贏了，嘻嘻！不過你也爬得好穩喔！', '你只差我一點點！我們明天一起練習！', '今天好好玩！下次你一定會贏我的！'];
     setTimeout(() => { try { phoneAdd('nb_qiqi', 0, L[Math.floor(Math.random() * L.length)]); } catch (e) {} }, 20000); } catch (e) {}
 }
 function openTreeClimb() {
-  const w = openGameWindow('🌳 爬樹比賽', '跟松鼠奇奇比賽，誰先爬到樹頂的旗子！左手、右手輪流按就會往上爬；看到 ⚠️ 就按「↔ 換邊」躲松果。園長拉著安全繩保護你喔！');
-  pickLevelRow(w, CLIMB_LEVELS, L => `${L.sub}・第一名 💰 ${60 * L.mul}`, L => playTreeClimb(w, L));
+  const BN = buddyPlayMate(); const w = openGameWindow('🌳 爬樹比賽', BN ? `跟${BN.P.name}比賽，誰先爬到樹頂的旗子！左手、右手輪流按就會往上爬；看到 ⚠️ 就按「↔ 換邊」躲松果。園長拉著安全繩保護你們喔！` : '跟松鼠奇奇比賽，誰先爬到樹頂的旗子！左手、右手輪流按就會往上爬；看到 ⚠️ 就按「↔ 換邊」躲松果。園長拉著安全繩保護你喔！');
+  pickLevelRow(w, CLIMB_LEVELS, L => `${BN ? L.sub.replace('奇奇', BN.P.name) : L.sub}・第一名 💰 ${60 * L.mul}`, L => playTreeClimb(w, L));
 }
 function playTreeClimb(w, L) {
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
   const { cv, g, W, H } = beaverCanvas(w, 320), n0 = gameInputMark(), sq = NEIGHBORS.find(n => n && n.id === 'qiqi') || NEIGHBORS.filter(Boolean)[0];
+  const BN = buddyPlayMate(), opp = BN ? BN.P.name : '奇奇', oppIc = BN ? '👫' : '🐿️';   // 👫 約朋友一起來：對手換成朋友
   let h = 0, sh = 0, side = 0, lastHand = null, slip = 0, bump = 0, t = 0, last = performance.now(), raf = 0, ended = false, msg = '預備……開始！', msgT = 1.5, sqRest = 0, nextCone = 2.5, dodged = 0, hits = 0;
   const cones = [];   // { s: 哪一邊, y: 高度（公尺）, warn: 還要閃多久 }
   const say = (m, d) => { msg = m; msgT = d || 1.4; };
@@ -26159,10 +26166,10 @@ function playTreeClimb(w, L) {
   function finish(timeUp) {
     if (ended && !timeUp) return; ended = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key);
     const first = h >= CLIMB_GOAL && h >= sh, place = first ? 1 : 2, bells = payReward(w, gameIdlePay(n0, (first ? 60 : 30) * L.mul + dodged * 5, h > 0));
-    w.status.textContent = `${first ? '🥇 第一名！你比奇奇先爬到樹頂！' : timeUp ? '⏱️ 時間到！' + `爬到 ${Math.round(h)} 公尺` : '🥈 第二名！奇奇先到了，差一點點！'}　躲過 ${dodged} 顆松果　💰 +${fmt(bells)}`;
+    w.status.textContent = `${first ? `🥇 第一名！你比${opp}先爬到樹頂！` : timeUp ? '⏱️ 時間到！' + `爬到 ${Math.round(h)} 公尺` : `🥈 第二名！${opp}先到了，差一點點！`}　躲過 ${dodged} 顆松果　💰 +${fmt(bells)}`;
     try { hostSay(first ? '好厲害！而且一直都有綁好安全繩，很棒！' : '爬得很穩！安全最重要，下次再挑戰！'); } catch (e) {}
     Sound.play(first ? 'fanfare' : 'coin'); kidMoodUp(6); gameButtons(w, openTreeClimb); playTreeClimb.test && (playTreeClimb.test.place = place);
-    climbAfterMsg(first);
+    if (BN) setTimeout(() => toast(`👫 ${opp}：「${first ? '你好快！下次我要贏回來！' : '我贏了！不過你也好厲害！'}」`), 900); else climbAfterMsg(first);
   }
   const draw = now => {
     if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!ended) t += dt;
@@ -26186,10 +26193,10 @@ function playTreeClimb(w, L) {
     const kx = side ? tx + 30 : tx - 30, ky = Y(h) + (slip > 0 ? Math.sin(t * 40) * 2 : 0) - bump * 10;
     g.strokeStyle = '#ffb04a'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(kx, ky - 30); g.lineTo(tx + 80, Y(0) + 20); g.stroke(); g.setLineDash([]);   // 🧗 安全繩（園長拉著）
     try { copDrawKid(g, kx, ky, .7, t, false, side ? -1 : 1, slip > .3 ? 'wow' : 'joy'); } catch (e) {}
-    const sx = side ? tx - 30 : tx + 30, syy = Y(sh); if (syy > -40 && syy < H + 40) try { vevNb(g, sq, sx, syy, 1.1, { happy: sqRest <= 0 }); } catch (e) {}
-    else { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(sx - 34, syy < 0 ? 52 : H - 64, 68, 22, 11); g.fill(); g.fillStyle = '#4a3b2a'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillText(syy < 0 ? '🐿️ 奇奇在上面 ⬆' : '🐿️ 奇奇在下面 ⬇', sx, syy < 0 ? 67 : H - 49); }   // 奇奇不在畫面裡：邊邊告訴你她在上面還是下面
+    const sx = side ? tx - 30 : tx + 30, syy = Y(sh); if (syy > -40 && syy < H + 40) try { if (BN) climbOppDraw(g, BN, sx, syy, sqRest <= 0); else vevNb(g, sq, sx, syy, 1.1, { happy: sqRest <= 0 }); } catch (e) {}
+    else { g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(sx - 34, syy < 0 ? 52 : H - 64, 68, 22, 11); g.fill(); g.fillStyle = '#4a3b2a'; g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.fillText(`${oppIc} ${opp}在${syy < 0 ? '上面 ⬆' : '下面 ⬇'}`, sx, syy < 0 ? 67 : H - 49); }   // 奇奇不在畫面裡：邊邊告訴你她在上面還是下面
     cones.forEach(c => { const cx = c.s ? tx + 30 : tx - 30; if (c.warn > 0) { if (Math.sin(t * 20) > 0) { g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('⚠️', cx, 26); } } else { const cy = Y(c.y) - 30; g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('🌰', cx, cy); } });
-    g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(6, 6, 150, 40, 8); g.fill(); g.fillStyle = '#3a3240'; g.font = '700 12px sans-serif'; g.textAlign = 'left'; g.fillText(`🧒 ${Math.round(h)} / ${CLIMB_GOAL} 公尺`, 12, 22); g.fillText(`🐿️ 奇奇 ${Math.round(sh)} 公尺`, 12, 39);
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(6, 6, 150, 40, 8); g.fill(); g.fillStyle = '#3a3240'; g.font = '700 12px sans-serif'; g.textAlign = 'left'; g.fillText(`🧒 ${Math.round(h)} / ${CLIMB_GOAL} 公尺`, 12, 22); g.fillText(`${oppIc} ${opp} ${Math.round(sh)} 公尺`, 12, 39);
     if (msgT > 0) { g.font = '900 15px sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(msg, W / 2, H - 16); g.fillStyle = '#4a3b2a'; g.fillText(msg, W / 2, H - 16); }
   };
   raf = requestAnimationFrame(draw); leaveButton(w);
@@ -45039,6 +45046,7 @@ const PH_STK_SAY = {   // 對方看到貼圖會回的話（爸媽阿婆 / 朋友
   '🐱': [['好可愛的貓咪！'], ['喵～', '我也喜歡貓咪！']], '👋': [['嗨，寶貝！'], ['嗨嗨！', '你好呀～']] };
 const PH_STK_REPLY = ['哈哈～', '嘻嘻！', '好可愛的貼圖！', '收到！', '😆', '👍'];
 const PH_GO = {
+  climb: ['🧗 去公園比爬樹', () => { closePhone(); quickPlay({ id: 'a:park:爬樹比賽', icon: '🌳', name: '爬樹比賽', where: 'park', go: () => openTreeClimb() }); }],
   pool: ['🏊 去游泳池', () => { closePhone(); travelTo('pool'); }], library: ['📚 去圖書館', () => { closePhone(); travelTo('library'); }], amusement: ['🎡 去遊樂園', () => { closePhone(); travelTo('amusement'); }], museum: ['🏛️ 去博物館', () => { closePhone(); travelTo('museum'); }], beaver: ['🌲 去河狸森林', () => { closePhone(); travelTo('beaver'); }], garage: ['🔧 去改車店', () => { closePhone(); travelTo('garage'); }],
   beaverfire: ['🌲 去森林救河狸', () => { closePhone(); openBeaverFire(); }],
   police: ['🚓 馬上去幫忙', () => { closePhone(); openCopChase(); }], fireman: ['🚒 出發滅火', () => { closePhone(); openFireFight(); }], racer: ['🏎️ 去比賽', () => { closePhone(); openKart(); }],
@@ -45383,14 +45391,14 @@ PHONE_PEOPLE.forEach(P => { (PHONE_DEEP_TOPICS[P.id] || []).forEach(T => P.topic
     ['卡片要畫什麼', '畫我們一起玩的樣子！']] },
   { m: '你看過奇奇爬樹嗎？好快喔，咻一下就到上面了！', r: [
     ['我跟她比過！', '真的嗎？誰贏了？', [['我贏了！', '哇！你比松鼠還快！好厲害！'], ['奇奇贏了', '沒關係，她是松鼠嘛～你也很棒！'], ['差一點點', '下次一定贏！我幫你加油！']]],
-    ['我也想試試', '去公園找園長，他會拉安全繩保護你！'],
+    ['我也想試試', '那我們一起去公園比爬樹！園長會拉安全繩保護我們！', { go: 'climb' }],
     ['松鼠好厲害', '對呀，她的尾巴還可以幫忙平衡！'],
     ['爬樹要小心', '對！要有大人在旁邊才可以爬喔～']] },
   { m: '我想爬樹摘果子，可是好高喔……', r: [
     ['找大人幫忙', '好主意！大人可以拿梯子，還會幫我扶著！', [['要小心喔', '謝謝你！我會等大人來！'], ['我也去幫忙', '好！你幫我拿籃子！']]],
     ['自己爬上去', '不行啦，沒有大人在旁邊太危險了，會跌下來的！'],
     ['等果子掉下來', '哈哈，那要等好久好久喔～'],
-    ['去公園比爬樹', '公園的樹有園長拉安全繩，我們去那裡練習！']] }
+    ['去公園比爬樹', '公園的樹有園長拉安全繩，我們一起去練習！', { go: 'climb' }]] }
 ].forEach(T => PH_FRIEND_TOPICS.push(T));
 [
   { m: '姊姊！我們來玩扮家家酒好不好？', r: [
@@ -46437,7 +46445,8 @@ function openPhoneThread(id) {
               if (Array.isArray(act)) { setTimeout(() => { phPend[id] = { m: '', r: act, sid: T.sid, path: (T.path || '') + oi }; drawFoot(); }, 500); return; }
               const go = phoneStoryEnd(P, act, `${T.sid}:${(T.path || '') + oi}`, say); if (go) { phPend[id] = { m: '', r: [], go, sid: T.sid }; drawFoot(); } }); return; }
           typing(() => { say(0, phoneFill(theirs, P)); try { bondChat(id); } catch (e) {} if (act === 'invite' && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; toast(`🏠 ${P.name}等一下會來家裡玩！`); } follow(); }); }; opts.appendChild(b); }); foot.appendChild(opts);
-      const g2 = T.go && PH_GO[T.go]; if (g2) { const b = el('button', 'go', g2[0]); b.onclick = () => { delete phPend[id]; g2[1](P); }; foot.appendChild(b); } }
+      const g2 = T.go && PH_GO[T.go]; if (g2) { const b = el('button', 'go', g2[0]); b.onclick = () => { delete phPend[id]; g2[1](P); }; foot.appendChild(b); }
+      if (g2 && phCanBuddy(P, T.go)) { const b3 = el('button', 'go', `👫 約${P.name}一起去`); b3.onclick = () => { delete phPend[id]; Sound.play('click'); buddyStart(P.id, 'play:' + T.go); g2[1](P); }; foot.appendChild(b3); } }
     const E = phoneState().err; if (E && E.id === id && FOOD_BY_ID[E.f]) { const f = FOOD_BY_ID[E.f], er = el('div', 'ph-opts');   // 🛍️ 幫忙買東西
       const give = el('button', 'go', `🛍️ 把${f.emoji}${f.name}交給${P.name}`); give.onclick = () => { if (phoneErrandGive(id)) { say(1, `${f.emoji} 買好了！給你～`); drawFoot(); typing(() => say(0, phoneFill('謝謝你！{名字}好能幹！', P))); } };
       const buy = el('button', '', '🛒 去商店買'); buy.onclick = () => { closePhone(); shopKind = 'food'; openTab('shop'); }; er.append(give, buy); foot.appendChild(er); }
@@ -46703,11 +46712,11 @@ const PH_STORIES = {
       ['松鼠本來就會爬', '哈哈，對呀！但是你多練習也會很厲害！', { fr: 1 }],
       ['要綁安全繩嗎？', '要！人類小朋友爬樹一定要綁，還要有大人在旁邊！', { b: 20 }]] },
     { m: '我今天爬到樹頂，看到整座小島！你家的屋頂好小喔！', r: [
-      ['真的嗎！', '真的！還看到海邊的船和遊樂園！', [['我也想看', '那來公園比爬樹，爬到旗子那裡就看得到！', { go: 'park' }], ['有看到我嗎', '有看到一個小小的人在揮手，是你嗎？', { stk: '👋' }]]],
+      ['真的嗎！', '真的！還看到海邊的船和遊樂園！', [['我也想看', '那來公園比爬樹，爬到旗子那裡就看得到！', { go: 'climb' }], ['有看到我嗎', '有看到一個小小的人在揮手，是你嗎？', { stk: '👋' }]]],
       ['不會怕高嗎？', '一開始會怕，不要往下看就好了！', { fr: 1 }],
-      ['下次帶我看', '好！我們一起比賽，誰先到誰先看！', { go: 'park' }]] },
+      ['下次帶我看', '好！我們一起比賽，誰先到誰先看！', { go: 'climb' }]] },
     { m: '公園有爬樹比賽喔！園長會拉安全繩保護大家，你要跟我比嗎？', r: [
-      ['要！', '那我們公園見！要抓穩喔～', { fr: 1, go: 'park' }],
+      ['要！', '那我們公園見！要抓穩喔～', { fr: 1, go: 'climb' }],
       ['爬樹好危險', '對，要有大人在旁邊，而且不要爬太高！', { b: 20 }],
       ['我幫你加油', '有你加油，我一定第一名！', { stk: '🏆' }]] },
     { m: '下雨天好無聊……', r: [
@@ -46913,6 +46922,7 @@ function buddyDrawEntries() {
 function buddyOnArrive(place) {
   const N = buddyNow(); if (!N) return; buddyA = null; const [kind, id] = N.B.q.split(':');
   if (N.pet) { setTimeout(() => { try { if (vev && vev.hide) { const it = curRoom().items.find(x => x.uid === vev.hide); if (it) { fufuSay(`${petName()}用鼻子聞聞……好像在「${FURN_BY_ID[it.id].name}」那邊！`, 4500); return; } } fufuSay(`${petName()}嗅嗅嗅……走這邊！`, 3000); } catch (e) {} }, 4500); return; }   // 🐾 寵物用鼻子幫忙找
+  if (kind === 'play') { setTimeout(() => buddySay('到了！我們一起玩！', 4000), 1500); return; }
   const here = kind === 'help' ? (HELP_REQS[id] && HELP_REQS[id].place === place) : phoneHostPlace(id) === place;
   setTimeout(() => buddySay(here ? (kind === 'help' ? `${HELP_REQS[id].who}就在這裡！我們去幫忙！` : '到了！我們一起完成任務，加油！') : BUDDY_CHEER[Math.floor(Math.random() * BUDDY_CHEER.length)], 4000), 1500);
 }
@@ -46923,6 +46933,20 @@ function buddyQuestDone(key) {
   let r = (id === 'mom' || id === 'dad' ? 150 : 50) * (big ? 2 : 1); addBells(r); bondAdd(id, 2 + (P.nb ? 1 : 0), '一起完成任務');
   buddySay('我們成功了！你好棒！', 4000); try { diaryBuddyNote(P.name, key, `${P.name}：「${phoneFill('今天跟{名字}一起幫忙，好開心！下次再一起去！', P)}」`); } catch (e) {} toast(`🧑‍🤝‍🧑 跟${P.name}一起完成任務！💰 +${r}${big ? '（好朋友加倍）' : ''}`);
   setTimeout(() => { if (G.buddy && G.buddy.q === key) { G.buddy = null; buddyA = null; saveGame(); toast(`👋 ${P.name}回家了，謝謝你陪我！`); } }, 7000); saveGame(); refreshTop();
+}
+/* 👫 電話聊到要去玩：可以「約朋友一起去」（家長 12/11）。朋友會跟著走、到了一起玩；
+   玩完一場小遊戲朋友會說話，第一場友情 +1。爬樹比賽的對手換成約好的朋友。G.buddy.q = 'play:地方' */
+function phCanBuddy(P, go) {
+  if (!P || P.group || go === 'party' || !P.who) return false; try { if (!P.who() || phoneFight(P.id)) return false; } catch (e) { return false; }
+  const B = G.buddy; if (B && Date.now() < B.until && !/^play:/.test(B.q || '')) return false;   // 正在陪你做任務的不要被換掉
+  return true;
+}
+function buddyPlayMate() { try { const N = buddyNow(); return N && !N.pet && /^play:/.test(N.B.q || '') ? N : null; } catch (e) { return null; } }
+const BUDDY_PLAY_SAY = ['好好玩喔！再玩一次好不好？', '你好厲害！', '跟你一起玩最開心了！', '下次還要約我喔！', '我們是最佳拍檔！'];
+function buddyPlayDone() {
+  const N = buddyPlayMate(); if (!N) return; const t = BUDDY_PLAY_SAY[Math.floor(Math.random() * BUDDY_PLAY_SAY.length)];
+  setTimeout(() => { toast(`👫 ${N.P.name}：「${t}」`); try { buddySay(t, 4000); } catch (e) {} }, 1500);
+  if (!G.buddy.played) { G.buddy.played = 1; try { bondAdd(N.B.id, 1, '一起玩小遊戲'); } catch (e) {} }
 }
 function buddyPerk(kind) { const N = buddyNow(); if (!N || N.B.id !== kind) return 1; const big = bondHearts(kind) >= 4; return kind === 'police' ? (big ? .65 : .8) : kind === 'fireman' ? (big ? 1.6 : 1.3) : 1; }   // 🚓 小偷跑慢一點／🚒 水比較大
 function openPhoneBond() {   // ❤️ 友情：大家的愛心、一起做過的事
