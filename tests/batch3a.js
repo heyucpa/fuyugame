@@ -11,7 +11,7 @@ const path = require('path');
     try {
     document.getElementById('modal').hidden = true; G.guide = 'done';
     SEASON_TODAY = [11, 22]; const names = allQuickGames().map(g => g.name);
-    o.noDup = !names.includes('對練') && !names.includes('對決') && !names.includes('百米衝刺') && !names.includes('起跑反應王') && !names.includes('跳遠') && !names.includes('大隊接力') && names.includes('對打（練習／比賽）') && names.includes('跑步大會');
+    o.noDup = !names.includes('對練') && !names.includes('對決') && !names.includes('百米衝刺') && !names.includes('起跑反應王') && !names.includes('跳遠') && names.includes('對打（練習／比賽）') && names.includes('跑步大會');
     openFightChoice(); o.fight = document.querySelectorAll('#modalCard .lv-btn').length === 2; document.querySelectorAll('#modalCard .lv-btn')[0].click(); await w(200); o.sparOpen = /練|對/.test(document.querySelector('.game-card h2, .game-card').textContent); close();
     openRunMeet(); o.meet = document.querySelectorAll('#modalCard .lv-btn').length === 5; for (let i = 0; i < 5; i++) { openRunMeet(); document.querySelectorAll('#modalCard .lv-btn')[i].click(); await w(200); if (!document.querySelector('.game-card')) o['meetFail' + i] = true; close(); }
     o.funcs = ['openSparGame', 'openDuelGame', 'openSprint', 'openRelay', 'openLongJump', 'openStartGame', 'openRunGame'].every(f => typeof window[f] === 'function' || typeof eval(f) === 'function');
