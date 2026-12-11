@@ -17,6 +17,9 @@ const path = require('path');
       T.sh = 0; T.h = CLIMB_GOAL - .2; T.hand(T.h > 0 ? 'L' : 'R'); T.hand('R'); await w(300); o.win = T.ended && T.place === 1 && /第一名/.test(document.getElementById('modalCard').textContent);
       close(); openTreeClimb(); await w(50); document.querySelectorAll('#modalCard .lv-btn')[2].click(); await w(100); playTreeClimb.test.skip(); playTreeClimb.test.sh = CLIMB_GOAL - .01; await w(300); o.lose = playTreeClimb.test.ended && playTreeClimb.test.place === 2; close();
       o.menu = allQuickGames().some(g => g.name === '爬樹比賽' && g.where === 'park' && qgCat(g) === 'move');
+      o.talks = (PH_STORIES.qiqi || []).filter(T => /爬樹|樹頂/.test(T.m)).length >= 3 && PH_FRIEND_TOPICS.filter(T => /爬樹/.test(T.m)).length >= 2 && PHONE_PEOPLE.find(P => P.id === 'mom').topics.some(T => /爬樹/.test(T.m)) && PHONE_PEOPLE.find(P => P.id === 'dad').topics.some(T => /爬樹/.test(T.m)) && HOST_PERSONA.ranger.some(x => /安全繩/.test(x));
+      delete G.climbMsgD; climbAfterMsg(true); o.afterMsg = G.climbMsgD === today();
+      { const bad = []; PH_FRIEND_TOPICS.concat(PH_STORIES.qiqi).forEach(T => (T.r || []).forEach(r => { if (typeof r[0] !== 'string' || typeof r[1] !== 'string') bad.push(T.m); if (Array.isArray(r[2])) r[2].forEach(x => { if (typeof x[0] !== 'string' || typeof x[1] !== 'string') bad.push(T.m); }); })); o.shape = bad.length === 0; }
       o.qiqi = (PH_STORIES.qiqi || []).some(T => /爬樹比賽/.test(T.m) && !/明天/.test(T.m));
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
