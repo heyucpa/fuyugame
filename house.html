@@ -6481,6 +6481,7 @@ const NEWS = [
     ['💬', '奇奇、朋友、爸爸媽媽、園長都會聊爬樹：教你祕訣、問你比賽結果；比完賽奇奇還會傳訊息給你'],
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
+    ['👭', '遊戲選單多了「姊妹一起玩」：爬樹比賽、翻牌比賽、輪流疊鬆餅、一起守菜園。iPad 橫放，姊姊用左邊、妹妹用右邊！'],
     ['🤪', '搞笑玩法：爬樹按「猛爬」褲子可能被勾住；賽跑按「衝刺」鞋子可能飛走；菜園的蟲蟲會跳水花舞；鬆餅倒了會變成鬆餅帽子！'],
     ['🦷', '新遊戲「拔搖搖牙」：用紗布捏住搖搖牙，左右輕輕搖，緊張就一起深呼吸，啵！一點都不痛'],
     ['🦠', '拔搖搖牙：牙醫媽媽穿白袍上場！還有「🤪 用力搖」搞笑大搖晃，和要刷掉的蛀牙蟲'],
@@ -24712,20 +24713,21 @@ const STACK_SKINS = {
   pancake: { title: '🥞 疊疊鬆餅', thing: '鬆餅', dark: '#d8913f', light: '#f1c27d', sky: ['#ffe9f2', '#fff7e6'], base: '#ffffff', baseEdge: '#e4d8c3', top: '#fff6d6' },
   hay:     { title: '🌾 疊稻草',   thing: '稻草', dark: '#c9a23a', light: '#e8c35a', sky: ['#bfe6f2', '#f3f7dc'], base: '#a0703f', baseEdge: '#7a5230', top: null }
 };
-function openStackGame(skin) {
+function openStackGame(skin, duo) {
   skin = skin === 'hay' ? 'hay' : 'pancake';
   const S = STACK_SKINS[skin];
   openStackGame.skin = skin;
-  const w = openGameWindow(S.title, `${S.thing}會左右滑動，點一下（或按空白鍵）放下去。沒對齊的部分會掉下去，對得剛剛好有「完美」加分！`);
+  const DU = duo ? { turn: 0, easy: !!duo.easy, n: [0, 0] } : null;   // 👭 姊妹輪流放，誰讓它倒了誰戴鬆餅帽子
+  const w = openGameWindow(DU ? '🥞 姊妹輪流疊鬆餅' : S.title, DU ? `姊姊、妹妹輪流放${S.thing}，點一下（或按空白鍵）放下去。誰讓整疊倒了，誰就戴上${S.thing}帽子！` : `${S.thing}會左右滑動，點一下（或按空白鍵）放下去。沒對齊的部分會掉下去，對得剛剛好有「完美」加分！`);
   const W = 360, H = 420, { c, g } = gameCanvas(w.stage, W, H);
   const LAYER_H = 16, BASE_Y = H - 40, MAX_LAYERS = 20;
-  let layers = [{ x: W / 2, w: 150 }], moving, falling = [], perfects = 0, raf = 0, ended = false, flash = 0, camY = 0, hat = [], hatT = 0, toppled = false, tt = 0;   // 🤪 hat：掉到小可愛頭上的鬆餅
+  let layers = [{ x: W / 2, w: 150 }], moving, falling = [], perfects = 0, raf = 0, ended = false, flash = 0, camY = 0, hat = [], hatT = 0, toppled = false, tt = 0, hatX = 44;   // 🤪 hat：掉到小可愛頭上的鬆餅
   let last = performance.now();
   gameCleanup = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); };
 
   function newMoving() {
     const top = layers[layers.length - 1];
-    const speed = 130 + layers.length * 14;
+    const speed = (130 + layers.length * 14) * (DU && DU.turn === 1 && DU.easy ? .7 : 1);
     moving = { x: layers.length % 2 ? top.w / 2 : W - top.w / 2, w: top.w, dir: layers.length % 2 ? 1 : -1, speed };
   }
   function layerY(i) { return BASE_Y - i * LAYER_H; } // 第 i 層鬆餅的上緣（第 1 層貼著盤子）
@@ -24747,15 +24749,18 @@ function openStackGame(skin) {
       layers.push({ x: (l + r) / 2, w: r - l });
       Sound.play('stack');
     }
+    if (DU) DU.n[DU.turn]++;
     if (layers.length - 1 >= MAX_LAYERS) return finish(true);
+    if (DU) DU.turn = 1 - DU.turn;
     newMoving();
-    w.status.textContent = `疊了 ${layers.length - 1} 層${perfects ? `，完美 ${perfects} 次` : ''}`;
+    w.status.textContent = DU ? `疊了 ${layers.length - 1} 層　換 ${DUO[DU.turn].ic} ${DUO[DU.turn].n} 放！` : `疊了 ${layers.length - 1} 層${perfects ? `，完美 ${perfects} 次` : ''}`;
   }
   function finish(full) {
-    ended = true; moving = null;
+    ended = true; moving = null; const n = layers.length - 1;   // 先算疊了幾層（倒下來的會飛到頭上）
+    if (DU) hatX = DU.turn ? W - 44 : 44;
     if (!full && layers.length > 3) { toppled = true; hatT = 0; const n = Math.min(6, layers.length - 1); for (let i = 0; i < n; i++) { const L0 = layers[layers.length - 1 - i]; hat.push({ x: L0.x, y: layerY(layers.length - 1 - i), w: Math.min(56, L0.w), t: i * .12, done: 0 }); } layers = layers.slice(0, Math.max(1, layers.length - n)); setTimeout(() => { try { Sound.play('boing'); } catch (e) {} }, 500); }   // 🤪 倒下來，最上面幾片飛到小可愛頭上
-    const n = layers.length - 1;
     const bells = payReward(w, n * 30 + perfects * 20 + (full ? 200 : 0));
+    if (DU) { const lo = DUO[DU.turn], wi = DUO[1 - DU.turn]; w.status.textContent = full ? `🎉 姊妹一起疊到最高了！${n} 層！　💰 +${fmt(bells)}` : `🥞 ${lo.ic} ${lo.n}放的時候倒了……戴上${S.thing}帽子！${wi.ic} ${wi.n}贏了！一共疊了 ${n} 層　💰 +${fmt(bells)}`; gameButtons(w, () => openStackGame(skin, duo)); return; }
     w.status.textContent = `🎉 ${full ? '疊到最高了！' : toppled ? `倒了！${S.thing}掉到小可愛頭上，變成${S.thing}帽子了，哈哈！` : '倒了！'}疊了 ${n} 層、完美 ${perfects} 次，拿到 ${fmt(bells)} 元`;
     gameButtons(w, () => openStackGame(skin));
   }
@@ -24805,8 +24810,10 @@ function openStackGame(skin) {
     g.save(); g.translate(W / 2, BASE_Y); g.rotate(sway); g.translate(-W / 2, -BASE_Y);
     layers.slice(1).forEach((L, i) => drawPancake(L.x, layerY(i + 1), L.w, i === layers.length - 2 && ended));
     g.restore();
-    { const kx = 44, ky = BASE_Y + 34 - camY * 0, face = toppled ? (hatT < 1.2 ? 'wow' : 'joy') : n0 > 8 && !ended ? 'worried' : 'joy';   // 盤子旁邊的小可愛
-      try { g.save(); g.translate(kx, ky); g.scale(.62, .62); drawGirl(g, { t: tt, blink: false, outfit: currentOutfit(), hair: G.hair, stage: kidLookStage(), face }); g.restore(); } catch (e) {}
+    { const kx = hatX, ky = BASE_Y + 34 - camY * 0, face = toppled ? (hatT < 1.2 ? 'wow' : 'joy') : n0 > 8 && !ended ? 'worried' : 'joy';   // 盤子旁邊的小可愛
+      (DU ? [0, 1] : [0]).forEach(pi => { const x = DU ? (pi ? W - 44 : 44) : kx, mine = !DU || x === kx;
+        try { g.save(); g.translate(x, ky); g.scale(DU && pi ? -.58 : .62, DU && pi ? .58 : .62); drawGirl(g, { t: tt, blink: false, outfit: currentOutfit(), hair: G.hair, stage: kidLookStage(), face: mine ? face : (toppled ? 'joy' : 'joy') }); g.restore(); } catch (e) {}
+        if (DU) { g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillStyle = DUO[pi].c; g.fillText(`${DUO[pi].n}${!ended && DU.turn === pi ? ' ⬇️' : ''}`, x, ky + 4 > H - 2 ? H - 4 : ky - 54 - (toppled && x === kx ? hat.length * 9 + 22 : 0)); } });
       if (n0 > 8 && !ended) { g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillText(Math.sin(tt * 4) > 0 ? '💦' : '', kx + 16, ky - 56); }
       hat.forEach((p, i) => { const k = Math.max(0, Math.min(1, (hatT - p.t) / .7)), e = k * k * (3 - 2 * k), tx = kx, ty = ky - 43 - i * 9, x = p.x + (tx - p.x) * e, y = p.y + (ty - p.y) * e - Math.sin(e * Math.PI) * 60;
         g.save(); g.translate(x, y); g.rotate((1 - e) * 6); drawPancake(0, -LAYER_H / 2, p.w * (1 - e * .3), i === hat.length - 1 && k >= 1); g.restore(); });
@@ -24826,10 +24833,11 @@ function openStackGame(skin) {
 
   // 第一層的底座寬度就是盤子上的範圍
   layers = [{ x: W / 2, w: 150 }];
-  openStackGame.test = { drop, get layers() { return layers; }, get hat() { return hat; }, get toppled() { return toppled; }, finish };
+  openStackGame.test = { DU, drop, get layers() { return layers; }, get hat() { return hat; }, get toppled() { return toppled; }, finish };
   newMoving();
   w.status.textContent = `點一下放${S.thing}！`;
-  gameButtons(w, () => openStackGame(skin));
+  gameButtons(w, () => openStackGame(skin, duo));
+  if (DU) w.status.textContent = `${DUO[0].ic} ${DUO[0].n}先放！`;
   raf = requestAnimationFrame(frame);
 }
 
@@ -26286,46 +26294,48 @@ function playGardenGuard(w, L) {
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
   const { cv, g, W, H, pos } = beaverCanvas(w, 300), n0 = gameInputMark(), R = L.rows, CH = GG_GH / R;
   const plants = Array.from({ length: R }, () => Array(GG_COLS).fill(null)), pests = [], drops = [], shots = [], pops = [];
-  const rowCarrot = Array(R).fill(true); let water = L.water, carrots = R, sel = L.cards[0], spawned = 0, nextSpawn = 14, nextSky = 3, t = 0, last = performance.now(), raf = 0, ended = false, placed = 0, sent = 0, msg = '先種 🌼 水滴花，水滴才會變多喔！', msgT = 4;
+  const rowCarrot = Array(R).fill(true); const wat = [L.water, L.water + (L.duo && L.easy ? 50 : 0)], sels = [L.cards[0], L.cards[0]], own = r => L.duo ? (r < R / 2 ? 0 : 1) : 0, rowOf = y => Math.max(0, Math.min(R - 1, Math.floor((y - GG_Y0) / CH)));   // 👭 雙人：上半是姊姊、下半是妹妹，各有各的水滴
+  let carrots = R, sel = L.cards[0], spawned = 0, nextSpawn = 14, nextSky = 3, t = 0, last = performance.now(), raf = 0, ended = false, placed = 0, sent = 0, msg = '先種 🌼 水滴花，水滴才會變多喔！', msgT = 4;
   const cy = r => GG_Y0 + CH * r + CH / 2, cx = c => GG_X0 + GG_CW * c + GG_CW / 2;
   const say = (m, d) => { msg = m; msgT = d || 1.8; };
   const pop = (x, y, tx, col) => pops.push({ x, y, tx, col: col || '#2f6fb0', a: 1 });
   // 🌱 植物卡片
-  const row = el('div', 'gg-cards'); row.style.cssText = 'display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0';
-  const cardBtns = {};
-  L.cards.forEach(k => { const P = GG_PLANTS[k], b = el('button', 'big alt', `${P.ic} ${P.name}\n💧${P.cost}`); b.style.cssText = 'white-space:pre-line;line-height:1.2;padding:6px 10px;min-width:72px;font-size:14px'; b.title = P.tip;
-    b.onclick = () => { sel = k; Sound.play('click'); paint(); say(`${P.ic} ${P.name}：${P.tip}，點菜園的格子種下去`, 2); }; cardBtns[k] = b; row.appendChild(b); });
-  const paint = () => L.cards.forEach(k => { const b = cardBtns[k]; b.style.outline = sel === k ? '3px solid #ff9f1c' : ''; b.style.opacity = water >= GG_PLANTS[k].cost ? '1' : '.5'; });
+  const row = el('div', 'gg-cards'); row.style.cssText = L.duo ? 'display:flex;gap:8px;margin:6px 0' : 'display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0';
+  const cardBtns = [{}, {}];
+  (L.duo ? [0, 1] : [0]).forEach(pi => { const box = L.duo ? el('div', '') : row; if (L.duo) { box.style.cssText = `flex:1;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:4px;border-radius:12px;border:2px solid ${DUO[pi].c};background:${DUO[pi].c}18`; box.appendChild(el('div', '', `${DUO[pi].ic} ${DUO[pi].n}（${pi ? '下面' : '上面'}${R / 2} 排）`)).style.cssText = `width:100%;text-align:center;font-weight:900;font-size:13px;color:${DUO[pi].c}`; row.appendChild(box); }
+    L.cards.forEach(k => { const P = GG_PLANTS[k], b = el('button', 'big alt', `${P.ic} ${P.name}\n💧${P.cost}`); b.style.cssText = `white-space:pre-line;line-height:1.2;padding:${L.duo ? '4px 6px' : '6px 10px'};min-width:${L.duo ? 56 : 72}px;font-size:${L.duo ? 12 : 14}px;touch-action:none`; b.title = P.tip;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); sels[pi] = k; if (!L.duo) sel = k; Sound.play('click'); paint(); say(`${L.duo ? DUO[pi].n + '：' : ''}${P.ic} ${P.name}：${P.tip}，點菜園的格子種下去`, 2); }); cardBtns[pi][k] = b; box.appendChild(b); }); });
+  const paint = () => (L.duo ? [0, 1] : [0]).forEach(pi => L.cards.forEach(k => { const b = cardBtns[pi][k]; b.style.outline = sels[pi] === k ? '3px solid #ff9f1c' : ''; b.style.opacity = wat[pi] >= GG_PLANTS[k].cost ? '1' : '.5'; }));
   w.stage.appendChild(row); paint();
   const plant = (k, r, c) => {
     if (ended || r < 0 || r >= R || c < 0 || c >= GG_COLS) return false; const P = GG_PLANTS[k]; if (!P) return false;
     if (plants[r][c]) { say('這一格已經有植物了～'); Sound.play('miss'); return false; }
-    if (water < P.cost) { say(`水滴不夠，要 💧${P.cost}！先點天上掉下來的水滴`); Sound.play('miss'); return false; }
-    water -= P.cost; placed++; plants[r][c] = { k, hp: P.hp, cd: k === 'flower' ? 5 : k === 'pepper' ? 1 : .6, sway: Math.random() * 6 }; Sound.play('pop'); paint(); return true;
+    const pw = own(r); if (wat[pw] < P.cost) { say(`${L.duo ? DUO[pw].n + '的' : ''}水滴不夠，要 💧${P.cost}！先點天上掉下來的水滴`); Sound.play('miss'); return false; }
+    wat[pw] -= P.cost; placed++; plants[r][c] = { k, hp: P.hp, cd: k === 'flower' ? 5 : k === 'pepper' ? 1 : .6, sway: Math.random() * 6 }; Sound.play('pop'); paint(); return true;
   };
-  const collect = d => { if (d.got) return; d.got = 1; water += d.v; Sound.play('coin'); pop(d.x, d.y, `+${d.v}💧`); paint(); };
+  const collect = d => { if (d.got) return; d.got = 1; wat[d.p || 0] += d.v; Sound.play('coin'); pop(d.x, d.y, `+${d.v}💧`); paint(); };
   const tap = (x, y) => {
     if (ended) return;
     const d = drops.find(d => !d.got && Math.hypot(d.x - x, d.y - y) < 22); if (d) { collect(d); return; }
-    const c = Math.floor((x - GG_X0) / GG_CW), r = Math.floor((y - GG_Y0) / CH); if (y >= GG_Y0 && y < GG_Y0 + GG_GH && x >= GG_X0) plant(sel, r, c);
+    const c = Math.floor((x - GG_X0) / GG_CW), r = Math.floor((y - GG_Y0) / CH); if (y >= GG_Y0 && y < GG_Y0 + GG_GH && x >= GG_X0) plant(sels[own(r)], r, c);
   };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); const [x, y] = pos(e); tap(x, y); });
-  const spawn = (k, r) => { const P = GG_PESTS[k]; pests.push({ k, r: r != null ? r : Math.floor(Math.random() * R), x: W + 12, hp: P.hp, sp: P.sp * (1 + (L.mul - 1) * .12), wet: 0, home: 0, eat: 0, wob: Math.random() * 6 }); spawned++; };
+  const spawn = (k, r) => { const P = GG_PESTS[k]; if (r == null && L.duo && L.easy) r = Math.random() < .7 ? Math.floor(Math.random() * R / 2) : R / 2 + Math.floor(Math.random() * R / 2); pests.push({ k, r: r != null ? r : Math.floor(Math.random() * R), x: W + 12, hp: P.hp, sp: P.sp * (1 + (L.mul - 1) * .12), wet: 0, home: 0, eat: 0, wob: Math.random() * 6 }); spawned++; };
   const goHome = (p, why) => { if (p.home) return; p.home = why || 1; p.dance = why === 2 ? 0 : 1; p.fly = 0; sent++; pop(p.x, cy(p.r) - 14, why === 2 ? '咻～～飛走了！' : '濕答答～跳個水花舞再回家♪', why === 2 ? '#e8505b' : '#2f6fb0'); Sound.play(why === 2 ? 'boing' : 'splash'); };
   gameCleanup = () => { ended = true; cancelAnimationFrame(raf); };
   function finish(win) {
     if (ended) return; ended = true; cancelAnimationFrame(raf);
     const amt = win ? (60 + carrots * 15) * L.mul : Math.min(30, sent * 3) * L.mul, bells = payReward(w, gameIdlePay(n0, amt, placed > 0));
-    w.status.textContent = win ? `🎉 守住菜園了！紅蘿蔔還有 ${'🥕'.repeat(carrots)}　趕走 ${sent} 隻蟲蟲　💰 +${fmt(bells)}` : `🥕 紅蘿蔔被叼光了……趕走 ${sent} 隻蟲蟲，再試一次！　💰 +${fmt(bells)}`;
+    w.status.textContent = win ? `🎉 ${L.duo ? '姊妹一起' : ''}守住菜園了！紅蘿蔔還有 ${'🥕'.repeat(carrots)}　趕走 ${sent} 隻蟲蟲　💰 +${fmt(bells)}` : `🥕 紅蘿蔔被叼光了……趕走 ${sent} 隻蟲蟲，再試一次！　💰 +${fmt(bells)}`;
     try { hostSay(win ? '謝謝乖孫！菜園守住了，晚上煮紅蘿蔔湯給你喝！' : '沒關係，阿婆再種就有了！下次多種一點水滴花喔～'); } catch (e) {}
-    Sound.play(win ? 'fanfare' : 'coin'); kidMoodUp(win ? 6 : 2); gameButtons(w, openGardenGuard); playGardenGuard.test && (playGardenGuard.test.result = win ? 'win' : 'lose');
+    Sound.play(win ? 'fanfare' : 'coin'); kidMoodUp(win ? 6 : 2); gameButtons(w, L.duo ? openDuoGarden : openGardenGuard); playGardenGuard.test && (playGardenGuard.test.result = win ? 'win' : 'lose');
   }
   const step = dt => {
     t += dt; msgT -= dt;
     if (spawned < L.n && (nextSpawn -= dt) <= 0) { const last3 = spawned >= L.n - 3 && L.mul > 1; spawn(L.kinds[Math.floor(Math.random() * L.kinds.length)]); nextSpawn = last3 ? 1.2 : L.gap * (.75 + Math.random() * .5); if (spawned === 1) say('蟲蟲來了！快種 🌱 噴水豆！', 2.4); if (spawned === L.n - 2) say('最後一波了！加油！', 2); }
-    if ((nextSky -= dt) <= 0) { nextSky = 7 + Math.random() * 3; const x = GG_X0 + 20 + Math.random() * (GG_CW * GG_COLS - 40); drops.push({ x, y: 20, ty: GG_Y0 + 20 + Math.random() * (GG_GH - 40), v: 25, age: 0 }); }
+    if ((nextSky -= dt) <= 0) { nextSky = 7 + Math.random() * 3; const x = GG_X0 + 20 + Math.random() * (GG_CW * GG_COLS - 40); const ty = GG_Y0 + 20 + Math.random() * (GG_GH - 40); drops.push({ x, y: 20, ty, v: 25, age: 0, p: own(rowOf(ty)) }); }
     for (let r = 0; r < R; r++) for (let c = 0; c < GG_COLS; c++) { const pl = plants[r][c]; if (!pl) continue; pl.cd -= dt;
-      if (pl.k === 'flower' && pl.cd <= 0) { pl.cd = 9; drops.push({ x: cx(c) + 10, y: cy(r) - 6, ty: cy(r) + 8, v: 25, age: 0 }); }
+      if (pl.k === 'flower' && pl.cd <= 0) { pl.cd = 9; drops.push({ x: cx(c) + 10, y: cy(r) - 6, ty: cy(r) + 8, v: 25, age: 0, p: own(r) }); }
       else if (pl.k === 'pea' && pl.cd <= 0 && pests.some(p => !p.home && p.r === r && p.x > cx(c) && p.x < W + 4)) { pl.cd = 1.5; shots.push({ r, x: cx(c) + 12 }); Sound.play('click'); }
       else if (pl.k === 'pepper' && pl.cd <= 0) { plants[r][c] = null; plants[r].forEach(q => { if (q) q.hop = .7; }); pests.forEach(p => { if (p.r === r && !p.home) goHome(p, 2); }); pop(cx(c), cy(r) - 16, '哈～啾！', '#e8505b'); Sound.play('boing'); } }
     for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += 170 * dt; const hit = pests.find(p => !p.home && p.r === s.r && Math.abs(p.x - s.x) < 13);
@@ -26348,6 +26358,7 @@ function playGardenGuard(w, L) {
     g.fillStyle = '#a8794a'; g.fillRect(0, GG_Y0, GG_X0 - 2, GG_GH); g.fillStyle = '#c9965f'; for (let r = 0; r < R; r++) g.fillRect(4, GG_Y0 + r * CH + 4, GG_X0 - 10, CH - 8);   // 紅蘿蔔田
     g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let r = 0; r < R; r++) { g.font = `${Math.min(24, CH * .5)}px sans-serif`; g.globalAlpha = rowCarrot[r] ? 1 : .2; g.fillText('🥕', GG_X0 / 2 - 2, cy(r)); g.globalAlpha = 1; }
+    if (L.duo) { [0, 1].forEach(pi => { g.fillStyle = DUO[pi].c + '22'; g.fillRect(GG_X0, GG_Y0 + pi * GG_GH / 2, GG_CW * GG_COLS, GG_GH / 2); g.fillStyle = DUO[pi].c; g.fillRect(GG_X0 + GG_CW * GG_COLS - 4, GG_Y0 + pi * GG_GH / 2, 4, GG_GH / 2); g.font = '900 11px sans-serif'; g.textAlign = 'right'; g.fillText(DUO[pi].n, W - 8, GG_Y0 + pi * GG_GH / 2 + 12); g.textAlign = 'center'; }); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(GG_X0, GG_Y0 + GG_GH / 2); g.lineTo(W, GG_Y0 + GG_GH / 2); g.stroke(); g.setLineDash([]); }   // 👭 上半姊姊、下半妹妹
     g.fillStyle = '#ffffff'; for (let x = 6; x < W; x += 22) { g.fillRect(x, GG_Y0 - 10, 4, 12); } g.fillRect(0, GG_Y0 - 6, W, 3);   // 白色小籬笆
     const fs = Math.min(30, CH * .62);
     for (let r = 0; r < R; r++) for (let c = 0; c < GG_COLS; c++) { const pl = plants[r][c]; if (!pl) continue; const sw = Math.sin(t * 2 + pl.sway) * .08, P = GG_PLANTS[pl.k];
@@ -26361,13 +26372,13 @@ function playGardenGuard(w, L) {
     drops.forEach(d => { const b = 1 + Math.sin(t * 6) * .08; g.font = `${22 * b}px sans-serif`; g.fillText('💧', d.x, d.y); });
     pops.forEach(q => { g.globalAlpha = Math.max(0, q.a); g.font = '900 13px sans-serif'; g.lineWidth = 3; g.strokeStyle = '#fff'; g.strokeText(q.tx, q.x, q.y); g.fillStyle = q.col; g.fillText(q.tx, q.x, q.y); g.globalAlpha = 1; });
     g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(4, 4, 214, 26, 10); g.fill(); g.fillStyle = '#3a3240'; g.font = '800 13px sans-serif'; g.textAlign = 'left';
-    g.fillText(`💧 ${water}　🥕 ${carrots}　蟲蟲 ${Math.max(0, L.n - sent)}/${L.n}`, 12, 18);
+    g.fillText(L.duo ? `💧姊 ${wat[0]}　💧妹 ${wat[1]}　🥕 ${carrots}　🐛 ${Math.max(0, L.n - sent)}` : `💧 ${wat[0]}　🥕 ${carrots}　蟲蟲 ${Math.max(0, L.n - sent)}/${L.n}`, 12, 18);
     if (msgT > 0) { g.textAlign = 'center'; g.font = '900 14px sans-serif'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(msg, W / 2, H - 16); g.fillStyle = '#4a3b2a'; g.fillText(msg, W / 2, H - 16); }
     g.textBaseline = 'alphabetic';
   };
   raf = requestAnimationFrame(draw); leaveButton(w);
   w.status.textContent = '阿婆：「乖孫，蟲蟲要來偷吃紅蘿蔔了，幫阿婆守住菜園！」';
-  playGardenGuard.test = { plant, tap, spawn, step, finish, get water() { return water; }, set water(v) { water = v; }, get carrots() { return carrots; }, get pests() { return pests; }, get drops() { return drops; }, get sent() { return sent; }, get ended() { return ended; }, get plants() { return plants; }, setSpawned: n => { spawned = n; }, R, cy, cx, CH, result: null };
+  playGardenGuard.test = { plant, tap, spawn, step, finish, get water() { return wat[0]; }, set water(v) { wat[0] = v; wat[1] = v; }, wat, get carrots() { return carrots; }, get pests() { return pests; }, get drops() { return drops; }, get sent() { return sent; }, get ended() { return ended; }, get plants() { return plants; }, setSpawned: n => { spawned = n; }, R, cy, cx, CH, result: null };
 }
 
 /* ===== 🌷 小島花卉比賽（家長 12/11）：每週一次，在公園 =====
@@ -26668,6 +26679,118 @@ function playToothGame(w, L) {
   w.status.textContent = L.who === 'kid' ? '媽媽：「來，嘴巴張開～媽媽輕輕的喔。」' : '小羊醫生：「今天換你當小牙醫，幫朋友拔搖搖牙！」';
   playToothGame.test = { grip, wiggle, breath, bigShake, spawnBug, tapBug, get bugs() { return bugs; }, get cav() { return cav; }, get brushed() { return brushed; }, age: s => { bugs.forEach(b => b.age += s); }, get phase() { return phase; }, get loose() { return loose; }, get calm() { return calm; }, set calm(v) { calm = v; }, setSwing: v => { t = Math.asin(Math.max(-1, Math.min(1, v))) / L.sp; }, get pi() { return pi; }, get ended() { return ended; }, finish, done: false };
 }
+
+/* ===== 👭 姊妹一起玩（家長 12/11：只有姊妹兩個在玩 → 同一台 iPad 一起玩）=====
+   iPad 橫放：左邊姊姊、右邊妹妹，按鈕各在自己那一邊（可以同時按）。電腦：姊姊 A／D／S、妹妹 ← → ↓。
+   🌳 雙人爬樹（比賽）、🃏 翻牌（輪流）、🥞 疊鬆餅（輪流，倒了戴鬆餅帽子）、🥕 守菜園（合作）。
+   比賽可以選「🧒 讓妹妹一點」。 */
+const DUO = [{ n: '姊姊', c: '#ff5c8a', ic: '👧' }, { n: '妹妹', c: '#3a8ee8', ic: '🧒' }];
+const DUO_LEVELS = [{ name: '⚖️ 一樣難', sub: '公平比賽', easy: false, mul: 1 }, { name: '🧒 讓妹妹一點', sub: '妹妹比較輕鬆', easy: true, mul: 1 }];
+function duoPad(pi, btns) {
+  const P = DUO[pi], box = el('div', 'duo-pad'); box.style.cssText = `flex:1;display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:14px;background:${P.c}18;border:2px solid ${P.c}`;
+  box.appendChild(el('div', '', `${P.ic} ${P.n}`)).style.cssText = `text-align:center;font-weight:900;color:${P.c}`;
+  const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px'; btns.forEach(([t, f]) => { const b = el('button', 'quest-btn', t); b.style.cssText = 'flex:1;min-width:0;touch-action:none;font-size:15px'; b.addEventListener('pointerdown', e => { e.preventDefault(); f(); }); r.appendChild(b); }); box.appendChild(r); return box;
+}
+function openDuoClimb() {
+  const w = openGameWindow('🌳 姊妹爬樹比賽', 'iPad 橫放，姊姊用左邊、妹妹用右邊！左手、右手輪流按往上爬，看到 ⚠️ 就按「↔」換邊躲松果。電腦：姊姊 A／D／S，妹妹 ← → ↓。');
+  pickLevelRow(w, DUO_LEVELS, L => L.sub, L => playDuoClimb(w, L));
+}
+function playDuoClimb(w, L) {
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const W = 520, H = 320, { c: cv, g } = gameCanvas(w.stage, W, H), n0 = gameInputMark();
+  const P = [0, 1].map(i => ({ h: 0, side: 0, last: null, slip: 0, bump: 0, pose: 0, cp: 0, cones: [], next: 2.5 + i, dodged: 0, step: L.easy && i === 1 ? .56 : .42, coneGap: L.easy && i === 1 ? 6.5 : 4, msg: '', msgT: 0 }));
+  let t = 0, last = performance.now(), raf = 0, ended = false, winner = -1;
+  const say = (i, m, d) => { P[i].msg = m; P[i].msgT = d || 1.3; };
+  const hand = (i, k) => { const p = P[i]; if (ended || t < 1) return; if (k === p.last) { p.h = Math.max(0, p.h - .3); p.slip = .35; Sound.play('miss'); say(i, '滑了一下～左右輪流！'); return; } p.last = k; p.pose = k === 'L' ? -1 : 1; p.h = Math.min(CLIMB_GOAL, p.h + p.step); p.bump = .15; Sound.play('pop'); if (p.h >= CLIMB_GOAL) finish(i); };
+  const swap = i => { if (ended) return; P[i].side = 1 - P[i].side; Sound.play('click'); };
+  const row = el('div', ''); row.style.cssText = 'display:flex;gap:10px;margin-top:6px';
+  row.append(duoPad(0, [['✋ 左', () => hand(0, 'L')], ['↔', () => swap(0)], ['右 ✋', () => hand(0, 'R')]]), duoPad(1, [['✋ 左', () => hand(1, 'L')], ['↔', () => swap(1)], ['右 ✋', () => hand(1, 'R')]]));
+  w.stage.appendChild(row);
+  const key = e => { if (e.repeat) return; const m = { KeyA: [0, 'L'], KeyD: [0, 'R'], KeyS: [0, 'S'], ArrowLeft: [1, 'L'], ArrowRight: [1, 'R'], ArrowDown: [1, 'S'] }[e.code]; if (!m) return; e.preventDefault(); if (m[1] === 'S') swap(m[0]); else hand(m[0], m[1]); };
+  document.addEventListener('keydown', key); gameCleanup = () => { ended = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
+  function finish(i) {
+    if (ended) return; ended = true; winner = i; cancelAnimationFrame(raf); document.removeEventListener('keydown', key);
+    const bells = payReward(w, gameIdlePay(n0, 80, true)); Sound.play('fanfare');
+    w.status.textContent = `🏆 ${DUO[i].ic} ${DUO[i].n}先爬到樹頂！${DUO[1 - i].n}也好厲害，差一點點！　💰 +${fmt(bells)}`;
+    gameButtons(w, openDuoClimb); raf = requestAnimationFrame(draw); playDuoClimb.test && (playDuoClimb.test.winner = i);
+  }
+  const draw = now => {
+    if (!cv.isConnected) return; if (!ended) raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!ended) t += dt;
+    P.forEach((p, i) => { p.slip = Math.max(0, p.slip - dt); p.bump = Math.max(0, p.bump - dt); p.msgT -= dt; p.cp += (p.pose - p.cp) * Math.min(1, dt * 14);
+      if (!ended && t > 1) { if ((p.next -= dt) <= 0) { p.next = p.coneGap * (.7 + Math.random() * .6); p.cones.push({ s: Math.random() < .5 ? 0 : 1, y: p.h + 7, warn: 1.3 }); }
+        for (let k = p.cones.length - 1; k >= 0; k--) { const c = p.cones[k]; if (c.warn > 0) { c.warn -= dt; continue; } c.y -= 9 * dt;
+          if (Math.abs(c.y - p.h) < .6) { if (c.s === p.side) { p.h = Math.max(0, p.h - 1); p.slip = .6; say(i, '咚！安全繩接住了！', 1.5); Sound.play('boing'); } else { p.dodged++; say(i, '躲開了！✨', .9); Sound.play('coin'); } p.cones.splice(k, 1); }
+          else if (c.y < p.h - 3) p.cones.splice(k, 1); } } });
+    [0, 1].forEach(i => { const p = P[i], x0 = i * W / 2, HW = W / 2, tx = x0 + HW / 2, Y = m => H - 70 - (m - p.h) * 26;
+      g.save(); g.beginPath(); g.rect(x0, 0, HW, H); g.clip();
+      const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#9fd8ff'); sk.addColorStop(1, '#dff3ff'); g.fillStyle = sk; g.fillRect(x0, 0, HW, H);
+      g.fillStyle = 'rgba(255,255,255,.8)'; [[40, 50], [200, 90]].forEach(([x, y], k) => { const yy = (y + p.h * 6 + k * 40) % (H + 40) - 20; g.beginPath(); g.arc(x0 + x, yy, 16, 0, 7); g.arc(x0 + x + 16, yy + 4, 12, 0, 7); g.fill(); });
+      g.fillStyle = '#8a5a33'; g.fillRect(tx - 30, 0, 60, H); g.fillStyle = '#7a4c2a'; for (let k = 0; k < 14; k++) { const yy = ((k * 46 + p.h * 26) % (H + 46)) - 23; g.fillRect(tx - 26, yy, 18, 4); g.fillRect(tx + 6, yy + 20, 18, 4); }
+      for (let m = 0; m <= CLIMB_GOAL; m += 5) { const yy = Y(m); if (yy < -20 || yy > H + 20) continue; g.fillStyle = '#2f9e44'; g.beginPath(); g.ellipse(m % 10 ? tx + 62 : tx - 62, yy, 38, 14, 0, 0, 7); g.fill(); g.fillStyle = '#4a3b2a'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.fillText(`${m} 公尺`, m % 10 ? tx + 62 : tx - 62, yy + 4); }
+      { const yy = Y(CLIMB_GOAL) - 20; if (yy > -40) { g.fillStyle = '#6b6f7c'; g.fillRect(tx - 2, yy - 30, 4, 40); g.fillStyle = DUO[i].c; g.beginPath(); g.moveTo(tx + 2, yy - 30); g.lineTo(tx + 30, yy - 22); g.lineTo(tx + 2, yy - 14); g.fill(); } }
+      { const yg = Y(0) + 40; if (yg < H + 60) { g.fillStyle = '#a8d672'; g.fillRect(x0, yg - 10, HW, 80); } }
+      const kx = p.side ? tx + 26 : tx - 26, ky = Y(p.h) + (p.slip > 0 ? Math.sin(t * 40) * 2 : 0) - p.bump * 10;
+      g.strokeStyle = '#ffb04a'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(kx, ky - 30); g.lineTo(tx + 70, H + 10); g.stroke(); g.setLineDash([]);
+      try { if (ended && winner === i) { g.save(); g.translate(kx, ky - Math.abs(Math.sin(t * 6)) * 6); g.scale(.7, .7); drawGirl(g, { t, blink: false, outfit: currentOutfit(), hair: G.hair, stage: kidLookStage(), face: 'joy' }); g.restore(); }
+        else { g.save(); g.translate(kx, ky); g.scale(.7, .7); drawGirl(g, { t, back: true, climb: p.cp, blink: false, outfit: currentOutfit(), hair: G.hair, stage: kidLookStage() }); g.restore(); } } catch (e) {}
+      g.fillStyle = DUO[i].c; g.beginPath(); g.roundRect(kx - 22, ky - 78, 44, 16, 8); g.fill(); g.fillStyle = '#fff'; g.font = '900 11px sans-serif'; g.textAlign = 'center'; g.fillText(DUO[i].n, kx, ky - 66);
+      p.cones.forEach(c => { const cx2 = c.s ? tx + 26 : tx - 26; if (c.warn > 0) { if (Math.sin(t * 20) > 0) { g.font = '20px sans-serif'; g.fillText('⚠️', cx2, 26); } } else { g.font = '20px sans-serif'; g.fillText('🌰', cx2, Y(c.y) - 30); } });
+      g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.roundRect(x0 + 6, 6, 130, 24, 8); g.fill(); g.fillStyle = DUO[i].c; g.font = '900 13px sans-serif'; g.textAlign = 'left'; g.fillText(`${DUO[i].ic} ${DUO[i].n} ${Math.round(p.h)} / ${CLIMB_GOAL} 公尺`, x0 + 12, 23);
+      if (p.msgT > 0) { g.font = '900 13px sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#fff'; g.strokeText(p.msg, tx, H - 12); g.fillStyle = '#4a3b2a'; g.fillText(p.msg, tx, H - 12); }
+      if (ended && winner === i) { g.font = '40px sans-serif'; g.textAlign = 'center'; g.fillText('🏆', tx, 80 + Math.sin(t * 3) * 5); }
+      g.restore(); });
+    g.fillStyle = '#ffffff'; g.fillRect(W / 2 - 2, 0, 4, H);
+    if (t < 1 && !ended) { g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = '#fff'; g.strokeText('預備……開始！', W / 2, H / 2); g.fillStyle = '#e8505b'; g.fillText('預備……開始！', W / 2, H / 2); }
+    if (ended) { t += dt; raf = requestAnimationFrame(draw); }
+  };
+  raf = requestAnimationFrame(draw); leaveButton(w);
+  w.status.textContent = '園長拉著安全繩保護兩個人！左右手輪流按～';
+  playDuoClimb.test = { hand, swap, P, finish, skip: () => { t = 1.1; }, get ended() { return ended; }, winner: -1 };
+}
+function openDuoMemory() {
+  const w = openGameWindow('🃏 姊妹翻牌比賽', '兩個人輪流，一次翻兩張牌。翻到一樣的就拿走、可以再翻一次；最後誰拿得多誰贏！');
+  pickLevelRow(w, [{ name: '🧒 妹妹先翻', sub: '8 對牌', first: 1, pairs: 8, mul: 1 }, { name: '👧 姊姊先翻', sub: '8 對牌', first: 0, pairs: 8, mul: 1 }, { name: '🌟 牌多一點', sub: '10 對、妹妹先', first: 1, pairs: 10, mul: 2 }], L => L.sub, L => playDuoMemory(w, L));
+}
+function playDuoMemory(w, L) {
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const n0 = gameInputMark(), ICONS = ['🍎', '🐶', '🌷', '⭐', '🍰', '🚗', '🎈', '🐱', '🍉', '🦋'].slice(0, L.pairs);
+  const cards = ICONS.concat(ICONS).map(ic => ({ ic, open: false, got: -1 })).sort(() => Math.random() - .5);
+  let turn = L.first, open = [], lock = false, ended = false; const score = [0, 0];
+  const top = el('div', ''); top.style.cssText = 'display:flex;gap:8px;margin:4px 0 8px'; const tag = [0, 1].map(i => { const d = el('div', ''); d.style.cssText = `flex:1;text-align:center;padding:6px;border-radius:12px;font-weight:900;border:3px solid ${DUO[i].c};color:${DUO[i].c}`; top.appendChild(d); return d; });
+  const grid = el('div', ''); const cols = L.pairs > 8 ? 5 : 4; grid.style.cssText = `display:grid;grid-template-columns:repeat(${cols},1fr);gap:6px;max-width:420px;margin:0 auto`;
+  w.stage.append(top, grid);
+  const paint = () => { tag.forEach((d, i) => { d.textContent = `${DUO[i].ic} ${DUO[i].n}：${score[i]} 對${!ended && turn === i ? '　⬅️ 輪到你' : ''}`; d.style.background = !ended && turn === i ? DUO[i].c + '30' : '#fff'; });
+    btns.forEach((b, k) => { const c = cards[k]; b.textContent = c.open || c.got >= 0 ? c.ic : '❓'; b.style.background = c.got >= 0 ? DUO[c.got].c + '40' : c.open ? '#fff8e6' : '#ffe0a8'; b.style.opacity = c.got >= 0 ? '.7' : '1'; }); };
+  const flip = k => {
+    const c = cards[k]; if (ended || lock || c.open || c.got >= 0) return; c.open = true; open.push(k); Sound.play('click'); paint(); if (open.length < 2) return;
+    const [a, b] = open.map(i => cards[i]);
+    if (a.ic === b.ic) { a.got = b.got = turn; a.open = b.open = false; score[turn]++; open = []; Sound.play('coin'); paint();
+      if (cards.every(x => x.got >= 0)) end(); return; }
+    lock = true; setTimeout(() => { a.open = b.open = false; open = []; lock = false; turn = 1 - turn; paint(); }, 950);
+  };
+  const btns = cards.map((c, k) => { const b = el('button', 'big alt', '❓'); b.style.cssText = 'font-size:30px;padding:10px 0;border-radius:12px;touch-action:none;min-height:58px'; b.addEventListener('pointerdown', e => { e.preventDefault(); flip(k); }); grid.appendChild(b); return b; });
+  function end() {
+    ended = true; const win = score[0] === score[1] ? -1 : score[0] > score[1] ? 0 : 1, bells = payReward(w, gameIdlePay(n0, 50 * L.mul, true)); Sound.play('fanfare'); paint();
+    w.status.textContent = `${win < 0 ? '🤝 平手！兩個都好棒！' : `🏆 ${DUO[win].ic} ${DUO[win].n}贏了！${score[win]} 對比 ${score[1 - win]} 對`}　💰 +${fmt(bells)}`; gameButtons(w, openDuoMemory); playDuoMemory.test && (playDuoMemory.test.win = win);
+  }
+  paint(); leaveButton(w); w.status.textContent = `${DUO[turn].ic} ${DUO[turn].n}先翻！`;
+  playDuoMemory.test = { flip, cards, score, get turn() { return turn; }, get ended() { return ended; }, win: null };
+}
+function openDuoStack() { gamePicker('🥞 姊妹輪流疊鬆餅', '輪流放鬆餅，誰讓它倒了誰戴鬆餅帽子！', DUO_LEVELS.map(L => [L.name, L.sub, () => openStackGame('pancake', { easy: L.easy })])); }
+const GG_DUO_LEVELS = [
+  { name: '🤝 一起守', sub: '4 排，一人守兩排', rows: 4, n: 12, gap: 5, kinds: ['bug', 'bug', 'snail', 'lady'], water: 75, cards: ['flower', 'pea', 'cactus'], mul: 2, duo: 1, easy: false },
+  { name: '🧒 讓妹妹一點', sub: '妹妹那邊蟲蟲少、水滴多', rows: 4, n: 12, gap: 5, kinds: ['bug', 'bug', 'snail', 'lady'], water: 75, cards: ['flower', 'pea', 'cactus'], mul: 2, duo: 1, easy: true }
+];
+function openDuoGarden() {
+  const w = openGameWindow('🥕 姊妹一起守菜園', '姊姊守上面兩排、妹妹守下面兩排，各用自己的水滴種植物。紅蘿蔔是大家的，要一起守住喔！');
+  pickLevelRow(w, GG_DUO_LEVELS, L => L.sub, L => playGardenGuard(w, L));
+}
+function duoGames() { return [
+  { id: 'd:climb', icon: '🌳', name: '姊妹爬樹比賽', where: null, go: () => openDuoClimb() },
+  { id: 'd:memory', icon: '🃏', name: '姊妹翻牌比賽', where: null, go: () => openDuoMemory() },
+  { id: 'd:stack', icon: '🥞', name: '姊妹輪流疊鬆餅', where: null, go: () => openDuoStack() },
+  { id: 'd:garden', icon: '🥕', name: '姊妹一起守菜園', where: null, go: () => openDuoGarden() }
+]; }
 
 /* ===== 🏃 操場賽跑 =====
    照片參考：學校操場的藍色跑道（深藍、淺藍交錯，白線分道）。
@@ -35075,7 +35198,7 @@ function allQuickGames() {
   const fwg = typeof fwDay === 'function' && fwDay() ? [{ id: 'x:fw', icon: '🎆', name: '放煙火', where: null, go: () => openFireworks() }] : [];   // 🎆 放煙火的日子才有
   const fst = typeof festGames === 'function' ? festGames() : [];   // 🏮 端午、中秋、元宵才有
   const seen = new Set();   // 同一個遊戲在兩個清單裡（小一國字、小一英文）：只留一個
-  return fst.concat(fwg, xm, snw, home, away, [{ id: 'q:quest', icon: '🗺️', name: '世界闖關', where: null, go: () => openQuestMap() }]).filter(g => { const k = ['小一國字', '小一英文'].includes(g.name) ? g.name : g.id; if (seen.has(k)) return false; seen.add(k); return true; });
+  return fst.concat(fwg, xm, snw, home, (typeof duoGames === 'function' ? duoGames() : []), away, [{ id: 'q:quest', icon: '🗺️', name: '世界闖關', where: null, go: () => openQuestMap() }]).filter(g => { const k = ['小一國字', '小一英文'].includes(g.name) ? g.name : g.id; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 function gameRecord(id) { if (!id) return; const r = (Array.isArray(G.recentGames) ? G.recentGames : []).filter(x => x !== id); r.unshift(id); G.recentGames = r.slice(0, 8); }
 function quickPlay(g) {
@@ -35091,7 +35214,7 @@ function quickPlay(g) {
 }
 /* 🗂️ 遊戲分類（家長 12/10：小遊戲太多，小朋友不曉得去哪裡找）：上面一排大大的分類按鈕，點了只顯示那一類。
    ⭐ 我的：最近玩過＋按 ♡ 收藏的；🎲 隨便玩一個：不知道玩什麼就點它。記住上次看的分類（G.qgTab）。 */
-const QG_CATS = [['mine', '⭐', '我的'], ['fest', '🎉', '節日'], ['move', '🏃', '動一動'], ['study', '📚', '學習'], ['brain', '🧠', '動動腦'], ['care', '🐾', '照顧'], ['work', '👮', '當小幫手'], ['make', '🎨', '做做看'], ['out', '🗺️', '出門逛逛']];
+const QG_CATS = [['mine', '⭐', '我的'], ['duo', '👭', '姊妹一起玩'], ['fest', '🎉', '節日'], ['move', '🏃', '動一動'], ['study', '📚', '學習'], ['brain', '🧠', '動動腦'], ['care', '🐾', '照顧'], ['work', '👮', '當小幫手'], ['make', '🎨', '做做看'], ['out', '🗺️', '出門逛逛']];
 const QG_CAT_OF = {
   move: ['爬樹比賽', '大隊接力', '打雪仗', '彈弓丟蘋果', '水槍射泡泡', '彈珠台', '踢板', '跟著做動作', '節奏跆拳道', '對打（練習／比賽）', '水槍大戰', '打地鼠', '賽車', '打磚塊', '跑步大會', '籃球比賽', '投籃機', '躲避球', '桌球', '跑步機', '舉啞鈴', '飛輪', '跳箱', '瑜珈', '賽車場比賽', '世界闖關', '圓圓接水果', '撈金魚', '釣魚', '拍蝴蝶', '開飛機', '潛水撿寶', '跳水'],
   study: ['期末複習', '小考', '注音小遊戲', '小一國字', '小一英文', '字母找找看', '英文單字', '安全小劇場'],   // 家長 12/10：學習的遊戲集中在「📚 學習」，動動腦留給益智遊戲
@@ -35102,6 +35225,7 @@ const QG_CAT_OF = {
   out: ['看電影', '參觀博物館', '搭飛機旅行', '百貨公司', '搭郵輪', '扭蛋機']
 };
 function qgCat(g) {
+  if (/^d:/.test(g.id || '')) return 'duo';
   if (/^x:/.test(g.id) || g.where === 'santa' || (typeof festGames === 'function' && festGames().some(f => f.id === g.id))) return 'fest';
   for (const k in QG_CAT_OF) if (QG_CAT_OF[k].includes(g.name)) return k;
   return g.where ? 'out' : 'brain';
