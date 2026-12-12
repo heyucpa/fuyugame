@@ -18,6 +18,9 @@ const path = require('path');
       o.en = /love you too/i.test(R(f, 'I love you').text); o.emoji = /表情/.test(R(f, '😂😂').text); o.zhuyin = /注音/.test(R(f, 'ㄅㄆㄇ').text);
       const fun = R(f, '有什麼好玩的'); o.suggest = !!fun.go && !!PH_GO[fun.go];
       o.homework = /自己寫/.test(R(f, '可以幫我寫功課嗎').text);
+      { const P = phoneFriends()[1]; phoneStay = P.nb.id; phoneInvite = P.nb.id; R(P.id, '取消，今天不要來了'); o.cancel = phoneStay !== P.nb.id && phoneInvite !== P.nb.id; }
+      o.hero = /放了他|英雄|包圍/.test(R(f, '哈哈哈！小明被我抓走了！想保住他的一命就安靜點').text) && /來救|警官/.test(R(f, '救！').text);
+      o.boss = /本大爺/.test(R(f, '本大爺我生氣囉').text); o.bomb = R(f, '我要拿炸彈炸你家').mood === 'sad'; delete phBad[f]; G.phone && (G.phone.fight = null);
       o.oldOk = /海邊/.test(R(f, '我今天去海邊').text) && PH_BAD_REPLY.includes(R('mom', '你是笨蛋').text);
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
