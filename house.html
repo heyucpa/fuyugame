@@ -6484,6 +6484,7 @@ const NEWS = [
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
     ['🎬', '手機相機可以錄影了！自拍選「💃 跳舞」，錄 5 秒的跳舞影片，放在相簿最上面'],
+    ['🎨', '扮家家酒的婚禮可以「自己畫禮服」了！選顏色、蓋貼圖，畫好就穿著它結婚'],
     ['💑', '扮家家酒多了爸爸王子、豹豹王子、企鵝王子、貓咪王子、狗狗王子，還有分開又重逢、吵架又和好的新劇情'],
     ['🥣', '冬至（12/22）前後，阿婆會找你搓紅白湯圓，煮好端給家人朋友吃！'],
     ['⚡', '手機聊天多了快速回覆按鈕：「好呀！」「哈哈哈」「我們來猜謎」點一下就送出'],
@@ -8538,6 +8539,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.lifeDressImg != null && !(typeof out.lifeDressImg === 'string' && /^data:image\/png;base64,/.test(out.lifeDressImg) && out.lifeDressImg.length <= 100000)) delete out.lifeDressImg;   // 🎨 自己畫的禮服
   if (out.dz != null && !(isObj(out.dz) && (out.dz.y == null || Number.isInteger(out.dz.y)) && (out.dz.msg == null || Number.isInteger(out.dz.msg)))) delete out.dz;   // 🥣 冬至
   if (out.spyX != null && !(isObj(out.spyX) && isObj(out.spyX.p) && Object.keys(out.spyX.p).length <= 10 && Object.values(out.spyX.p).every(v => typeof v === 'string' && v.length <= 12))) delete out.spyX;   // 🕵️ 各地的變裝案
   if (out.spy != null && !(isObj(out.spy) && Number.isInteger(out.spy.n) && out.spy.n >= 0 && typeof out.spy.d === 'string' && out.spy.d.length <= 12 && (out.spy.paid == null || (typeof out.spy.paid === 'string' && out.spy.paid.length <= 12)))) delete out.spy;   // 🕵️ 神秘轉學生
@@ -45827,8 +45829,59 @@ const WEDDING_SETS = [
   { id: 'gold', name: '金色宮廷婚紗', top: 'wed_gold', head: 'crown', shoes: 'princess_shoes' }
 ];
 function weddingOutfit(Sx) { const o = Object.assign({}, currentOutfit()); o.top = CLOTHES_BY_ID[Sx.top]; o.head = CLOTHES_BY_ID[Sx.head]; o.shoes = CLOTHES_BY_ID[Sx.shoes] || o.shoes; o.bottom = CLOTHES_BY_ID['skirt_none'] || o.bottom; return o; }
-function weddingKid(g, Sx, x, y, s, t) { g.save(); g.translate(x, y); g.fillStyle = 'rgba(40,30,20,.2)'; g.beginPath(); g.ellipse(0, 0, 10, 3, 0, 0, 7); g.fill(); g.scale(s, s); try { if (kidBaby()) drawBabyKid(g, { t }); else drawGirl(g, { t, walking: false, blink: false, outfit: weddingOutfit(Sx), hair: G.hair, stage: kidLookStage(), face: 'joy' }); } catch (e) {} g.restore(); }
+function weddingKid(g, Sx, x, y, s, t) { g.save(); g.translate(x, y); g.fillStyle = 'rgba(40,30,20,.2)'; g.beginPath(); g.ellipse(0, 0, 10, 3, 0, 0, 7); g.fill(); g.scale(s, s); try { if (kidBaby()) drawBabyKid(g, { t }); else { drawGirl(g, { t, walking: false, blink: false, outfit: weddingOutfit(Sx), hair: G.hair, stage: kidLookStage(), face: 'joy' }); if (Sx && Sx.custom) { const im = dressImg(); if (im && im.complete && im.naturalWidth) g.drawImage(im, -DR_CX / DR_S, -DR_CY / DR_S, DR_W / DR_S, DR_H / DR_S); } } } catch (e) {} g.restore(); }   // 🎨 自己畫的禮服疊在白紗上
 function weddingPreview(Sx, W, H) { const dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.style.cssText = `width:${W}px;height:${H}px;border-radius:12px;background:#fff7fb`; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); weddingKid(g, Sx, W / 2, H - 8, 1.5, 0); return c; }
+
+/* 🎨 自己畫禮服（家長 12/12：扮家家酒結婚選禮服，想要自己畫一件）
+   畫布上是穿白紗的小可愛，用顏色、刷子、貼圖在禮服上畫畫；只會畫在禮服上（臉、手不會被塗到）。
+   做法：用一件洋紅色的假禮服畫一次，洋紅色的地方就是「可以畫」的範圍。畫好的圖縮小存在 G.lifeDressImg，婚禮、全家福都會疊上去。 */
+const DR_W = 240, DR_H = 300, DR_CX = 120, DR_CY = 288, DR_S = 3.3;
+const WEDDING_CUSTOM = { id: 'custom', name: '我自己畫的禮服', top: 'wed_white', head: 'pearl_crown', shoes: 'princess_shoes', custom: true };
+function weddingSet(id) { return id === 'custom' ? WEDDING_CUSTOM : WEDDING_SETS.find(x => x.id === id); }
+let dressImgCache = null, dressImgSrc = '';
+function dressImg() { const src = G.lifeDressImg; if (!src) return null; if (src !== dressImgSrc) { dressImgSrc = src; dressImgCache = new Image(); dressImgCache.src = src; } return dressImgCache; }
+function dressMask() {   // 洋紅色假禮服 → 可以畫的範圍
+  const c = document.createElement('canvas'); c.width = DR_W; c.height = DR_H; const g = c.getContext('2d');
+  const o = weddingOutfit(WEDDING_SETS[0]); o.top = { id: 'wed_mask', slot: 'top', style: 'dress', color: '#ff00ff', trim: '#ff00ff', dots: '#ff00ff', dress: true };
+  g.save(); g.translate(DR_CX, DR_CY); g.scale(DR_S, DR_S); try { drawGirlLive(g, { t: 0, walking: false, blink: false, outfit: o, hair: G.hair, stage: kidLookStage(), face: 'joy' }); } catch (e) {} g.restore();
+  const d = g.getImageData(0, 0, DR_W, DR_H), a = d.data; for (let i = 0; i < a.length; i += 4) { const m = a[i] > 170 && a[i + 1] < 90 && a[i + 2] > 170; a[i] = a[i + 1] = a[i + 2] = 0; a[i + 3] = m ? 255 : 0; } g.putImageData(d, 0, 0); return c;
+}
+function openDressDraw(onDone) {
+  const w = openGameWindow('🎨 畫我的禮服', '用手指在禮服上畫畫！可以選顏色、粗細，也可以蓋貼圖。只會畫在禮服上，不用怕畫到臉喔～');
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const disp = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); disp.width = DR_W * dpr; disp.height = DR_H * dpr; disp.style.cssText = `width:100%;max-width:${DR_W}px;display:block;margin:0 auto;border-radius:14px;background:#fff7fb;touch-action:none;cursor:crosshair`;
+  const dg = disp.getContext('2d'); dg.setTransform(dpr, 0, 0, dpr, 0, 0); w.stage.appendChild(disp);
+  const base = document.createElement('canvas'); base.width = DR_W * 2; base.height = DR_H * 2; { const bg2 = base.getContext('2d'); bg2.scale(2, 2); weddingKid(bg2, WEDDING_SETS[0], DR_CX, DR_CY, DR_S, 0); }   // 清楚一點
+  const mask = dressMask(), layer = document.createElement('canvas'); layer.width = DR_W; layer.height = DR_H; const lg = layer.getContext('2d');
+  if (G.lifeDressImg) { const im = dressImg(); const put = () => { try { lg.drawImage(im, 0, 0, DR_W, DR_H); show(); } catch (e) {} }; if (im.complete) put(); else im.onload = put; }
+  let col = '#ff6b9a', size = 8, tool = 'pen', stamp = '💗', last = null, strokes = 0;
+  const clip = () => { lg.save(); lg.globalCompositeOperation = 'destination-in'; lg.drawImage(mask, 0, 0); lg.restore(); };
+  const show = () => { dg.clearRect(0, 0, DR_W, DR_H); dg.fillStyle = '#fff7fb'; dg.fillRect(0, 0, DR_W, DR_H); dg.drawImage(base, 0, 0, DR_W, DR_H); dg.drawImage(layer, 0, 0); };
+  const pos = e => { const r = disp.getBoundingClientRect(); return [(e.clientX - r.left) * DR_W / r.width, (e.clientY - r.top) * DR_H / r.height]; };
+  const line = (a, b) => { lg.save(); if (tool === 'erase') lg.globalCompositeOperation = 'destination-out'; lg.strokeStyle = col; lg.lineWidth = size; lg.lineCap = 'round'; lg.lineJoin = 'round'; lg.beginPath(); lg.moveTo(a[0], a[1]); lg.lineTo(b[0], b[1]); lg.stroke(); lg.restore(); clip(); show(); };
+  const stampAt = p => { lg.save(); lg.font = `${size * 2.6 + 10}px sans-serif`; lg.textAlign = 'center'; lg.textBaseline = 'middle'; lg.fillStyle = '#000'; lg.fillText(stamp, p[0], p[1]); lg.restore(); clip(); show(); Sound.play('pop'); };
+  disp.addEventListener('pointerdown', e => { e.preventDefault(); try { disp.setPointerCapture(e.pointerId); } catch (er) {} const p = pos(e); strokes++; if (tool === 'stamp') { stampAt(p); return; } last = p; line(p, [p[0] + .1, p[1] + .1]); });
+  disp.addEventListener('pointermove', e => { if (!last || tool === 'stamp') return; e.preventDefault(); const p = pos(e); line(last, p); last = p; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => disp.addEventListener(k, () => { last = null; }));
+  const bar = (items) => { const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; items.forEach(x => r.appendChild(x)); w.stage.appendChild(r); return r; };
+  const btn = (txt, css, fn) => { const b = el('button', '', txt); b.style.cssText = 'border:2px solid #e7d9c3;background:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px;cursor:pointer;color:#4a3b2a;' + (css || ''); b.onclick = () => { Sound.play('click'); fn(b); mark(); }; return b; };
+  const COLS = ['#ff6b9a', '#e8505b', '#ffb04a', '#ffd23f', '#7bd389', '#6fb7e8', '#b18cff', '#ffffff', '#c9a26a', '#3a3240'];
+  const colBtns = COLS.map(c => { const b = btn('', `width:30px;height:30px;padding:0;background:${c}`, () => { col = c; if (tool !== 'pen') tool = 'pen'; }); b.dataset.c = c; return b; });
+  const sizeBtns = [['細', 4], ['中', 9], ['粗', 18]].map(([n, v]) => { const b = btn(n, '', () => { size = v; }); b.dataset.s = v; return b; });
+  const stampBtns = ['💗', '⭐', '🌸', '🎀', '💎', '🦋'].map(e2 => { const b = btn(e2, 'font-size:18px', () => { tool = 'stamp'; stamp = e2; }); b.dataset.st = e2; return b; });
+  const eraser = btn('🧽 橡皮擦', '', () => { tool = 'erase'; });
+  const fill = btn('🪣 整件塗滿', '', () => { lg.save(); lg.fillStyle = col; lg.fillRect(0, 0, DR_W, DR_H); lg.restore(); clip(); show(); strokes++; });
+  const clear = btn('🧹 重畫', '', () => { lg.clearRect(0, 0, DR_W, DR_H); show(); });
+  const mark = () => { colBtns.forEach(b => { b.style.outline = tool === 'pen' && b.dataset.c === col ? '3px solid #ff9f1c' : ''; }); sizeBtns.forEach(b => { b.style.background = +b.dataset.s === size ? '#ffe0a8' : '#fff'; }); stampBtns.forEach(b => { b.style.background = tool === 'stamp' && b.dataset.st === stamp ? '#ffe0a8' : '#fff'; }); eraser.style.background = tool === 'erase' ? '#ffe0a8' : '#fff'; };
+  bar(colBtns); bar(sizeBtns.concat([eraser, fill, clear])); bar(stampBtns); mark(); show();
+  const done = el('button', 'big', '✅ 畫好了！穿上它'); done.onclick = () => {
+    if (!strokes && !G.lifeDressImg) { toast('先在禮服上畫一點點吧～'); Sound.play('miss'); return; }
+    const sm = document.createElement('canvas'); sm.width = DR_W / 2; sm.height = DR_H / 2; sm.getContext('2d').drawImage(layer, 0, 0, sm.width, sm.height); let url = sm.toDataURL('image/png');
+    if (url.length > 90000) { const s2 = document.createElement('canvas'); s2.width = DR_W / 3; s2.height = DR_H / 3; s2.getContext('2d').drawImage(layer, 0, 0, s2.width, s2.height); url = s2.toDataURL('image/png'); }
+    G.lifeDressImg = url; saveGame(); dressImg(); Sound.play('fanfare'); const fin = () => { closeGameWindow(); $('#modal').hidden = true; if (onDone) onDone(); }; const im = dressImg(); if (im.complete) fin(); else im.onload = fin; };
+  w.btns.appendChild(done); leaveButton(w);
+  openDressDraw.test = { draw: (x1, y1, x2, y2) => { strokes++; line([x1, y1], [x2, y2]); }, fillAll: () => fill.click(), stampAt: (x, y) => { tool = 'stamp'; stampAt([x, y]); }, done: () => done.click(), layer, mask };
+}
 function lifeState() { if (!G.life || typeof G.life !== 'object') G.life = { ch: 0, log: [] }; if (!Array.isArray(G.life.log)) G.life.log = []; return G.life; }
 function lifePrince() { const L = lifeState(); return LIFE_PRINCES.find(p => p.id === L.prince) || LIFE_PRINCES[0]; }
 function lifeBabyLook(two) { const P0 = lifePrince(), P = P0.human ? { id: 'papa_baby', body: '#fff1e0', edge: '#e0c3a0', belly: '#ffffff', inner: '#ffb3c7', ears: 'long', baby: '小兔寶寶' } : P0, b = two ? lifeState().baby2 : lifeState().baby; return Object.assign({}, P, { id: two ? 'life_baby2' : 'life_baby', name: b ? b.name : P.baby, short: b ? b.name : P.baby, acc: two ? 'scarf' : 'bow', accColor: two ? '#6fb7e8' : '#ff8fb3' }); }
@@ -45840,7 +45893,7 @@ function lifeLog(t) { const L = lifeState(); L.log.push(`${today().slice(5)} ${t
    照片裡：妹妹、穿新娘裝的小可愛、寶寶、動物王子、寵物 */
 function lifeSisLook() { try { const S = phoneSiblings()[0]; return S ? S.who() : null; } catch (e) { return null; } }
 function lifeDrawPhoto(g, W, H, t) {
-  const L = lifeState(), P = lifePrince(), Sx = WEDDING_SETS.find(x => x.id === L.dress);
+  const L = lifeState(), P = lifePrince(), Sx = weddingSet(L.dress);
   vevBg(g, W, H, 'yard', t);
   const sl = lifeSisLook(); if (sl) { g.save(); g.translate(58, 198); g.scale(1.05, 1.05); try { phDrawWho(g, sl, { happy: true }, t); } catch (e) {} g.restore(); }
   if (Sx && lifeKind() === 'wed') weddingKid(g, Sx, 122, 198, 1, t); else copDrawKid(g, 122, 198, 1, t, false, 1, 'joy');
@@ -45900,7 +45953,7 @@ function openPhoneLife() {
   const next = lifeNextLabel(); const b = el('button', '', next || '✅ 今天的生活事件演完了，明天再來！'); b.style.cssText = `display:block;margin:8px auto;border:0;border-radius:999px;background:${next ? '#ff8fb3' : '#c9b9a6'};color:#fff;font-weight:900;padding:10px 18px;cursor:pointer;font-size:15px`;
   b.onclick = () => { if (!next) return; Sound.play('click'); closePhone(); lifePlay(); }; body.appendChild(b);
   if (L.ch >= 5) { const row = el('div', ''); row.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0'; body.appendChild(row);
-    [['📸 拍一張全家福', '#6fb7e8', () => { closePhone(); lifeFamilyPhoto(false); }], ['🔁 重新扮家家酒', '#ffb04a', () => { closePhone(); lifeReplayAsk(); }]].forEach(([tx, c, fn]) => { const x = el('button', '', tx); x.style.cssText = `border:0;border-radius:999px;background:${c};color:#fff;font-weight:900;padding:8px 14px;cursor:pointer;font-size:14px`; x.onclick = () => { Sound.play('click'); fn(); }; row.appendChild(x); }); }
+    [['📸 拍一張全家福', '#6fb7e8', () => { closePhone(); lifeFamilyPhoto(false); }], ['🔁 重新扮家家酒', '#ffb04a', () => { closePhone(); lifeReplayAsk(); }]].concat(L.dress === 'custom' ? [['🎨 重畫我的禮服', '#ff8fb3', () => { closePhone(); openDressDraw(() => toast('🎨 新的禮服畫好了！拍一張全家福看看吧～')); }]] : []).forEach(([tx, c, fn]) => { const x = el('button', '', tx); x.style.cssText = `border:0;border-radius:999px;background:${c};color:#fff;font-weight:900;padding:8px 14px;cursor:pointer;font-size:14px`; x.onclick = () => { Sound.play('click'); fn(); }; row.appendChild(x); }); }
   if (L.log.length) { body.appendChild(el('div', '', '📖 家庭相簿')).style.cssText = 'font-weight:900;color:#4a3b2a;margin:10px 4px 4px'; L.log.slice().reverse().forEach(x => { body.appendChild(el('div', '', `• ${x}`)).style.cssText = 'font-size:13px;color:#4a3b2a;margin:2px 8px'; }); }
 }
 function lifeNextLabel() { const L = lifeState(); return ['💑 選一位王子', '🏡 要怎麼組一個家？', '🏡 搬進新家', '👶 家裡來了寶寶！', '💼 選一份工作賺錢'][L.ch] || (L.d !== today() ? '📅 今天的生活事件' : null); }
@@ -45952,11 +46005,12 @@ function lifePlay() {
   if (L.ch === 1 && !lifePlay.wed) { lifeFormAsk(); return; }
   if (L.ch === 1) { lifePlay.wed = false; const w = openGameWindow('💒 舉辦婚禮', '要穿哪一套新娘裝呢？點一套，看看穿起來的樣子！');   // 👰 新娘裝：四套可以選，選的那一套收進衣櫃
     const grid = el('div', ''); grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-width:420px;margin:0 auto'; w.stage.appendChild(grid);
-    WEDDING_SETS.forEach(Sx => { const card = el('button', 'big alt', ''); card.style.cssText = 'display:flex;flex-direction:column;align-items:center;padding:6px'; card.appendChild(weddingPreview(Sx, 110, 130)); card.appendChild(el('div', '', Sx.name));
+    WEDDING_SETS.concat([WEDDING_CUSTOM]).forEach(Sx => { const card = el('button', 'big alt', ''); card.style.cssText = 'display:flex;flex-direction:column;align-items:center;padding:6px'; card.appendChild(weddingPreview(Sx, 110, 130)); card.appendChild(el('div', '', Sx.custom ? (G.lifeDressImg ? '🎨 我畫的禮服（再畫一次）' : '🎨 自己畫禮服') : Sx.name));
       card.onclick = () => { closeGameWindow(); $('#modal').hidden = true; L.dress = Sx.id; L.kind = 'wed'; if (!G.wardrobe.includes(Sx.top)) G.wardrobe.push(Sx.top); saveGame(); const P = lifePrince();
         vevScene([{ text: `👰 ${nm}穿上「${Sx.name}」，${P.name}戴著王冠……島上的朋友都來參加婚禮了！`, draw: (g, W, H, t2) => { vevBg(g, W, H, 'yard', t2); vevNb(g, P, 240, 196, 2, { happy: true }); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('👑', 240, 120); weddingKid(g, Sx, 130, 198, 1.05, t2); NEIGHBORS.filter(Boolean).slice(0, 4).forEach((n, i) => vevNb(g, n, 30 + i * 35 + (i > 1 ? 230 : 0), 196, 1.1, { happy: true })); ['#ff8fb3', '#ffd23f', '#6fb7e8', '#7bd389'].forEach((c, i) => { g.fillStyle = c; g.fillRect((i * 83 + t2 * 60) % W, (i * 41 + t2 * 90) % 120, 5, 7); }); } },
           { text: `大家一起說：「恭喜恭喜！」${P.name}和${nm}約好：家要一起照顧，吵架了也要好好說。`, book: `💒 和${P.short}的婚禮`, big: true, noBubble: true, cam: { zoom: 1.18, x: 190, y: 150, dur: 4 }, draw: (g, W, H, t2) => { vevBg(g, W, H, 'yard', t2); vevNb(g, P, 230, 196 - Math.abs(Math.sin(t2 * 5)) * 6, 2, { happy: true }); g.font = '22px sans-serif'; g.textAlign = 'center'; g.fillText('👑', 230, 120); weddingKid(g, Sx, 145, 198 - Math.abs(Math.sin(t2 * 5 + 1)) * 6, 1.05, t2); vevHearts(g, 188, 90, t2); } }],
-          () => { lifeNext(`穿「${Sx.name}」舉辦婚禮`); setTimeout(() => toast(`👗「${Sx.name}」收進衣櫃了，在「換裝」可以再穿喔！`), 1500); }); };
+          () => { lifeNext(`穿「${Sx.name}」舉辦婚禮`); setTimeout(() => toast(Sx.custom ? '🎨 你畫的禮服好漂亮！在扮家家酒拍全家福也會穿著喔～' : `👗「${Sx.name}」收進衣櫃了，在「換裝」可以再穿喔！`), 1500); }); };
+      if (Sx.custom) { const go0 = card.onclick; card.onclick = () => { Sound.play('click'); openDressDraw(go0); }; }   // 🎨 先畫，畫好再辦婚禮
       grid.appendChild(card); }); leaveButton(w); weddingPreview.cards = grid; return; }
   if (L.ch === 2) { lifeScene([lifeKind() === 'solo' ? '🏡 你搬進了一間小小的新家，{王子}就住在隔壁！' : '🏡 你們搬進了一間小小的新家！', '把房間佈置得好溫暖：沙發、花瓶、還有一張全家福！', '家不是只有漂亮就好，要大家一起照顧：一起打掃、一起分工！'], {}, () => lifeNext('搬進新家')); return; }
   if (L.ch === 3) { const P = lifePrince(), w = openGameWindow('👶 家裡來了寶寶！', `是一對可愛的${P.baby}雙胞胎！幫兩個寶寶取名字吧：`);   // 👶👶 雙胞胎：孩子之間也會吵架、也會和好

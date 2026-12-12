@@ -27,6 +27,13 @@ const path = require('path');
       [...document.querySelectorAll('#modalCard button')].find(b => /一起住/.test(b.textContent)).click(); await w(200); await nextAll(); o.papaHome = lifeState().ch === 2 && lifeState().kind === 'friend' && lifeState().prince === 'papa';
       o.babyNotHuman = !lifeBabyLook().human; { const c = document.createElement('canvas').getContext('2d'); vevNb(c, lifePrince(), 100, 100, 1.5, {}); o.papaDraw = true; }
       o.papaSave = normalizeSave(JSON.parse(JSON.stringify(G))).life.prince === 'papa';
+      // 🎨 自己畫禮服
+      delete G.life; delete G.lifeDressImg; lifePlay(); await w(150); [...document.querySelectorAll('#modalCard button')].find(b => /獅子王子/.test(b.textContent)).click(); await w(200); await nextAll();
+      lifePlay(); await w(150); [...document.querySelectorAll('#modalCard button')].find(b => /舉辦婚禮/.test(b.textContent)).click(); await w(200);
+      const cb = [...document.querySelectorAll('#modalCard button')].find(b => /自己畫禮服/.test(b.textContent)); o.customCard = !!cb; cb.click(); await w(200);
+      const D = openDressDraw.test; D.draw(80, 180, 160, 260); D.stampAt(120, 230); o.onlyDress = (() => { const a = D.layer.getContext('2d').getImageData(120, 120, 1, 1).data; return a[3] === 0; })();   // 臉的位置沒有被畫到
+      D.done(); await w(400); await nextAll(); await w(300); o.wedCustom = lifeState().dress === 'custom' && lifeState().ch === 2 && /^data:image\/png/.test(G.lifeDressImg || '');
+      o.dressSave = normalizeSave(JSON.parse(JSON.stringify(G))).lifeDressImg === G.lifeDressImg; { const bad = JSON.parse(JSON.stringify(G)); bad.lifeDressImg = 'javascript:1'; o.dressBad = !normalizeSave(bad).lifeDressImg; }
       o.events = ['away', 'lostpet', 'stuck', 'reunion', 'snow', 'forgot', 'cup'].every(id => LIFE_EVENTS.some(e => e.id === id)) && !JSON.stringify(LIFE_EVENTS).includes('離婚');
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;

@@ -22,7 +22,7 @@ const path = require('path');
       // 💒 扮家家酒
       openPhone(); await w(100); o.app = /扮家家酒/.test(document.getElementById('phoneWrap').textContent); closePhone();
       lifePlay(); await w(100); btn(/青蛙王子/).click(); await w(200); await nextAll(); o.ch1 = lifeState().ch === 1 && lifeState().prince === 'frog';
-      lifePlay(); await w(100); btn(/舉辦婚禮/).click(); await w(150); o.fourDresses = document.querySelectorAll('#modalCard canvas').length === 4; btn(/粉紅公主婚紗/).click(); await w(200); await nextAll(); o.wed = lifeState().ch === 2 && lifeState().dress === 'pink' && G.wardrobe.includes('wed_pink');
+      lifePlay(); await w(100); btn(/舉辦婚禮/).click(); await w(150); o.fourDresses = document.querySelectorAll('#modalCard canvas').length === 5;   // 4 套＋自己畫 btn(/粉紅公主婚紗/).click(); await w(200); await nextAll(); o.wed = lifeState().ch === 2 && lifeState().dress === 'pink' && G.wardrobe.includes('wed_pink');
       lifePlay(); await w(200); await nextAll(); o.home = lifeState().ch === 3;
       lifePlay(); await w(100); document.querySelectorAll('#modalCard input')[0].value = '小豆豆'; document.querySelectorAll('#modalCard input')[1].value = '小米粒'; btn(/就叫這個名字/).click(); await w(300); await nextAll(); await w(200); for (let i = 0; i < 6; i++) { babyCryGame.test.pick(babyCryGame.test.need()); await w(950); } await w(300); btn(/做好了/).click(); await w(300); await nextAll();
       o.baby = lifeState().ch === 4 && lifeState().baby.name === '小豆豆';
