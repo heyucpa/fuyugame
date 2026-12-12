@@ -45965,6 +45965,11 @@ const PH_STK_SAY = {   // 對方看到貼圖會回的話（爸媽阿婆 / 朋友
   '🐱': [['好可愛的貓咪！'], ['喵～', '我也喜歡貓咪！']], '👋': [['嗨，寶貝！'], ['嗨嗨！', '你好呀～']] };
 const PH_STK_REPLY = ['哈哈～', '嘻嘻！', '好可愛的貼圖！', '收到！', '😆', '👍'];
 const PH_GO = {
+  statue: ['🗿 去公園玩木頭人', () => { closePhone(); quickPlay({ id: 'a:park:公園木頭人', icon: '🗿', name: '公園木頭人', where: 'park', go: () => openStatueGame() }); }],
+  run: ['🏃 去操場賽跑', () => { closePhone(); quickPlay({ id: 'x:run', icon: '🏃', name: '賽跑', where: 'school', go: () => openRunGame() }); }],
+  stack: ['🥞 來疊鬆餅', () => { closePhone(); openStackGame(); }],
+  tooth: ['🦷 玩拔搖搖牙', () => { closePhone(); openToothGame(); }],
+  spy: ['🕵️ 去學校當小偵探', () => { closePhone(); quickPlay({ id: 'a:school:神秘轉學生', icon: '🕵️', name: '神秘轉學生', where: 'school', go: () => spyEvent(true) }); }],
   flowershow: ['🌷 去公園參加花卉比賽', () => { closePhone(); quickPlay({ id: 'a:park:花卉比賽', icon: '🌷', name: '花卉比賽', where: 'park', go: () => openFlowerShow() }); }],
   garden: ['🥕 去阿婆家守菜園', () => { closePhone(); quickPlay({ id: 'a:grandma:保護小菜園', icon: '🥕', name: '保護小菜園', where: 'grandma', go: () => openGardenGuard() }); }],
   climb: ['🧗 去公園比爬樹', () => { closePhone(); quickPlay({ id: 'a:park:爬樹比賽', icon: '🌳', name: '爬樹比賽', where: 'park', go: () => openTreeClimb() }); }],
@@ -47187,6 +47192,30 @@ const PH_TOPICS3 = [
   [/(緊張|害羞|好期待|驚喜|好興奮)/, ['我懂！深呼吸一下，你一定可以的！', '嘻嘻，我也會這樣～', '好期待喔！跟我分享後來怎麼樣！']],
   [/(好吵|吵架|打架|欺負)/, ['被欺負的話一定要跟老師或爸爸媽媽說喔！', '吵架之後可以說對不起，就會和好了～', '要用說的，不要用打的喔！']]
 ];
+
+/* 🙋 她在聊天裡說「想做某件事」（家長 12/12：問服務員「今天可不可以舉辦爬樹大賽？我好想舉辦」卻回長頸鹿好可愛）
+   → 聽懂是想去玩什麼，回「好呀！」並在下面出現出發的按鈕（也可以約對方一起去）。接著說「我好想要」「可以等一下嗎」也聽得懂。 */
+const PH_WANT = [
+  [/爬樹/, 'climb', '爬樹比賽'], [/菜園|蟲蟲|紅蘿蔔/, 'garden', '保護菜園'], [/花卉|種花比賽|花的比賽/, 'flowershow', '花卉比賽'], [/釣魚/, 'fish', '釣魚比賽'],
+  [/投籃|籃球/, 'basket', '投籃比賽'], [/游泳/, 'pool', '游泳'], [/賽車/, 'racer', '賽車比賽'], [/遊樂園|摩天輪|雲霄飛車/, 'amusement', '遊樂園'], [/博物館|名畫/, 'museum', '博物館'],
+  [/圖書館/, 'library', '圖書館'], [/木頭人|雕像/, 'statue', '木頭人'], [/賽跑|跑步比賽|操場/, 'run', '賽跑'], [/鬆餅/, 'stack', '疊鬆餅'], [/拔牙|搖搖牙/, 'tooth', '拔搖搖牙'],
+  [/偵探|怪盜|小偷|轉學生/, 'spy', '當小偵探'], [/阿婆家/, 'grandma', '去阿婆家'], [/公園/, 'park', '去公園']
+];
+const phWantCtx = {};
+function phWant(P, t) {
+  if (/不想|不要|不可以|不能|不行|不喜歡/.test(t.replace(/可不可以|能不能|要不要|好不好|不好意思/g, '可以'))) return null;   // 「可不可以」不是拒絕
+  const ask = /可以|想|要|舉辦|辦|一起|去|玩|比賽|能不能|好不好|來|請問|拜託/.test(t), W = PH_WANT.find(([re]) => re.test(t));
+  let key = null, nm = '';
+  if (W && ask && PH_GO[W[1]]) { key = W[1]; nm = W[2]; }
+  else { const C = phWantCtx[P.id]; if (C && Date.now() - C.at < 180000 && /想要|好想|可以|等一下|現在|好不好|拜託|快點|可不可以|什麼時候|要去|走吧|出發/.test(t)) { key = C.go; nm = C.nm; } else return null; }
+  phWantCtx[P.id] = { go: key, nm, at: Date.now() };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const L = P.id === 'service' ? [`好的！服務處幫你安排「${nm}」！按下面的按鈕就可以出發囉～`, `沒問題！我已經跟大家說了，「${nm}」隨時都可以開始！按下面的按鈕～`]
+    : P.id === 'mom' || P.id === 'dad' ? [`好呀！${P.id === 'mom' ? '媽媽' : '爸爸'}覺得「${nm}」很棒！玩一下就好，眼睛要休息喔～按下面的按鈕出發！`, `可以呀！注意安全喔～按下面的按鈕就可以去了！`]
+    : P.id === 'service' || !P.nb ? [`好呀！「${nm}」聽起來好好玩！按下面的按鈕出發吧！`, `當然可以！按下面的按鈕就可以去囉～`]
+    : [`好呀！我們一起去「${nm}」！按下面的按鈕，也可以約我一起去喔！`, `耶！我也好想玩「${nm}」！快按下面的按鈕～`];
+  return { text: pick(L), go: key };
+}
 const phGame = {};   // 聊天小遊戲進行到哪：{ k: 'num'|'riddle', n, i, tries }
 const PH_NUMS = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 function phHash(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
@@ -47300,11 +47329,13 @@ function phoneTypeReply(P, text) {
   phLast[P.id] = R.text; return R;
 }
 function phoneTypeReply0(P, text) {
+  try { let tt = String(text || ''); const nb = P.who && P.who(); [P.name, nb && nb.name, nb && nb.short].filter(x => x && x.length >= 2).sort((a, b) => b.length - a.length).forEach(x => { tt = tt.split(x).join(''); }); if (tt.trim()) text = tt; } catch (e) {}   // 叫對方的名字不算話題
   if (P.group && !phoneTypeReply.inner) { const M = grpMembers(), a = M[Math.floor(Math.random() * M.length)]; phoneTypeReply.inner = 1; let R; try { R = phoneTypeReply(Object.assign({}, a ? phoneFriends().find(q => q.nb === a) || P : P, { group: false }), text); } finally { phoneTypeReply.inner = 0; } const b = M.find(x => x !== a); return { text: `${a ? a.short : ''}：${R.text}${b && Math.random() < .5 ? `　${b.short}：我也是！` : ''}`, mood: R.mood }; }
   const t = String(text || '').trim(); const here = phoneHere(P.id), pick = a => a[Math.floor(Math.random() * a.length)];
   if (PH_BAD.test(t)) return { text: phoneFill(pick(PH_BAD_REPLY), P), mood: 'sad' };
   if (PH_SELFBAD.test(t)) return { text: phoneFill(pick(PH_SELFBAD_REPLY), P) };
-  { const F = phChatFun(P, t); if (F) return { text: phoneFill(F.text, P), fun: true }; }   // 💬 聊天小遊戲、問對方問題
+  { const F = phChatFun(P, t); if (F) return { text: phoneFill(F.text, P), fun: true }; }
+  { const Wt = phWant(P, t); if (Wt) return { text: phoneFill(Wt.text, P), go: Wt.go, fun: true }; }   // 🙋 想去玩什麼：出現出發按鈕   // 💬 聊天小遊戲、問對方問題
   const rule = (re, outs) => { let o = pick(outs);
     if (o === '@love') o = P.love || '我也很喜歡你！';
     if (o === '@play' && /不(要|想|能|會|可以)?.{0,3}玩/.test(String(text || ''))) return { text: phoneFill('好，那下次有空再一起玩喔！', P) };
@@ -47319,6 +47350,7 @@ function phoneTypeReply0(P, text) {
     if (o === '@family') o = (P.name || '').includes(w) || (w === '姐姐' && /姊姊/.test(P.name || '')) ? `我就是${w}呀！嘻嘻，${w}最愛你了！` : pick([`${w}一定很愛你！`, `幫我跟${w}問好喔！`, `你跟${w}好好喔～`]);
     return { text: phoneFill(o.replace(/\{詞\}/g, w), P) }; }
   for (const [re, outs] of PH_TOPICS3) { const m = re.exec(t); if (!m) continue; let o = pick(outs).replace(/\{詞\}/g, m[1]); if (!/[?？]$/.test(o) && Math.random() < .35) o += ' ' + pick(PH_ASK_BACK); return { text: phoneFill(o, P) }; }   // 💬 更多話題（偶爾反問她）
+  if (/可不可以|能不能|可以.{0,12}嗎|請問|好不好/.test(t)) return { text: phoneFill(['可以呀！你想做什麼呢？', '好呀～你想去哪裡玩？跟我說說看！', '嗯嗯，可以喔！要不要跟爸爸媽媽說一聲？'][Math.floor(Math.random() * 3)], P) };   // 🙋 一般的請求
   for (const [re, outs] of PH_TYPE_RULES) if (/^\[\?？\]/.test(re.source) && re.test(t)) return rule(re, outs);
   const v = PH_VOICE[P.id] || (P.sib ? PH_VOICE.sib : PH_VOICE.nb);
   let fb = pick(v); if (t.length >= 4 && Math.random() < .5) fb += ' ' + pick(PH_ASK_BACK);   // 聽不太懂但她講了一段話：接一句反問，比較聊得下去
@@ -47427,7 +47459,7 @@ function openPhoneThread(id) {
     if (POTTY_RE.test(txt)) { angelTrigger(); return; }   // 😇 說了不雅的話：正義天使
     if (phoneFight(id)) { typing(() => { if (/對不起|抱歉|和好|原諒|我錯了/.test(txt)) { delete phPend[id]; phoneFightReply(id, 'ok', say); } else say(0, ['哼！', '我還在生氣！', '你要先跟我說對不起！'][Math.floor(Math.random() * 3)]); drawFoot(); }); return; }
     if (/來我家住|住一晚|過夜|來住/.test(txt)) { typing(() => phoneStayInvite(id, say)); return; }
-    typing(() => { const R = phoneTypeReply(P, txt); if (phChatMiss(P, R, say, drawFoot)) return; if (R.mood === 'sad' || R.mood === 'angry') { if (R.mood === 'sad') phMood[id] = Date.now() + 60000; try { const av = sc.querySelector('.phone-top .ph-av'); if (av) av.replaceWith(phAvatar(P, 32)); } catch (e) {} } say(0, R.text); if (R.invite && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; toast(`🏠 ${P.name}等一下會來家裡玩！`); } if (R.fight) { say(0, '😠'); drawFoot(); } if (!R.mood && Math.random() < .35) follow(); }); };
+    typing(() => { const R = phoneTypeReply(P, txt); if (phChatMiss(P, R, say, drawFoot)) return; if (R.mood === 'sad' || R.mood === 'angry') { if (R.mood === 'sad') phMood[id] = Date.now() + 60000; try { const av = sc.querySelector('.phone-top .ph-av'); if (av) av.replaceWith(phAvatar(P, 32)); } catch (e) {} } say(0, R.text); if (R.go && PH_GO[R.go]) { phPend[id] = { m: '', r: [], go: R.go, sid: 'type:' + R.go }; drawFoot(); } if (R.invite && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; toast(`🏠 ${P.name}等一下會來家裡玩！`); } if (R.fight) { say(0, '😠'); drawFoot(); } if (!R.mood && !R.go && Math.random() < .35) follow(); }); };
   const drawFoot = () => { foot.innerHTML = ''; const T = phPend[id];
     if (T && T.fight) { const opts = el('div', 'ph-opts'); T.r.forEach(([mine, kind]) => { const b = el('button', '', mine); b.onclick = () => { delete phPend[id]; say(1, mine); drawFoot(); Sound.play('click'); typing(() => { phoneFightReply(id, kind, say); drawFoot(); }); }; opts.appendChild(b); }); foot.appendChild(opts); }
     else if (!T && phoneFight(id)) { const opts = el('div', 'ph-opts');   // 😠 還在生氣：可以傳道歉、送餅乾
