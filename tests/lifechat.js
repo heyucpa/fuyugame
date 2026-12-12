@@ -14,7 +14,7 @@ const path = require('path');
       const btn = re => [...document.querySelectorAll('#modalCard button')].find(b => re.test(b.textContent));
       // 💤 聽不懂四次：換話題 → 結束 → 休息
       openPhoneThread('mom'); await w(100); const T = openPhoneThread.test; const th = () => phoneState().th.mom.map(m => m[1]).join('|');
-      T.sendText('嗯'); await w(1100); o.miss1 = phMiss.mom === 1; T.sendText('嗯嗯'); await w(1900); T.sendText('嗯嗯嗯'); await w(1900); o.topic = /聽不太懂|換個話題|聊別的/.test(th()) && !!phPend.mom;
+      T.sendText('嗯'); await w(1100); o.miss1 = phMiss.mom === 1; T.sendText('呃'); await w(1900); T.sendText('哦'); await w(1900); o.topic = /聽不太懂|換個話題|聊別的/.test(th()) && !!phPend.mom;
       delete phPend.mom; T.sendText('喔'); await w(1900); delete phPend.mom; T.sendText('啊'); await w(1900); delete phPend.mom; T.sendText('欸'); await w(1900); o.ended = PH_REST_LINES.some(x => th().includes(x)) && phResting('mom');
       o.restFoot = /在休息/.test(document.querySelector('.ph-foot').textContent) && !document.querySelector('.ph-foot input') && !/送禮物|邀請來家裡住/.test(document.querySelector('.ph-foot').textContent) && !document.querySelector('.ph-stk'); const n0 = phoneState().th.mom.length; T.sendText('喂'); o.blocked = phoneState().th.mom.length === n0;
       phoneNoAnswer.force = null; { const ph0 = phoneHere; phoneHere = () => null; o.busyCall = phoneNoAnswer('mom') === true; phoneHere = ph0; }   // 週末媽媽在家：不要讓日期影響測試 closePhone();

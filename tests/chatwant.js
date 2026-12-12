@@ -16,6 +16,14 @@ const path = require('path');
       const d = R(phoneFriends()[0].id, '我們一起去釣魚好不好'); o.fish = d.go === 'fish';
       o.no = !R('mom', '我不想爬樹').go;
       o.generic = /可以|想做什麼|去哪裡/.test(R('teacher', '請問我可以問一個問題嗎').text);
+      const yang = phoneFriends()[0].id;
+      o.money = /零用錢|小豬撲滿|存錢買/.test(R(yang, '不好意思，你有錢嗎？').text);
+      o.borrow = /蛋|痛痛|拔不下來/.test(R(yang, '可以跟你借五官嗎？').text);
+      { const sid = (phonePeople().find(q => q.sib) || phoneFriends()[1]).id; phoneAdd(sid, 0, '我搬回爸爸媽媽家住了！房間佈置好了，坐直升機來天空島找我玩～'); o.okReply = /等你|準備點心|說好/.test(R(sid, '好').text); }
+      o.mean = PH_BAD_REPLY.concat(PH_BAD_AGAIN.map(x => x.replace(/\{誰\}/g, ''))).some(x => R('police', '你真的很笨啊').text.replace(/狗狗警官|警官/g, '').includes(x.replace(/\{誰\}/g, '').slice(0, 6))) || R('police', '你真的很笨啊').mood === 'sad';
+      o.potty = /臭|調皮|好笑/.test(R(yang, '吃大便').text);
+      o.selfStill = PH_SELFBAD_REPLY.includes(R('dad', '我好笨').text);
+      o.same = /好像|一樣/.test(R(yang, '我也是！').text);
       // 在畫面上：按鈕出現
       openPhoneThread('service'); await w(100); const T = openPhoneThread.test; T.sendText('今天可以舉辦爬樹大賽嗎？'); await w(2500);
       o.btn = [...document.querySelectorAll('#phoneWrap .ph-foot button')].some(b => /去公園比爬樹/.test(b.textContent)); closePhone();

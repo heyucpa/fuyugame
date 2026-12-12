@@ -47216,6 +47216,25 @@ function phWant(P, t) {
     : [`好呀！我們一起去「${nm}」！按下面的按鈕，也可以約我一起去喔！`, `耶！我也好想玩「${nm}」！快按下面的按鈕～`];
   return { text: pick(L), go: key };
 }
+
+/* 💬 家長 12/12 截圖：①「你有錢嗎？」→ 對方說自己有沒有　②「可以跟你借五官嗎？」→ 搞笑地回　③ 回「好」→ 依上一句接話（不是「你好好笑」）
+   ④ 大便、放屁這種好笑的話：笑一笑，溫柔提醒吃飯的時候不要說（不算罵人）　⑤「我也是」→ 「我們好像喔！」 */
+const PH_BODY = /五官|眼睛|鼻子|嘴巴|耳朵|頭|手|腳|牙齒|頭髮|尾巴/;
+function phChatMore(P, t, lastThem) {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  if (/大便|便便|屁|尿尿|噗噗|臭臭/.test(t)) return pick(['哈哈哈，好臭喔～🙊 不過吃飯的時候不可以說這個喔！', '噗！你好調皮～我們聊點香香的東西好不好？', '哈哈！這個好好笑，可是說太多次就不好笑囉～']);
+  let m = /借(?:我|你)?(.{1,6}?)(?:嗎|好不好|[？?！!]|$)/.exec(t);
+  if (m && /借/.test(t)) { const x = m[1].replace(/^(一下|一點|一個|你的|我的)/, '') || '它'; if (PH_BODY.test(x)) return pick([`哈哈！${x}借你的話，我就變成一顆光溜溜的蛋了啦！🥚`, `${x}不能借啦～拿下來會痛痛的！哈哈哈`, `好呀……咦？拔不下來耶！${x}只能自己用啦～哈哈`]); return pick([`好呀，${x}借你！要記得還我喔～`, `嗯……${x}我只有一個，我們一起用好不好？`, `可以呀！你要用${x}做什麼？`]); }
+  m = /你有(?:沒有)?(.{1,8}?)(?:嗎|[？?]|$)/.exec(t);
+  if (m && !/空/.test(m[1])) { const x = m[1]; if (/錢|零用錢/.test(x)) return pick(['我有存一點零用錢喔，放在小豬撲滿裡！你也有存錢嗎？', '有一點點！我在存錢買新玩具～你呢？']); if (/空|時間/.test(x)) return '有呀！我們來聊天～'; if (/寵物|小狗|小貓/.test(x)) return pick([`我家有一隻小金魚！你家有${x}嗎？`, '我好想養寵物喔！你的寵物好可愛！']); if (/朋友/.test(x)) return '有呀！你就是我最好的朋友！';
+    return pick([`有呀！我有${x}～你呢？`, `嗯……我有一點點${x}！`, `我沒有${x}耶，你有嗎？可以給我看看嗎？`]); }
+  if (/^(我也是|我也一樣|我也覺得|我也喜歡|我也想)/.test(t)) return pick(['真的嗎？我們好像喔！', '嘻嘻，一樣耶！我們是好朋友！', '耶～我們想的一樣！']);
+  if (/^(好|好啊|好呀|好的|好喔|好哦|OK|ok|Ok|嗯嗯|可以|沒問題|一言為定|說好了)[!！～~。.]*$/.test(t)) {
+    if (lastThem && /找我玩|來找我|來玩|一起|見面|等你/.test(lastThem)) return pick(['好耶！我等你喔～快來！', '太好了！那我先準備點心！', '耶～說好囉！不可以忘記喔！']);
+    if (lastThem && /[？?]$/.test(lastThem)) return pick(['好！那就這樣說定了！', '嘻嘻，太好了！', '耶～']);
+    return pick(['嘻嘻～', '好喔！', '嗯嗯！那你現在在做什麼？']); }
+  return null;
+}
 const phGame = {};   // 聊天小遊戲進行到哪：{ k: 'num'|'riddle', n, i, tries }
 const PH_NUMS = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 function phHash(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
@@ -47274,7 +47293,7 @@ const PH_WHERE = { mom: '媽媽在銀行上班喔！', dad: '爸爸在學校教�
    ③ 重複她的話：「我今天去海邊」→「去海邊呀！好好喔～」，讓她覺得對方真的有在聽
    ④ 更多關鍵字：顏色、動物、天氣、學校、家人、出去玩、才藝
    ⑤ 都對不上：每個人有自己的回法（媽媽「媽媽在聽喔～」、阿婆「呵呵，乖孫說什麼阿婆都喜歡」、賽車手「哈哈，你好好玩！賽道上見！」） */
-const PH_BAD = /笨蛋|白痴|白癡|討厭你|閉嘴|去死|打你|揍你|滾開|醜八怪|不要跟你好|你很爛|壞蛋|臭臭人|蠢|罵你|走開啦/;
+const PH_BAD = /你.{0,4}笨|笨死|大笨|笨笨的你|笨蛋|白痴|白癡|討厭你|閉嘴|去死|打你|揍你|滾開|醜八怪|不要跟你好|你很爛|壞蛋|臭臭人|蠢|罵你|走開啦/;
 const PH_SELFBAD = /我好笨|我很笨|我不會|我做不到|我好爛|沒有人喜歡我|我最差|我好醜/;
 const PH_BAD_REPLY = ['可能不可以這樣子說喔，大家聽了會難過的。要加油喔！', '這樣說話別人會傷心喔～我們用好聽的話說說看，好不好？加油！', '嗯……這句話不太好喔。深呼吸，我們重新說一次吧！'];
 const PH_SELFBAD_REPLY = ['你一點都不笨！慢慢來，你可以的，加油！', '每個人一開始都不會，多練習就會了喔！我相信你！', '我最喜歡你了！不要這樣說自己喔～'];
@@ -47335,6 +47354,7 @@ function phoneTypeReply0(P, text) {
   if (PH_BAD.test(t)) return { text: phoneFill(pick(PH_BAD_REPLY), P), mood: 'sad' };
   if (PH_SELFBAD.test(t)) return { text: phoneFill(pick(PH_SELFBAD_REPLY), P) };
   { const F = phChatFun(P, t); if (F) return { text: phoneFill(F.text, P), fun: true }; }
+  { let last = ''; try { const th = (phoneState().th[P.id] || []).filter(x => x && !x[0]); last = th.length ? String(th[th.length - 1][1]) : ''; } catch (e) {} const M2 = phChatMore(P, t, last); if (M2) return { text: phoneFill(M2, P) }; }   // 💬 你有…嗎、借、好、我也是、大便
   { const Wt = phWant(P, t); if (Wt) return { text: phoneFill(Wt.text, P), go: Wt.go, fun: true }; }   // 🙋 想去玩什麼：出現出發按鈕   // 💬 聊天小遊戲、問對方問題
   const rule = (re, outs) => { let o = pick(outs);
     if (o === '@love') o = P.love || '我也很喜歡你！';
