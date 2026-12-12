@@ -19,7 +19,7 @@ const path = require('path');
       document.querySelector('#phoneWrap textarea').value = '我今天去海邊玩'; [...document.querySelectorAll('#phoneWrap button')].find(b => /寫好了/.test(b.textContent)).click(); await w(200);
       o.diary = G.diary.length === 1 && G.diary[0].text === '我今天去海邊玩' && !G.diary[0].re; G.diary[0].reAt = 0; diaryTick(); o.reply = /去海邊/.test(G.diary[0].re) && G.phone.th[G.diary[0].by].some(m => /日記/.test(m[1]));
       openPhoneDiary(); await w(100); o.shown = /💌/.test(document.getElementById('phoneWrap').textContent); closePhone();
-      o.group = phonePeople()[0].group === true && grpMembers().length === 3; phoneSendTopic('grp', 'event'); o.grpTopic = GRP_TOPICS.some(t => t.m === G.phone.th.grp.slice(-1)[0][1]);
+      o.group = phonePeople()[0].group === true && grpMembers().length === 3; phoneSendTopic('grp', 'event'); o.grpTopic = GRP_TOPICS.some(t => phoneFill(t.m, phonePerson('grp')) === G.phone.th.grp.slice(-1)[0][1]);
       const R = phoneTypeReply(phonePerson('grp'), '我今天去公園'); o.grpReply = /^(阿布|米米|露露)：/.test(R.text);
       openPhoneThread('grp'); await w(100); const pb = [...document.querySelectorAll('.ph-foot button')].find(b => /開派對/.test(b.textContent)); o.partyBtn = !!pb; const b0 = G.bells; pb.click(); await w(3000); for (let r = 0; r < 4; r++) { await next(2); const ab = [...document.querySelectorAll('#modalCard button')].find(b => /🎂|🎵|🎈|🙈|📸|🎁|🛋️/.test(b.textContent)); if (ab) { ab.click(); await w(400); } } await next(2); await w(300); o.party = G.grpParty === today() && G.bells >= b0 + 300;
       G.pet.stage = G.pet.stage === 'egg' ? 'baby' : G.pet.stage; alarmAdd(1, 1, 'pet', true); alarmRing(G.alarms[0]); alarmRing.test.stop(); o.petWin = G.alarmPetUntil > Date.now();

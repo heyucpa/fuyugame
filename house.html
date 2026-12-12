@@ -6484,6 +6484,7 @@ const NEWS = [
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
     ['🎬', '手機相機可以錄影了！自拍選「💃 跳舞」，錄 5 秒的跳舞影片，放在相簿最上面'],
+    ['👥', '好朋友群組可以邀請奇奇、咩咩、旺旺加入了！群組還多了 10 個新故事：祕密基地、藏寶圖、誰吃了蛋糕……'],
     ['▶️', '扮家家酒可以一次演下去了：章節和生活故事會自動接下去，想停就按「⏸️ 先停在這裡」'],
     ['🔕', '手機首頁可以決定朋友打來的次數（很多／普通／少／不要），也可以按「今天不想聊天」；自拍可以拉到「最遠」'],
     ['🎨', '扮家家酒的婚禮可以「自己畫禮服」了！選顏色、蓋貼圖，畫好就穿著它結婚'],
@@ -8541,6 +8542,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.grpMem != null && !(Array.isArray(out.grpMem) && out.grpMem.length <= 6 && out.grpMem.every(x => ['abu', 'mimi', 'lulu', 'qiqi', 'meme', 'wangwang'].includes(x)))) delete out.grpMem;   // 👥 群組成員
   if (out.phCfg != null && !(isObj(out.phCfg) && (out.phCfg.calls == null || ['many', 'normal', 'few', 'none'].includes(out.phCfg.calls)) && (out.phCfg.quiet == null || (typeof out.phCfg.quiet === 'string' && out.phCfg.quiet.length <= 12)))) delete out.phCfg;   // 📞 來電設定
   if (out.lifeDressImg != null && !(typeof out.lifeDressImg === 'string' && /^data:image\/png;base64,/.test(out.lifeDressImg) && out.lifeDressImg.length <= 100000)) delete out.lifeDressImg;   // 🎨 自己畫的禮服
   if (out.dz != null && !(isObj(out.dz) && (out.dz.y == null || Number.isInteger(out.dz.y)) && (out.dz.msg == null || Number.isInteger(out.dz.msg)))) delete out.dz;   // 🥣 冬至
@@ -47064,8 +47066,22 @@ function openPhoneDiary() {
 /* ===== 👭 好朋友群組（家長 12/06）=====
    聊天列表最上面多一個「好朋友群組」（阿布、米米、露露），大家會一起說話（訊息前面寫是誰說的）。
    群組裡有「🎉 約大家來我家開派對」：三個好朋友一起來，有派對動畫（一天一次有獎勵）。 */
-const GRP_IDS = ['abu', 'mimi', 'lulu'];
-function grpMembers() { return GRP_IDS.map(id => NEIGHBORS.find(n => n && n.id === id)).filter(Boolean); }
+const GRP_IDS = ['abu', 'mimi', 'lulu'];   // 一開始的三位
+/* 👥 群組成員（家長 12/12：女兒問「小羊和兔子咧松鼠咧？」「琪琪咩咩旺旺在哪裡？」→ 可以把好朋友拉進群組）G.grpMem = [朋友 id]，2～6 位 */
+const GRP_ALL = ['abu', 'mimi', 'lulu', 'qiqi', 'meme', 'wangwang'];
+const GRP_ALIAS = { abu: /阿布|熊熊|小熊/, mimi: /米米|兔兔|兔子/, lulu: /露露|狐狸/, qiqi: /奇奇|琪琪|松鼠/, meme: /咩咩|小羊|羊/, wangwang: /旺旺|汪汪|小狗|狗狗/ };
+function grpIds() { const L = Array.isArray(G.grpMem) ? G.grpMem.filter(id => GRP_ALL.includes(id)) : []; return L.length >= 2 ? L : GRP_IDS.slice(); }
+function grpMembers() { return grpIds().map(id => NEIGHBORS.find(n => n && n.id === id)).filter(Boolean); }
+function grpAdd(ids) { const L = grpIds(); const add = ids.filter(id => GRP_ALL.includes(id) && !L.includes(id)); if (!add.length) return []; G.grpMem = L.concat(add).slice(0, 6); saveGame(); return add.map(id => NEIGHBORS.find(n => n && n.id === id)).filter(Boolean); }
+const GRP_HI = ['大家好～謝謝邀請我！', '哇，我也可以加入嗎？好開心！', '嗨嗨！我來了～', '耶！終於可以跟大家一起聊天了！'];
+function openGrpMembers() {
+  const sc = phoneShell(); phoneTop(sc, '👥 群組成員', () => openPhoneThread('grp')); const body = el('div', 'phone-body'); sc.appendChild(body); const L = grpIds();
+  body.appendChild(el('div', '', '點一下可以把好朋友拉進群組，或請他先離開（至少要有 2 位）')).style.cssText = 'text-align:center;color:#8a7a6a;font-size:13px;margin:6px';
+  GRP_ALL.forEach(id => { const n = NEIGHBORS.find(x => x && x.id === id); if (!n) return; const inG = L.includes(id), row = el('div', 'ph-row'); row.appendChild(phAvatar({ who: () => n, nb: n, name: n.name }, 40)); row.appendChild(el('b', '', n.name));
+    const b = el('button', '', inG ? '✅ 在群組裡' : '➕ 邀請'); b.style.cssText = `margin-left:auto;border:0;border-radius:999px;padding:5px 12px;font-weight:800;cursor:pointer;background:${inG ? '#e6f6ea' : '#5aae7a'};color:${inG ? '#2f6b3f' : '#fff'}`;
+    b.onclick = () => { Sound.play('click'); if (inG) { if (L.length <= 2) { toast('群組至少要有 2 位朋友喔！'); return; } G.grpMem = L.filter(x => x !== id); saveGame(); phoneAdd('grp', 0, `${n.short}：我先去忙囉，有空再來聊！👋`); } else { grpAdd([id]); phoneAdd('grp', 0, `🎉 ${n.short}加入群組了！\n${n.short}：${GRP_HI[Math.floor(Math.random() * GRP_HI.length)]}`); } openGrpMembers(); };
+    row.appendChild(b); body.appendChild(row); });
+}
 const GRP_TOPICS = [
   { m: '米米：大家週末要做什麼呀？', r: [['來我家玩！', '阿布：好耶！我要去！　露露：我也要！'], ['去公園！', '露露：公園的溜滑梯最好玩了！'], ['還不知道', '阿布：那我們一起想！']] },
   { m: '阿布：我今天吃了好大一罐蜂蜜！', r: [['好好喔！', '米米：阿布最愛蜂蜜了～'], ['要刷牙喔', '露露：對！不然會蛀牙！'], ['分我一點', '阿布：下次帶給你！']] },
@@ -47306,7 +47322,7 @@ function phoneSiblings() {
 const SIB_V_LOOK = { sibLook: true, outfit: { head: 'head_none', top: 'pink_tee', bottom: 'jeans', shoes: 'white_sneakers' }, hair: { style: 'twin', color: 'black' } };
 function phoneVirtualSib() { let others = 0; try { const cur = curSlotId(); others = slots().filter(sl => sl.id !== cur).length; } catch (e) {} if (others) return []; const younger = /妹妹/.test((() => { try { return curSlotName() || ''; } catch (e) { return ''; } })()); return [{ id: 'sib_v', sib: 'virtual', who: () => SIB_V_LOOK, name: younger ? '姊姊' : '妹妹', topics: PH_SIB_TOPICS, more: PH_FRIEND_MORE, love: '我也最喜歡你了！' }]; }
 function phoneFriends() { return NEIGHBORS.filter(Boolean).slice(0, 6).map(n => ({ id: 'nb_' + n.id, who: () => n, name: n.name || n.short, nb: n, topics: PH_FRIEND_TOPICS.concat(PH_FRIEND_OWN[n.id] || [], PH_FRIEND_OWN[n.id] || []), more: PH_FRIEND_MORE })); }
-function phoneGroup() { return { id: 'grp', group: true, who: () => grpMembers()[1] || NEIGHBORS[0], name: '👭 好朋友群組', topics: GRP_TOPICS, more: [] }; }
+function phoneGroup() { return { id: 'grp', group: true, who: () => grpMembers()[1] || NEIGHBORS[0], name: `👭 好朋友群組（${grpIds().length}）`, topics: GRP_TOPICS, more: [] }; }
 function phonePeople() { let bv = []; try { if (G.beaver && G.beaver.party) bv = [beaverPhone()]; } catch (e) {} return [phoneGroup()].concat(PHONE_PEOPLE, phoneSiblings(), phoneFriends(), bv); }
 /* 📍 對方是不是就在旁邊（家長 12/06：打給媽媽，其實就在銀行；打給爸爸，其實就在學校；或爸爸媽媽在家裡） */
 function phoneParentHome(id) { try { if (typeof giftVisit !== 'undefined' && giftVisit.state !== 'none' && (giftVisit.actors || []).some(x => x.who && x.who.id === id)) return true; if (typeof sup !== 'undefined' && sup.state !== 'none' && sup.who && sup.who.id === id) return true; } catch (e) {} return false; }
@@ -47375,7 +47391,8 @@ const PH_WANT = [
 const phWantCtx = {};
 function phWant(P, t) {
   if (/不想|不要|不可以|不能|不行|不喜歡/.test(t.replace(/可不可以|能不能|要不要|好不好|不好意思/g, '可以'))) return null;   // 「可不可以」不是拒絕
-  const ask = /可以|想|要|舉辦|辦|一起|去|玩|比賽|能不能|好不好|來|請問|拜託/.test(t), W = PH_WANT.find(([re]) => re.test(t));
+  if (/為什麼|怎麼只有|好好玩|好玩耶|玩過了|玩完了|昨天/.test(t) && !/要不要|可不可以|可以.{0,8}嗎|想要|我想|好不好|能不能/.test(t)) return null;   // 「今天爬樹比賽好好玩，可是為什麼只有…」是在說心得，不是想去
+  const ask = /可以|想|要|舉辦|辦|一起|去|來玩|能不能|好不好|請問|拜託|走吧|約/.test(t), W = PH_WANT.find(([re]) => re.test(t));
   let key = null, nm = '';
   if (W && ask && PH_GO[W[1]]) { key = W[1]; nm = W[2]; }
   else { const C = phWantCtx[P.id]; if (C && Date.now() - C.at < 180000 && /想要|好想|可以|等一下|現在|好不好|拜託|快點|可不可以|什麼時候|要去|走吧|出發/.test(t)) { key = C.go; nm = C.nm; } else return null; }
@@ -47441,6 +47458,7 @@ const PH_QA = [
   [/你(寫完)?功課|你的作業/, ['寫完了！今天有好多生字……你呢？']],
   [/(給|送|借)我錢|給我零用錢/, ['我只有三個銅板啦～玩小遊戲可以賺零用錢喔！每天第一場還雙倍！']],
   [/送我禮物|給我禮物|我要禮物/, ['好呀！送你一個大大的抱抱～🤗 真的禮物要等你生日喔！']],
+  [/為什麼只有.{1,8}來|怎麼只有.{1,8}來|大家都沒來|都沒有人來/, ['對不起～我們今天剛好在忙！下次大家一起去，說好囉！', '啊，我們不知道耶！下次要先約好，大家一起去！', '下次一定一起去！我們打勾勾～']],
   [/抓走了|被我抓|綁架|人質|保住.{0,6}命|不許動|舉起手來|乖乖交出/, ['什麼！快放了他！我要打電話給狗狗警官！🚓', '不怕！正義的小英雄來了！我一定會把人救出來！🦸', '哼哼，壞蛋！你逃不掉的，我已經把你包圍了！']],   // 🎭 她在演壞人：我們演英雄
   [/救命|救我|快來救|(^|[，,。！!\s])救[！!]/, ['我馬上來救你！等我～🏃', '別怕！我帶狗狗警官一起去！']],
   [/這是真的|是真的喔|是真的啦|不是騙你/, ['真的嗎！好緊張喔……那我們要怎麼辦？', '哇，真的假的？快告訴我後來怎麼了！']],
@@ -47627,7 +47645,10 @@ function phoneTypeReply1(P, text) {
 }
 function phoneTypeReply0(P, text) {
   try { let tt = String(text || ''); const nb = P.who && P.who(); [P.name, nb && nb.name, nb && nb.short].filter(x => x && x.length >= 3).sort((a, b) => b.length - a.length).forEach(x => { tt = tt.split(x).join(''); }); if (tt.trim()) text = tt; } catch (e) {}   // 叫對方的名字不算話題
-  if (P.group && !phoneTypeReply.inner) { const M = grpMembers(), FP = x => phoneFriends().find(q => q.nb === x), gm = M.find(x => { const q = FP(x); return q && phGame[q.id] && Date.now() - phGame[q.id].at < 300000; }), a = gm || M[Math.floor(Math.random() * M.length)]; phoneTypeReply.inner = 1; let R; try { R = phoneTypeReply(Object.assign({}, a ? phoneFriends().find(q => q.nb === a) || P : P, { group: false }), text); } finally { phoneTypeReply.inner = 0; } const b = M.filter(x => x !== a)[Math.floor(Math.random() * 2)]; const R2 = b && !R.mood && Math.random() < .7 ? 1 : null, b2 = /你好|大家好|哈囉|嗨|早安/.test(String(text)) ? ['嗨嗨！', '哈囉～大家好！', '你好呀！'][Math.floor(Math.random() * 3)] : /你們|大家/.test(String(text)) && b && FP(b) && (() => { try { const q = phQA(FP(b), String(text).trim()) || phChatFun(FP(b), String(text).replace(/你們/g, '你').trim()); return q && !q.go && !phGame[FP(b).id] ? (phGame[FP(b).id] = undefined, delete phGame[FP(b).id], phoneFill(q.text, FP(b))) : null; } catch (e) { return null; } })() || (R.fun ? ['我也要玩！', '哈哈，好好玩！', '我也想知道！'][Math.floor(Math.random() * 3)] : null) || ['哈哈，對呀！', '我也這樣覺得！', '真的嗎？好好玩！', '我也要！', '嘻嘻～'][Math.floor(Math.random() * 5)]; return { text: `${a ? a.short : ''}：${R.text}${b && (R2 || Math.random() < .5) ? `\n${b.short}：${b2}` : ''}`, mood: R.mood, go: R.go }; }   // 👭 群組：兩個朋友都會說話   // 第二個朋友只附和，不另外開小遊戲（不然猜謎會亂掉）
+  if (P.group && !phoneTypeReply.inner && /在哪|呢|咧|怎麼沒有|沒看到|叫|邀請|也來|加入|進來|一起|拉/.test(String(text))) {   // 👥 提到不在群組的朋友：拉進來
+    const want = GRP_ALL.filter(id => !grpIds().includes(id) && GRP_ALIAS[id].test(String(text)));
+    if (want.length) { const M0 = grpMembers(), added = grpAdd(want); if (added.length) { const k0 = Math.floor(Math.random() * GRP_HI.length), hi = added.map((n, i) => `${n.short}：${GRP_HI[(k0 + i) % GRP_HI.length]}`).join('\n'); return { text: `${M0[0].short}：好呀！我把${added.map(n => n.short).join('、')}拉進群組了！\n${hi}` }; } } }
+  if (P.group && !phoneTypeReply.inner) { const M = grpMembers(), FP = x => phoneFriends().find(q => q.nb === x), gm = M.find(x => { const q = FP(x); return q && phGame[q.id] && Date.now() - phGame[q.id].at < 300000; }), a = gm || M[Math.floor(Math.random() * M.length)]; phoneTypeReply.inner = 1; let R; try { R = phoneTypeReply(Object.assign({}, a ? phoneFriends().find(q => q.nb === a) || P : P, { group: false }), text); } finally { phoneTypeReply.inner = 0; } const b = M.filter(x => x !== a)[Math.floor(Math.random() * 2)]; const R2 = b && !R.mood && Math.random() < .7 ? 1 : null, b2 = R.go ? ['我也要去！', '算我一個！', '等等我～我也要！'][Math.floor(Math.random() * 3)] : /你好|大家好|哈囉|嗨|早安/.test(String(text)) ? ['嗨嗨！', '哈囉～大家好！', '你好呀！'][Math.floor(Math.random() * 3)] : /你們|大家/.test(String(text)) && b && FP(b) && (() => { try { const q = phQA(FP(b), String(text).trim()) || phChatFun(FP(b), String(text).replace(/你們/g, '你').trim()); return q && !q.go && !phGame[FP(b).id] ? (phGame[FP(b).id] = undefined, delete phGame[FP(b).id], phoneFill(q.text, FP(b))) : null; } catch (e) { return null; } })() || (R.fun ? ['我也要玩！', '哈哈，好好玩！', '我也想知道！'][Math.floor(Math.random() * 3)] : null) || ['哈哈，對呀！', '我也這樣覺得！', '真的嗎？好好玩！', '我也要！', '嘻嘻～'][Math.floor(Math.random() * 5)]; return { text: `${a ? a.short : ''}：${R.text}${b && (R2 || Math.random() < .5) ? `\n${b.short}：${b2}` : ''}`, mood: R.mood, go: R.go }; }   // 👭 群組：兩個朋友都會說話   // 第二個朋友只附和，不另外開小遊戲（不然猜謎會亂掉）
   const t = String(text || '').trim(); const here = phoneHere(P.id), pick = a => a[Math.floor(Math.random() * a.length)];
   if (PH_BAD.test(t)) return { text: phoneFill(pick(PH_BAD_REPLY), P), mood: 'sad' };
   if (PH_SELFBAD.test(t)) return { text: phoneFill(pick(PH_SELFBAD_REPLY), P) };
@@ -47752,7 +47773,7 @@ function phStkFly(e) {   // 送出貼圖：大大的表情從手機畫面飛上�
 function openPhoneThread(id) {
   const P = phonePerson(id); if (!P) return; const ph = phoneState(); ph.un[id] = 0; saveGame(); phoneBadge();
   const sc = phoneShell(); openPhoneThread.cur = id; const top = phoneTop(sc, P.name, openPhoneChats); top.insertBefore(phAvatar(P, 32), top.children[1]);
-  const call = el('button', '', '📞'); call.onclick = () => phoneCallOut(id); if (!P.group) top.insertBefore(call, top.lastChild);
+  const call = el('button', '', '📞'); call.onclick = () => phoneCallOut(id); if (!P.group) top.insertBefore(call, top.lastChild); else { const mb = el('button', '', '👥'); mb.title = '群組成員'; mb.onclick = () => { Sound.play('click'); openGrpMembers(); }; top.insertBefore(mb, top.lastChild); }
   const clr = el('button', '', '🧹'); clr.title = '清空聊天'; clr.onclick = () => { if (!clr.dataset.sure) { clr.dataset.sure = 1; clr.textContent = '再按清空'; clr.style.fontSize = '11px'; setTimeout(() => { if (clr.isConnected) { delete clr.dataset.sure; clr.textContent = '🧹'; clr.style.fontSize = ''; } }, 3000); return; } phoneState().th[id] = []; delete phPend[id]; saveGame(); Sound.play('click'); openPhoneThread(id); }; top.insertBefore(clr, top.lastChild);
   const body = el('div', 'phone-body'); sc.appendChild(body); const foot = el('div', 'ph-foot'); sc.appendChild(foot);
   const bub = (m, anim) => { const row = el('div', 'ph-msg' + (m[0] ? ' me' : '')); if (!anim) row.style.animation = 'none'; const isStk = PH_STK.includes(m[1]), isPic = /^\[\[(pic|img):/.test(m[1]);
@@ -48502,6 +48523,51 @@ const GRP_TOPICS_MORE = [
   { m: '阿布：誰可以教我寫「謝謝」兩個字？', r: [['我教你！', '阿布：謝謝你！啊，我會寫了！'], ['一起練習', '米米：我也要一起練！'], ['用注音也可以', '阿布：ㄒㄧㄝˋ ㄒㄧㄝ˙！好好玩！']] },
   { m: '米米：我們來取一個群組名字好不好？', r: [['好朋友俱樂部', '大家：好！就叫這個！'], ['小島探險隊', '阿布：好酷喔！出發！'], ['彩虹小隊', '露露：好漂亮的名字！']] }
 ];
+
+/* 👭 好朋友群組的劇情（家長 12/12：群組的對話、劇情可以多一些）：會分岔，選一個回答，接下來的劇情就不一樣 */
+const GRP_STORIES = [
+  { m: '露露：阿布！剛剛玩鬼抓人，明明輪到你當鬼，你都不當！😤', r: [
+    ['猜拳決定！', '阿布：好啦好啦～剪刀、石頭、布！\n露露：耶，我出布！阿布當鬼！', [['大家一起玩！', '阿布：好吧，我數到十喔！一、二、三……\n米米：快躲起來！', { stk: '🙈' }], ['阿布加油', '阿布：嘿嘿，我一定抓到你們！', {}]]],
+    ['大家輪流當', '米米：好主意！一人當一次，最公平！\n露露：好吧……阿布對不起，我剛剛太大聲了。', [['阿布也說對不起', '阿布：我也對不起！我們和好！🤝', { stk: '🤝' }], ['和好了耶', '露露：嘻嘻，那明天繼續玩！', {}]]],
+    ['不要吵架啦', '阿布：嗯……你說得對。露露，對不起。\n露露：我也有不對，抱歉！', { stk: '💗' }]] },
+  { m: '米米：我發現公園大樹下面有一個好棒的地方！要不要當我們的祕密基地？', r: [
+    ['要！好酷！', '阿布：那要取個名字！\n露露：叫「彩虹基地」！', [['我帶點心去', '米米：那我帶毯子！\n阿布：我帶手電筒！', { go: 'park' }], ['要有暗號', '露露：暗號是「香蕉喵喵」！嘻嘻', { stk: '🤫' }]]],
+    ['要跟大人說喔', '米米：對！我們先跟爸爸媽媽說，他們知道比較安全～\n阿布：好乖喔！', { stk: '👍' }],
+    ['裡面有蟲嗎？', '米米：只有一隻好可愛的瓢蟲！\n露露：那牠是我們的基地守衛！🐞', {}]] },
+  { m: '阿布：噓～下禮拜是米米的生日！我們偷偷準備驚喜好不好？（米米不要看喔！）', r: [
+    ['我做卡片！', '露露：我畫圖！\n阿布：我寫字！\n米米：……我什麼都沒看到喔～🙈', [['米米你看到了啦！', '米米：哈哈哈，我會假裝很驚訝的！', { stk: '😆' }], ['那就當作沒看到', '阿布：好，驚喜還是驚喜！', {}]]],
+    ['一起做蛋糕', '阿布：我負責吃……啊不是，負責攪拌！\n露露：哈哈哈！', [['我放草莓', '露露：米米最愛草莓！完美！', { stk: '🎂' }], ['阿布不准偷吃', '阿布：好啦～只吃一口就好！', {}]]],
+    ['大家一起唱歌', '露露：那我們練習「生日快樂」，要唱得很大聲喔！', { stk: '🎵' }]] },
+  { m: '露露：大事件！冰箱裡的蛋糕不見了！是誰吃掉的？🔍', r: [
+    ['我來當偵探！', '露露：好！線索一：地上有蜂蜜……\n米米：線索二：有人嘴巴旁邊有奶油！', [['是阿布！', '阿布：嗚……被發現了，是我吃的，對不起！\n露露：說實話就好～下次要分大家喔！', { stk: '🕵️' }], ['是米米！', '米米：不是我啦！我只吃紅蘿蔔！\n阿布：……好啦，是我。', {}]]],
+    ['可能是小老鼠', '米米：小老鼠吃不了這麼大塊啦！\n阿布：（小聲）……其實是我。', [['阿布要說對不起', '阿布：對不起！我明天做一個新的蛋糕賠大家！', { stk: '🎂' }], ['沒關係', '露露：說實話很勇敢！原諒你！', {}]]],
+    ['我們再做一個', '露露：好主意！大家一起做，就有新蛋糕了！\n阿布：我、我也要幫忙……（臉紅）', {}]] },
+  { m: '米米：我們來辦一場才藝表演會好不好？每個人表演一個！', r: [
+    ['我要唱歌！', '露露：好期待！\n阿布：我幫你打拍子！咚咚咚～', [['唱一首小星星', '大家：一閃一閃亮晶晶～👏👏👏', { stk: '🎤' }], ['大家一起唱', '米米：大合唱最好聽了！', {}]]],
+    ['我要跳舞！', '米米：我也要跳！\n阿布：我跳熊熊舞，咚咚～地板在晃了！', { stk: '💃' }],
+    ['我要講笑話', '露露：快講快講！\n阿布：（已經開始笑了）哈哈哈', [['蝸牛去買牛奶……', '米米：回到家牛奶過期了！哈哈哈哈！我聽過了啦～', {}], ['企鵝穿燕尾服', '露露：好帥好暖！哈哈～', {}]]]] },
+  { m: '露露：嗚嗚，下雨了……我們約好的野餐取消了……🌧️', r: [
+    ['在家裡野餐！', '米米：好主意！在客廳鋪一條毯子！\n阿布：我用棉被做帳篷！', [['大家來我家', '露露：耶！室內野餐開始！', { stk: '⛺' }], ['我帶三明治', '米米：我帶果汁！', {}]]],
+    ['雨停再去', '阿布：好，等雨停了，彩虹出來再去！\n米米：說不定會看到彩虹！🌈', {}],
+    ['下雨也很好玩', '露露：對耶！可以踩水坑！穿雨鞋～\n米米：要穿雨衣喔，不然會感冒！', { stk: '☔' }]] },
+  { m: '阿布：我畫了一張藏寶圖！第一個提示：「寶藏在會開花、要澆水的地方」🗺️', r: [
+    ['在花盆！', '阿布：答對了！花盆下面有第二張紙條：「寶藏在可以盪高高的地方」', [['盪鞦韆！', '阿布：對！寶藏是……一袋蜂蜜糖！大家一起分！🍬', { stk: '🎉' }], ['溜滑梯？', '阿布：不對喔～再想想，是可以盪高高的！', {}]]],
+    ['在冰箱？', '米米：冰箱不會開花啦～哈哈\n阿布：再猜一次！', [['在花園！', '阿布：答對了！寶藏是好多好多糖果！', { stk: '🍬' }]]],
+    ['阿布好厲害', '阿布：嘿嘿，下次換你畫藏寶圖！', {}]] },
+  { m: '米米：糟糕！露露的風箏卡在好高的樹上了……', r: [
+    ['我爬上去拿！', '阿布：不行啦！太高了很危險！\n露露：我們去找大人幫忙比較安全！', [['找園長幫忙', '露露：園長用長長的竿子拿下來了！謝謝園長！', { stk: '🎉' }], ['找爸爸媽媽', '米米：大人來了就不怕了！', {}]]],
+    ['找大人幫忙', '露露：對！老虎園長最會了！\n（過了一下下）風箏拿下來了！謝謝！', { stk: '👍' }],
+    ['我們再做一個', '米米：好！用報紙和竹子做一個新風箏！\n露露：還要畫上我們大家！', {}]] },
+  { m: '露露：我們群組來訂幾條規則好不好？📜', r: [
+    ['不可以說壞話', '大家：同意！👍\n阿布：說話要溫柔！', [['還有要說謝謝', '米米：還有對不起和請！三個魔法詞～', { stk: '✨' }], ['吵架要和好', '露露：對！吵架了一定要和好！', {}]]],
+    ['要互相幫忙', '米米：對！誰需要幫忙，大家一起來！\n阿布：我力氣大，搬東西找我！💪', {}],
+    ['每天要開心', '露露：哈哈，這條最棒了！通過！🎉', { stk: '😆' }]] },
+  { m: '阿布：我們來抽籤交換禮物！我抽到的是……{名字}！', r: [
+    ['好期待！', '阿布：我要送你一罐我最愛的蜂蜜！🍯\n米米：我抽到露露！要送她一本故事書～', [['我送阿布一顆球', '阿布：哇！可以一起踢球！謝謝！', { stk: '🎁' }], ['我自己做禮物', '露露：自己做的禮物最珍貴了！', {}]]],
+    ['禮物要包好看', '米米：用彩色紙包，再綁一個蝴蝶結！🎀', {}],
+    ['我也想抽', '露露：你抽到……米米！\n米米：耶！我好期待你的禮物！', {}]] }
+];
+GRP_STORIES.forEach(T => GRP_TOPICS.push(T));
 const PH_BEAVER_MORE = [
   { m: '河狸寶寶今天第一次自己咬斷一根小樹枝！', r: [['好棒！', '牠開心得一直拍尾巴！'], ['牙齒好厲害', '河狸的牙齒會一直長喔！'], ['我想看', '來森林就看得到！']] },
   { m: '河裡的魚越來越多了，謝謝你幫忙清河川！', r: [['不客氣！', '你是森林的好朋友！'], ['我還想幫忙', '下次再一起清！'], ['魚好可愛', '牠們也很喜歡你喔！']] },
