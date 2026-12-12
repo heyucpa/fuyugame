@@ -6484,6 +6484,8 @@ const NEWS = [
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
     ['🎬', '手機相機可以錄影了！自拍選「💃 跳舞」，錄 5 秒的跳舞影片，放在相簿最上面'],
+    ['💭', '朋友會記得你說過的事！說「我在學畫畫」，過一陣子朋友會問你學得怎麼樣；早上、晚上、冬天夏天朋友說的話也不一樣'],
+    ['🔒', '在聊天裡打住址、電話、密碼，朋友會提醒你：這是自己的小祕密，要保護好自己！'],
     ['👥', '好朋友群組可以邀請奇奇、咩咩、旺旺加入了！群組還多了 10 個新故事：祕密基地、藏寶圖、誰吃了蛋糕……'],
     ['▶️', '扮家家酒可以一次演下去了：章節和生活故事會自動接下去，想停就按「⏸️ 先停在這裡」'],
     ['🔕', '手機首頁可以決定朋友打來的次數（很多／普通／少／不要），也可以按「今天不想聊天」；自拍可以拉到「最遠」'],
@@ -8542,6 +8544,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.phMem != null) { const M = out.phMem; if (!isObj(M) || Object.keys(M).length > 30 || !Object.values(M).every(L => Array.isArray(L) && L.length <= 5 && L.every(x => Array.isArray(x) && typeof x[0] === 'string' && x[0].length <= 6 && typeof x[1] === 'string' && x[1].length <= 12 && Number.isFinite(x[2])))) delete out.phMem; }   // 💭 朋友記得的事
   if (out.grpMem != null && !(Array.isArray(out.grpMem) && out.grpMem.length <= 6 && out.grpMem.every(x => ['abu', 'mimi', 'lulu', 'qiqi', 'meme', 'wangwang'].includes(x)))) delete out.grpMem;   // 👥 群組成員
   if (out.phCfg != null && !(isObj(out.phCfg) && (out.phCfg.calls == null || ['many', 'normal', 'few', 'none'].includes(out.phCfg.calls)) && (out.phCfg.quiet == null || (typeof out.phCfg.quiet === 'string' && out.phCfg.quiet.length <= 12)))) delete out.phCfg;   // 📞 來電設定
   if (out.lifeDressImg != null && !(typeof out.lifeDressImg === 'string' && /^data:image\/png;base64,/.test(out.lifeDressImg) && out.lifeDressImg.length <= 100000)) delete out.lifeDressImg;   // 🎨 自己畫的禮服
@@ -21129,7 +21132,7 @@ function restTick(now, visible) {
   if (left <= 0) {
     if (!s.dueAt) s.dueAt = now;
     // 只有「正在玩的一局小遊戲」可以等（看繪本、公告這些不算），最多再等 3 分鐘
-    const inGame = !$('#modal').hidden && $('#modalCard').classList.contains('in-game');
+    const inGame = (!$('#modal').hidden && $('#modalCard').classList.contains('in-game')) || !!document.getElementById('vevScene');   // 劇情演到一半也等一下（最多 3 分鐘），不要硬切
     if (!inGame || now - s.dueAt >= REST_GRACE_MS) {
       s.restUntil = now + c.rest * 60000;
       s.played = 0; s.dueAt = 0; s.warned = false;
@@ -21143,6 +21146,7 @@ function restTick(now, visible) {
 /* 🌙 今天玩到這裡（家長 12/10：通常今天玩了，當天就不再玩）：一天加起來玩到設定的分鐘數，
    爸爸或媽媽出來說「今天玩很久了，我們改天再玩」，存好進度，一直到明天 0 點才能再玩。
    家長輸入密碼（家長在旁邊、自己決定）可以讓她今天再玩 10 或 30 分鐘。正在玩的一局小遊戲最多等 3 分鐘玩完。 */
+function restDayLeftSec() { try { const c = restCfg(), s = restState(); if (!c.on || c.mode !== 'day') return Infinity; return (c.daily + (s.day === today() ? s.extra || 0 : 0)) * 60 - (s.day === today() ? s.dayPlayed || 0 : 0); } catch (e) { return Infinity; } }   // 今天還剩幾秒（沒開每日上限＝無限）
 function restMidnight(now) { const t = new Date(now); t.setHours(24, 0, 0, 0); return t.getTime(); }
 function restParent() { const c = restCfg(), k = c.who === 'mom' ? 0 : c.who === 'dad' ? 1 : new Date().getDate() % 2; return PARENTS[k]; }
 function restDayTick(c, s, now, visible) {
@@ -21159,7 +21163,7 @@ function restDayTick(c, s, now, visible) {
   dayLeftBadge(left);
   if (left <= 0) {
     if (!s.dueAt) s.dueAt = now;
-    const inGame = !$('#modal').hidden && $('#modalCard').classList.contains('in-game');
+    const inGame = (!$('#modal').hidden && $('#modalCard').classList.contains('in-game')) || !!document.getElementById('vevScene');   // 劇情演到一半也等一下（最多 3 分鐘），不要硬切
     if (!inGame || now - s.dueAt >= REST_GRACE_MS) { s.restUntil = restMidnight(now); s.dayLock = 1; s.dueAt = 0; saveRestState(s); try { saveGame(); } catch (e) {}   // 上鎖的時候先存好：她沒按「好」就直接關機也不會掉進度
       dayLeftBadge(-1); showRest(s.restUntil); return; }
   }
@@ -45967,6 +45971,7 @@ function lifeNextLabel() { const L = lifeState(); return ['💑 選一位王子'
 const LIFE_DAY_MAX = 5;
 function lifeAutoNext() {
   const old = document.getElementById('lifePause'); if (old) old.remove();
+  if (!window.LIFE_NOAUTO && lifeNextLabel() && restDayLeftSec() < 300) { setTimeout(() => toast('⏰ 今天的時間快到了，扮家家酒先演到這裡，明天再繼續喔！'), 600); return; }   // 家長 12/12：時間快到就不自動接下一段
   if (window.LIFE_NOAUTO || !lifeNextLabel() || document.getElementById('vevScene') || !$('#modal').hidden) return;
   const b = el('button', 'big alt', `⏸️ 先停在這裡（下一段：${lifeNextLabel()}）`); b.id = 'lifePause'; b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:95;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:15px;padding:10px 16px';
   let stop = false; b.onclick = () => { stop = true; b.remove(); Sound.play('click'); toast('⏸️ 好，想繼續的時候打開 📱 手機的「💒 扮家家酒」～'); }; document.body.appendChild(b);
@@ -47524,6 +47529,34 @@ function phQA(P, t) {
     o.text = o.text.replace(/\{誰\}/g, who).replace(/\{稱呼\}/g, m[1] && /媽媽/.test(m[1]) ? '媽媽' : '爸爸'); return o; }
   return null;
 }
+
+/* 🔒 個資安全提醒（家長 12/12，其他 AI 的建議）：打出住址、電話、密碼、學校名字、身分證字號時，朋友溫柔提醒這是自己的小祕密 */
+const PH_PRIV = [/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/, /0\d{1,2}[-\s]?\d{6,8}/, /[路街巷弄].{0,3}\d+\s*[號樓]|\d+\s*[號樓巷弄]/, /我家(住)?在.{0,8}[路街里區市鄉鎮村]/, /密碼/, /[一-鿿]{2,6}(國小|小學|國民小學)/, /[A-Z][12]\d{8}/];
+const PH_PRIV_REPLY = ['🔒 這個是你自己的小祕密喔！住址、電話、密碼、學校名字，都不要隨便告訴網路上的人，要保護好自己！', '🔒 等一下！這種資料不可以隨便說喔～在網路上就算是好朋友，也不要告訴他住址、電話和密碼！', '🔒 我們聊別的好不好？自己的住址、電話、密碼要好好保護，只告訴爸爸媽媽就好！'];
+function phPriv(t) { return PH_PRIV.some(re => re.test(String(t || ''))); }
+/* 💭 朋友記得聊過的事（其他 AI 的建議）：她說「我在學畫畫」「我明天要去游泳」「我喜歡草莓」「我有新的玩具」→ 過一陣子朋友會主動問起
+   G.phMem = { 朋友 id: [[種類, 內容, 時間]] }（每人最多 5 件） */
+const PH_MEM_RULES = [
+  ['learn', /我(?:最近|正在|現在|在)*學(.{1,8}?)(?:[，,。！!～~]|喔|耶|啦|了|$)/, x => `上次你說在學${x}，現在學得怎麼樣了？好想知道～`],
+  ['plan', /我(?:明天|下次|等一下|週末|禮拜[六日天]|今天晚上)要(?:去)?(.{1,10}?)(?:[，,。！!～~]|喔|耶|啦|了|$)/, x => `你上次說要${x}，結果怎麼樣？好不好玩？`],
+  ['like', /我(?:最|超|好)?喜歡(.{1,8}?)(?:[，,。！!～~]|喔|耶|啦|了|$)/, x => `我記得你喜歡${x}！我今天看到一個跟${x}有關的東西，就想到你了～`],
+  ['got', /我有(?:一個|一隻|一台)?新的(.{1,8}?)(?:[，,。！!～~]|喔|耶|啦|了|$)/, x => `你上次說有新的${x}，玩起來怎麼樣？好想看看！`]
+];
+function phMemCapture(P, t) {
+  if (!P || P.group || phPriv(t)) return; for (const [k, re] of PH_MEM_RULES) { const m = re.exec(String(t || '')); if (!m || !m[1] || /[?？嗎]/.test(m[1])) continue;
+    const M = G.phMem = (G.phMem && typeof G.phMem === 'object') ? G.phMem : {}; const L = (M[P.id] || []).filter(x => x[1] !== m[1]); L.push([k, m[1].slice(0, 12), Date.now()]); M[P.id] = L.slice(-5); break; }
+}
+function phMemFollow(P) {   // 回傳一句「上次你說…」或 null（用過就刪掉）
+  const M = G.phMem; if (!P || !M || !Array.isArray(M[P.id])) return null; const now = Date.now(), i = M[P.id].findIndex(x => now - x[2] > 15 * 60000); if (i < 0) return null;
+  const [k, x] = M[P.id][i], R = PH_MEM_RULES.find(r => r[0] === k); M[P.id].splice(i, 1); if (!M[P.id].length) delete M[P.id]; saveGame(); return R ? R[2](x) : null;
+}
+/* 🌅 依早晚、季節說話（其他 AI 的建議）：早上有精神、晚上想睡、冬天好冷…… */
+function phTimeLine(P) {
+  const h = new Date().getHours(), m = new Date().getMonth() + 1, pick = a => a[Math.floor(Math.random() * a.length)];
+  const t = h < 6 ? ['這麼晚還沒睡嗎？要趕快去睡覺喔～🌙'] : h < 10 ? ['早安！今天精神好好喔！☀️', '早安～你吃早餐了嗎？', '早上空氣好好，伸個懶腰吧！'] : h < 12 ? ['上午好～今天要做什麼呢？'] : h < 14 ? ['中午了！吃午餐了嗎？🍱', '吃飽飽，下午才有力氣玩！'] : h < 18 ? ['下午好～我剛睡完午覺！', '下午茶時間！想吃點心～🍪'] : h < 21 ? ['晚上好！吃晚餐了嗎？', '今天過得好不好呀？'] : ['好睏喔～😴 你也要早點睡覺喔！', '晚安晚安～明天再聊！🌙'];
+  const s = m === 12 || m <= 2 ? ['好冷喔！記得穿暖暖的外套～🧣', '冬天好想吃熱熱的湯圓！'] : m <= 5 ? ['春天到了，花都開了！🌸'] : m <= 8 ? ['好熱喔！要記得多喝水～💦', '夏天好想吃冰淇淋！🍦'] : ['秋天的風好舒服～🍂'];
+  return Math.random() < .7 ? pick(t) : pick(s);
+}
 const phGame = {};   // 聊天小遊戲進行到哪：{ k: 'num'|'riddle', n, i, tries }
 const PH_NUMS = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 function phHash(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
@@ -47557,7 +47590,7 @@ function phChatFun(P, t) {   // 回傳 { text } 或 null
 /* ⌨️ 打字聊天：看她打的字，找到最像的回答（不連網路，都是寫好的） */
 const PH_TYPE_RULES = [
   [/玩|一起|來我家/, ['@play']],
-  [/你好|大家好|哈囉|嗨|hi|hello|安安/i, ['嗨～{名字}！', '你好呀！', '哈囉～今天好嗎？']],
+  [/你好|大家好|哈囉|嗨|hi|hello|安安/i, ['嗨～{名字}！', '你好呀！', '哈囉～今天好嗎？', '@time', '@time']],
   [/早安/, ['早安！今天也要開心喔！', '早安～吃早餐了嗎？']],
   [/晚安|睡覺|好睏|想睡/, ['晚安，做個好夢！', '早點睡才會長高喔～晚安！']],
   [/謝謝|感謝/, ['不客氣！', '不用謝啦～', '嘻嘻，不客氣！']],
@@ -47627,6 +47660,8 @@ const PH_HURT_ADULT = ['是不是有什麼不開心的事？可以說給我聽�
 const PH_BAD_AGAIN = ['你又這樣說了……{誰}真的好難過😢', '這句話讓人好傷心……我們說「對不起」重新開始，好不好？', '{誰}不想聽到這樣的話……可以用好聽的話跟我說嗎？'];
 const phBad = {}, phLast = {};   // 不好的話說了幾次（10 分鐘內）、上一句回什麼（不要一直回一樣的）
 function phoneTypeReply(P, text) {
+  if (phPriv(text)) return { text: phoneFill(PH_PRIV_REPLY[Math.floor(Math.random() * PH_PRIV_REPLY.length)], P), fun: true };   // 🔒
+  try { phMemCapture(P, text); } catch (e) {}   // 💭
   const R0 = phoneTypeReply1(P, text), t0 = String(text || '');
   if (/取消|不要來了|不用來了|不要過來|別來了|不要來我家|改天再來/.test(t0)) { const key = P.nb ? P.nb.id : P.id; if (phoneInvite === key || phoneStay === key) { let gone = false; try { gone = vis.who && (vis.who.id === key || vis.who.parentOf != null); } catch (e) {} if (!gone) { phoneInvite = null; phoneStay = null;   // 🛏️ 家長 12/12：說取消就真的不來了
         return Object.assign({}, R0, { text: R0.mood ? `${R0.text} ……那我今天先不去你家了。` : phoneFill('好吧～那今天先不去了，下次再來住喔！', P) }); } } }
@@ -47658,6 +47693,7 @@ function phoneTypeReply0(P, text) {
   { const Wt = phWant(P, t); if (Wt) return { text: phoneFill(Wt.text, P), go: Wt.go, fun: true }; }   // 🙋 想去玩什麼：出現出發按鈕   // 💬 聊天小遊戲、問對方問題
   const rule = (re, outs) => { let o = pick(outs);
     if (o === '@love') o = P.love || '我也很喜歡你！';
+    if (o === '@time') o = `嗨～{名字}！${phTimeLine(P)}`;   // 🌅
     if (o === '@play' && /不(要|想|能|會|可以)?.{0,3}玩/.test(String(text || ''))) return { text: phoneFill('好，那下次有空再一起玩喔！', P) };
     if (o === '@play') o = P.nb ? '好呀！我等一下去你家玩！' : P.sib ? '好呀！我們一起玩！' : here ? '我就在你旁邊呀，一起玩吧！' : '好呀，有空來找我玩！';
     if (o === '@where') o = here ? phoneHereLine(P.id, here) : PH_WHERE[P.id] || '我在家裡呀～';
@@ -48680,7 +48716,9 @@ function phoneTick() {
     const ph = phoneState(), people = phonePeople().filter(q => !phoneHere(q.id) && !phoneFight(q.id) && !phSnubbed(q.id) && !phResting(q.id)).flatMap(q => { try { return bondHearts(q.id) >= 2 ? [q, q] : [q]; } catch (e) { return [q]; } }), P = people[Math.floor(Math.random() * people.length)]; if (!P) return;   // ❤️❤️ 以上比較常傳訊息
     const mc = phoneMisCandidates(); if ((ph.c || 0) < LV.n && mc.length && Math.random() < .25) { const hid = mc[Math.floor(Math.random() * mc.length)]; phoneMisCall(hid); return; }   // 📜 主人打電話來請你幫忙
     if ((ph.c || 0) < LV.n && Math.random() < .3 && (PH_CALLS[P.id] || P.nb || P.sib)) { phoneRing(P.id); return; }
-    if ((ph.n || 0) >= LV.msg) return; ph.n = (ph.n || 0) + 1; phoneSendTopic(P.id); Sound.play('pop'); toast(`📱 ${P.name}傳訊息給你了！`);
+    if ((ph.n || 0) >= LV.msg) return; ph.n = (ph.n || 0) + 1;
+    { const mem = !P.group && Math.random() < .5 ? phMemFollow(P) : null; if (mem) phoneAdd(P.id, 0, phoneFill(mem, P)); else if (!P.group && Math.random() < .2) phoneAdd(P.id, 0, phoneFill(phTimeLine(P), P)); else phoneSendTopic(P.id); }   // 💭 記得的事／🌅 早晚季節／一般話題
+    Sound.play('pop'); toast(`📱 ${P.name}傳訊息給你了！`);
   } catch (e) {}
 }
 setInterval(phoneTick, 5000);
