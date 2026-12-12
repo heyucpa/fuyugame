@@ -9,6 +9,7 @@ const path = require('path');
   const o = await p.evaluate(async () => {
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
     try {
+      window.LIFE_NOAUTO = 1;
       G.guide = 'done'; $('#modal').hidden = true; delete G.life; delete G.phone; document.querySelectorAll('#vevScene').forEach(x => x.remove());
       const nextAll = async () => { for (let i = 0; i < 8; i++) { const nx = [...document.querySelectorAll('#vevScene button')].find(b => /下一頁|好！/.test(b.textContent)); if (!nx) break; nx.click(); await w(200); } };
       const btn = re => [...document.querySelectorAll('#modalCard button')].find(b => re.test(b.textContent));
@@ -30,7 +31,7 @@ const path = require('path');
       o.job = lifeState().ch === 5 && lifeState().job === 'bakery';
       const b0 = G.bells, logN = lifeState().log.length; lifePlay(); await w(300); await nextAll(); await w(300);
       if (document.querySelector('#modalCard') && !$('#modal').hidden && repairGame.test) { repairGame.test.items.forEach(it => repairGame.test.tap(it.x, it.y)); await w(500); const d = btn(/做好了/); if (d) d.click(); await w(300); await nextAll(); }
-      o.event = lifeState().d === today() && lifeState().log.length === logN + 1 && G.bells >= b0 + 60; o.oncePerDay = lifeNextLabel() === null;
+      o.event = lifeState().d === today() && lifeState().log.length === logN + 1 && G.bells >= b0 + 60; o.oncePerDay = lifeState().dn === 1 && !!lifeNextLabel();
       o.noDivorce = !JSON.stringify(LIFE_EVENTS).includes('離婚') && !JSON.stringify(LIFE_EVENTS).includes('分手');
       openPhoneLife(); await w(100); o.album = /家庭相簿/.test(document.getElementById('phoneWrap').textContent) && /小豆豆/.test(document.getElementById('phoneWrap').textContent); closePhone();
       const badS = JSON.parse(JSON.stringify(G)); badS.life = { ch: 99 }; o.save = !('life' in normalizeSave(badS)) && normalizeSave(JSON.parse(JSON.stringify(G))).life.baby.name === '小豆豆';

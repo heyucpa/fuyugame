@@ -9,6 +9,7 @@ const path = require('path');
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms));
     const nextAll = async () => { for (let i = 0; i < 10; i++) { const st = document.querySelector('#vevScene .vev-stage'); if (!st) break; st.click(); await w(220); } };
     try {
+      window.LIFE_NOAUTO = 1;
       G.guide = 'done'; speak = () => true; $('#modal').hidden = true;
       // 💃 跳舞＋🎬 錄影
       o.dancePose = SELFIE_POSES.some(p => p[0] === 'dance');

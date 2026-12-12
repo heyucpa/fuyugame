@@ -9,6 +9,7 @@ const path = require('path');
   const o = await p.evaluate(async () => {
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
     try {
+      window.LIFE_NOAUTO = 1;
       G.guide = 'done'; $('#modal').hidden = true; delete G.life; document.querySelectorAll('#vevScene').forEach(x => x.remove());
       const nextAll = async () => { for (let i = 0; i < 8; i++) { const nx = [...document.querySelectorAll('#vevScene button')].find(b => /下一頁|好！/.test(b.textContent)); if (!nx) break; nx.click(); await w(200); } };
       const btn = re => [...document.querySelectorAll('#modalCard button')].find(b => re.test(b.textContent));

@@ -23,8 +23,8 @@ const path = require('path');
       document.querySelectorAll('#showcase').forEach(x => x.remove()); document.getElementById('modal').hidden = true;
       const nextAll = async () => { for (let i = 0; i < 8; i++) { const nx = [...document.querySelectorAll('#vevScene button')].find(b => /下一頁|好！/.test(b.textContent)); if (!nx) break; nx.click(); await w(200); } };
       G.life = { ch: 2, prince: 'lion', kind: 'wed', log: [] }; lifePlay(); await w(200); await nextAll(); await w(1200);
-      o.askShown = /這一章演完了/.test(document.getElementById('modal').textContent) && !document.getElementById('modal').hidden && lifeState().ch === 3;
-      o.goNext = false; if (lifeContinueAsk.test) { lifeContinueAsk.test.go.click(); await w(200); o.goNext = document.querySelectorAll('#modalCard input').length === 2; }
+      o.askShown = !!document.getElementById('lifePause') && lifeState().ch === 3;   // 不再停下來問，直接接下去（可以按暫停）
+      await w(3300); o.goNext = document.querySelectorAll('#modalCard input').length === 2;
       close();
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
