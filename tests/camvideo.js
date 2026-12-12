@@ -22,6 +22,11 @@ const path = require('path');
       o.princes = ['leopard', 'penguin', 'kitty', 'puppy'].every(id => LIFE_PRINCES.some(p => p.id === id));
       delete G.life; lifePlay(); await w(150); const pb = [...document.querySelectorAll('#modalCard button')].find(b => /企鵝王子/.test(b.textContent)); o.pickBtn = !!pb; pb.click(); await w(200); await nextAll(); o.picked = lifeState().prince === 'penguin';
       o.saveOk = normalizeSave(JSON.parse(JSON.stringify(G))).life.prince === 'penguin';
+      delete G.life; lifePlay(); await w(150); const pp = [...document.querySelectorAll('#modalCard button')].find(b => /爸爸王子/.test(b.textContent)); o.papaBtn = !!pp; pp.click(); await w(200); await nextAll();
+      lifePlay(); await w(150); const kinds = [...document.querySelectorAll('#modalCard button')].map(b => b.textContent).join('|'); o.noWed = !/舉辦婚禮/.test(kinds) && /一起住/.test(kinds);
+      [...document.querySelectorAll('#modalCard button')].find(b => /一起住/.test(b.textContent)).click(); await w(200); await nextAll(); o.papaHome = lifeState().ch === 2 && lifeState().kind === 'friend' && lifeState().prince === 'papa';
+      o.babyNotHuman = !lifeBabyLook().human; { const c = document.createElement('canvas').getContext('2d'); vevNb(c, lifePrince(), 100, 100, 1.5, {}); o.papaDraw = true; }
+      o.papaSave = normalizeSave(JSON.parse(JSON.stringify(G))).life.prince === 'papa';
       o.events = ['away', 'lostpet', 'stuck', 'reunion', 'snow', 'forgot', 'cup'].every(id => LIFE_EVENTS.some(e => e.id === id)) && !JSON.stringify(LIFE_EVENTS).includes('離婚');
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
