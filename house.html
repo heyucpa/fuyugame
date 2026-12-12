@@ -6485,6 +6485,8 @@ const NEWS = [
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
     ['🎬', '手機相機可以錄影了！自拍選「💃 跳舞」，錄 5 秒的跳舞影片，放在相簿最上面'],
+    ['🎬', '第一次玩新的小遊戲，會先一步一步教你怎麼玩（還會念出來）；遊戲標題旁的 ❓ 可以再看一次'],
+    ['🔎', '在家裡點點看牆壁和窗外，偶爾會發現小鳥、蝴蝶、彩虹……一共有 9 種小驚喜！帶寵物出門，牠在每個地方的反應都不一樣'],
     ['📖', '手機多了「📖 成長」：玩了幾天、去過哪裡、寵物、獎盃紀念品、節日回憶、掉了幾顆牙……都記在這本成長紀錄裡'],
     ['🛒', '扮家家酒多了新故事：去超市照清單買菜、付錢找零錢，回家煮晚餐；還有全家做早餐、一起做家事'],
     ['🙋', '期末複習變成「幫朋友解題」：朋友說「這題我不會，你可以教我嗎？」，你就是小老師！'],
@@ -8548,6 +8550,8 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.gameSeen != null && !(isObj(out.gameSeen) && Object.keys(out.gameSeen).length <= 400)) delete out.gameSeen;   // 🎬 看過教學的小遊戲
+  if (out.found != null && !(isObj(out.found) && Object.keys(out.found).length <= 20)) delete out.found;   // 🔎 小驚喜
   if (out.festLog != null && !(Array.isArray(out.festLog) && out.festLog.length <= 60 && out.festLog.every(x => Array.isArray(x) && Number.isInteger(x[0]) && typeof x[1] === 'string' && x[1].length <= 20))) delete out.festLog;   // 📖 節日回憶
   if (out.phMem != null) { const M = out.phMem; if (!isObj(M) || Object.keys(M).length > 30 || !Object.values(M).every(L => Array.isArray(L) && L.length <= 5 && L.every(x => Array.isArray(x) && typeof x[0] === 'string' && x[0].length <= 6 && typeof x[1] === 'string' && x[1].length <= 12 && Number.isFinite(x[2])))) delete out.phMem; }   // 💭 朋友記得的事
   if (out.grpMem != null && !(Array.isArray(out.grpMem) && out.grpMem.length <= 6 && out.grpMem.every(x => ['abu', 'mimi', 'lulu', 'qiqi', 'meme', 'wangwang'].includes(x)))) delete out.grpMem;   // 👥 群組成員
@@ -18050,7 +18054,7 @@ function travelArrive(place, roomIdx) {
   toast(`🚗 出發去${PLACES[place].name}！`);
   Sound.play('jump');
   commit();
-  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {} try { safeOnArrive(place); } catch (e) {} try { spyOnArrive(place); } catch (e) {} try { sibSkyGreet(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
+  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {} try { safeOnArrive(place); } catch (e) {} try { spyOnArrive(place); } catch (e) {} try { petPlaceReact(place); } catch (e) {} try { sibSkyGreet(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
 }
 /* 🚪 同一個地方的不同房間：房間牆上有真的門（家長：畫面中間應該要有出入口，不是只有左上角有標示）。
    左邊牆的門通到上一間、右邊牆的門通到下一間；門上掛牌子寫要去哪一間。點門 → 走過去、開門、進到下一間，
@@ -20799,8 +20803,33 @@ canvas.addEventListener('pointerup', e => {
   if (g.gx >= 0 && g.gy >= 0 && g.gx < room.w && g.gy < room.d) {
     fufu.pendingSay = null;
     fufuWalkTo(Math.floor(g.gx), Math.floor(g.gy));
-  }
+  } else if (!decorMode) roomSurprise(e);   // 🔎 點牆壁、窗外：偶爾有小驚喜
 });
+
+/* 🔎 房間的隱藏小驚喜（家長 12/12，其他 AI 的建議）：在家裡點牆壁、窗外這些空空的地方，偶爾會有小鳥飛過、蝴蝶、瓢蟲、彩虹……
+   第一次發現會收進「成長紀錄」。不告訴她在哪裡，讓她自己發現。G.found = { 種類: 1 } */
+const SURPRISES = [['bird', '🐦', '咦？窗外飛過一隻小鳥！', 'fly'], ['butterfly', '🦋', '一隻蝴蝶飛進來了！', 'flutter'], ['ladybug', '🐞', '牆上有一隻小瓢蟲在散步～', 'crawl'], ['rainbow', '🌈', '哇！牆上出現一道小彩虹！', 'pop'],
+  ['balloon', '🎈', '一顆氣球慢慢飄過去～', 'float'], ['leaf', '🍃', '一片葉子飄進來了！', 'float'], ['mouse', '🐭', '角落有一隻小老鼠偷偷跑過去！', 'run'], ['star', '⭐', '亮晶晶的小星星！', 'pop', () => { const h = new Date().getHours(); return h >= 18 || h < 6; }], ['snow', '❄️', '雪花飄進來了！好冷喔～', 'float', () => { const m = new Date().getMonth() + 1; return m === 12 || m <= 2; }]];
+let surpAt = 0;
+function roomSurprise(e) {
+  const now = performance.now(); if (G.away || now - surpAt < 6000 || Math.random() > .45) return false; surpAt = now;
+  const L = SURPRISES.filter(x => !x[4] || x[4]()), S = L[Math.floor(Math.random() * L.length)], f = el('div', '', S[1]);
+  const dx = { fly: 260, flutter: 120, crawl: 60, pop: 0, float: 80, run: -220 }[S[3]], dy = { fly: -60, flutter: -90, crawl: -10, pop: -40, float: -140, run: 0 }[S[3]];
+  f.style.cssText = `position:fixed;left:${e.clientX - 18}px;top:${e.clientY - 18}px;font-size:36px;z-index:65;pointer-events:none;transition:transform 2.2s ease-out, opacity 2.2s ease-in;transform:translate(0,0) scale(${S[3] === 'pop' ? .3 : 1})`;
+  document.body.appendChild(f); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transform = `translate(${dx}px,${dy}px) scale(${S[3] === 'pop' ? 1.6 : 1})`; f.style.opacity = '0'; })); setTimeout(() => f.remove(), 2400);
+  const F = G.found = (G.found && typeof G.found === 'object') ? G.found : {}, first = !F[S[0]]; F[S[0]] = 1; saveGame(); Sound.play(first ? 'magic' : 'pop');
+  try { fufuSay(S[2], 2600); } catch (e2) {} if (first) setTimeout(() => toast(`🔎 新發現！${S[1]}（找到 ${Object.keys(F).length} / ${SURPRISES.length} 種小驚喜）`), 700);
+  roomSurprise.last = S[0]; return true;
+}
+/* 🐾 寵物在不同地方有不同反應（家長 12/12，其他 AI 的建議）：一天每個地方一次 */
+const PET_PLACE_REACT = { park: '追著蝴蝶跑來跑去！🦋', pool: '好想跳進水裡玩水！💦', school: '乖乖坐好，好像也想上課～📚', hospital: '有點怕怕的，躲到你後面……', dept: '看到好多玩具，眼睛亮晶晶！', museum: '小聲小聲地走路，好像知道要安靜～', grandma: '跟小羊打招呼：「你好～」🐐', amusement: '看到摩天輪，興奮得轉圈圈！🎡', library: '趴在書旁邊打瞌睡……💤', restaurant: '聞到好香的味道，口水都流下來了！🤤', gym: '跟著你一起做運動！💪', firestation: '看到紅紅的消防車好興奮！🚒', police: '對著狗狗警官敬禮！', beaver: '在森林裡聞來聞去～🌲', airport: '看著飛機起飛，也好想飛！✈️', cruise: '聞到大海的味道，好開心！🌊', bank: '好奇地看著大大的金庫～', cinema: '看到大螢幕嚇了一跳！🎬', uncle: '跟浣熊叔叔握握手！🦝', arena: '在場邊幫你加油！📣', dojo: '也想學踢腿，哈！🥋' };
+const petPlaceSeen = {};
+function petPlaceReact(place) {
+  try { if (!G.pet || G.pet.stage === 'egg' || !PET_PLACE_REACT[place]) return; const k = today() + place; if (petPlaceSeen[k]) return; petPlaceSeen[k] = 1;
+    const snowy = typeof snowSeason === 'function' && snowSeason() && ['park', 'grandma', 'beaver', 'school'].includes(place);
+    setTimeout(() => { if (!G.away || G.away.place !== place || !$('#modal').hidden || document.getElementById('vevScene')) return; const line = snowy ? '在雪地上開心地打滾！❄️' : PET_PLACE_REACT[place];
+      try { fufuSay(`${petName()}${line}`, 3200); pet.happyUntil = performance.now() + 3000; if (/轉圈|興奮|打滾|跑來跑去/.test(line)) pet.spinUntil = performance.now() + 1200; } catch (e) {} petPlaceReact.last = place; }, 3500); } catch (e) {}
+}
 /* 📱 平板長按：不要跳出系統選單、不要反白（輸入框、邀請卡連結框除外） */
 const typingTarget = t => !!(t && t.closest && t.closest('input, textarea, [contenteditable], .invite-code'));
 document.addEventListener('selectstart', e => { if (!typingTarget(e.target)) e.preventDefault(); });
@@ -24162,6 +24191,25 @@ function gameMusicFor(title) {
   if (/抓小偷|跑|賽|球|對決|跆拳|跳|游泳|騎|車|飛|衝|拔河|運動|躲避|大賽|射門|籃|足|接力|打地鼠|踢|騎馬|滑/.test(t)) return 'action';
   return 'calm';
 }
+
+/* 🎬 小遊戲第一次玩：先教一次（家長 12/12，其他 AI 的建議）：把玩法拆成幾步、一步一步放大顯示，還會念出來（妹妹不識字也聽得懂）。
+   每個遊戲只會自動跳一次（G.gameSeen），之後按標題旁邊的「❓」可以再看。 */
+function gameDemoSteps(howTo) { return String(howTo || '').split(/[。！!？?]/).map(x => x.trim()).filter(x => x.length >= 3).slice(0, 4); }
+function showGameDemo(title, howTo) {
+  const steps = gameDemoSteps(howTo); if (!steps.length) return;
+  const old = document.getElementById('gameDemo'); if (old) old.remove();
+  const ov = el('div', ''); ov.id = 'gameDemo'; ov.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(40,30,20,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  const box = el('div', ''); box.style.cssText = 'background:#fffaf0;border-radius:22px;max-width:420px;width:100%;padding:18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)'; ov.appendChild(box);
+  box.appendChild(el('div', '', `🌟 第一次玩「${title}」！我教你～`)).style.cssText = 'font-weight:900;font-size:17px;color:#e8505b;margin-bottom:10px';
+  const big = el('div', ''); big.style.cssText = 'font-size:20px;font-weight:900;color:#4a3b2a;min-height:84px;line-height:1.5;display:flex;align-items:center;justify-content:center'; box.appendChild(big);
+  const dots = el('div', ''); dots.style.cssText = 'margin:8px 0;font-size:18px;letter-spacing:6px;color:#ff9f1c'; box.appendChild(dots);
+  const row = el('div', ''); row.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:6px'; box.appendChild(row);
+  const nx = el('button', 'big', '下一步 ▶'), go = el('button', 'big alt', '我會了！開始玩'); row.append(nx, go);
+  let i = 0; const show = () => { big.textContent = `👆 ${steps[i]}`; dots.textContent = steps.map((_, k) => k === i ? '●' : '○').join(''); nx.textContent = i >= steps.length - 1 ? '開始玩 ▶' : '下一步 ▶'; try { if (typeof speakPlain === 'function') speakPlain(steps[i]); } catch (e) {} Sound.play('pop'); };
+  const close = () => { ov.remove(); try { stopSpeak(); } catch (e) {} };
+  nx.onclick = () => { if (i >= steps.length - 1) { close(); return; } i++; show(); }; go.onclick = close; ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  document.body.appendChild(ov); show(); showGameDemo.test = { steps, next: () => nx.click(), close };
+}
 function openGameWindow(title, howTo) {
   if (typeof EXAM !== 'undefined') EXAM = null;   // 開別的小遊戲：不算考試
   crashCrumb('開 ' + title);
@@ -24172,7 +24220,8 @@ function openGameWindow(title, howTo) {
   gamePlayReset();   // 💰 重新算這一場玩了多久
   try { playLogGame(title); } catch (e) {}   // 📋 家長小報告
   if (picOn()) setTimeout(() => picSay(`${title}。${howTo || ''}`), 450);   // 👧 看圖模式：開遊戲先念玩法
-  card.appendChild(el('h2', '', title));
+  { const h2 = el('h2', '', title); if (gameDemoSteps(howTo).length) { const q = el('button', '', '❓'); q.title = '怎麼玩？'; q.style.cssText = 'margin-left:8px;border:0;border-radius:50%;width:30px;height:30px;background:#ffe0a8;cursor:pointer;font-size:15px;vertical-align:middle'; q.onclick = () => { Sound.play('click'); showGameDemo(title, howTo); }; h2.appendChild(q); } card.appendChild(h2); }   // ❓ 再看一次怎麼玩
+  try { const GS = G.gameSeen = (G.gameSeen && typeof G.gameSeen === 'object') ? G.gameSeen : {}; const key = String(title).slice(0, 30); if (!GS[key] && gameDemoSteps(howTo).length && G.guide === 'done' && (!navigator.webdriver || window.DEMO_TEST)) { GS[key] = 1; saveGame(); setTimeout(() => { if (!$('#modal').hidden) showGameDemo(title, howTo); }, 350); } } catch (e) {}   // 🎬 第一次玩：先教一次
   try { Sound.setSpecial(gameMusicFor(title)); } catch (e) {}   // 🎮 家裡的背景音樂先停，換成搭配這個小遊戲的音樂
   if (restIsDue()) setTimeout(forceRestNow, 0); // 時間已經到了（在寬限中）：不能再開新的一局
   card.appendChild(note(howTo));
@@ -47849,7 +47898,7 @@ function openPhoneGrow() {
   try { const ids = new Set(); Object.keys(G.inv || {}).forEach(k => { if ((G.inv[k] || 0) > 0) ids.add(k); }); (G.rooms || []).forEach(r => (r.items || []).forEach(it => it && ids.add(it.id))); const T = [...ids].map(id => FURN_BY_ID[id]).filter(f => f && f.gift);
     card('🏆', `獎盃和紀念品（${T.length} 個）`, T.length ? [T.map(f => f.name).join('、')] : ['還沒有，參加比賽、破案、過節日就會拿到！']); } catch (e) {}
   try { const F = Array.isArray(G.festLog) ? G.festLog : []; card('🎉', `節日回憶（${F.length} 個）`, F.length ? F.slice().reverse().slice(0, 12).map(x => `${x[0]}　${x[1]}`) : ['過節的時候玩節日活動，就會記在這裡！']); } catch (e) {}
-  try { const L = []; const T = G.toothEv; if (T && T.n) L.push(`🦷 換牙：掉了 ${T.n} 顆，好勇敢！`); const S = G.spy; if (S && S.n) L.push(`🕵️ 小偵探：破案 ${S.n} 次`); const fs = G.flowerShow; if (fs && fs.wins) L.push(`🌷 花卉比賽第一名 ${fs.wins} 次`); const fd = Object.keys(G.flowerDex || {}).length; if (fd) L.push(`🌸 種出 ${fd} 種花`); const R = G.review && G.review.stat ? Object.values(G.review.stat).reduce((a, v) => a + (v[1] || 0), 0) : 0; if (R) L.push(`📚 幫朋友解了 ${R} 題`);
+  try { const L = []; const T = G.toothEv; if (T && T.n) L.push(`🦷 換牙：掉了 ${T.n} 顆，好勇敢！`); const S = G.spy; if (S && S.n) L.push(`🕵️ 小偵探：破案 ${S.n} 次`); const fs = G.flowerShow; if (fs && fs.wins) L.push(`🌷 花卉比賽第一名 ${fs.wins} 次`); const fd = Object.keys(G.flowerDex || {}).length; if (fd) L.push(`🌸 種出 ${fd} 種花`); const fnd = Object.keys(G.found || {}).length; if (fnd) L.push(`🔎 在家裡發現 ${fnd} / ${SURPRISES.length} 種小驚喜`); const R = G.review && G.review.stat ? Object.values(G.review.stat).reduce((a, v) => a + (v[1] || 0), 0) : 0; if (R) L.push(`📚 幫朋友解了 ${R} 題`);
     card('⭐', '我做到的事', L.length ? L : ['慢慢來，每一件事都會記在這裡！']); } catch (e) {}
   try { const L = lifeState(); if (L.log && L.log.length) card('💒', `扮家家酒相簿（${L.log.length} 頁）`, L.log.slice().reverse().slice(0, 6).map(x => `• ${x}`)); } catch (e) {}
   try { const ph = loadPhotos().length, c = card('📸', '照片和影片', [`照片 ${ph} 張`]); vidAll(V => { if (c.isConnected) c.appendChild(el('div', '', `影片 ${V.length} 支`)).style.cssText = 'font-size:13px;color:#5a4a3a'; }); } catch (e) {}
