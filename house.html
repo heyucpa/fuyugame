@@ -6481,6 +6481,7 @@ const NEWS = [
     ['💬', '奇奇、朋友、爸爸媽媽、園長都會聊爬樹：教你祕訣、問你比賽結果；比完賽奇奇還會傳訊息給你'],
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
+    ['🕵️', '學校偶爾會來一位「神秘轉學生」，同學的東西一直不見……當小偵探找線索！還有新遊戲「誰是變裝怪盜？」'],
     ['👭', '遊戲選單多了「姊妹一起玩」：爬樹比賽、翻牌比賽、輪流疊鬆餅、一起守菜園。iPad 橫放，姊姊用左邊、妹妹用右邊！'],
     ['🤪', '搞笑玩法：爬樹按「猛爬」褲子可能被勾住；賽跑按「衝刺」鞋子可能飛走；菜園的蟲蟲會跳水花舞；鬆餅倒了會變成鬆餅帽子！'],
     ['🦷', '新遊戲「拔搖搖牙」：用紗布捏住搖搖牙，左右輕輕搖，緊張就一起深呼吸，啵！一點都不痛'],
@@ -8529,6 +8530,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.spy != null && !(isObj(out.spy) && Number.isInteger(out.spy.n) && out.spy.n >= 0 && typeof out.spy.d === 'string' && out.spy.d.length <= 12 && (out.spy.paid == null || (typeof out.spy.paid === 'string' && out.spy.paid.length <= 12)))) delete out.spy;   // 🕵️ 神秘轉學生
   if (out.toothEv != null && !(isObj(out.toothEv) && Number.isInteger(out.toothEv.n) && out.toothEv.n >= 0 && out.toothEv.n <= 99 && typeof out.toothEv.d === 'string' && out.toothEv.d.length <= 12)) delete out.toothEv;   // 🦷 換牙事件
   if (out.praise != null && !(isObj(out.praise) && typeof out.praise.d === 'string' && out.praise.d.length <= 12 && Array.isArray(out.praise.got) && out.praise.got.length <= 20 && out.praise.got.every(x => typeof x === 'string' && x.length <= 12) && Number.isInteger(out.praise.n) && out.praise.n >= 0 && Number.isInteger(out.praise.tooth) && out.praise.tooth >= 0)) delete out.praise;   // 🏅 爸爸媽媽送鼓勵
   if (out.toothBox != null && out.toothBox !== 1) delete out.toothBox;
@@ -17596,6 +17598,7 @@ function hostMenuEntries() {
   }
   if (host.n.id === 'teacher') {
     list.push(['🔔 上課（點名、數學、美勞、午睡）', openLessonMenu]);
+    list.push(['🕵️ 神秘轉學生（當小偵探）', () => spyEvent(true)]); list.push(['🔎 誰是變裝怪盜？', openSpyFind]);
     list.push(['📝 來小考', openQuizGame]); list.push(['📚 期末複習（小一、小四的考試題目）', openReview]); list.push(['🧯 安全小劇場（地震、火災、走失、等不到爸媽）', openSafeMenu]);
     list.push(['🔤 注音小遊戲', openZhuyinGame]);
     list.push(['🀄 小一國字', openHanziGame]);
@@ -18020,7 +18023,7 @@ function travelArrive(place, roomIdx) {
   toast(`🚗 出發去${PLACES[place].name}！`);
   Sound.play('jump');
   commit();
-  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {} try { safeOnArrive(place); } catch (e) {} try { sibSkyGreet(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
+  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {} try { safeOnArrive(place); } catch (e) {} try { spyOnArrive(place); } catch (e) {} try { sibSkyGreet(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
 }
 /* 🚪 同一個地方的不同房間：房間牆上有真的門（家長：畫面中間應該要有出入口，不是只有左上角有標示）。
    左邊牆的門通到上一間、右邊牆的門通到下一間；門上掛牌子寫要去哪一間。點門 → 走過去、開門、進到下一間，
@@ -26792,6 +26795,140 @@ function duoGames() { return [
   { id: 'd:garden', icon: '🥕', name: '姊妹一起守菜園', where: null, go: () => openDuoGarden() }
 ]; }
 
+/* ===== 🕵️ 神秘轉學生（家長 12/12：小偷跟怪盜平常可以變裝藏在學校當同學）=====
+   到學校偶爾會來一位轉學生，接著同學的東西一個一個不見了。在教室裡點來點去找線索：
+   露出來的尾巴、尖尖的爪子腳印、書包裡的黑面罩、講話的怪尾音……也有誤導的（別人口袋裡是自己的點心）。
+   找到 3 個真的線索後選怎麼做：🙋 先偷偷告訴老師（最好）、📢 當場大喊、👣 自己跟蹤、👉 說是別人拿的（沒證據亂說）。
+   揭穿：「碰！」變回怪盜狐狸或小偷灰灰，警官帶走，東西都還回來。
+   🔎 誰是變裝怪盜？：一排同學裡找出露出破綻的那一位（可以一直玩）。G.spy = { n: 破案幾次, d: 上次哪天 } */
+const SPY_DISGUISES = [
+  { nm: '小白兔「白白」', short: '白白', look: { id: 'spy_rab', body: '#ffffff', edge: '#d9d4c9', belly: '#fff6f6', inner: '#ffc0d0', ears: 'long', acc: 'glasses', accColor: '#555a66' } },
+  { nm: '小熊「咕咕」', short: '咕咕', look: { id: 'spy_bear', body: '#c98d5a', edge: '#9a6a3e', belly: '#f3dcc0', inner: '#9a6a3e', ears: 'round', acc: 'bow', accColor: '#e8505b' } },
+  { nm: '小羊「綿綿」', short: '綿綿', look: { id: 'spy_sheep', body: '#fbfbf7', edge: '#d9d4c9', belly: '#ffffff', inner: '#ffb3c7', ears: 'curl', acc: 'scarf', accColor: '#5aa8ff' } }
+];
+const SPY_CULPRITS = [
+  { id: 'fox', name: '怪盜狐狸', tail: '#ff8a3d', tip: '#fff4e2', voice: '狐～', draw: (g, x, y, k, o) => foxDraw(g, x, y, k, o) },
+  { id: 'rob', name: '小偷灰灰', tail: '#6b6f7c', tip: '#c9ccd6', voice: '嘿嘿～', draw: (g, x, y, k, o) => robDraw(g, x, y, k, Object.assign({ sack: false }, o)) }
+];
+const SPY_LOST = ['✏️', '⭐', '🍪', '🖍️'];
+function spyState() { let S = G.spy; if (!S || typeof S !== 'object') S = { n: 0, d: '' }; G.spy = S; return S; }
+function spyTail(g, x, y, k, C, t) { g.save(); g.translate(x, y); g.rotate(-.5 + Math.sin((t || 0) * 3) * .15); g.fillStyle = C.tail; g.beginPath(); g.ellipse(0, -10 * k, 6 * k, 13 * k, 0, 0, 7); g.fill(); g.fillStyle = C.tip; g.beginPath(); g.ellipse(0, -21 * k, 4 * k, 4.5 * k, 0, 0, 7); g.fill(); g.restore(); }
+function spyDraw(g, x, y, k, D, C, o) {   // 變裝的同學：o.tail 露尾巴、o.mask 口袋露出面罩、o.ears 帽子下面冒出尖耳朵
+  o = o || {}; if (o.tail) spyTail(g, x + 13 * k, y - 4 * k, k * (o.tk || 1), C, o.t);
+  vevNb(g, D.look, x, y, k, { happy: !!o.happy, scared: !!o.scared });
+  if (o.mask) { g.fillStyle = '#26232a'; g.beginPath(); g.ellipse(x - 11 * k, y - 6 * k, 4 * k * (o.mk || 1), 2.2 * k * (o.mk || 1), -.3, 0, 7); g.fill(); }
+  if (o.ears) { g.fillStyle = C.tail; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(x + sd * 9 * k, y - 34 * k); g.lineTo(x + sd * 13 * k, y - 44 * k * (o.ek || 1)); g.lineTo(x + sd * 15 * k, y - 32 * k); g.fill(); } }
+}
+function spyClass(g, W, H, t) {   // 教室：黑板、課桌、磨石子地板
+  g.fillStyle = '#fff3df'; g.fillRect(0, 0, W, H); g.fillStyle = '#e8e2d8'; g.fillRect(0, H * .66, W, H * .34);
+  g.fillStyle = 'rgba(160,150,140,.35)'; for (let i = 0; i < 40; i++) g.fillRect((i * 67) % W, H * .68 + (i * 29) % (H * .3), 3, 3);
+  g.fillStyle = '#2f5d4a'; g.fillRect(70, 18, 220, 62); g.strokeStyle = '#8a5a33'; g.lineWidth = 4; g.strokeRect(70, 18, 220, 62);
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 14px sans-serif'; g.textAlign = 'center'; g.fillText('歡迎轉學生！', 180, 54);
+  g.fillStyle = '#9fd18a'; g.fillRect(14, 22, 44, 50); g.fillStyle = '#bfe6ff'; g.fillRect(18, 26, 36, 42);   // 窗戶
+}
+function spyEvent(replay) {
+  const S = spyState(); if (!replay) { S.d = today(); saveGame(); }
+  const D = SPY_DISGUISES[Math.floor(Math.random() * SPY_DISGUISES.length)], C = SPY_CULPRITS[Math.floor(Math.random() * SPY_CULPRITS.length)];
+  const mates = NEIGHBORS.filter(n => n && n.id !== 'qiqi' && n.ears !== D.look.ears && n.ears !== 'pointy').sort(() => Math.random() - .5).slice(0, 2),   // 同學不要跟變裝長得一樣
+    mn = mates.map(m => m.short || m.name);
+  const nm = charName(), teacher = HOSTS.teacher;
+  const scene = (face, extra) => (g, W, H, t) => { spyClass(g, W, H, t); try { vevNb(g, teacher, 300, 196, 1.3, {}); } catch (e) {} mates.forEach((m, i) => { try { vevNb(g, m, 60 + i * 50, 204, 1.05, { sad: face === 'sad' }); } catch (e) {} }); spyDraw(g, 200, 200, 1.2, D, C, { happy: face !== 'scared', t }); copDrawKid(g, 150, 210, .9, t, false, 1, face === 'sad' ? 'wow' : 'joy'); if (extra) extra(g, W, H, t); };
+  vevScene([
+    { text: `貓頭鷹老師：「今天班上來了一位轉學生——${D.nm}！大家要好好相處喔～」`, music: 'calm', draw: scene('joy') },
+    { text: `${D.short}：「大、大家好……請多多指教${C.voice}」\n咦？講話怪怪的？`, draw: scene('joy') },
+    { text: `下課後……${mn[0]}：「我的鉛筆不見了！」${mn[1]}：「我的星星貼紙也不見了！」好多東西一個一個不見了……`, draw: scene('sad', (g, W, H, t) => { g.font = '22px sans-serif'; g.textAlign = 'center'; SPY_LOST.forEach((e, i) => { g.globalAlpha = .4 + .4 * Math.sin(t * 3 + i); g.fillText(e, 70 + i * 70, 110); }); g.globalAlpha = 1; g.font = '30px sans-serif'; g.fillText('❓', 180, 140 + Math.sin(t * 4) * 4); }) },
+    { text: `${nm}：「我來當小偵探！在教室裡找找線索吧！」`, draw: scene('joy', (g) => { g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText('🔍', 120, 150); }) }
+  ], () => spyInvestigate(D, C, mates, mn, replay));
+}
+function spyInvestigate(D, C, mates, mn, replay, prev) {
+  const w = openGameWindow('🔍 找線索', `點教室裡奇怪的地方找線索！要找到 3 個真的線索才能確定是誰。小心：有些看起來可疑，其實沒問題喔。`);
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const { cv, g, W, H, pos } = beaverCanvas(w, 300); let t = 0, last = performance.now(), raf = 0, msg = '點點看哪裡怪怪的！', msgT = 99, done = false;
+  const order = [0, 1, 2].sort(() => Math.random() - .5), xs = [70, 180, 290], tx = xs[order[0]], ax = xs[order[1]], bx = xs[order[2]], Y = 210;
+  const found = new Set(prev || []), real = ['tail', 'print', 'mask', 'voice'];   // 回來繼續找：已經找到的線索還在
+  const spots = [
+    { id: 'tail', x: tx + 24, y: Y - 26, r: 18, txt: `${D.short}的衣服下面露出一截毛茸茸的尾巴……${D.look.ears === 'long' ? '兔子' : D.look.ears === 'round' ? '熊' : '羊'}的尾巴應該是短短的才對！` },
+    { id: 'print', x: tx - 26, y: 272, r: 22, txt: `地上有一排尖尖的爪子腳印，從失物箱一路走到${D.short}的座位……` },
+    { id: 'mask', x: tx - 17, y: Y - 10, r: 14, txt: `${D.short}的口袋露出一角黑黑的東西……是怪盜的黑色眼罩！` },
+    { id: 'voice', x: tx, y: Y - 48, r: 22, txt: `問${D.short}：「你有看到大家的東西嗎？」${D.short}：「我、我才沒有拿${C.voice}」尾音好奇怪！` },
+    { id: 'pocketA', x: ax, y: Y - 18, r: 22, txt: `${mn[0]}的口袋鼓鼓的……打開一看，是他自己帶的點心。原來不是他！不能隨便懷疑別人喔。` },
+    { id: 'stickB', x: bx, y: Y - 18, r: 22, txt: `${mn[1]}手上也有一張星星貼紙……背面寫著她自己的名字，是她自己的。` }
+  ];
+  const btn = el('button', 'big', '🤔 我知道了！要怎麼做？'); btn.onclick = () => decide(); w.btns.appendChild(btn); leaveButton(w);
+  const paintStatus = () => { const n = real.filter(x => found.has(x)).length; w.status.textContent = `🔍 真的線索 ${n} / 3${found.size > n ? `　（看過 ${found.size - n} 個不是線索的地方）` : ''}`; };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); if (done) return; const [x, y] = pos(e); const sp = spots.find(q => Math.hypot(q.x - x, q.y - y) < q.r + 6); if (!sp) { msg = '這裡沒什麼特別的～再找找看！'; msgT = 2; return; } if (!found.has(sp.id)) { found.add(sp.id); Sound.play(real.includes(sp.id) ? 'pickUp' : 'click'); } msg = sp.txt; msgT = 99; paintStatus(); });
+  gameCleanup = () => { cancelAnimationFrame(raf); };
+  const wrap = (txt, x, y, mw) => { const lines = []; let cur = ''; for (const ch of txt) { if (g.measureText(cur + ch).width > mw) { lines.push(cur); cur = ch; } else cur += ch; } lines.push(cur); lines.forEach((l, i) => g.fillText(l, x, y + i * 16)); return lines.length; };
+  const draw = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+    spyClass(g, W, H, t); g.fillStyle = '#c99a6a'; g.fillRect(8, 200, 40, 30); g.fillStyle = '#4a3b2a'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.fillText('失物箱', 28, 218);
+    for (let i = 0; i < 5; i++) { const px = 40 + (tx - 40) * i / 4, py = 276 - i * 2; g.font = '11px sans-serif'; g.globalAlpha = .55; g.fillText('🐾', px, py); } g.globalAlpha = 1;
+    [ax, bx].forEach((x, i) => { try { vevNb(g, mates[i], x, Y, 1.5, {}); } catch (e) {} g.fillStyle = '#b07a4a'; g.fillRect(x - 32, Y - 4, 64, 8); });
+    spyDraw(g, tx, Y, 1.5, D, C, { tail: true, tk: 1, mask: true, mk: 1, t }); g.fillStyle = '#b07a4a'; g.fillRect(tx - 32, Y - 4, 64, 8);   // 課桌在前面
+    spots.forEach(q => { if (found.has(q.id)) { g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText(real.includes(q.id) ? '✅' : '➖', q.x + q.r * .7, q.y - q.r * .7); } });
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.roundRect(8, 86, W - 16, 58, 10); g.fill(); g.fillStyle = '#4a3b2a'; g.font = '700 12px sans-serif'; g.textAlign = 'left'; wrap(msg, 16, 104, W - 32);
+  };
+  raf = requestAnimationFrame(draw); paintStatus();
+  function decide() {
+    const n = real.filter(x => found.has(x)).length;
+    gamePicker('🤔 要怎麼做呢？', n >= 3 ? `你找到 ${n} 個線索，${D.short}好像就是小偷……` : `你只找到 ${n} 個真的線索……`, [
+      ['🙋 先偷偷告訴老師', '', () => n >= 3 ? reveal('best') : vevScene([{ text: '貓頭鷹老師：「謝謝你告訴老師！不過證據還不夠，我們再找找看，不要冤枉同學喔。」', draw: (g, W, H, t) => { spyClass(g, W, H, t); try { vevNb(g, HOSTS.teacher, 240, 200, 1.4, {}); } catch (e) {} copDrawKid(g, 140, 206, 1.05, t, false, 1, 'joy'); } }], () => spyInvestigate(D, C, mates, mn, replay, [...found]))],
+      ['📢 當場大喊「你是小偷！」', '', () => reveal('shout')],
+      ['👣 自己偷偷跟蹤他', '', () => reveal('follow')],
+      [`👉 說是${mn[0]}拿的`, '', () => vevScene([
+        { text: `${mn[0]}：「我、我沒有……嗚嗚……」${mn[0]}哭了。沒有證據就說別人是小偷，會讓人好難過。`, draw: (g, W, H, t) => { spyClass(g, W, H, t); try { vevNb(g, mates[0], 220, 204, 1.4, { cry: true }); } catch (e) {} copDrawKid(g, 130, 206, 1.05, t, false, 1, 'worried'); } },
+        { text: `${charName()}：「對不起，我不應該亂說。」${mn[0]}：「沒關係……我們一起找真正的小偷！」`, draw: (g, W, H, t) => { spyClass(g, W, H, t); try { vevNb(g, mates[0], 220, 204, 1.4, { happy: true }); } catch (e) {} copDrawKid(g, 130, 206, 1.05, t, false, 1, 'joy'); } },
+        { text: '💡 沒有證據的時候，不要隨便說別人是小偷。先多找線索，再告訴老師！', noBook: true, draw: (g, W, H, t) => spyClass(g, W, H, t) }
+      ], () => spyInvestigate(D, C, mates, mn, replay, [...found]))]
+    ]);
+  }
+  function reveal(kind) {
+    done = true; closeGameWindow(); $('#modal').hidden = true;
+    const S = spyState(), first = !replay && kind === 'best' && S.paid !== today();
+    const pre = kind === 'shout' ? [{ text: `${charName()}大喊：「${D.short}，你是小偷！」${D.short}嚇一跳，抱著書包往窗戶衝出去！`, draw: (g, W, H, t) => { spyClass(g, W, H, t); spyDraw(g, 120 + t * 80, 200 - Math.abs(Math.sin(t * 10)) * 10, 1.3, D, C, { tail: true, scared: true, t }); copDrawKid(g, 280, 206, 1.05, t, false, -1, 'angry'); } },
+        { text: '還好狗狗警官剛好在學校門口巡邏，一把就抓住了！不過全班都嚇了一大跳……', draw: (g, W, H, t) => { vevBg(g, W, H, 'yard', t); try { vevNb(g, HOSTS.police, 200, 200, 1.5, {}); } catch (e) {} spyDraw(g, 140, 204, 1.3, D, C, { tail: true, scared: true, t }); } }]
+      : kind === 'follow' ? [{ text: `${charName()}偷偷跟在${D.short}後面……貓頭鷹老師：「等一下！一個人跟蹤可能是壞人的人很危險，要先找大人！」`, draw: (g, W, H, t) => { spyClass(g, W, H, t); try { vevNb(g, HOSTS.teacher, 270, 200, 1.4, {}); } catch (e) {} copDrawKid(g, 150, 206, 1.05, t, false, 1, 'worried'); } },
+        { text: '老師帶著狗狗警官一起來……', draw: (g, W, H, t) => { spyClass(g, W, H, t); try { vevNb(g, HOSTS.teacher, 250, 200, 1.3, {}); vevNb(g, HOSTS.police, 310, 202, 1.3, {}); } catch (e) {} copDrawKid(g, 150, 206, 1.05, t, false, 1, 'joy'); } }]
+      : [{ text: `${charName()}悄悄跟貓頭鷹老師說了發現的線索。老師點點頭：「你好細心！老師請警官一起來。」`, draw: (g, W, H, t) => { spyClass(g, W, H, t); try { vevNb(g, HOSTS.teacher, 240, 200, 1.4, { happy: true }); } catch (e) {} copDrawKid(g, 150, 206, 1.05, t, false, 1, 'joy'); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💬', 190, 130); } },
+        { text: `貓頭鷹老師：「${D.short}同學，可以請你把口袋和書包打開嗎？」`, draw: (g, W, H, t) => { spyClass(g, W, H, t); try { vevNb(g, HOSTS.teacher, 270, 200, 1.3, {}); vevNb(g, HOSTS.police, 320, 202, 1.2, {}); } catch (e) {} spyDraw(g, 170, 204, 1.3, D, C, { tail: true, scared: true, t }); } }];
+    const boom = { text: `碰！💨 一陣煙……${D.short}的變裝掉下來了——原來是${C.name}！`, big: true, music: 'hero', shake: 1, draw: (g, W, H, t) => { spyClass(g, W, H, t); if (t < .8) { spyDraw(g, 180, 204, 1.4, D, C, { tail: true, scared: true, t }); g.fillStyle = `rgba(230,230,235,${Math.min(1, t * 1.6)})`; for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(180 + Math.cos(i) * 30 * t, 170 + Math.sin(i * 1.7) * 26 * t, 22 + t * 12, 0, 7); g.fill(); } } else { C.draw(g, 180, 204, 1.4, { scared: true, t }); g.fillStyle = `rgba(230,230,235,${Math.max(0, 1 - (t - .8) * 1.5)})`; for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(180 + Math.cos(i) * 40, 170 + Math.sin(i * 1.7) * 34, 30, 0, 7); g.fill(); } g.font = '20px sans-serif'; g.textAlign = 'center'; SPY_LOST.forEach((e, i) => g.fillText(e, 120 + i * 40, 120 - Math.abs(Math.sin(t * 4 + i)) * 10)); } } };
+    const end = { text: `${C.name}：「嗚……被小偵探發現了${C.voice}」狗狗警官把${C.name}帶走，大家的東西都還回來了！\n${mates.map(m => m.short || m.name).join('和')}：「謝謝${charName()}！」${first ? '　💰 +200' : ''}`, draw: (g, W, H, t) => { spyClass(g, W, H, t); try { vevNb(g, HOSTS.police, 300, 202, 1.3, {}); } catch (e) {} C.draw(g, 250, 206, 1.1, { sad: true, t }); mates.forEach((m, i) => { try { vevNb(g, m, 60 + i * 55, 204, 1.1, { happy: true }); } catch (e) {} }); copDrawKid(g, 175, 208, 1.05, t, false, 1, 'joy'); } };
+    const lesson = { text: kind === 'best' ? '💡 發現奇怪的事，先告訴老師或大人，讓大人一起處理，最安全！' : kind === 'shout' ? '💡 當場大喊會讓壞人逃跑，也會嚇到大家。下次先偷偷告訴老師喔！' : '💡 不要自己跟蹤可能是壞人的人，一定要先找大人！', noBook: true, draw: (g, W, H, t) => { spyClass(g, W, H, t); copDrawKid(g, 180, 208, 1.1, t, false, 1, 'joy'); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText(kind === 'best' ? '🌟' : '🤔', 240, 140); } };
+    vevScene(pre.concat([boom, end, lesson]), () => {
+      S.n = (S.n || 0) + 1; if (first) { S.paid = today(); addBells(200); refreshTop(); } saveGame(); Sound.play('fanfare'); try { kidMoodUp(6); } catch (e) {}
+      gamePicker('🕵️ 小偵探破案了！', `一共破案 ${S.n} 次${kind === 'best' ? '　🌟 最好的做法！' : '　下次試試「先偷偷告訴老師」'}`, [['🔎 玩「誰是變裝怪盜？」', '從一排同學裡找出破綻', () => openSpyFind()], ['🔁 再玩一次', '換一個變裝', () => spyEvent(true)], ['👋 好了', '', () => {}]]);
+    });
+  }
+}
+function spyOnArrive(place) {   // 🏫 到學校：一天最多一次、三分之一的機會，先問要不要看
+  if (place !== 'school' || G.guide !== 'done' || (navigator.webdriver && !window.SPY_AUTO)) return; const S = spyState(); if (S.d === today() || Math.random() > .34) return;
+  setTimeout(() => { if (!G.away || G.away.place !== 'school' || !$('#modal').hidden || document.getElementById('vevScene') || resting) return; S.d = today(); saveGame();
+    gamePicker('🏫 今天班上來了一位轉學生……', '好像有點怪怪的？', [['▶️ 看看會發生什麼', '當小偵探', () => spyEvent(false)], ['⏭️ 下次再說', '', () => {}]]); }, 5000);
+}
+const SPY_FIND_LEVELS = [{ name: '🔍 很明顯', sub: '6 位同學', n: 6, k: 1.25, mul: 1 }, { name: '🕵️ 仔細看', sub: '8 位同學，破綻比較小', n: 8, k: .8, mul: 2 }];
+function openSpyFind() {
+  const w = openGameWindow('🔎 誰是變裝怪盜？', '有一位同學是怪盜變裝的！看仔細：露出來的尾巴、口袋裡的黑眼罩、帽子下面的尖耳朵……點出那一位！一共 5 回合。');
+  pickLevelRow(w, SPY_FIND_LEVELS, L => L.sub, L => playSpyFind(w, L));
+}
+function playSpyFind(w, L) {
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const { cv, g, W, H, pos } = beaverCanvas(w, 300), n0 = gameInputMark(); let round = 0, ok = 0, miss = 0, kids = [], bad = 0, tell = 'tail', D = null, C = null, t = 0, last = performance.now(), raf = 0, ended = false, flash = 0, flashOk = false;
+  const cols = L.n === 6 ? 3 : 4, cw = W / cols, rh = 120;
+  const next = () => { round++; if (round > 5) return finish(); const pool = NEIGHBORS.filter(n => n && n.id !== 'qiqi').sort(() => Math.random() - .5); kids = Array.from({ length: L.n }, (_, i) => pool[i % pool.length]); bad = Math.floor(Math.random() * L.n); D = SPY_DISGUISES[Math.floor(Math.random() * SPY_DISGUISES.length)]; C = SPY_CULPRITS[Math.floor(Math.random() * SPY_CULPRITS.length)]; tell = ['tail', 'mask', 'ears'][Math.floor(Math.random() * 3)]; w.status.textContent = `第 ${round} / 5 回合：誰是變裝怪盜？　✅ ${ok}`; };
+  const at = i => [cw * (i % cols) + cw / 2, 120 + Math.floor(i / cols) * rh];
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); if (ended || flash > 0) return; const [x, y] = pos(e); let hit = -1; for (let i = 0; i < L.n; i++) { const [kx, ky] = at(i); if (Math.abs(x - kx) < cw / 2 - 2 && y > ky - 80 && y < ky + 20) hit = i; } if (hit < 0) return;
+    if (hit === bad) { ok++; flashOk = true; flash = 1.1; Sound.play('coin'); setTimeout(next, 1100); } else { miss++; flashOk = false; flash = .7; Sound.play('miss'); w.status.textContent = `不是他喔～再看清楚！　第 ${round} / 5 回合`; } });
+  gameCleanup = () => { ended = true; cancelAnimationFrame(raf); };
+  function finish() { if (ended) return; ended = true; const bells = payReward(w, gameIdlePay(n0, (ok * 12 + (miss === 0 ? 20 : 0)) * L.mul, ok > 0)); w.status.textContent = `🕵️ 找到 ${ok} 個變裝怪盜！${miss === 0 ? '🌟 一次都沒點錯，好厲害的偵探！' : `（點錯 ${miss} 次）`}　💰 +${fmt(bells)}`; Sound.play('fanfare'); gameButtons(w, openSpyFind); playSpyFind.test && (playSpyFind.test.done = true); }
+  const draw = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt; flash = Math.max(0, flash - dt);
+    spyClass(g, W, H, t);
+    if (round > 0 && round <= 5) for (let i = 0; i < L.n; i++) { const [x, y] = at(i), k = L.n === 6 ? 1.45 : 1.2; if (i === bad) { if (flash > 0 && flashOk) { C.draw(g, x, y, k, { scared: true, t }); g.font = '18px sans-serif'; g.textAlign = 'center'; g.fillText('💨', x + 16, y - 40); } else spyDraw(g, x, y, k, D, C, { tail: tell === 'tail', tk: L.k, mask: tell === 'mask', mk: L.k, ears: tell === 'ears', ek: L.k, t }); }
+      else { try { vevNb(g, kids[i], x, y, k, {}); } catch (e) {} } }
+    if (flash > 0) { g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#fff'; const tx = flashOk ? `找到了！是${C.name}！` : '不是他～'; g.strokeText(tx, W / 2, H - 14); g.fillStyle = flashOk ? '#5aae7a' : '#e8505b'; g.fillText(tx, W / 2, H - 14); }
+  };
+  raf = requestAnimationFrame(draw); leaveButton(w); next();
+  playSpyFind.test = { get bad() { return bad; }, get round() { return round; }, get ok() { return ok; }, at, cv, pos, done: false, tap: i => { const [x, y] = at(i); const r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x * r.width / W, clientY: r.top + (y - 30) * r.height / H, bubbles: true })); } };
+}
+
 /* ===== 🏃 操場賽跑 =====
    照片參考：學校操場的藍色跑道（深藍、淺藍交錯，白線分道）。
    一直點「跑！」就會往前跑，跟熊熊阿布、兔兔米米、狐狸露露比賽。
@@ -35183,7 +35320,7 @@ const AWAY_GAMES = [
   ['🕹️', '打地鼠', 'uncle', () => openMoleGame()], ['🏎️', '賽車', 'uncle', () => openKart()], ['🖥️', '打磚塊', 'uncle', () => openBrickGame()],
   ['🐮', '照顧小牛小羊', 'grandma', () => openFarmGame()],
   ['📝', '小考', 'school', () => openQuizGame()], ['📚', '期末複習', 'school', () => openReview()], ['🧯', '安全小劇場', 'firestation', () => openSafeMenu()], ['🔤', '注音小遊戲', 'school', () => openZhuyinGame()], ['🏃', '跑步大會', 'school', () => openRunMeet()], ['🏃‍♀️', '大隊接力', 'school', () => openRelay()],
-  ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['🌳', '爬樹比賽', 'park', () => openTreeClimb()], ['🥕', '保護小菜園', 'grandma', () => openGardenGuard()], ['🌷', '花卉比賽', 'park', () => openFlowerShow()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
+  ['🎤', '卡拉OK小舞台', 'park', () => openKaraoke()], ['🎣', '釣魚', 'park', () => openFishing()], ['🌳', '爬樹比賽', 'park', () => openTreeClimb()], ['🥕', '保護小菜園', 'grandma', () => openGardenGuard()], ['🔎', '誰是變裝怪盜', 'school', () => openSpyFind()], ['🕵️', '神秘轉學生', 'school', () => spyEvent(true)], ['🌷', '花卉比賽', 'park', () => openFlowerShow()], ['📷', '拍蝴蝶', 'park', () => openButterflyGame()],
   ['🔎', '幫忙找書', 'library', () => openShelfGame()],
   ['🚓', '一起抓小偷', 'police', () => openCopChase()], ['🛣️', '高速公路追小偷', 'police', () => openHighwayChase()], ['🔍', '小偵探破案', 'police', () => openDetective()], ['🛏️', '病房照顧', 'hospital', () => openWard()], ['👶', '新生兒室小護士', 'hospital', () => openNursery()],
   ['✈️', '搭飛機旅行', 'airport', () => openAirTravel()], ['🛩️', '開飛機', 'airport', () => openPlaneGame()], ['🧳', '行李安檢', 'airport', () => openSecurity()], ['🗼', '塔台指揮', 'airport', () => openTower()], ['🥤', '空服員送餐', 'airport', () => openMeal()],
@@ -35218,7 +35355,7 @@ const QG_CATS = [['mine', '⭐', '我的'], ['duo', '👭', '姊妹一起玩'], 
 const QG_CAT_OF = {
   move: ['爬樹比賽', '大隊接力', '打雪仗', '彈弓丟蘋果', '水槍射泡泡', '彈珠台', '踢板', '跟著做動作', '節奏跆拳道', '對打（練習／比賽）', '水槍大戰', '打地鼠', '賽車', '打磚塊', '跑步大會', '籃球比賽', '投籃機', '躲避球', '桌球', '跑步機', '舉啞鈴', '飛輪', '跳箱', '瑜珈', '賽車場比賽', '世界闖關', '圓圓接水果', '撈金魚', '釣魚', '拍蝴蝶', '開飛機', '潛水撿寶', '跳水'],
   study: ['期末複習', '小考', '注音小遊戲', '小一國字', '小一英文', '字母找找看', '英文單字', '安全小劇場'],   // 家長 12/10：學習的遊戲集中在「📚 學習」，動動腦留給益智遊戲
-  brain: ['保護小菜園', '翻牌配對', '杯子躲貓貓', '拼圖', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
+  brain: ['誰是變裝怪盜', '神秘轉學生', '保護小菜園', '翻牌配對', '杯子躲貓貓', '拼圖', '幫忙找書', '小偵探破案', '收銀台找錢', '寵物捉迷藏', '行李安檢', '塔台指揮'],
   care: ['拔搖搖牙', '花卉比賽', '寵物收集模擬器', '寵物運動會', '照顧小牛小羊', '病房照顧', '新生兒室小護士', '小醫生', '救援任務'],
   work: ['一起抓小偷', '高速公路追小偷', '滅火任務', '空服員送餐', '餐廳打工', '甜點店大亨', '銀行存錢', '洗車'],
   make: ['換裝走秀', '烤餅乾', '疊疊鬆餅', '卡拉OK小舞台', '改裝我的車', '新家大採購（姊姊）', '新家大採購（小一）', '看房子・買房子', '故事扮演'],
