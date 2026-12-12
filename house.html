@@ -46862,10 +46862,14 @@ setInterval(alarmTick, 10000);
    G.phone.vm = { id, text, at: 什麼時候回電（毫秒） } */
 const VM_PRESETS = ['我好想你喔！', '有空打給我喔！', '我今天好開心！', '我想跟你說一件事！'];
 function phoneNoAnswer(id) { const P = phonePerson(id); if (!P || P.group || phoneHere(id)) return false; if (phoneNoAnswer.force != null) return phoneNoAnswer.force; if (phResting(id)) return true; return Math.random() < .33; }
-function phoneVmLeave(id, text) { const ph = phoneState(); text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!text) return false; ph.vm = { id, text, at: Date.now() + 60000 + Math.random() * 60000 }; phoneAdd(id, 1, `📼 留言：${text}`); saveGame(); return true; }
+function phoneVmLeave(id, text) { const ph = phoneState(); text = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!text) return false; ph.vm = { id, text, at: Date.now() + 20000 + Math.random() * 20000 }; phoneAdd(id, 1, `📼 留言：${text}`); saveGame(); return true; }   // 家長 12/12：留言等太久了，改成 20～40 秒就回
 function phoneVmTick() {
-  try { const ph = G.phone; if (!ph || !ph.vm || Date.now() < ph.vm.at || G.guide !== 'done') return; if (!$('#modal').hidden || document.getElementById('phoneWrap') || document.getElementById('vevScene') || document.getElementById('alarmRing')) return;
-    const v = ph.vm; ph.vm = null; saveGame(); if (!phonePerson(v.id)) return; phoneRing(v.id, { vm: v.text }); } catch (e) {}
+  try { const ph = G.phone; if (!ph || !ph.vm || Date.now() < ph.vm.at || G.guide !== 'done') return; const v = ph.vm, P = phonePerson(v.id); if (!P) { ph.vm = null; saveGame(); return; }
+    const textBack = () => { ph.vm = null; let r = ''; try { r = phoneTypeReply(P, v.text).text; } catch (e) {} phoneAdd(v.id, 0, phoneFill(`📼 聽到你的留言了！${r ? r : '謝謝你打給我！'}`, P)); saveGame(); try { phoneBadge(); } catch (e) {} };
+    if (document.getElementById('phoneWrap')) {   // 📱 她還在手機裡等：直接在聊天裡回（家長 12/12：留言了卻一直沒回）
+      textBack(); if (openPhoneThread.cur === v.id && document.querySelector('#phoneWrap .ph-foot')) { try { openPhoneThread(v.id); } catch (e) {} } else toast(`📼 ${P.name}回你的留言了！`); Sound.play('pop'); return; }
+    if (!$('#modal').hidden || document.getElementById('vevScene') || document.getElementById('alarmRing')) { if (Date.now() > v.at + 180000) { textBack(); toast(`📼 ${P.name}回你的留言了！打開手機看看～`); } return; }   // 在玩別的：太久就改傳訊息
+    ph.vm = null; saveGame(); phoneRing(v.id, { vm: v.text }); } catch (e) {}
 }
 setInterval(phoneVmTick, 5000);
 /* ===== 📔 日記（家長 12/06）=====
@@ -47270,6 +47274,7 @@ const PH_QA = [
   [/你(寫完)?功課|你的作業/, ['寫完了！今天有好多生字……你呢？']],
   [/(給|送|借)我錢|給我零用錢/, ['我只有三個銅板啦～玩小遊戲可以賺零用錢喔！每天第一場還雙倍！']],
   [/送我禮物|給我禮物|我要禮物/, ['好呀！送你一個大大的抱抱～🤗 真的禮物要等你生日喔！']],
+  [/想跟你說一件事|我有事要跟你說|跟你說一個祕密|跟你說喔|我跟你說/, ['什麼事呀？{誰}在聽～慢慢說！', '嗯嗯，你說～我在聽！', '是什麼祕密？好好奇喔！']],
   [/^(你在嗎|在不在|有人嗎|哈囉？|喂)/, ['在呀！我一直都在～', '在這裡！怎麼了？']],
   [/你去哪|怎麼不回|為什麼不回/, ['我剛剛去喝水了～現在回來了！']],
   [/你睡著了|你在睡覺嗎/, ['沒有呀！我眼睛睜得大大的～👀']],
@@ -47606,7 +47611,7 @@ function openPhoneThread(id) {
       const sendStk = e2 => { say(1, e2); Sound.play('pop'); phStkFly(e2); const th = phoneState().th[id] || [], lastMine = th.filter(m => m[0] === 1).slice(-3).filter(m => m[1] === '❤️' || m[1] === '🥰').length;
         const adult = !!(P && (P.id === 'mom' || P.id === 'dad' || P.id === 'grandma' || P.id === 'uncle')), L = (PH_STK_SAY[e2] || [[...PH_STK_REPLY], [...PH_STK_REPLY]])[adult ? 0 : 1];
         typing(() => { if (lastMine >= 3 && (e2 === '❤️' || e2 === '🥰')) { say(0, '❤️❤️❤️ 愛心滿滿！收到你的愛了！'); try { bondChat(id, '傳愛心'); } catch (e) {} return; }
-          say(0, L[Math.floor(Math.random() * L.length)]); if (Math.random() < .4) setTimeout(() => { const back = { '😢': '🤗', '😡': '🤗', '😱': '🤗', '😴': '😴', '❤️': '❤️', '🥰': '🥰', '🎉': '🎉', '👋': '👋', '💪': '💪' }[e2] || PH_STK[Math.floor(Math.random() * 6)]; say(0, back); phStkFly(back); }, 900); }); };
+          say(0, L[Math.floor(Math.random() * L.length)]); if (Math.random() < .4) setTimeout(() => { const back = { '😢': '🤗', '😡': '🤗', '😱': '🤗', '😴': '😴', '❤️': '❤️', '🥰': '🥰', '🎉': '🎉', '👋': '👋', '💪': '💪' }[e2] || ['😆', '👍', '❤️', '🎉', '🥰'][Math.floor(Math.random() * 5)]; say(0, back); phStkFly(back); }, 900); }); };   // 回的貼圖只挑開心的（家長 12/12：傳愛心卻回哭臉）
       fill(); foot.appendChild(stk); } };
   drawFoot();
   openPhoneThread.test = { id, drawFoot, foot, body, pend: () => phPend[id], sendText };
