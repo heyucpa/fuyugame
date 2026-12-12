@@ -74,6 +74,7 @@
 @media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) { .fox-chip { top: 164px !important; } .help-chip { top: 128px; left: auto; right: 10px; transform: none; animation: none; font-size: 13px; padding: 4px 10px; } }
 .brand { position: relative; }
 .praise-badge { position: absolute; left: 14px; top: 14px; width: 20px; height: 20px; padding: 0; border: 1.5px solid #f0c040; border-radius: 50%; background: #fff; font-size: 11px; line-height: 17px; text-align: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.2); }   /* 🏅 爸爸媽媽送鼓勵：貼在 🏡 右下角，不佔位置 */
+@media (pointer: coarse) { .stats .pill { min-height: 36px; } #pcToggle { min-width: 34px; min-height: 34px; font-size: 18px; } }   /* 👆 iPad：手指好按（家長 12/12 全面檢查） */
 </style></head><body>
 <style>
 :root {
@@ -6484,6 +6485,7 @@ const NEWS = [
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
     ['🎬', '手機相機可以錄影了！自拍選「💃 跳舞」，錄 5 秒的跳舞影片，放在相簿最上面'],
+    ['📖', '手機多了「📖 成長」：玩了幾天、去過哪裡、寵物、獎盃紀念品、節日回憶、掉了幾顆牙……都記在這本成長紀錄裡'],
     ['🛒', '扮家家酒多了新故事：去超市照清單買菜、付錢找零錢，回家煮晚餐；還有全家做早餐、一起做家事'],
     ['🙋', '期末複習變成「幫朋友解題」：朋友說「這題我不會，你可以教我嗎？」，你就是小老師！'],
     ['💭', '朋友會記得你說過的事！說「我在學畫畫」，過一陣子朋友會問你學得怎麼樣；早上、晚上、冬天夏天朋友說的話也不一樣'],
@@ -8546,6 +8548,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.festLog != null && !(Array.isArray(out.festLog) && out.festLog.length <= 60 && out.festLog.every(x => Array.isArray(x) && Number.isInteger(x[0]) && typeof x[1] === 'string' && x[1].length <= 20))) delete out.festLog;   // 📖 節日回憶
   if (out.phMem != null) { const M = out.phMem; if (!isObj(M) || Object.keys(M).length > 30 || !Object.values(M).every(L => Array.isArray(L) && L.length <= 5 && L.every(x => Array.isArray(x) && typeof x[0] === 'string' && x[0].length <= 6 && typeof x[1] === 'string' && x[1].length <= 12 && Number.isFinite(x[2])))) delete out.phMem; }   // 💭 朋友記得的事
   if (out.grpMem != null && !(Array.isArray(out.grpMem) && out.grpMem.length <= 6 && out.grpMem.every(x => ['abu', 'mimi', 'lulu', 'qiqi', 'meme', 'wangwang'].includes(x)))) delete out.grpMem;   // 👥 群組成員
   if (out.phCfg != null && !(isObj(out.phCfg) && (out.phCfg.calls == null || ['many', 'normal', 'few', 'none'].includes(out.phCfg.calls)) && (out.phCfg.quiet == null || (typeof out.phCfg.quiet === 'string' && out.phCfg.quiet.length <= 12)))) delete out.phCfg;   // 📞 來電設定
@@ -23854,7 +23857,7 @@ function playMorningOpen() {
   vevScene(frames, () => {}); playMorningOpen.test = { w, hi };
 }
 function playHolidayOpen() {
-  const H0 = openHolidayToday(); if (!H0) return; openState().h = today(); openState().m = today(); saveGame();
+  const H0 = openHolidayToday(); if (!H0) return; openState().h = today(); openState().m = today(); saveGame(); festMark(FEST_OPEN_NAME[H0.id] || '🎉 節日');
   const nm = charName(), sp = (g, W, H, t, n) => { for (let i = 0; i < n; i++) { const a = t * 2 + i * 1.3, r = 30 + (t * 60 + i * 17) % 70; g.fillStyle = ['#ff6b8a', '#ffd84a', '#6fb7e8', '#9be36b', '#e0c8ff'][i % 5]; g.beginPath(); g.arc(W / 2 + Math.cos(a) * r * 2, 80 + Math.sin(a) * r * .8, 3, 0, 7); g.fill(); } };
   let frames = [];
   if (H0.id === 'xmas') frames = [
@@ -25744,10 +25747,10 @@ function playQuiz(w, L) {
    G.review = { wrong: { 題目代號: 還要答對幾次 }, best: { 單元: 最好答對幾題 } } */
 const REVIEW_N = 10;
 function rvChart(c) {   // 📈 折線圖：小小的 SVG，格線、點、數字
-  const W = 320, H = 170, L = 34, B = 26, T = 18, mx = Math.max(...c.vals), mn = Math.min(...c.vals), lo = Math.max(0, Math.floor((mn - (mx - mn) * .25) / 10) * 10), hi = Math.ceil((mx + (mx - mn) * .15 + 1) / 10) * 10;
+  const W = 320, H = 170, L = 34, B = 26, T = 18, mx = Math.max(...c.vals), mn = Math.min(...c.vals), raw = Math.max(1, (mx - Math.max(0, mn - (mx - mn) * .25)) / 4), p10 = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(f => f * p10).find(v => v >= raw) || 10 * p10, lo = Math.max(0, Math.floor((mn - (mx - mn) * .25) / step) * step), hi = lo + step * Math.max(4, Math.ceil((mx * 1.08 - lo) / step));   // 刻度用整齊的數字（0、250、500…）
   const x = i => L + 12 + i * (W - L - 24) / (c.vals.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1));
   let g = `<text x="${W / 2}" y="12" text-anchor="middle" font-size="12" font-weight="700" fill="#4a3b2a">${c.title}（${c.unit}）</text>`;
-  for (let k = 0; k <= 4; k++) { const v = Math.round(lo + (hi - lo) * k / 4), yy = y(v); g += `<line x1="${L}" x2="${W - 6}" y1="${yy}" y2="${yy}" stroke="#e8dcc8"/><text x="${L - 4}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#8a7a6a">${v}</text>`; }
+  for (let v = lo; v <= hi + 1e-9; v += step) { const yy = y(v); g += `<line x1="${L}" x2="${W - 6}" y1="${yy}" y2="${yy}" stroke="#e8dcc8"/><text x="${L - 4}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#8a7a6a">${v}</text>`; }
   g += `<polyline fill="none" stroke="#e8505b" stroke-width="2.5" points="${c.vals.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>`;
   c.vals.forEach((v, i) => { g += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#e8505b"/><text x="${x(i)}" y="${y(v) - 8}" text-anchor="middle" font-size="10" font-weight="700" fill="#4a3b2a">${v}</text><text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="#4a3b2a">${c.labels[i]}</text>`; });
   const d = el('div', 'rv-chart'); d.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:360px">${g}</svg>`; return d;
@@ -35549,6 +35552,7 @@ function allQuickGames() {
 }
 function gameRecord(id) { if (!id) return; const r = (Array.isArray(G.recentGames) ? G.recentGames : []).filter(x => x !== id); r.unshift(id); G.recentGames = r.slice(0, 8); }
 function quickPlay(g) {
+  try { if (qgCat(g) === 'fest') festMark(`${g.icon} ${g.name}`); } catch (e) {}   // 📖 節日回憶
   $('#modal').hidden = true; gameRecord(g.id); saveGame(); Sound.play('click');
   if (!g.where || (G.away && G.away.place === g.where)) { if (isl && g.where) closeIsland(); g.go(); return; }
   const place = g.where, t0 = Date.now();
@@ -43800,7 +43804,7 @@ function openDongzhi() {
 function dzShare(w) {
   const who = [['👩 媽媽', 'mom'], ['👨 爸爸', 'dad'], ['🐐 阿婆', 'grandma'], ['👫 好朋友', 'friend']];
   gamePicker('🥣 湯圓煮好了！要先端給誰吃？', '熱熱的，小心燙喔～', who.map(([l, k]) => [l, '', () => {
-    const S = dzState(), y = new Date().getFullYear(), first = S.y !== y; S.y = y; let pay = 0; if (first) { pay = 300; addBells(pay); } saveGame(); refreshTop();
+    festMark('🥣 冬至搓湯圓'); const S = dzState(), y = new Date().getFullYear(), first = S.y !== y; S.y = y; let pay = 0; if (first) { pay = 300; addBells(pay); } saveGame(); refreshTop();
     const nm = charName(), fr = NEIGHBORS.filter(Boolean)[0], line = { mom: `媽媽：「哇，${nm}自己搓的湯圓！好甜好好吃，謝謝你～」`, dad: `爸爸：「紅的白的都好圓喔！爸爸吃了也長大一歲了，哈哈！」`, grandma: `阿婆：「乖孫搓得比阿婆還圓！呵呵，阿婆好開心～」`, friend: `${fr ? fr.short : '朋友'}：「好好吃！我們家今天也吃湯圓喔！冬至快樂！」` }[k];
     vevScene([{ text: `${line}${pay ? `　💰 +${pay}` : ''}`, big: true, music: 'party', draw: (g, W, H, t) => { praiseRoomBg(g, W, H, false); copDrawKid(g, 120, 206, 1.1, t, false, 1, 'joy');
         try { if (k === 'mom' || k === 'dad') praiseParent(g, PARENTS[k === 'mom' ? 0 : 1], 250, 206, 1.25, t); else vevNb(g, k === 'grandma' ? HOSTS.grandma : fr, 250, 206, 1.6, { happy: true }); } catch (e) {}
@@ -47829,13 +47833,34 @@ function phSettingsBox(sc) {
   q.onclick = () => { if (phQuiet()) { delete C.quiet; toast('💬 好，大家又可以找你聊天了！'); } else { C.quiet = today(); toast('🔕 好～今天大家都不會傳訊息、打電話來，明天再聊！'); } saveGame(); Sound.play('click'); openPhone(); };
   box.append(r1, q); sc.appendChild(box);
 }
+
+/* 📖 成長紀錄冊（家長 12/12，其他 AI 的建議）：把散在各處的紀錄集中在一本——玩了幾天、去過哪裡、寵物、獎盃紀念品、節日回憶、
+   掉了幾顆牙、破了幾個案、扮家家酒相簿、照片和影片。節日回憶 G.festLog = [[年, 名字]]（玩過節日活動就記一筆，最多 60 筆） */
+function festMark(name) { try { const y = new Date().getFullYear(), L = Array.isArray(G.festLog) ? G.festLog : []; if (L.some(x => x[0] === y && x[1] === name)) return; L.push([y, String(name).slice(0, 20)]); G.festLog = L.slice(-60); saveGame(); } catch (e) {} }
+const FEST_OPEN_NAME = { xmas: '🎄 聖誕節', newyear: '🎆 新年', lunar: '🧧 過年', bday: '🎂 家人生日' };
+function openPhoneGrow() {
+  const sc = phoneShell(); phoneTop(sc, '📖 我的成長紀錄', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body);
+  const card = (ic, title, lines) => { const c = el('div', ''); c.style.cssText = 'background:#fff;border-radius:14px;padding:8px 10px;margin:6px 2px;box-shadow:0 1px 3px rgba(0,0,0,.08)'; c.appendChild(el('div', '', `${ic} ${title}`)).style.cssText = 'font-weight:900;color:#4a3b2a;margin-bottom:2px'; (Array.isArray(lines) ? lines : [lines]).forEach(t => { c.appendChild(el('div', '', t)).style.cssText = 'font-size:13px;color:#5a4a3a;margin:1px 0'; }); body.appendChild(c); return c; };
+  const nm = charName();
+  body.appendChild(el('div', '', `🌱 ${nm}在小島上的成長紀錄`)).style.cssText = 'text-align:center;font-weight:900;font-size:17px;color:#5aae7a;margin:6px 0';
+  try { const L = playLogAll(), ds = Object.keys(L).sort(), mins = Math.round(ds.reduce((a, k) => a + (L[k].s || 0), 0) / 60); card('📅', '一起玩的日子', ds.length ? [`一共 ${ds.length} 天，最早是 ${ds[0]}`, `加起來玩了大約 ${mins} 分鐘`] : ['今天是第一天！']); } catch (e) {}
+  try { const P = (G.pets || []).filter(Boolean); card('🐾', `我的寵物（${P.length} 隻）`, P.length ? [P.map(p => `${p.stage === 'egg' ? '🥚' : '🐾'} ${petNameOf(p)}`).join('、')] : ['還沒有寵物']); } catch (e) {}
+  try { const V = Object.keys(G.visitAt || {}).filter(k => PLACES[k]); card('🗺️', `去過的地方（${V.length} 個）`, V.length ? [V.map(k => `${PLACES[k].emoji || '📍'}${PLACES[k].name}`).join('、')] : ['還沒出門過，出去走走吧！']); } catch (e) {}
+  try { const ids = new Set(); Object.keys(G.inv || {}).forEach(k => { if ((G.inv[k] || 0) > 0) ids.add(k); }); (G.rooms || []).forEach(r => (r.items || []).forEach(it => it && ids.add(it.id))); const T = [...ids].map(id => FURN_BY_ID[id]).filter(f => f && f.gift);
+    card('🏆', `獎盃和紀念品（${T.length} 個）`, T.length ? [T.map(f => f.name).join('、')] : ['還沒有，參加比賽、破案、過節日就會拿到！']); } catch (e) {}
+  try { const F = Array.isArray(G.festLog) ? G.festLog : []; card('🎉', `節日回憶（${F.length} 個）`, F.length ? F.slice().reverse().slice(0, 12).map(x => `${x[0]}　${x[1]}`) : ['過節的時候玩節日活動，就會記在這裡！']); } catch (e) {}
+  try { const L = []; const T = G.toothEv; if (T && T.n) L.push(`🦷 換牙：掉了 ${T.n} 顆，好勇敢！`); const S = G.spy; if (S && S.n) L.push(`🕵️ 小偵探：破案 ${S.n} 次`); const fs = G.flowerShow; if (fs && fs.wins) L.push(`🌷 花卉比賽第一名 ${fs.wins} 次`); const fd = Object.keys(G.flowerDex || {}).length; if (fd) L.push(`🌸 種出 ${fd} 種花`); const R = G.review && G.review.stat ? Object.values(G.review.stat).reduce((a, v) => a + (v[1] || 0), 0) : 0; if (R) L.push(`📚 幫朋友解了 ${R} 題`);
+    card('⭐', '我做到的事', L.length ? L : ['慢慢來，每一件事都會記在這裡！']); } catch (e) {}
+  try { const L = lifeState(); if (L.log && L.log.length) card('💒', `扮家家酒相簿（${L.log.length} 頁）`, L.log.slice().reverse().slice(0, 6).map(x => `• ${x}`)); } catch (e) {}
+  try { const ph = loadPhotos().length, c = card('📸', '照片和影片', [`照片 ${ph} 張`]); vidAll(V => { if (c.isConnected) c.appendChild(el('div', '', `影片 ${V.length} 支`)).style.cssText = 'font-size:13px;color:#5a4a3a'; }); } catch (e) {}
+}
 function openPhone() {
   const sc = phoneShell(); phoneTop(sc, '📱 我的小手機'); try { tipBanner(sc); } catch (e) {}
   const now = new Date(); sc.appendChild(el('div', '', '')).style.cssText = 'height:0';
   const clock = el('div', ''); clock.style.cssText = 'text-align:center;font:900 34px system-ui,sans-serif;color:#4a3b2a;margin-top:8px;flex:none'; clock.textContent = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`; sc.appendChild(clock);
   const apps = el('div', 'ph-apps');
   [['💬', '聊天', '#8fd19e', () => openPhoneChats(), phoneUnread()], ['📞', '打電話', '#6fb7e8', () => openPhoneDial(), 0], ['📷', '相機', '#3a3240', () => openPhoneCamera(), 0], ['🖼️', '相簿', '#ffd23f', () => openPhoneAlbum(), 0], ['🗺️', '地圖', '#7bd389', () => { closePhone(); if (typeof isl !== 'undefined' && isl) islMapOpen(); else { openIsland(); setTimeout(() => { try { if (isl) islMapOpen(); } catch (e) {} }, 500); } }, 0], ['🎵', '音樂', '#b18cff', () => openPhoneMusic(), 0],
-    ['📰', '新聞', '#ff9f43', () => { closePhone(); openNewsHistory(); }, 0], ['🧮', '計算機', '#8a94a6', () => openPhoneCalc(), 0], ['📚', '故事書', '#b18cff', () => openPhoneBook(), 0], ['📅', '生日', '#ff8fb3', () => openPhoneBday(), 0], ['🔦', '手電筒', '#26232a', () => openPhoneLight(), 0], ['⏰', '鬧鐘', '#e8505b', () => openPhoneAlarm(), 0], ['📔', '日記', '#b18cff', () => openPhoneDiary(), 0], ['📮', '明信片', '#ff9f43', () => openPhonePostcards(), 0], ['📋', '任務', '#3f86c0', () => openPhoneQuests(), 0], ['❤️', '友情', '#ff6b9a', () => openPhoneBond(), 0], ['🔔', '小提醒', '#ffd23f', () => openPhoneTips(), 0], ['💒', '扮家家酒', '#ff8fb3', () => openPhoneLife(), 0], ['🎨', '換手機殼', '#ffb3c7', () => openPhoneSkins(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
+    ['📰', '新聞', '#ff9f43', () => { closePhone(); openNewsHistory(); }, 0], ['🧮', '計算機', '#8a94a6', () => openPhoneCalc(), 0], ['📚', '故事書', '#b18cff', () => openPhoneBook(), 0], ['📅', '生日', '#ff8fb3', () => openPhoneBday(), 0], ['🔦', '手電筒', '#26232a', () => openPhoneLight(), 0], ['⏰', '鬧鐘', '#e8505b', () => openPhoneAlarm(), 0], ['📔', '日記', '#b18cff', () => openPhoneDiary(), 0], ['📮', '明信片', '#ff9f43', () => openPhonePostcards(), 0], ['📋', '任務', '#3f86c0', () => openPhoneQuests(), 0], ['❤️', '友情', '#ff6b9a', () => openPhoneBond(), 0], ['🔔', '小提醒', '#ffd23f', () => openPhoneTips(), 0], ['💒', '扮家家酒', '#ff8fb3', () => openPhoneLife(), 0], ['📖', '成長', '#5aae7a', () => openPhoneGrow(), 0], ['🎨', '換手機殼', '#ffb3c7', () => openPhoneSkins(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
   sc.appendChild(apps);
   const tip = el('div', ''); tip.style.cssText = 'text-align:center;color:#8a7a6a;font-size:13px;padding:4px 16px 10px;flex:none'; tip.textContent = phQuiet() ? '🔕 今天是安靜日，大家都不會來吵你～' : '朋友會傳訊息、打電話給你喔！'; sc.appendChild(tip); phSettingsBox(sc);
   openPhone.test = { open: true };
