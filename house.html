@@ -6484,6 +6484,8 @@ const NEWS = [
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
     ['🎬', '手機相機可以錄影了！自拍選「💃 跳舞」，錄 5 秒的跳舞影片，放在相簿最上面'],
+    ['🛒', '扮家家酒多了新故事：去超市照清單買菜、付錢找零錢，回家煮晚餐；還有全家做早餐、一起做家事'],
+    ['🙋', '期末複習變成「幫朋友解題」：朋友說「這題我不會，你可以教我嗎？」，你就是小老師！'],
     ['💭', '朋友會記得你說過的事！說「我在學畫畫」，過一陣子朋友會問你學得怎麼樣；早上、晚上、冬天夏天朋友說的話也不一樣'],
     ['🔒', '在聊天裡打住址、電話、密碼，朋友會提醒你：這是自己的小祕密，要保護好自己！'],
     ['👥', '好朋友群組可以邀請奇奇、咩咩、旺旺加入了！群組還多了 10 個新故事：祕密基地、藏寶圖、誰吃了蛋糕……'],
@@ -25790,10 +25792,18 @@ function playReview(S, U, opt) {
   const n0 = gameInputMark(); let k = 0, right = 0, locked = false, ended = false, timer = 0; gameCleanup = () => clearTimeout(timer);
   const box = el('div', 'quiz rv'), unitEl = el('div', 'rv-unit'), qEl = el('div', 'rv-q'), row = el('div', 'rv-opts'), why = el('div', 'rv-why'), nx = el('button', 'big', '下一題 →');
   const say = el('button', 'mini rv-say', '🔊 念題目'); say.onclick = () => { try { speakPlain(pool[k].say || pool[k].q); } catch (e) {} };
-  box.append(unitEl, qEl, say, row, why, nx); w.stage.appendChild(box); nx.hidden = true; why.hidden = true;
+  /* 🙋 幫朋友解題（家長 12/12，其他 AI 的建議）：一位朋友說「這題我不會，你可以教我嗎？」，答對他說謝謝，答錯一起看為什麼——是在幫忙，不是在考試 */
+  const pal = NEIGHBORS.filter(n => n && GRP_ALL.includes(n.id))[Math.floor(Math.random() * 6)] || NEIGHBORS.filter(Boolean)[0], palBox = el('div', 'rv-pal'), palSay = el('div', 'rv-pal-say');
+  palBox.style.cssText = 'display:flex;align-items:center;gap:8px;margin:0 0 6px'; palSay.style.cssText = 'flex:1;background:#fff;border-radius:14px;padding:6px 10px;font-weight:800;color:#4a3b2a;font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)';
+  try { const pv = renderNeighborPortrait(pal, 52, 48, false); pv.style.flex = 'none'; palBox.appendChild(pv); } catch (e) {} palBox.appendChild(palSay);
+  const PAL_ASK = ['這題我不會……你可以教我嗎？', '幫幫我！這題要選哪一個？', '你好厲害，這題教我好不好？', '嗯……這題好難，我們一起想！', '老師出的這題，你會嗎？教我～'];
+  const PAL_OK = ['原來是這樣！謝謝你教我！🙏', '哇，我懂了！你是最棒的小老師！', '對耶！謝謝你～我記住了！', '你好聰明喔！我學會了！'];
+  const PAL_NO = ['嗯……我們一起看看為什麼吧！', '沒關係！一起看答案，下次我們都會了！', '好難喔～原來答案是這個，我們都學到了！'];
+  const palLine = a => `${pal.short}：${a[Math.floor(Math.random() * a.length)]}`;
+  box.append(palBox, unitEl, qEl, say, row, why, nx); w.stage.appendChild(box); nx.hidden = true; why.hidden = true;
   const show = () => {
     const q = pool[k]; locked = false; why.hidden = true; nx.hidden = true;
-    unitEl.textContent = `第 ${k + 1} / ${pool.length} 題　${q.unit || ''}`; qEl.textContent = q.q; { const oc = box.querySelector('.rv-chart'); if (oc) oc.remove(); if (q.chart) box.insertBefore(rvChart(q.chart), say); } say.hidden = !(S ? S.speak : q.id.startsWith('zh1'));
+    palSay.textContent = palLine(PAL_ASK); unitEl.textContent = `第 ${k + 1} / ${pool.length} 題　${q.unit || ''}`; qEl.textContent = q.q; { const oc = box.querySelector('.rv-chart'); if (oc) oc.remove(); if (q.chart) box.insertBefore(rvChart(q.chart), say); } say.hidden = !(S ? S.speak : q.id.startsWith('zh1'));
     row.innerHTML = ''; const ans = q.o[0];
     rvShuffle(q.o).forEach(o => { const b = el('button', 'rv-o', o); b.onclick = () => choose(o, b, ans); row.appendChild(b); });
     w.status.textContent = `答對 ${right} 題`;
@@ -25807,7 +25817,7 @@ function playReview(S, U, opt) {
     if (ok) { right++; Sound.play('coin'); if (R.wrong[q.id] != null && !q.gen) { R.wrong[q.id]--; if (R.wrong[q.id] <= 0) delete R.wrong[q.id]; } }
     else { Sound.play('bad'); if (!q.gen) { R.wrong[q.id] = 2; const ks = Object.keys(R.wrong); if (ks.length > 80) delete R.wrong[ks[0]]; } }
     if (opt.lock && restRvCur) { restRvCur.answered++; if (ok) restRvCur.right++; }
-    why.hidden = false; why.textContent = (ok ? '⭕ 答對了！' : `❌ 答案是「${ans}」。`) + (q.why ? `　${q.why}` : '');
+    palSay.textContent = palLine(ok ? PAL_OK : PAL_NO); why.hidden = false; why.textContent = (ok ? '⭕ 答對了！' : `💪 差一點點！答案是「${ans}」。`) + (q.why ? `　${q.why}` : '');   // 😊 不說「錯」，說「差一點點」
     w.status.textContent = `答對 ${right} 題`;
     if (ok && !q.why) timer = setTimeout(next, 900); else nx.hidden = false;
     saveGame();
@@ -25819,7 +25829,7 @@ function playReview(S, U, opt) {
     if (S && U !== 'all' && U.id) { const key = `${S.id}.${U.id}`; R.best[key] = Math.max(R.best[key] || 0, right); }
     const all = right === pool.length, bells = payReward(w, gameIdlePay(n0, right * 20 + (all ? 100 : 0)));
     w.stage.innerHTML = ''; w.stage.appendChild(el('div', 'quiz-end', all ? '💯' : right >= pool.length * .7 ? '🌟' : '💪'));
-    const left = Object.keys(R.wrong).length;
+    const left = Object.keys(R.wrong).length; w.stage.appendChild(el('div', '', `${pal.short}：謝謝你教我這麼多題！你是最棒的小老師！💗`)).style.cssText = 'text-align:center;font-weight:800;color:#e8505b;margin:6px';
     w.status.textContent = `答對 ${right} / ${pool.length} 題${all ? '，全對！' : ''}　💰 +${fmt(bells)}${left ? `　📒 錯題本還有 ${left} 題` : ''}`;
     if (opt.lock) { if (restRvCur) restRvCur.done = true; try { restRvDone(right, pool.length); } catch (e) {} w.btns.innerHTML = ''; const b = el('button', 'big', '👋 考完了'); b.onclick = () => { closeGameWindow(); $('#modal').hidden = true; }; w.btns.appendChild(b); saveGame(); return; }
     saveGame(); gameButtons(w, () => S ? (U === 'all' || (U && U.exam && !U.id) ? playReview(S, U) : openReviewSubject(S)) : openReview());
@@ -45814,6 +45824,10 @@ const LIFE_EVENTS = [
   { id: 'storm', happy: false, t: '颱風把家吹壞了', s: ['好大的颱風把家裡的窗戶和屋頂吹壞了……', '{寶寶}好害怕。{王子}抱著大家：「別怕，家人在一起就不怕。」'], fix: { title: '修房子', how: '點🔨把房子修好！', items: ['🔨', '🧱'], n: 6, okText: '房子修好了，比以前更堅固！' }, end: '島上的朋友都來幫忙，家修好了！' },
   { id: 'move', happy: false, t: '好朋友要搬到國外了', s: ['{寶寶}最好的朋友要搬到很遠的國家……', '{寶寶}哭了：「以後見不到了怎麼辦？」'], fix: { title: '做送別卡片', how: '點愛心和星星，做一張送別卡片！', items: ['💗', '⭐', '🌸'], n: 5, okText: '卡片做好了！' }, end: '大家約好寫信、寄明信片，放假的時候還可以去找他玩！' },
   { id: 'busy', happy: false, t: '王子工作太忙了', s: ['{王子}最近工作好忙，都沒時間陪家人……', '{寶寶}說：「我好想跟{王子}玩……」'], fix: { title: '一起說出感覺', how: '點💬，把想說的話告訴{王子}！', items: ['💬', '💗'], n: 4, okText: '{王子}聽懂了！' }, end: '{王子}說：「對不起，以後每個星期天都是我們的家庭日！」' },
+  /* 🛒🍳 生活小日子（家長 12/12，其他 AI 的建議）：一起去超市買菜（付錢找零）、做早餐、做家事 */
+  { id: 'grocery', happy: true, game: 'grocery', t: '一起去超市買菜煮晚餐', s: ['{寶寶}摸摸肚子：「好餓喔！今天晚餐吃什麼？」', '你和{王子}決定帶{寶寶}去超市買菜，回家一起煮晚餐！'], end: '回到家，大家一起洗菜、切菜、煮飯……{寶寶}吃得好開心：「這是我吃過最好吃的晚餐！」' },
+  { id: 'breakfast', chore: true, t: '全家一起做早餐', s: ['早上，{寶寶}揉揉眼睛：「好香喔！」', '今天大家一起做早餐！'], fix: { title: '做早餐', how: '點🍳、🍞、🥛，做一份營養早餐！', items: ['🍳', '🍞', '🥛'], n: 6, okText: '早餐做好了！' }, end: '大家坐在餐桌前一起吃早餐，{王子}說：「一起吃的早餐最好吃了！」' },
+  { id: 'chores', chore: true, t: '大家一起做家事', s: ['家裡好亂喔……地上有玩具，碗也還沒洗。', '{王子}說：「我們分工合作，很快就做完了！」'], fix: { title: '一起做家事', how: '點🧹、🧺、🍽️，把家裡整理乾淨！', items: ['🧹', '🧺', '🍽️'], n: 6, okText: '家裡變乾淨了！' }, end: '家裡亮晶晶的！{寶寶}說：「我也有幫忙洗碗喔！」大家一起拍拍手～' },
   /* 🌧️🌈 悲歡離合（家長 12/12：再多一些吵架、分開又重逢的劇情；最後都會變好） */
   { id: 'away', happy: false, t: '{王子}要出遠門', s: ['{王子}要去很遠的地方工作一個月……', '出發那天，{寶寶}抱著{王子}的腳哭：「不要走！」'], fix: { title: '寫信給{王子}', how: '點✉️、💗、⭐，寫一封想念的信！', items: ['✉️', '💗', '⭐'], n: 6, okText: '信寄出去了！' }, end: '一個月後，門鈴響了——是{王子}回來了！大家抱成一團：「好想你！」' },
   { id: 'lostpet', happy: false, t: '家裡的小狗走丟了', s: ['散步的時候，小狗追著蝴蝶跑不見了……', '{寶寶}哭著說：「小狗會不會找不到回家的路？」'], fix: { title: '一起找小狗', how: '點🔍、📢、🐾，到處找找看！', items: ['🔍', '📢', '🐾'], n: 6, okText: '聽到汪汪叫了！' }, end: '小狗在公園的溜滑梯下面睡著了！大家緊緊抱著牠：「歡迎回家！」' },
@@ -46046,8 +46060,38 @@ function lifePlay() {
   if (L.d !== today()) { L.d = today(); L.dn = 0; } if ((L.dn || 0) >= LIFE_DAY_MAX) { toast('今天的家家酒演好多段了，明天再來！'); return; }
   const pool = LIFE_EVENTS.filter(x => (!x.need2 || L.baby2) && x.id !== L.le && !(x.noHuman && lifePrince().human)), E = lifePlay.force ? LIFE_EVENTS.find(x => x.id === lifePlay.force) : pool[Math.floor(Math.random() * pool.length)]; lifePlay.force = null; L.d = today(); L.dn = (L.dn || 0) + 1; L.le = E.id; saveGame();
   const fin = () => { lifeLog(lifeFill(E.t)); addBells(60); kidMoodUp(5); saveGame(); refreshTop(); Sound.play('fanfare'); toast(`📖 家庭相簿多了一頁：${lifeFill(E.t)}`); if ((L.dn || 0) >= LIFE_DAY_MAX) setTimeout(() => toast('🌙 今天的家家酒演完囉，明天還有新故事！'), 1800); else setTimeout(lifeAutoNext, 900); };
-  if (E.happy) lifeScene(E.s, { jump: true }, fin);
+  if (E.game === 'grocery') lifeScene(E.s, { jump: true }, () => groceryGame(() => lifeScene([E.end], { jump: true }, fin)));
+  else if (E.chore) lifeScene(E.s, { jump: true }, () => repairGame(Object.assign({}, E.fix, { how: lifeFill(E.fix.how), okText: lifeFill(E.fix.okText) }), () => lifeScene([E.end], { jump: true }, fin)));
+  else if (E.happy) lifeScene(E.s, { jump: true }, fin);
   else lifeScene(E.s, E.mad ? LIFE_MAD_LOOK[E.mad] : { kf: 'worried', bl: { sad: true }, pl: { sad: true }, bl2: { sad: true } }, () => repairGame(Object.assign({}, E.fix, { how: lifeFill(E.fix.how), okText: lifeFill(E.fix.okText) }, E.mad ? { title: '💗 ' + E.fix.title } : {}), () => lifeScene([E.end], { jump: true }, fin)));
+}
+
+/* 🛒 去超市買菜（扮家家酒的生活故事）：照購物清單把菜放進籃子 → 用 100 元付錢 → 算算看要找回多少錢（練加減法）。答錯不扣分，會提示。 */
+const GROCERY_ITEMS = [['🥕', '紅蘿蔔', 15], ['🥔', '馬鈴薯', 10], ['🍖', '肉', 40], ['🍅', '番茄', 15], ['🥚', '雞蛋', 30], ['🍎', '蘋果', 20], ['🍌', '香蕉', 15], ['🍇', '葡萄', 35], ['🥛', '牛奶', 30], ['🍞', '麵包', 25], ['🧀', '起司', 35], ['🌽', '玉米', 10]];
+const GROCERY_MENUS = [['🍛 咖哩飯', ['🥕', '🥔', '🍖']], ['🍳 番茄炒蛋', ['🍅', '🥚']], ['🥗 水果沙拉', ['🍎', '🍌', '🍇']], ['🥪 早餐三明治', ['🍞', '🧀', '🥚']], ['🌽 玉米濃湯', ['🌽', '🥛', '🥔']]];
+function groceryGame(done) {
+  const M = GROCERY_MENUS[Math.floor(Math.random() * GROCERY_MENUS.length)], need = M[1].map(e => GROCERY_ITEMS.find(x => x[0] === e)), others = GROCERY_ITEMS.filter(x => !M[1].includes(x[0])).sort(() => Math.random() - .5).slice(0, 6 - need.length);
+  const shelf = need.concat(others).sort(() => Math.random() - .5), got = [], w = openGameWindow('🛒 去超市買菜', `今天要煮「${M[0]}」！照購物清單，把要買的東西點進籃子裡。`);
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const list = el('div', ''); list.style.cssText = 'text-align:center;font-weight:900;font-size:16px;color:#4a3b2a;background:#fff8e6;border-radius:12px;padding:6px;margin-bottom:8px'; w.stage.appendChild(list);
+  const grid = el('div', ''); grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px;margin:0 auto'; w.stage.appendChild(grid);
+  const paintList = () => { list.textContent = `📝 購物清單：${need.map(x => (got.includes(x[0]) ? '✅' : '') + x[0] + x[1]).join('　')}`; };
+  shelf.forEach(it => { const b = el('button', 'big alt', `${it[0]}\n${it[1]}\n${it[2]} 元`); b.style.cssText = 'white-space:pre-line;font-size:15px;line-height:1.3;padding:8px 4px';
+    b.onclick = () => { if (got.includes(it[0])) return; if (!M[1].includes(it[0])) { Sound.play('miss'); w.status.textContent = `${it[1]}不在購物清單上喔～看看清單再找找！`; return; }
+      got.push(it[0]); b.style.opacity = '.45'; Sound.play('pop'); paintList(); w.status.textContent = `放進籃子了！🧺 ${got.length} / ${need.length}`; if (got.length === need.length) setTimeout(pay, 600); }; grid.appendChild(b); });
+  paintList(); w.status.textContent = '照購物清單點點看！'; leaveButton(w);
+  let tries = 0;
+  function pay() {
+    const total = need.reduce((a, x) => a + x[2], 0), change = 100 - total; w.stage.innerHTML = ''; w.btns.innerHTML = '';
+    w.stage.appendChild(el('div', '', `🧾 ${need.map(x => `${x[0]}${x[2]}`).join(' ＋ ')} ＝ ${total} 元`)).style.cssText = 'text-align:center;font-weight:900;font-size:18px;color:#4a3b2a;margin:8px 0';
+    w.stage.appendChild(el('div', '', `你拿了 💵 100 元給店員阿姨。\n要找回多少錢呢？`)).style.cssText = 'text-align:center;white-space:pre-line;font-size:16px;color:#4a3b2a;margin-bottom:10px';
+    const row = el('div', 'invite-row'); w.stage.appendChild(row);
+    [change, change + 10, Math.max(0, change - 10)].filter((v, i, a) => a.indexOf(v) === i).sort(() => Math.random() - .5).forEach(v => { const b = el('button', 'big alt', `${v} 元`);
+      b.onclick = () => { if (v === change) { Sound.play('coin'); w.status.textContent = `答對了！100 − ${total} ＝ ${change}，找回 ${change} 元！`; groceryGame.test && (groceryGame.test.paid = true); setTimeout(() => { closeGameWindow(); $('#modal').hidden = true; done && done(); }, 1300); }
+        else { tries++; Sound.play('miss'); b.disabled = true; w.status.textContent = tries >= 2 ? `提示：100 − ${total} ＝ ？ 數數看，${total} 再加多少會變成 100？` : '差一點點！再算一次看看～'; } }; row.appendChild(b); });
+    w.status.textContent = '想一想：100 元減掉買東西的錢，是多少呢？'; leaveButton(w);
+  }
+  groceryGame.test = { need, shelf, pick: e => { const b = [...grid.children][shelf.findIndex(x => x[0] === e)]; if (b) b.click(); }, paid: false };
 }
 function serviceReport(w) {
   const Q = G.quarrel, A = quarrelNb(Q.a), B = quarrelNb(Q.b), T = QUARREL_TOPICS[Q.t] || QUARREL_TOPICS[0], H = HOSTS.service;
