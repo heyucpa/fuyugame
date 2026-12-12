@@ -689,6 +689,8 @@ body.pic-mode #modalCard .card .emoji { font-size: 44px; }
 @keyframes phIn { from { transform: translateY(10px); opacity: 0; } }
 .ph-bub { white-space: pre-line; max-width: 76%; padding: 8px 12px; border-radius: 16px; background: #ffffff; color: #3a3240; font-size: 15px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 .ph-msg.me .ph-bub { background: #a8e6b0; }
+.ph-qr { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; } .ph-qr::-webkit-scrollbar { display: none; }
+.ph-qr button { flex: 0 0 auto; border: 2px solid #e7d9c3; border-radius: 999px; background: #fff; color: #4a3b2a; font-weight: 800; font-size: 14px; padding: 5px 11px; cursor: pointer; }
 .ph-bub.stk { background: transparent; box-shadow: none; font-size: 44px; padding: 0 6px; animation: phBounce .5s ease-out; }
 @keyframes phBounce { 0% { transform: scale(.3); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
 .ph-say { border: 0; background: none; font-size: 15px; cursor: pointer; padding: 0 4px; }
@@ -6481,6 +6483,8 @@ const NEWS = [
     ['💬', '奇奇、朋友、爸爸媽媽、園長都會聊爬樹：教你祕訣、問你比賽結果；比完賽奇奇還會傳訊息給你'],
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
+    ['🥣', '冬至（12/22）前後，阿婆會找你搓紅白湯圓，煮好端給家人朋友吃！'],
+    ['⚡', '手機聊天多了快速回覆按鈕：「好呀！」「哈哈哈」「我們來猜謎」點一下就送出'],
     ['💬', '電話打字聊天變好玩了：打「猜謎」「猜數字」「笑話」「講故事」，還可以問朋友「你在做什麼？」「你喜歡吃什麼？」'],
     ['🗿', '變裝怪盜到處都有：百貨公司假店員、醫院假醫生、派對假客人、博物館假名畫（找不同）、公園木頭人！'],
     ['🕵️', '學校偶爾會來一位「神秘轉學生」，同學的東西一直不見……當小偵探找線索！還有新遊戲「誰是變裝怪盜？」'],
@@ -8532,6 +8536,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.dz != null && !(isObj(out.dz) && (out.dz.y == null || Number.isInteger(out.dz.y)) && (out.dz.msg == null || Number.isInteger(out.dz.msg)))) delete out.dz;   // 🥣 冬至
   if (out.spyX != null && !(isObj(out.spyX) && isObj(out.spyX.p) && Object.keys(out.spyX.p).length <= 10 && Object.values(out.spyX.p).every(v => typeof v === 'string' && v.length <= 12))) delete out.spyX;   // 🕵️ 各地的變裝案
   if (out.spy != null && !(isObj(out.spy) && Number.isInteger(out.spy.n) && out.spy.n >= 0 && typeof out.spy.d === 'string' && out.spy.d.length <= 12 && (out.spy.paid == null || (typeof out.spy.paid === 'string' && out.spy.paid.length <= 12)))) delete out.spy;   // 🕵️ 神秘轉學生
   if (out.toothEv != null && !(isObj(out.toothEv) && Number.isInteger(out.toothEv.n) && out.toothEv.n >= 0 && out.toothEv.n <= 99 && typeof out.toothEv.d === 'string' && out.toothEv.d.length <= 12)) delete out.toothEv;   // 🦷 換牙事件
@@ -43757,11 +43762,39 @@ const FEST_VISIT = {
   lantern: ['元宵節快樂！我提了燈籠來！', '我出一個謎語給你猜好不好？', '一起吃湯圓，團團圓圓！']
 };
 function festId() { const se = seasonNow(); return se ? se.id : ''; }
+/* 🥣 冬至（家長 12/12）：國曆 12/21 或 12/22，前 4 天到隔天都可以搓湯圓。12 月是聖誕季，所以冬至不放進 SEASONS（會蓋掉聖誕節），另外判斷。
+   阿婆會傳訊息找她搓湯圓；紅白湯圓搓 8 顆、煮好以後選要先端給誰吃（媽媽、爸爸、阿婆、好朋友）。每年第一次有獎勵。G.dz = { y: 哪一年做過, msg: 哪一年傳過訊息 } */
+const FEST_DONGZHI = { 2026: [12, 22], 2027: [12, 22], 2028: [12, 21], 2029: [12, 21], 2030: [12, 22], 2031: [12, 22], 2032: [12, 21], 2033: [12, 21], 2034: [12, 22], 2035: [12, 22] };
+function dongzhiOn() { const md = (typeof SEASON_TODAY !== 'undefined' && SEASON_TODAY) || [new Date().getMonth() + 1, new Date().getDate()], y = new Date().getFullYear(), D = FEST_DONGZHI[y] || [12, 22]; if (md[0] !== 12) return false; return md[1] >= D[1] - 4 && md[1] <= D[1] + 1; }
+function dzState() { let S = G.dz; if (!S || typeof S !== 'object') S = {}; G.dz = S; return S; }
+function openDongzhi() {
+  vevScene([
+    { text: '阿婆：「乖孫，冬至到了！冬至是一年裡白天最短、晚上最長的一天喔。」', music: 'calm', draw: (g, W, H, t) => { praiseRoomBg(g, W, H, false); try { vevNb(g, HOSTS.grandma, 250, 206, 1.6, { happy: true }); } catch (e) {} copDrawKid(g, 130, 206, 1.1, t, false, 1, 'joy'); g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText('🌙', 300, 60); } },
+    { text: '阿婆：「冬至要吃湯圓，團團圓圓，吃了就長大一歲囉！我們來搓紅白湯圓吧～」', draw: (g, W, H, t) => { praiseRoomBg(g, W, H, false); try { vevNb(g, HOSTS.grandma, 250, 206, 1.6, { happy: true }); } catch (e) {} copDrawKid(g, 130, 206, 1.1, t, false, 1, 'joy'); g.fillStyle = '#fffaf2'; g.beginPath(); g.arc(180, 120, 12, 0, 7); g.fill(); g.fillStyle = '#ff6b7a'; g.beginPath(); g.arc(210, 120, 12, 0, 7); g.fill(); } }
+  ], () => openTangyuan({ dz: true }));
+}
+function dzShare(w) {
+  const who = [['👩 媽媽', 'mom'], ['👨 爸爸', 'dad'], ['🐐 阿婆', 'grandma'], ['👫 好朋友', 'friend']];
+  gamePicker('🥣 湯圓煮好了！要先端給誰吃？', '熱熱的，小心燙喔～', who.map(([l, k]) => [l, '', () => {
+    const S = dzState(), y = new Date().getFullYear(), first = S.y !== y; S.y = y; let pay = 0; if (first) { pay = 300; addBells(pay); } saveGame(); refreshTop();
+    const nm = charName(), fr = NEIGHBORS.filter(Boolean)[0], line = { mom: `媽媽：「哇，${nm}自己搓的湯圓！好甜好好吃，謝謝你～」`, dad: `爸爸：「紅的白的都好圓喔！爸爸吃了也長大一歲了，哈哈！」`, grandma: `阿婆：「乖孫搓得比阿婆還圓！呵呵，阿婆好開心～」`, friend: `${fr ? fr.short : '朋友'}：「好好吃！我們家今天也吃湯圓喔！冬至快樂！」` }[k];
+    vevScene([{ text: `${line}${pay ? `　💰 +${pay}` : ''}`, big: true, music: 'party', draw: (g, W, H, t) => { praiseRoomBg(g, W, H, false); copDrawKid(g, 120, 206, 1.1, t, false, 1, 'joy');
+        try { if (k === 'mom' || k === 'dad') praiseParent(g, PARENTS[k === 'mom' ? 0 : 1], 250, 206, 1.25, t); else vevNb(g, k === 'grandma' ? HOSTS.grandma : fr, 250, 206, 1.6, { happy: true }); } catch (e) {}
+        g.font = `${34 + Math.sin(t * 3) * 2}px sans-serif`; g.textAlign = 'center'; g.fillText('🥣', 185, 150); [[-9, '#fffaf2'], [0, '#ff6b7a'], [9, '#fffaf2'], [-4, '#ff6b7a'], [5, '#fffaf2']].forEach(([dx, c], i) => { g.fillStyle = c; g.beginPath(); g.arc(185 + dx, 132 - (i > 2 ? 5 : 0), 4.5, 0, 7); g.fill(); }); for (let i = 0; i < 3; i++) { const q = (t * .6 + i / 3) % 1; g.globalAlpha = 1 - q; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(175 + i * 10, 130 - q * 30, 3 + q * 4, 0, 7); g.fill(); } g.globalAlpha = 1; } },
+      { text: '💡 冬至小知識：冬至以後，白天會一天比一天長。吃湯圓代表「團圓」，全家人在一起最幸福！', noBook: true, draw: (g, W, H, t) => { praiseRoomBg(g, W, H, false); g.font = '44px sans-serif'; g.textAlign = 'center'; g.fillText('🥣', 130, 140); g.fillText('🌞', 240, 120 + Math.sin(t * 2) * 4); } }
+    ], () => { Sound.play('fanfare'); kidMoodUp(6); try { if (w && w.stage && w.stage.isConnected) gameButtons(w, openDongzhi); } catch (e) {} });
+  }]));
+}
+setInterval(() => {   // 🥣 冬至：阿婆傳訊息（每年一次）
+  try { if (!dongzhiOn() || G.guide !== 'done') return; const S = dzState(), y = new Date().getFullYear(); if (S.msg === y) return; S.msg = y; saveGame();
+    phoneAdd('grandma', 0, '乖孫，冬至到了！冬至要吃湯圓喔～來跟阿婆一起搓紅白湯圓吧！🥣'); phPend.grandma = { m: '', r: [], go: 'dongzhi', sid: 'dz' }; try { phoneBadge(); } catch (e) {} } catch (e) {}
+}, 30000);
 function festGames() {
   const id = festId();
   if (id === 'duanwu') return [{ id: 'f:boat', icon: '🐉', name: '划龍舟', where: null, go: () => openDragonBoat() }, { id: 'f:zongzi', icon: '🍙', name: '包粽子', where: null, go: () => openZongzi() }];
   if (id === 'midautumn') return [{ id: 'f:bbq', icon: '🍢', name: '中秋烤肉', where: null, go: () => openBBQ() }, { id: 'f:mochi', icon: '🐰', name: '跟玉兔搗麻糬', where: null, go: () => openMochi() }];
   if (id === 'lantern') return [{ id: 'f:riddle', icon: '🏮', name: '猜燈謎', where: null, go: () => openRiddles() }, { id: 'f:tangyuan', icon: '🍡', name: '搓湯圓', where: null, go: () => openTangyuan() }];
+  if (typeof dongzhiOn === 'function' && dongzhiOn()) return [{ id: 'f:dongzhi', icon: '🥣', name: '冬至搓湯圓', where: null, go: () => openDongzhi() }];
   return [];
 }
 // 📅 下一個節日還有幾天（遊戲選單上面一行）
@@ -44130,9 +44163,9 @@ function openRiddles() {
 }
 
 /* 🍡 搓湯圓：一直按（空白鍵或點畫面）把麵團搓圓，搓好 6 顆就下鍋煮。不計時，慢慢搓。 */
-function openTangyuan() {
-  const W = 300, H = 210, N = 6, COLS = ['#fffaf2', '#ffc4d6'];
-  const w = openGameWindow('🍡 搓湯圓', '按空白鍵（或一直點麵團）把它搓圓圓！搓好 6 顆就可以下鍋煮了。不用急，慢慢搓～');
+function openTangyuan(opt) {
+  const DZ = !!(opt && opt.dz), W = 300, H = 210, N = DZ ? 8 : 6, COLS = DZ ? ['#fffaf2', '#ff6b7a'] : ['#fffaf2', '#ffc4d6'];   // 🥣 冬至：紅白湯圓 8 顆
+  const w = openGameWindow(DZ ? '🥣 冬至搓紅白湯圓' : '🍡 搓湯圓', `按空白鍵（或一直點麵團）把它搓圓圓！搓好 ${N} 顆就可以下鍋煮了。不用急，慢慢搓～`);
   w.stage.innerHTML = ''; w.btns.innerHTML = '';
   const { c, g } = gameCanvas(w.stage, W, H);
   let made = 0, round = 0, spin = 0, raf = 0, last = performance.now(), t = 0, cook = -1, done = false;
@@ -44147,6 +44180,7 @@ function openTangyuan() {
   const btn = el('button', 'big', '👐 搓一搓'); btn.onclick = roll; w.btns.appendChild(btn); leaveButton(w);
   gameCleanup = () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); };
   const finish = () => { done = true; gameCleanup(); raf = requestAnimationFrame(tick); festGiveFood('tangyuan', 2); const got = payReward(w, 50); Sound.play('fanfare'); kidMoodUp(4);
+    if (DZ) { w.status.textContent = `紅白湯圓煮好了！🥣　💰 +${fmt(got)}`; setTimeout(() => dzShare(w), 1200); return; }
     festEnd(w, `一碗甜甜的湯圓煮好了！團團圓圓～拿到兩碗湯圓 🍡　💰 +${fmt(got)}`, openTangyuan); };
   const ball = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(x - r * .35, y - r * .35, r * .25, 0, 7); g.fill(); };
   const tick = now => {
@@ -45965,6 +45999,7 @@ const PH_STK_SAY = {   // 對方看到貼圖會回的話（爸媽阿婆 / 朋友
   '🐱': [['好可愛的貓咪！'], ['喵～', '我也喜歡貓咪！']], '👋': [['嗨，寶貝！'], ['嗨嗨！', '你好呀～']] };
 const PH_STK_REPLY = ['哈哈～', '嘻嘻！', '好可愛的貼圖！', '收到！', '😆', '👍'];
 const PH_GO = {
+  dongzhi: ['🥣 去搓湯圓', () => { closePhone(); openDongzhi(); }],
   statue: ['🗿 去公園玩木頭人', () => { closePhone(); quickPlay({ id: 'a:park:公園木頭人', icon: '🗿', name: '公園木頭人', where: 'park', go: () => openStatueGame() }); }],
   run: ['🏃 去操場賽跑', () => { closePhone(); quickPlay({ id: 'x:run', icon: '🏃', name: '賽跑', where: 'school', go: () => openRunGame() }); }],
   stack: ['🥞 來疊鬆餅', () => { closePhone(); openStackGame(); }],
@@ -47635,7 +47670,12 @@ function openPhoneThread(id) {
     const tr = el('div', 'ph-type'); const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.placeholder = ['打字聊天…試試「猜謎」', '打字聊天…試試「講笑話」', '打字聊天…試試「猜數字」', '打字聊天…問「你在做什麼？」', '打字聊天…試試「講故事」'][Math.floor(Math.random() * 5)]; inp.className = 'ph-in';   // 💬 提示她可以玩聊天小遊戲
     const go = el('button', 'go', '送出'); go.onclick = () => { sendText(inp.value); inp.value = ''; };
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go.click(); } }); inp.addEventListener('keyup', e => e.stopPropagation()); inp.addEventListener('keypress', e => e.stopPropagation());
-    tr.append(inp, go); foot.appendChild(tr); }
+    tr.append(inp, go);
+    { const lastThem = ((phoneState().th[id] || []).filter(m => m && !m[0]).slice(-1)[0] || [])[1] || '';   // 💬 快速回覆（家長 12/12：妹妹打字比較慢，點一下就送出）
+      const base = P.group ? ['大家好！', '哈哈哈', '我也是！', '你們在做什麼？', '我們來猜謎', '要不要來我家玩？', '掰掰～'] : ['好呀！', '哈哈哈', '我也是！', '你在做什麼？', '我們來猜謎', '講個笑話', '我愛你 ❤️', '掰掰～'];
+      const L = /[？?]\s*$/.test(String(lastThem)) ? ['好！', '不要～'].concat(base.filter(x => x !== '好呀！')) : base;
+      const qr = el('div', 'ph-qr'); L.forEach(tx => { const b = el('button', '', tx); b.onclick = () => { Sound.play('click'); sendText(tx); }; qr.appendChild(b); }); foot.appendChild(qr); }
+    foot.appendChild(tr); }
     if (!phResting(id)) { const stk = el('div', 'ph-opts ph-stk'); let more = false;   // 😆 貼圖：前 6 個＋「更多」；對方看懂貼圖再回、有時也回一個貼圖；連續 3 個愛心有驚喜
       const fill = () => { stk.innerHTML = ''; (more ? PH_STK : PH_STK.slice(0, 6)).forEach(e2 => { const b = el('button', '', e2); b.onclick = () => sendStk(e2); stk.appendChild(b); }); const mb = el('button', '', more ? '⬆ 收起' : '➕ 更多'); mb.style.fontSize = '13px'; mb.onclick = () => { more = !more; Sound.play('click'); fill(); }; stk.appendChild(mb); };
       const sendStk = e2 => { say(1, e2); Sound.play('pop'); phStkFly(e2); const th = phoneState().th[id] || [], lastMine = th.filter(m => m[0] === 1).slice(-3).filter(m => m[1] === '❤️' || m[1] === '🥰').length;
