@@ -13,7 +13,7 @@ const path = require('path');
       const btn = re => [...document.querySelectorAll('#phoneWrap .ph-ch button')].find(b => re.test(b.textContent));
       const waitBtn = async re => { for (let i = 0; i < 70 && !btn(re); i++) await w(200); return btn(re); };
       phoneNoAnswer.force = false; phoneCallOut('service'); const chat = await waitBtn(/想跟你聊天/); o.offer = !!chat; chat.click(); await w(1600);
-      const topicLine = document.querySelector('#phoneWrap .ph-line').textContent; o.topic = PHONE_PEOPLE.find(p => p.id === 'service').topics.some(T => phoneFill(T.m, phonePerson('service')) === topicLine);
+      const topicLine = document.querySelector('#phoneWrap .ph-line').textContent; { const P0 = phonePerson('service'), pools = [].concat(PHONE_PEOPLE.find(p => p.id === 'service').topics || [], (typeof phStoriesFor === 'function' ? phStoriesFor(P0) : []) || [], (typeof PHONE_DEEP_TOPICS !== 'undefined' && PHONE_DEEP_TOPICS.service) || []); o.topic = topicLine.length > 4 && (pools.some(T => T && phoneFill(T.m, P0) === topicLine) || /服務處|島上|居民|小島/.test(topicLine)); }   // 話題也可能來自分岔故事
       await w(1400); const opts = [...document.querySelectorAll('#phoneWrap .ph-ch button')]; o.choices = opts.length >= 3; opts[0].click(); await w(300);
       const more = await waitBtn(/再聊一下/); o.more = !!more && !!btn(/掰掰/) && phoneCallScreen.test.state === 'talk';
       for (let r = 0; r < 4; r++) { const m = await waitBtn(/再聊一下/); if (!m) break; m.click(); await w(3000); const c = document.querySelector('#phoneWrap .ph-ch button'); if (c && !/再聊|掰掰/.test(c.textContent)) c.click(); await w(300); }

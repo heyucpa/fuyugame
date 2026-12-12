@@ -47235,6 +47235,101 @@ function phChatMore(P, t, lastThem) {
     return pick(['嘻嘻～', '好喔！', '嗯嗯！那你現在在做什麼？']); }
   return null;
 }
+
+/* 💬 小朋友可能會問的問題（家長 12/12：猜女兒會問什麼，想有趣的回法）
+   問對方的事、假扮遊戲、遊戲裡怎麼玩、自己的事、為什麼、時間日期（用真的時間）、算數、英文、亂打的字。 */
+const PH_ROLES = { 公主: '公主殿下好！請問今天要喝什麼茶？🍵', 王子: '王子殿下好！要騎白馬去哪裡呢？', 超人: '超人來了！快救救我，我的點心被貓咪搶走了！', 恐龍: '啊～恐龍來了！我要躲到桌子下面！吼～', 怪獸: '哇～怪獸！不要吃我，我是苦瓜口味的！',
+  老師: '老師好！我今天有乖乖寫功課喔！', 醫生: '醫生，我肚子餓餓的，是生病了嗎？哈哈', 警察: '警察好！報告：我剛剛看到怪盜狐狸跑過去了！', 小偷: '警察快來呀！我要打電話給狗狗警官！哈哈', 怪盜: '怪盜狐狸！你又變裝了對不對！我認出你了！', 怪盜狐狸: '哼！這次一定要抓到你！小偵探出動！',
+  貓咪: '喵～你好呀，要不要一起曬太陽？', 小狗: '汪汪！要不要玩丟球？', 魔法師: '魔法師大人，可以把我變成一隻小鳥嗎？✨', 仙子: '仙子好！可以許一個願望嗎？', 國王: '國王陛下萬歲！', 女王: '女王陛下好！', 老虎: '吼～老虎來了！我要跑快一點！', 兔子: '小兔子你好！要吃紅蘿蔔嗎？🥕', 機器人: '嗶嗶～機器人你好！請問你會掃地嗎？' };
+function phNow() { const d = new Date(); return { d, h: d.getHours(), mi: d.getMinutes(), w: d.getDay(), M: d.getMonth() + 1, D: d.getDate() }; }
+const PH_QA = [
+  // 🎭 假扮遊戲
+  [/^我是(你媽媽|你的媽媽|你爸爸|你的爸爸)/, ['哈哈，那{稱呼}，我今天可以多吃一個布丁嗎？', '好啦好啦，{稱呼}～我會乖乖的！']],
+  [/^我是(?:一[隻個位])?(公主|王子|超人|恐龍|怪獸|老師|醫生|警察|小偷|怪盜狐狸|怪盜|貓咪|小狗|魔法師|仙子|國王|女王|老虎|兔子|機器人)/, (P, m) => PH_ROLES[m[1]]],
+  [/我要吃掉你|吃掉你/, ['哇～不要吃我！我一點都不好吃，我是苦瓜口味的！', '救命啊～！我要躲到冰箱裡！哈哈']],
+  [/變身|變成一/, ['咻～我變成一隻小青蛙了！呱呱！換你變！', '碰！我變成一朵雲了，飄呀飄～']],
+  [/魔法|咒語/, ['阿布拉卡達布拉～✨ 咦？我的頭上長出一朵花了！', '嘿！你也會魔法嗎？把我變成小貓好不好？']],
+  [/猜猜我是誰|你猜我是誰/, ['你是{名字}！我一看就知道～', '嗯……是怪盜狐狸變裝的嗎？哈哈，騙你的，你是{名字}啦！']],
+  [/^(你看|看我|看這個)/, ['哇！我看到了，好厲害！再一次！', '嗯嗯！好棒喔！']],
+  [/啦啦啦|唱歌給我聽|唱首歌|唱一首/, ['🎵 一閃一閃亮晶晶，滿天都是小星星～ 換你唱！', '🎵 兩隻老虎，兩隻老虎，跑得快～ 一起唱！']],
+  [/哈啾|打噴嚏/, ['保重身體！要多穿一件喔～', '咦？是不是有人在想你？嘻嘻']],
+  // 🙋 問對方的事
+  [/你是(機器人|真的|真人|假的)|你是不是真/, ['我是住在遊戲裡的朋友喔！雖然不是真的人，可是我好喜歡跟你聊天！']],
+  [/你會死|你死掉|你會不會不見/, ['我會一直在這裡等你喔！只要打開遊戲就找得到我～']],
+  [/喜歡的人|男朋友|女朋友|結婚了|要結婚/, ['嘻嘻，這是祕密！我最喜歡的是我的好朋友們～包括你！', '哎呀，害羞啦！🙈 你呢？']],
+  [/你多高|你的身高/, ['我跟三顆西瓜疊起來一樣高！哈哈']], [/幾公斤|你多重|體重/, ['這是祕密啦～不過我今天吃了好多點心……']],
+  [/你住(在)?哪|你家在哪/, P => P.id === 'mom' || P.id === 'dad' ? '我們住在一起呀！傻孩子～' : '我住在小島上，離你家不遠喔！'],
+  [/你家有幾個人|兄弟姊妹|你有沒有(哥哥|姊姊|弟弟|妹妹)/, ['我家有爸爸、媽媽，還有一隻會打呼的小狗！你家呢？']],
+  [/最好的朋友是誰|你最好的朋友/, ['當然是你呀！']],
+  [/你長大.{0,3}(想|要)當/, ['我長大想當太空人，去月亮上吃月餅！你呢？', '我想開一間點心店！你要來當第一個客人喔！']],
+  [/我長大.{0,3}(想|要)當(.{1,6})/, (P, m) => `當${m[2].replace(/[！!。～~]/g, '')}好棒！你一定可以的！我會幫你加油！`],
+  [/你(會)?怕什麼|你怕不怕/, ['我最怕蟑螂了！還有打雷～你呢？']],
+  [/你會(不會)?游泳/, ['會呀！我會狗爬式，噗通噗通！']], [/你會(不會)?飛/, ['我不會飛耶……可是坐直升機就可以飛到天空島！🚁']], [/你會(不會)?(說|講)英文/, ['Hello! I can speak a little English! 我只會一點點啦～']], [/你會(不會)?騎腳踏車/, ['會！可是我還要裝輔助輪，嘻嘻']],
+  [/你吃飽了|吃飯了沒|你吃飯了嗎/, ['吃飽了！今天吃咖哩飯～你呢？', '還沒耶，肚子咕嚕咕嚕叫！']],
+  [/幫我寫(功課|作業)/, ['功課要自己寫才會變聰明喔！不會的題目我陪你一起想～']],
+  [/你(寫完)?功課|你的作業/, ['寫完了！今天有好多生字……你呢？']],
+  [/(給|送|借)我錢|給我零用錢/, ['我只有三個銅板啦～玩小遊戲可以賺零用錢喔！每天第一場還雙倍！']],
+  [/送我禮物|給我禮物|我要禮物/, ['好呀！送你一個大大的抱抱～🤗 真的禮物要等你生日喔！']],
+  [/^(你在嗎|在不在|有人嗎|哈囉？|喂)/, ['在呀！我一直都在～', '在這裡！怎麼了？']],
+  [/你去哪|怎麼不回|為什麼不回/, ['我剛剛去喝水了～現在回來了！']],
+  [/你睡著了|你在睡覺嗎/, ['沒有呀！我眼睛睜得大大的～👀']],
+  [/(看|聽)得到我/, ['聽得到！你打的字我都有看到喔～']],
+  // 😊 她自己的事
+  [/考.{0,3}(100|一百)分|考滿分|一百分/, ['哇！一百分！好厲害！快跟爸爸媽媽說，他們一定好開心！🎉']],
+  [/被.{0,4}罵|被.{0,4}處罰|挨罵/, ['抱抱你～大人罵你是希望你更好。下次我們一起加油！']],
+  [/(做|作)(惡|噩)夢/, ['不怕不怕，夢都是假的！抱著娃娃再睡，會夢到好吃的蛋糕喔～']],
+  [/不想上學|不想去學校/, ['我懂～可是學校有好朋友，還有好玩的下課時間！加油！']],
+  [/跟(妹妹|姊姊|姐姐|弟弟|哥哥).{0,2}吵架|(妹妹|姊姊|姐姐).{0,2}欺負我/, ['吵架會難過對不對？先深呼吸，再說「對不起」，或請爸爸媽媽幫忙～姊妹是最好的朋友喔！']],
+  [/好想(媽媽|爸爸)/, (P, m) => P.id === (m[1] === '媽媽' ? 'mom' : 'dad') ? `${m[1]}也好想你！${m[1]}馬上回家抱抱你～` : `打電話給${m[1]}吧！${m[1]}也一定好想你！`],
+  [/我(學會|會)了(.{1,8})/, (P, m) => `你學會${m[2].replace(/[！!。～~]/g, '')}了！好厲害！教我好不好？`],
+  // 🤔 為什麼
+  [/天空.{0,5}(藍|為什麼)/, ['因為陽光裡的藍色光最喜歡在空氣裡跳來跳去，所以天空看起來藍藍的！']],
+  [/(為什麼|怎麼).{0,4}下雨|雨.{0,3}怎麼來/, ['雲裡面的小水滴越來越多、越來越重，就掉下來變成雨了！']],
+  [/彩虹.{0,4}(怎麼|為什麼)|(怎麼|為什麼).{0,4}彩虹/, ['下雨後太陽一照，小水滴把陽光分成七種顏色，就變成彩虹了！🌈']],
+  [/月亮.{0,5}(變|為什麼)/, ['月亮其實沒有變，是太陽照到它的地方不一樣，看起來就像在變魔術！🌙']],
+  [/恐龍.{0,5}(去哪|為什麼|不見|滅絕)/, ['好久好久以前，恐龍遇到很大的變化就不見了。不過小鳥是恐龍的親戚喔！']],
+  [/魚.{0,3}(睡覺|會睡)/, ['魚會睡覺喔！只是牠們沒有眼皮，睡覺的時候眼睛也是張開的！']],
+  [/星星有幾顆|有多少星星/, ['多到數不完！比全世界海邊的沙子還多喔～']],
+  [/地球.{0,4}圓/, ['對！地球是圓圓的，像一顆好大好大的球！']],
+  [/為什麼要刷牙/, ['因為蛀牙蟲最喜歡吃留在牙齒上的糖！刷一刷，牠們就沒得吃了～']],
+  [/為什麼要睡覺|為什麼要早睡/, ['睡覺的時候身體會長大，腦袋也會整理今天學的東西！所以要早點睡喔～']],
+  [/寶寶.{0,4}(哪裡來|怎麼來|從哪)/, ['這個問題問爸爸媽媽最清楚了！他們一定會很開心跟你說～']],
+  [/聖誕老公公.{0,5}(真的|假的|存在)|有沒有聖誕老公公/, ['我相信有喔！只要你相信，聖誕節就會有驚喜～🎄']],
+  [/牙仙子.{0,5}(真的|假的|存在)/, ['我相信有！掉牙的時候把牙齒放在枕頭下面試試看～']],
+  // 🎮 遊戲裡
+  [/天空島|直升機/, ['坐直升機就可以去天空島喔！出門的地圖上找找看～🚁']],
+  [/怎麼賺錢|怎麼(變)?有錢|錢不夠|沒有錢/, ['玩小遊戲可以賺零用錢，每天第一場還雙倍喔！也可以把錢存在銀行，會長利息～']],
+  [/寵物.{0,4}(怎麼|長大)/, ['每天餵牠、陪牠玩、幫牠洗澡，牠就會慢慢長大喔！']],
+  [/有什麼好玩|什麼好玩的|好玩的是什麼|推薦/, () => { const W = PH_WANT[Math.floor(Math.random() * (PH_WANT.length - 2))]; return { text: `我們去「${W[2]}」好不好？超好玩的！按下面的按鈕～`, go: W[1] }; }],
+  // 🕐 時間日期（用真的時間）
+  [/幾點/, () => { const n = phNow(); return `現在是 ${n.h} 點 ${n.mi} 分！${n.h >= 21 ? '好晚了，要準備睡覺囉～' : n.h < 7 ? '好早喔！你起得好早！' : ''}`; }],
+  [/星期幾|禮拜幾/, () => `今天是星期${'日一二三四五六'[phNow().w]}！`],
+  [/幾月幾號|今天幾號|幾月幾日|今天的日期/, () => { const n = phNow(); return `今天是 ${n.M} 月 ${n.D} 日！`; }],
+  [/聖誕節.{0,4}(還有)?幾天|還有幾天.{0,4}聖誕/, () => { const n = phNow(); let y = n.d.getFullYear(), x = new Date(y, 11, 25); if (n.d > new Date(y, 11, 25, 23, 59)) x = new Date(y + 1, 11, 25); const k = Math.ceil((x - new Date(y, n.M - 1, n.D)) / 864e5); return k <= 0 ? '今天就是聖誕節！聖誕快樂！🎄' : `聖誕節還有 ${k} 天！好期待喔！🎄`; }],
+  [/明天要上學|明天要不要上學|明天放假/, () => { const w = (phNow().w + 1) % 7; return w === 0 || w === 6 ? '明天放假！耶～可以多玩一下下，但也要早點睡喔！' : '明天要上學喔！今天早點睡～'; }],
+  // 🔤 英文
+  [/i love you/i, ['I love you too! 我也愛你！💗']], [/how are you/i, ["I'm fine, thank you! And you? 你好嗎？"]], [/good ?night/i, ['Good night! 晚安～做個好夢！']], [/good ?morning/i, ['Good morning! 早安！']],
+  [/what('?s| is) your name/i, P => `My name is ${P.name || 'your friend'}! 我的名字是${P.name || '你的朋友'}！`], [/thank you|thanks/i, ["You're welcome! 不客氣！"]], [/^(bye|bye bye|see you)/i, ['Bye bye! See you! 掰掰！']]
+];
+function phCalc(t) {   // 🔢 算數：「3+5等於多少」我來算；「3+5=8」幫她對答案
+  const s2 = t.replace(/除以/g, '÷').replace(/乘以/g, '×').replace(/加/g, '+').replace(/減/g, '-').replace(/[乘x×*]/g, '×').replace(/[除÷/]/g, '÷').replace(/＋/g, '+').replace(/－/g, '-').replace(/＝|等於/g, '=');
+  const m = /(\d{1,4})\s*([+\-×÷])\s*(\d{1,4})(?:\s*=\s*(\d{1,6}))?/.exec(s2); if (!m) return null;
+  const a = +m[1], b = +m[3], op = m[2]; let r, txt;
+  if (op === '+') r = a + b; else if (op === '-') r = a - b; else if (op === '×') r = a * b; else { if (!b) return '不能除以 0 喔！這是數學的祕密規定～'; r = Math.floor(a / b); txt = a % b ? `${r} 餘 ${a % b}` : String(r); }
+  txt = txt || String(r);
+  if (m[4] != null) return +m[4] === r && !(op === '÷' && a % b) ? `${a}${op}${b}＝${r}，答對了！你好厲害！🎉` : `嗯……我算出來是 ${txt} 耶，再算一次看看？`;
+  return `${a}${op}${b}＝${txt}！我算對了嗎？換你考我！`;
+}
+function phQA(P, t) {
+  const pick = a => a[Math.floor(Math.random() * a.length)], who = (() => { try { const n = P.who && P.who(); return (n && n.short) || P.name || ''; } catch (e) { return P.name || ''; } })();
+  const c = phCalc(t); if (c) return { text: c };
+  if (/^[\s\p{Extended_Pictographic}‍️]+$/u.test(t)) { const e = (t.match(/\p{Extended_Pictographic}/gu) || ['😊']); return { text: `${e[e.length - 1]}${e[0]} 嘻嘻～你在跟我用表情說話嗎？` }; }
+  if (/[ㄅ-ㄩ]{2,}/.test(t) && !/[一-鿿]{2,}/.test(t)) return { text: pick(['你在打注音密碼嗎？ㄅㄆㄇㄈ～我也會！', '嗯……注音密碼解不開耶！說中文給我聽好不好？']) };
+  if (/^[a-z]{5,}$/i.test(t) && !/^(hello|hihi|thank|thanks|sorry|happy|apple|sweet|yummy|bye)/i.test(t)) return { text: '這是什麼英文密碼？我看不懂耶，哈哈！' };
+  for (const [re, outs] of PH_QA) { const m = re.exec(t); if (!m) continue; let o = typeof outs === 'function' ? outs(P, m, t) : pick(outs); if (!o) continue; if (typeof o === 'string') o = { text: o };
+    o.text = o.text.replace(/\{誰\}/g, who).replace(/\{稱呼\}/g, m[1] && /媽媽/.test(m[1]) ? '媽媽' : '爸爸'); return o; }
+  return null;
+}
 const phGame = {};   // 聊天小遊戲進行到哪：{ k: 'num'|'riddle', n, i, tries }
 const PH_NUMS = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 function phHash(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
@@ -47348,12 +47443,13 @@ function phoneTypeReply(P, text) {
   phLast[P.id] = R.text; return R;
 }
 function phoneTypeReply0(P, text) {
-  try { let tt = String(text || ''); const nb = P.who && P.who(); [P.name, nb && nb.name, nb && nb.short].filter(x => x && x.length >= 2).sort((a, b) => b.length - a.length).forEach(x => { tt = tt.split(x).join(''); }); if (tt.trim()) text = tt; } catch (e) {}   // 叫對方的名字不算話題
+  try { let tt = String(text || ''); const nb = P.who && P.who(); [P.name, nb && nb.name, nb && nb.short].filter(x => x && x.length >= 3).sort((a, b) => b.length - a.length).forEach(x => { tt = tt.split(x).join(''); }); if (tt.trim()) text = tt; } catch (e) {}   // 叫對方的名字不算話題
   if (P.group && !phoneTypeReply.inner) { const M = grpMembers(), a = M[Math.floor(Math.random() * M.length)]; phoneTypeReply.inner = 1; let R; try { R = phoneTypeReply(Object.assign({}, a ? phoneFriends().find(q => q.nb === a) || P : P, { group: false }), text); } finally { phoneTypeReply.inner = 0; } const b = M.find(x => x !== a); return { text: `${a ? a.short : ''}：${R.text}${b && Math.random() < .5 ? `　${b.short}：我也是！` : ''}`, mood: R.mood }; }
   const t = String(text || '').trim(); const here = phoneHere(P.id), pick = a => a[Math.floor(Math.random() * a.length)];
   if (PH_BAD.test(t)) return { text: phoneFill(pick(PH_BAD_REPLY), P), mood: 'sad' };
   if (PH_SELFBAD.test(t)) return { text: phoneFill(pick(PH_SELFBAD_REPLY), P) };
   { const F = phChatFun(P, t); if (F) return { text: phoneFill(F.text, P), fun: true }; }
+  { const Q = phQA(P, t); if (Q) return { text: phoneFill(Q.text, P), go: Q.go, fun: true }; }   // 💬 小朋友可能會問的問題
   { let last = ''; try { const th = (phoneState().th[P.id] || []).filter(x => x && !x[0]); last = th.length ? String(th[th.length - 1][1]) : ''; } catch (e) {} const M2 = phChatMore(P, t, last); if (M2) return { text: phoneFill(M2, P) }; }   // 💬 你有…嗎、借、好、我也是、大便
   { const Wt = phWant(P, t); if (Wt) return { text: phoneFill(Wt.text, P), go: Wt.go, fun: true }; }   // 🙋 想去玩什麼：出現出發按鈕   // 💬 聊天小遊戲、問對方問題
   const rule = (re, outs) => { let o = pick(outs);
