@@ -6484,6 +6484,7 @@ const NEWS = [
     ['👫', '電話聊到要去玩，可以按「約朋友一起去」：朋友會跟著你走，比爬樹的時候對手就是他！'],
     ['🧗', '爬樹比賽：小可愛會抱著樹幹，左手、右手輪流往上伸，腳也一步一步往上踩'],
     ['🎬', '手機相機可以錄影了！自拍選「💃 跳舞」，錄 5 秒的跳舞影片，放在相簿最上面'],
+    ['🔕', '手機首頁可以決定朋友打來的次數（很多／普通／少／不要），也可以按「今天不想聊天」；自拍可以拉到「最遠」'],
     ['🎨', '扮家家酒的婚禮可以「自己畫禮服」了！選顏色、蓋貼圖，畫好就穿著它結婚'],
     ['💑', '扮家家酒多了爸爸王子、豹豹王子、企鵝王子、貓咪王子、狗狗王子，還有分開又重逢、吵架又和好的新劇情'],
     ['🥣', '冬至（12/22）前後，阿婆會找你搓紅白湯圓，煮好端給家人朋友吃！'],
@@ -8539,6 +8540,7 @@ function normalizeSave(g) {
     if (v.zone > v.zoneMax) v.zone = 0; if (v.zoneMax > 2) v.zoneMax = 2;
     if (v.day != null && !(isObj(v.day) && typeof v.day.d === 'string' && num(v.day.n))) delete v.day; }
   if (out.picMode != null && typeof out.picMode !== 'boolean') delete out.picMode;
+  if (out.phCfg != null && !(isObj(out.phCfg) && (out.phCfg.calls == null || ['many', 'normal', 'few', 'none'].includes(out.phCfg.calls)) && (out.phCfg.quiet == null || (typeof out.phCfg.quiet === 'string' && out.phCfg.quiet.length <= 12)))) delete out.phCfg;   // 📞 來電設定
   if (out.lifeDressImg != null && !(typeof out.lifeDressImg === 'string' && /^data:image\/png;base64,/.test(out.lifeDressImg) && out.lifeDressImg.length <= 100000)) delete out.lifeDressImg;   // 🎨 自己畫的禮服
   if (out.dz != null && !(isObj(out.dz) && (out.dz.y == null || Number.isInteger(out.dz.y)) && (out.dz.msg == null || Number.isInteger(out.dz.msg)))) delete out.dz;   // 🥣 冬至
   if (out.spyX != null && !(isObj(out.spyX) && isObj(out.spyX.p) && Object.keys(out.spyX.p).length <= 10 && Object.values(out.spyX.p).every(v => typeof v === 'string' && v.length <= 12))) delete out.spyX;   // 🕵️ 各地的變裝案
@@ -46769,7 +46771,7 @@ function drawSelfie(g, W, H, t, S) {
   const f0 = g.filter && g.filter !== 'none' ? g.filter : '';
   try { const sw = canvas.width, sh = canvas.height, k = Math.max(W / sw, H / sh), cw = W / k, ch = H / k; g.filter = (f0 ? f0 + ' ' : '') + 'blur(4px)'; g.drawImage(canvas, (sw - cw) / 2, (sh - ch) / 2, cw, ch, -8, -8, W + 16, H + 16); } catch (e) { g.fillStyle = '#ffe3ee'; g.fillRect(0, 0, W, H); }
   g.filter = f0 || 'none'; g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(0, 0, W, H);
-  const ZM = (() => { const n = ['mom', 'dad', 'sis', 'pet', 'bud'].filter(k => S[k]).length; return S.zoom === 'near' ? 1 : S.zoom === 'mid' ? .8 : S.zoom === 'far' ? .62 : [1, .86, .76, .68, .62, .58][n]; })(), XS = f => W / 2 + (f * W - W / 2) / ZM;   // 拉遠的時候大家往兩邊站開，不要擠在中間
+  const ZM = (() => { const n = ['mom', 'dad', 'sis', 'pet', 'bud'].filter(k => S[k]).length; return S.zoom === 'near' ? 1 : S.zoom === 'mid' ? .8 : S.zoom === 'far' ? .62 : S.zoom === 'xfar' ? .48 : S.zoom === 'xxfar' ? .36 : [1, .86, .76, .68, .62, .58][n]; })(), XS = f => W / 2 + (f * W - W / 2) / ZM;   // 拉遠的時候大家往兩邊站開，不要擠在中間
   { const z = ZM;   // 🔍 遠近（家長 12/10：人多了畫面很擠 → 自動拉遠，也可以自己選）
     g.save(); g.translate(W / 2, H); g.scale(z, z); g.translate(-W / 2, -H); }
   const DN = S.pose === 'dance', K = H / 200 * 4, hx = W / 2 + (DN ? Math.sin(t * 3.2) * 16 * K * .28 : 0), hy = H * .52, r = 16 * K, by = DN ? -Math.abs(Math.sin(t * 6.4)) * r * .22 : Math.sin(t * 2) * 2;   // 💃 跳舞：左右搖、上下跳   // 頭的中心、半徑
@@ -46815,7 +46817,7 @@ function openPhoneCamera() {
     list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${get() === k ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { set(k); Sound.play('click'); redraw(); }; r.appendChild(b); }); return r; };
   const opts = el('div', ''); body.appendChild(opts);
   let camPick = null;
-  const redraw = () => { opts.innerHTML = ''; if (camPick) camPick.innerHTML = ''; if (selfie) { opts.append(mkRow(SELFIE_POSES, () => S.pose, v => { S.pose = v; }, '動作'), mkRow(SELFIE_FACES, () => S.face, v => { S.face = v; }, '表情'), mkRow(SELFIE_STK, () => S.stk, v => { S.stk = v; }, '貼紙'), mkRow([['auto', '🔍 自動'], ['near', '近'], ['mid', '中'], ['far', '遠']], () => S.zoom, v => { S.zoom = v; }, '遠近'));
+  const redraw = () => { opts.innerHTML = ''; if (camPick) camPick.innerHTML = ''; if (selfie) { opts.append(mkRow(SELFIE_POSES, () => S.pose, v => { S.pose = v; }, '動作'), mkRow(SELFIE_FACES, () => S.face, v => { S.face = v; }, '表情'), mkRow(SELFIE_STK, () => S.stk, v => { S.stk = v; }, '貼紙'), mkRow([['auto', '🔍 自動'], ['near', '近'], ['mid', '中'], ['far', '遠'], ['xfar', '更遠'], ['xxfar', '最遠']], () => S.zoom, v => { S.zoom = v; }, '遠近'));
       const who = [['mom', '👩 媽媽'], ['dad', '👨 爸爸'], ['sis', '👭 妹妹'], ['pet', '🐾 寵物'], ['bud', '🧑 朋友']].filter(([k]) => k !== 'pet' || (G.pet && G.pet.stage !== 'egg')); const r = el('div', ''); r.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin:6px 0'; r.appendChild(el('span', '', '一起拍')).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; who.forEach(([k, n]) => { const b = el('button', '', (S[k] ? '✅ ' : '') + n); b.style.cssText = `border:2px solid ${S[k] ? '#5aae7a' : '#e7d9c3'};background:#fff;border-radius:999px;padding:3px 9px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { S[k] = !S[k]; Sound.play('click'); redraw(); }; r.appendChild(b); }); opts.appendChild(r);
       const pickRow = (label, list, isOn, onPick) => { const r2 = el('div', ''); r2.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:2px 0 6px;padding:4px;background:#fff7ec;border-radius:12px'; r2.appendChild(el('span', '', label)).style.cssText = 'font-size:12px;color:#8a7a6a;align-self:center'; list.forEach(([k, n]) => { const b = el('button', '', n); b.style.cssText = `border:2px solid ${isOn(k) ? '#ff8fb3' : '#e7d9c3'};background:${isOn(k) ? '#ffe3ee' : '#fff'};border-radius:999px;padding:2px 8px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { onPick(k); Sound.play('click'); redraw(); }; r2.appendChild(b); }); (camPick && body.classList.contains('fold') ? camPick : opts).appendChild(r2); };   // 摺疊機：選朋友、選寵物放在左邊相機下面
       if (S.bud) { const L = NEIGHBORS.filter(Boolean).map(n => { let h = 0; try { h = bondHearts('nb_' + n.id); } catch (e) {} return { n, h }; }).sort((a, b) => b.h - a.h).slice(0, 8); if (!S.budId && L[0]) S.budId = L[0].n.id; pickRow('選朋友', L.map(({ n, h }) => [n.id, `${n.short}${h ? ' ' + '♥'.repeat(Math.min(5, h)) : ''}`]), k => S.budId === k, k => { S.budId = k; }); }
@@ -47701,6 +47703,20 @@ function closePhone() { const o = document.getElementById('phoneWrap'); if (o) o
 function phoneShell() { closePhone(); openPhoneThread.cur = null; const wrap = el('div', 'phone-wrap'); wrap.id = 'phoneWrap'; wrap.onclick = e => { if (e.target === wrap) closePhone(); };
   const fr = el('div', 'phone-frame'), sc = el('div', 'phone-screen'); fr.appendChild(sc); wrap.appendChild(fr); document.body.appendChild(wrap); try { phoneFrameStyle(fr); } catch (e) {} return sc; }
 function phoneTop(sc, title, back) { const top = el('div', 'phone-top'); if (back) { const b = el('button', '', '◀'); b.onclick = back; top.appendChild(b); } top.appendChild(el('span', 'sp', title)); const x = el('button', '', '✕'); x.onclick = closePhone; top.appendChild(x); sc.appendChild(top); return top; }
+
+/* 📞 來電設定（家長 12/12）：朋友打來的次數自己決定（很多／普通／少／不要），也可以「🔕 今天不想聊天」：今天大家都不會傳訊息、打電話來（明天自動恢復）。
+   G.phCfg = { calls: 'many'|'normal'|'few'|'none', quiet: 'YYYY-MM-DD' } */
+const PH_CALL_LV = { many: { n: 6, msg: 16, gap: [60000, 40000], name: '很多' }, normal: { n: 4, msg: 12, gap: [90000, 60000], name: '普通' }, few: { n: 1, msg: 5, gap: [200000, 100000], name: '少' }, none: { n: 0, msg: 12, gap: [90000, 60000], name: '不要打來' } };
+function phCfg() { let C = G.phCfg; if (!C || typeof C !== 'object') C = {}; if (!PH_CALL_LV[C.calls]) C.calls = 'normal'; G.phCfg = C; return C; }
+function phQuiet() { return phCfg().quiet === today(); }
+function phSettingsBox(sc) {
+  const C = phCfg(), box = el('div', ''); box.style.cssText = 'flex:none;padding:4px 10px 10px;text-align:center';
+  const r1 = el('div', ''); r1.style.cssText = 'display:flex;gap:4px;justify-content:center;flex-wrap:wrap;align-items:center;font-size:12px;color:#8a7a6a'; r1.appendChild(el('span', '', '📞 朋友打來：'));
+  Object.entries(PH_CALL_LV).forEach(([k, L]) => { const b = el('button', '', L.name); b.style.cssText = `border:2px solid ${C.calls === k ? '#5aae7a' : '#e7d9c3'};background:${C.calls === k ? '#e6f6ea' : '#fff'};border-radius:999px;padding:2px 8px;font-weight:800;font-size:12px;color:#4a3b2a;cursor:pointer`; b.onclick = () => { C.calls = k; saveGame(); Sound.play('click'); toast(k === 'none' ? '📞 好，大家先不打電話來（還是會傳訊息）' : `📞 朋友打來的次數：${L.name}`); openPhone(); }; r1.appendChild(b); });
+  const q = el('button', '', phQuiet() ? '🔕 今天休息中，不聊天（點一下取消）' : '🔕 今天不想聊天'); q.style.cssText = `margin-top:6px;border:0;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px;cursor:pointer;background:${phQuiet() ? '#8a94a6' : '#ffe0a8'};color:${phQuiet() ? '#fff' : '#4a3b2a'}`;
+  q.onclick = () => { if (phQuiet()) { delete C.quiet; toast('💬 好，大家又可以找你聊天了！'); } else { C.quiet = today(); toast('🔕 好～今天大家都不會傳訊息、打電話來，明天再聊！'); } saveGame(); Sound.play('click'); openPhone(); };
+  box.append(r1, q); sc.appendChild(box);
+}
 function openPhone() {
   const sc = phoneShell(); phoneTop(sc, '📱 我的小手機'); try { tipBanner(sc); } catch (e) {}
   const now = new Date(); sc.appendChild(el('div', '', '')).style.cssText = 'height:0';
@@ -47709,7 +47725,7 @@ function openPhone() {
   [['💬', '聊天', '#8fd19e', () => openPhoneChats(), phoneUnread()], ['📞', '打電話', '#6fb7e8', () => openPhoneDial(), 0], ['📷', '相機', '#3a3240', () => openPhoneCamera(), 0], ['🖼️', '相簿', '#ffd23f', () => openPhoneAlbum(), 0], ['🗺️', '地圖', '#7bd389', () => { closePhone(); if (typeof isl !== 'undefined' && isl) islMapOpen(); else { openIsland(); setTimeout(() => { try { if (isl) islMapOpen(); } catch (e) {} }, 500); } }, 0], ['🎵', '音樂', '#b18cff', () => openPhoneMusic(), 0],
     ['📰', '新聞', '#ff9f43', () => { closePhone(); openNewsHistory(); }, 0], ['🧮', '計算機', '#8a94a6', () => openPhoneCalc(), 0], ['📚', '故事書', '#b18cff', () => openPhoneBook(), 0], ['📅', '生日', '#ff8fb3', () => openPhoneBday(), 0], ['🔦', '手電筒', '#26232a', () => openPhoneLight(), 0], ['⏰', '鬧鐘', '#e8505b', () => openPhoneAlarm(), 0], ['📔', '日記', '#b18cff', () => openPhoneDiary(), 0], ['📮', '明信片', '#ff9f43', () => openPhonePostcards(), 0], ['📋', '任務', '#3f86c0', () => openPhoneQuests(), 0], ['❤️', '友情', '#ff6b9a', () => openPhoneBond(), 0], ['🔔', '小提醒', '#ffd23f', () => openPhoneTips(), 0], ['💒', '扮家家酒', '#ff8fb3', () => openPhoneLife(), 0], ['🎨', '換手機殼', '#ffb3c7', () => openPhoneSkins(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
   sc.appendChild(apps);
-  const tip = el('div', ''); tip.style.cssText = 'text-align:center;color:#8a7a6a;font-size:13px;padding:4px 16px 10px;flex:none'; tip.textContent = '朋友會傳訊息、打電話給你喔！'; sc.appendChild(tip);
+  const tip = el('div', ''); tip.style.cssText = 'text-align:center;color:#8a7a6a;font-size:13px;padding:4px 16px 10px;flex:none'; tip.textContent = phQuiet() ? '🔕 今天是安靜日，大家都不會來吵你～' : '朋友會傳訊息、打電話給你喔！'; sc.appendChild(tip); phSettingsBox(sc);
   openPhone.test = { open: true };
 }
 function openPhoneChats() {
@@ -48564,13 +48580,15 @@ function phoneCallScreen(id, out, opt) {
   else if (out) { ringBack(hereAt ? 1 : 2); run.tm = setTimeout(() => { Sound.play('pickup'); talk(); }, hereAt ? 1300 : 3400); const end = el('button', 'ph-no', '📴'); end.onclick = () => hang('取消了'); btns.appendChild(end); }
   else { let k = 0;
     const missed = (txt, how) => { if (opt.help) { const h = helpState(); if (!h.list.includes(opt.help)) h.list.push(opt.help); saveGame(); try { helpChip(); } catch (e) {} setTimeout(() => toast(`📬 ${P.name}的求救留言放進信箱了`), 400); }
+      else if (phQuiet()) { if (phonePeople().some(q => q.id === id)) phoneAdd(id, 0, '好，那今天先不吵你，明天再聊喔！💤'); phoneRetry = null; }
       else { if (phonePeople().some(q => q.id === id)) phoneAdd(id, 0, opt.retry ? '又打給你了，你還在忙嗎？沒關係，有空回我喔！' : txt); if (!opt.retry) phoneRetry = { id, at: performance.now() + 120000 + Math.random() * 60000, mis: opt.mis || null }; if (opt.mis) phoneMisMissed = opt.mis; }
       hang(how); };
     if (opt.retry) sub.textContent = '又打來了…';
     run.ring = setInterval(() => { if (run.dead) { clearInterval(run.ring); return; } if (k++ % 4 === 0) Sound.play('phoneRing'); if (k > 24) { clearInterval(run.ring); missed('剛剛打電話給你，你沒接到～等一下再打給你喔！', '未接來電'); } }, 500);
     const no = el('button', 'ph-no', '❌'), ok = el('button', 'ph-ok', '✅'); no.title = '不接'; ok.title = '接聽';
     no.onclick = () => missed('剛剛打電話給你，你在忙嗎？等一下再打給你喔！', '沒有接'); ok.onclick = () => { Sound.play('pickup'); phoneRetry = phoneRetry && phoneRetry.id === id ? null : phoneRetry; if (opt.mis && phoneMisMissed === opt.mis) phoneMisMissed = null; talk(); };
-    btns.append(no, ok); const lb = el('div', ''); lb.className = 'ph-lb'; lb.style.cssText = 'display:flex;gap:56px;font-size:13px;opacity:.85'; lb.append(el('span', '', '不接'), el('span', '', '接聽')); box.appendChild(lb); }
+    btns.append(no, ok); const lb = el('div', ''); lb.className = 'ph-lb'; lb.style.cssText = 'display:flex;gap:56px;font-size:13px;opacity:.85'; lb.append(el('span', '', '不接'), el('span', '', '接聽')); box.appendChild(lb);
+    const qd = el('button', '', '🔕 今天先不要打來'); qd.style.cssText = 'margin-top:10px;border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;font-weight:800;padding:5px 12px;cursor:pointer'; qd.onclick = () => { phCfg().quiet = today(); saveGame(); toast('🔕 好～今天大家都不會傳訊息、打電話來，明天再聊！'); no.click(); }; box.appendChild(qd); }
   phoneCallScreen.test = { opt, C, accept: () => { const b = btns.querySelector('.ph-ok'); if (b) b.click(); }, decline: () => { const b = btns.querySelector('.ph-no'); if (b) b.click(); }, get state() { return state; }, get li() { return li; }, ch, line };
 }
 /* 有人主動傳訊息／打電話來：玩 90 秒以後，每 3～5 分鐘一次；一天最多 4 則訊息、2 通電話。在玩小遊戲、看動畫的時候不會來。 */
@@ -48580,11 +48598,12 @@ function phoneTick() {
     const now = performance.now(); if (!phoneNextAt) { phoneNextAt = now + 60000; return; } if (now < phoneNextAt) return;
     if (!$('#modal').hidden || document.getElementById('phoneWrap') || document.getElementById('vevScene') || (typeof isl !== 'undefined' && isl)) { phoneNextAt = now + 20000; return; }
     if (phoneRetry && now > phoneRetry.at) { const r = phoneRetry; phoneRetry = null; phoneNextAt = now + 120000; if (r.mis && G.away && G.away.place === phoneHostPlace(r.mis)) { phoneMisMissed = null; phoneMisAsk(r.mis); return; } phoneRing(r.id, { retry: true, mis: r.mis }); return; }   // 沒接到的再打一次
-    phoneNextAt = now + 90000 + Math.random() * 60000;
+    const LV = PH_CALL_LV[phCfg().calls]; phoneNextAt = now + LV.gap[0] + Math.random() * LV.gap[1];
+    if (phQuiet()) return;   // 🔕 今天不想聊天
     const ph = phoneState(), people = phonePeople().filter(q => !phoneHere(q.id) && !phoneFight(q.id) && !phSnubbed(q.id) && !phResting(q.id)).flatMap(q => { try { return bondHearts(q.id) >= 2 ? [q, q] : [q]; } catch (e) { return [q]; } }), P = people[Math.floor(Math.random() * people.length)]; if (!P) return;   // ❤️❤️ 以上比較常傳訊息
-    const mc = phoneMisCandidates(); if ((ph.c || 0) < 4 && mc.length && Math.random() < .25) { const hid = mc[Math.floor(Math.random() * mc.length)]; phoneMisCall(hid); return; }   // 📜 主人打電話來請你幫忙
-    if ((ph.c || 0) < 4 && Math.random() < .3 && (PH_CALLS[P.id] || P.nb || P.sib)) { phoneRing(P.id); return; }
-    if ((ph.n || 0) >= 12) return; ph.n = (ph.n || 0) + 1; phoneSendTopic(P.id); Sound.play('pop'); toast(`📱 ${P.name}傳訊息給你了！`);
+    const mc = phoneMisCandidates(); if ((ph.c || 0) < LV.n && mc.length && Math.random() < .25) { const hid = mc[Math.floor(Math.random() * mc.length)]; phoneMisCall(hid); return; }   // 📜 主人打電話來請你幫忙
+    if ((ph.c || 0) < LV.n && Math.random() < .3 && (PH_CALLS[P.id] || P.nb || P.sib)) { phoneRing(P.id); return; }
+    if ((ph.n || 0) >= LV.msg) return; ph.n = (ph.n || 0) + 1; phoneSendTopic(P.id); Sound.play('pop'); toast(`📱 ${P.name}傳訊息給你了！`);
   } catch (e) {}
 }
 setInterval(phoneTick, 5000);
