@@ -9,7 +9,7 @@ const path = require('path');
   const o = await p.evaluate(async () => {
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
     try {
-    o.floors = PLACES.dept.rooms.length === 4;
+    o.floors = PLACES.dept.rooms.length === 5;
     o.notInShop = !shopCatalog().some(([k]) => /dept_|gacha_/.test(k));
     const base = FURN_BY_ID.dept_sofa.deptPrice; o.salePrice = deptPrice('dept_sofa') === (deptSale() ? Math.round(base * .8) : base) && gachaPrice() === (deptSale() ? 240 : 300);
     G.bells = 50000; const inv0 = G.inv.dept_sofa || 0; openDeptCounter('furn'); await w(100);

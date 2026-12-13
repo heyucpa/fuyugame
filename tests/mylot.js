@@ -1,0 +1,37 @@
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
+  await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
+  const o = await p.evaluate(async () => { const o = {}, w = ms => new Promise(r => setTimeout(r, ms));
+    G.guide = 'done'; speak = () => true; G.bells = 500000; saveGame();
+    openRealty(); o.section = /買空地，自己蓋房子/.test($('#modalCard').textContent);
+    o.buy = !!lotBuy('m') && lotOwned('m') && G.bells === 440000; $('#modal').hidden = true;
+    islMapCache = null; const m = islMap(0), B = m.blds.find(b => b.id === 'lot_m'); o.onIsland = !!B;
+    o.noOverlap = LOTS.every(L => { const b = m.blds.find(q => q.id === 'lot_' + L.id); return b && m.blds.every(q => q === b || q.x >= b.x + b.w || q.x + q.w <= b.x || q.y >= b.y + b.h || q.y + q.h <= b.y); });
+    o.onLand = LOTS.every(L => { for (let y = L.plot[1]; y < L.plot[1] + L.size[1]; y++) for (let x = L.plot[0]; x < L.plot[0] + L.size[0]; x++) if (!m.land[y][x] || m.beach[y][x]) return false; return true; });
+    o.label = /工地/.test(islPlaceLabel(B)[1]);
+    openLotDesign('m'); await w(100); const d = lotState('m').d; d.pat = 'alt'; d.c1 = '#ff8fb3'; d.c2 = '#ffffff'; d.roof = '#4a90d9'; openLotDesign.test.rebuild(); o.paint3 = lotPaintList(d).length === 3;
+    o.missing = lotMissing('m').length === 6;   // 白磚、木板、屋瓦、3 罐油漆
+    closeGameWindow(); $('#modal').hidden = true;
+    bmGoShop(); await w(600); o.b1 = !!(G.away && G.away.place === 'dept' && G.away.idx === 4 && /B1/.test(PLACES.dept.rooms[4].name));
+    openDeptLift('esc'); await w(100); o.escUp = /上樓（到 1F/.test($('#modalCard').textContent); closeGameWindow();
+    openBuildMart(); await w(100); const all = [...document.querySelectorAll('#modalCard button')].find(b => /全部買齊/.test(b.textContent)); o.allBtn = !!all; const before = G.bells; all.click(); await w(200);
+    o.bought = lotMissing('m').length === 0 && G.bells < before;
+    openBmMixer(); await w(100); openBmMixer.test.cnt.y = 2; openBmMixer.test.cnt.b = 2; const hex = openBmMixer.test.upd(); const [r, g2, b2] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); o.green = g2 > r && g2 > b2;
+    document.querySelector('#modalCard input').value = '森林綠'; [...document.querySelectorAll('#modalCard button')].find(b => /調好了/.test(b.textContent)).click(); await w(200); o.mixed = bmState().paint[hex] === 1 && bmState().pn[hex] === '森林綠';
+    closeGameWindow(); $('#modal').hidden = true;
+    const nRooms = G.rooms.length; openLotBuild('m'); await w(100); const n = openLotBuild.test.steps.length; for (let i = 0; i < n; i++) { openLotBuild.test.tap(); await w(30); } await w(900);
+    o.built = lotBuilt('m') && G.rooms.length === nRooms + 1 && G.rooms[G.rooms.length - 1].lot === 'm';
+    o.used = bmState().bw === 0 && !bmState().paint['#ff8fb3'] && bmState().paint[hex] === 1;
+    const N = normalizeSave(JSON.parse(JSON.stringify(G))); o.save = !!N && N.lots.m.built === 1 && N.lots.m.d.pat === 'alt' && N.rooms.some(r => r.lot === 'm') && N.bmat.pn[hex] === '森林綠';
+    const bad = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { lots: { zz: {}, m: { d: 'x', built: 7 } }, bmat: { bw: -3, paint: { red: 2 } } })); o.badSave = !!bad && !bad.lots.zz && bad.lots.m.d.wt === 'brick' && !bad.lots.m.built && bad.bmat.bw === 0 && !bad.bmat.paint.red;
+    closeGameWindow(); $('#modal').hidden = true; lotEnter('m'); o.enter = G.rooms[G.cur].lot === 'm' && !G.away;
+    o.notNormal = normalRooms() === G.rooms.filter(r => r.kind !== 'balcony' && !r.est && !r.lot).length;
+    return o; });
+  const ok = Object.values(o).every(v => v === true) && !errs.length;
+  console.log(JSON.stringify(o), errs.slice(0, 3)); console.log(ok ? '✅ 全部通過' : '❌ 有問題');
+  await b.close(); process.exit(ok ? 0 : 1);
+})();
