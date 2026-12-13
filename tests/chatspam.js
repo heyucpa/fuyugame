@@ -1,0 +1,22 @@
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
+  await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
+  const o = await p.evaluate(async () => { const o = {}; G.guide = 'done'; speak = () => true; const F = phoneFriends()[0], GP = phoneGroup();
+    o.mash = /鍵盤|密碼|外星|想你/.test(phoneTypeReply(F, 'asdfghjkl').text);
+    o.repeat = /好|卡住|數到/.test(phoneTypeReply(F, '好好好好好好好').text);
+    o.scream = /尖叫|大聲|耳朵/.test(phoneTypeReply(F, '啊啊啊啊啊').text);
+    o.magic = /咒語|火星|嘰哩/.test(phoneTypeReply(F, '火星文吧啦吧啦').text);
+    let g; for (let i = 0; i < 8; i++) { g = phoneTypeReply(GP, 'qwertyuiop').text; if (g.includes('\n')) break; } o.grp2 = !/我也要玩|我也這樣覺得/.test(g);
+    const id = 'testspam'; let r = phSpamCheck(id, '你好'); r = phSpamCheck(id, '你好'); r = phSpamCheck(id, '你好'); o.same3 = !!r && /三次|鸚鵡/.test(r.text);
+    const id2 = 'testspam2'; let w = null; for (let i = 0; i < 6; i++) w = phSpamCheck(id2, 'x' + i) || w; o.fast = !!w && /快|跟不上|塞車/.test(w.text);
+    let z = null; for (let i = 0; i < 12; i++) { const q = phSpamCheck('testspam3', 'y' + i); if (q && q.rest) z = q; } o.rest = !!z && phResting('testspam3');
+    o.normal = phSpamCheck('testspam4', '今天好開心') === null;
+    return o; });
+  const ok = Object.values(o).every(v => v === true) && !errs.length;
+  console.log(JSON.stringify(o), errs.slice(0, 3)); console.log(ok ? '✅ 全部通過' : '❌ 有問題');
+  await b.close(); process.exit(ok ? 0 : 1);
+})();
