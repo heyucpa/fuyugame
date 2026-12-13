@@ -713,6 +713,7 @@ body.pic-mode #modalCard .card .emoji { font-size: 44px; }
 .ph-call .ph-btns { display: flex; gap: 26px; margin-top: auto; } .ph-call .ph-btns button { width: 70px; height: 70px; border-radius: 50%; border: 0; font-size: 30px; cursor: pointer; color: #fff; }
 .ph-call .ph-ok { background: #5aae7a; animation: phPulse 1s infinite; } .ph-call .ph-no { background: #e8505b; }
 @keyframes phPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(90,174,122,.6); } 50% { box-shadow: 0 0 0 14px rgba(90,174,122,0); } }
+.ph-call .ph-say { display: flex; gap: 6px; width: 100%; margin-top: 6px; } .ph-call .ph-say .go { border: 0; border-radius: 999px; padding: 0 14px; font-weight: 800; background: #5aae7a; color: #fff; cursor: pointer; } .ph-call .ph-me { align-self: flex-end; max-width: 85%; background: #dff3e4; border-radius: 14px; padding: 4px 10px; font-size: 14px; color: #3d5a45; }
 .ph-call .ph-ch { display: flex; flex-direction: column; gap: 6px; width: 100%; } .ph-call .ph-ch button { border: 0; border-radius: 999px; padding: 9px; font-weight: 800; font-size: 15px; background: #fff; color: #4a3b2a; cursor: pointer; }
 .ph-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 16px 14px 24px; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; align-content: start; }   /* 📱 App 變多了：手機上可以往下滑（家長 12/07：底下的選單按不到） */
 @media (max-height: 760px) { .ph-apps { gap: 10px; padding-top: 10px; } .ph-apps button span.ic { width: 50px; height: 50px; font-size: 26px; } }
@@ -20932,7 +20933,11 @@ function fitFloatBtns() {
   const dragged = b => b.style.top && b.style.top !== 'auto';
   if (!dragged(ph) && ph.getBoundingClientRect().top < lim) { ph.dataset.fit = 1; ph.style.bottom = '10px'; ph.style.right = '62px'; }
   if (!dragged(pt) && pt.getBoundingClientRect().top < lim) { pt.dataset.fit = 1; pt.style.bottom = '10px'; pt.style.right = '10px'; }
+  /* 💰 拖過的手機／照相／小主題，被右上角的錢、星星蓋住（家長 12/13：錢擋住手機）→ 往下挪到它們下面 */
+  const sr = stats && stats.offsetParent ? stats.getBoundingClientRect() : null;
+  if (sr) [ph, pt, document.getElementById('btnTheme')].forEach(b => { if (!b || !dragged(b)) return; const r = b.getBoundingClientRect(); if (r.right > sr.left && r.left < sr.right && r.bottom > sr.top && r.top < sr.bottom) b.style.top = Math.round(sr.bottom + 6 - S.top) + 'px'; });
 }
+try { new ResizeObserver(() => { clearTimeout(fitFloatBtns.rz); fitFloatBtns.rz = setTimeout(() => { try { fitFloatBtns(); } catch (e) {} }, 150); }).observe(document.querySelector('.stats')); } catch (e) {}   // 錢變多、換行的時候也重新量
 window.addEventListener('resize', () => { clearTimeout(refreshTop.rz); refreshTop.rz = setTimeout(() => { try { refreshTop(); fitFloatBtns(); } catch (e) {} }, 200); });
 setTimeout(() => { try { fitFloatBtns(); } catch (e) {} }, 600);
 function refreshTop() {
@@ -48776,7 +48781,7 @@ function phoneCallScreen(id, out, opt) {
     g.save(); g.translate(S / 2, isPar ? S * 1.38 - bob : S - 8 - bob); g.rotate(shake); g.scale(isPar ? 3.3 : 2.6, isPar ? 3.3 : 2.6); try { phDrawWho(g, P.who(), { happy: !mouth, talk: mouth, blink: false, fx: 0, clean: 100 }, t); } catch (e) {} g.restore(); }
     if (state === 'ring') { g.strokeStyle = `rgba(232,80,91,${.5 + Math.sin(t * 10) * .4})`; g.lineWidth = 3; [0, 1].forEach(i => { g.beginPath(); g.arc(S / 2, S / 2, 50 + i * 12 + (t * 30) % 12, -.6, .6); g.stroke(); g.beginPath(); g.arc(S / 2, S / 2, 50 + i * 12 + (t * 30) % 12, Math.PI - .6, Math.PI + .6); g.stroke(); }); } };
   run.raf = requestAnimationFrame(draw);
-  const hang = (msg) => { if (run.dead) return; clearInterval(run.ring); clearTimeout(run.tm); Sound.play(state === 'talk' ? 'hangup' : 'click'); if (run.duck) { run.duck = false; setTimeout(() => { try { Sound.duck(false); } catch (e) {} }, 700); } state = 'end'; sub.textContent = msg || '通話結束'; btns.innerHTML = ''; ch.innerHTML = ''; const lb1 = box.querySelector('.ph-lb'); if (lb1) lb1.remove(); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
+  const hang = (msg) => { if (run.dead) return; clearInterval(run.ring); clearTimeout(run.tm); Sound.play(state === 'talk' ? 'hangup' : 'click'); if (run.duck) { run.duck = false; setTimeout(() => { try { Sound.duck(false); } catch (e) {} }, 700); } state = 'end'; sub.textContent = msg || '通話結束'; btns.innerHTML = ''; ch.innerHTML = ''; const lb1 = box.querySelector('.ph-lb'); if (lb1) lb1.remove(); box.querySelectorAll('.ph-say,.ph-me').forEach(x => x.remove()); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
     const ok = el('button', 'ph-no', '👋 好'); ok.style.cssText = 'background:#8a94a6;width:auto;padding:0 22px;border-radius:999px;font-size:18px'; ok.onclick = () => openPhone(); btns.appendChild(ok); setTimeout(() => { if (ok.isConnected) openPhone(); }, 2500); };   // 掛掉以後：一下就回手機（Gemini 檢查 12/10：要按兩次才離開）
   const talk = () => { state = 'talk'; sub.textContent = '通話中'; btns.innerHTML = ''; const lb0 = box.querySelector('.ph-lb'); if (lb0) lb0.remove(); line.style.visibility = 'visible'; clearInterval(run.ring); const bb = document.getElementById('btnPhone'); if (bb) bb.classList.remove('ring');
     /* 💬 電話裡真的聊天（家長 12/07：按「想跟你聊天」結果沒有真的聊）：對方說一個話題、她選一句回答，可以「再聊一下」或「掰掰」，最多聊 4 輪 */
@@ -48790,8 +48795,22 @@ function phoneCallScreen(id, out, opt) {
       if (!T) { bye(); return; } used.add(T.m); say2(phoneFill(T.m, P));
       run.tm = setTimeout(() => { if (run.dead) return; T.r.forEach(([mine2, theirs2]) => { const b = el('button', '', phoneFill(mine2, P)); b.onclick = () => { ch.innerHTML = ''; Sound.play('coin'); say2(phoneFill(theirs2, P)); try { bondChat(id, '講電話'); } catch (e) {} run.tm = setTimeout(more, 1700); }; ch.appendChild(b); }); }, 1400); };
     talk.chat = chatRound;
+    /* 🗣️ 電話裡自己想說什麼就說什麼（家長 12/13）：打字、或用鍵盤上的 🎤 說話（iPad 聽寫），對方會回答並唸出來；一通電話最多自由說 12 句 */
+    let said = 0, mainDone = false; const me = el('div', 'ph-me', ''); me.style.display = 'none'; box.insertBefore(me, line);
+    const sayRow = el('div', 'ph-say'); const sIn = document.createElement('input'); sIn.type = 'text'; sIn.maxLength = 40; sIn.className = 'ph-in'; sIn.placeholder = '想說什麼都可以…（也可以按鍵盤的 🎤 說話）';
+    const sGo = el('button', 'go', '說'); sayRow.append(sIn, sGo); box.insertBefore(sayRow, btns);
+    const freeSay = tx => { tx = String(tx || '').trim(); if (!tx || run.dead || state !== 'talk') return; clearTimeout(run.tm); ch.innerHTML = ''; said++;
+      me.textContent = '我：' + tx; me.style.display = ''; Sound.play('click');
+      if (/^(掰掰|再見|拜拜|bye|掛了|我要掛了|先這樣)/i.test(tx)) { run.tm = setTimeout(bye, 500); return; }
+      if (said > 12) { run.tm = setTimeout(() => { say2(phoneFill('跟你講電話好開心！我要去忙囉，下次再聊，掰掰～', P)); run.tm = setTimeout(() => hang('通話結束'), 2400); }, 500); return; }
+      let R = null; try { R = phoneTypeReply(P, tx); } catch (e) {} const ans = (R && R.text) || phoneFill('嗯嗯！我有在聽喔～', P);
+      try { bondChat(id, '講電話'); } catch (e) {}
+      run.tm = setTimeout(() => { if (run.dead) return; say2(ans); run.tm = setTimeout(mainDone ? more : next, Math.min(6000, 1600 + ans.length * 120)); }, 700); };   // 原本的話還沒講完／還沒選：說完再回到原本的對話
+    window.phCallSay = freeSay;   // 測試用
+    sGo.onclick = () => { freeSay(sIn.value); sIn.value = ''; };
+    sIn.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); sGo.click(); } }); sIn.addEventListener('keyup', e => e.stopPropagation()); sIn.addEventListener('keypress', e => e.stopPropagation());
     const next = () => { if (run.dead || state !== 'talk') return; if (li < C.lines.length) { const tx = phoneFill(C.lines[li++], P); line.textContent = tx; talkT = 2; try { speak(tx); } catch (e) {} run.tm = setTimeout(next, 2600); }
-      else { ch.innerHTML = ''; C.ch.forEach(([mine, theirs, act]) => { const b = el('button', '', phoneFill(mine, P)); b.onclick = () => { ch.innerHTML = ''; line.textContent = phoneFill(theirs, P); talkT = 1.6; try { speak(line.textContent); } catch (e) {} Sound.play('coin');
+      else { ch.innerHTML = ''; C.ch.forEach(([mine, theirs, act]) => { const b = el('button', '', phoneFill(mine, P)); b.onclick = () => { mainDone = true; ch.innerHTML = ''; line.textContent = phoneFill(theirs, P); talkT = 1.6; try { speak(line.textContent); } catch (e) {} Sound.play('coin');
             if (act === 'invite' && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; setTimeout(() => toast(`🏠 ${P.name}等一下會來家裡玩！`), 600); }
             if (act === 'help_later') { const h = helpState(); if (!h.list.includes(opt.help)) h.list.push(opt.help); saveGame(); try { helpChip(); } catch (e) {} setTimeout(() => toast('📬 收進求救信箱了！有空再去幫忙'), 600); }
             if (act === 'chat') { run.tm = setTimeout(chatRound, 1500); return; }

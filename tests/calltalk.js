@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
+  await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
+  const o = await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); const o = {};
+    try { const sk = [...document.querySelectorAll('button')].find(b => b.textContent.includes('跳過')); if (sk) sk.click(); } catch (e) {} await w(300);
+    phoneNoAnswer = () => false; openPhone(); await w(100); const id = phoneFriends()[0].id; phoneCallScreen(id, true);
+    for (let i = 0; i < 60 && !document.querySelector('.ph-say'); i++) await w(200); o.row = !!document.querySelector('.ph-say input');
+    const line = document.querySelector('.ph-line'); const sIn = document.querySelector('.ph-say input'); sIn.value = '你今天吃什麼'; document.querySelector('.ph-say .go').click(); await w(200);
+    o.me = /我：你今天吃什麼/.test(document.querySelector('.ph-me').textContent); await w(1200); o.ans = line.textContent.length > 0; console.log('reply:', line.textContent);
+    await w(6500); o.more = /再聊一下|掰掰/.test(document.querySelector('.ph-ch').textContent) || document.querySelector('.ph-ch').children.length > 0;
+    phCallSay('掰掰'); await w(3000); o.ended = /通話結束/.test(document.querySelector('.ph-sub') ? document.querySelector('.ph-sub').textContent : '') || !document.querySelector('.ph-say');
+    return o; });
+  const ok = Object.values(o).every(v => v === true) && !errs.length;
+  console.log(JSON.stringify(o), errs.slice(0, 3)); console.log(ok ? '✅ 全部通過' : '❌ 有問題');
+  await b.close(); process.exit(ok ? 0 : 1);
+})();

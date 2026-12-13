@@ -1,0 +1,21 @@
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+  const p = await (await b.newContext({ viewport: { width: 390, height: 760 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
+  await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
+  await p.evaluate(() => { const r = document.querySelector('.pill.bells').getBoundingClientRect(), s = document.querySelector('.stage').getBoundingClientRect(); localStorage.setItem('myHouse_dragPos', JSON.stringify({ phone: { x: Math.round(r.left - s.left + 20), y: Math.round(r.top - s.top + 30) } })); });
+  await p.reload(); await p.waitForTimeout(1500);
+  const o = await p.evaluate(async () => { const o = {}, w = ms => new Promise(r => setTimeout(r, ms));
+    G.bells = 493000; refreshTop(); await w(800);
+    const ov = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+    const ph = document.getElementById('btnPhone').getBoundingClientRect();
+    o.noOverlap = [...document.querySelectorAll('.stats .pill')].every(x => !ov(ph, x.getBoundingClientRect()));
+    o.inStage = ph.bottom <= document.querySelector('.stage').getBoundingClientRect().bottom + 1;
+    return o; });
+  await p.screenshot({ path: '/tmp/claude-0/s/867733389977/scratchpad/fit.png' });
+  const ok = Object.values(o).every(v => v === true) && !errs.length;
+  console.log(JSON.stringify(o), errs.slice(0, 3)); console.log(ok ? '✅ 全部通過' : '❌ 有問題');
+  await b.close(); process.exit(ok ? 0 : 1);
+})();
