@@ -13,7 +13,7 @@ const path = require('path');
     const S = lotState('m'); o.opened = S.open === 1 && S.use === 'bakery' && shopState().stock.bakery === 1 && G.rooms.find(r => r.lot === 'm').items.some(it => it.id === 'shop_bakery');
     o.menu = !!btn(/開店！/);
     // 🧁 麵包店
-    btn(/開店！/).click(); await w(300); let guard = 0;
+    openBakeShift('m'); await w(300); let guard = 0;   // 簡單版（妹妹看圖模式用的）
     while (guard++ < 60) { const txt = $('#modalCard').textContent; const done = btn(/^好！$/); if (done) break;
       const nx = btn(/下一位|打烊/); if (nx) { nx.click(); await w(100); continue; }
       const m = /要找多少錢？（(\d+) − (\d+)）/.exec(txt); if (m) { btn(new RegExp(`^${+m[1] - +m[2]} 元$`)).click(); await w(100); continue; }
