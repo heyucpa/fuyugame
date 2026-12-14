@@ -1,0 +1,45 @@
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
+  await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
+  const o = await p.evaluate(async () => { const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), btn = re => [...document.querySelectorAll('#modalCard button')].find(b => re.test(b.textContent));
+    G.guide = 'done'; speak = () => true; G.bells = 100000; G.lots = { m: { d: lotDesignDefault(), built: 1, cost: 65000 } }; G.rooms.push({ name: '新房子', w: 8, d: 8, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: 'm' }); saveGame();
+    lotEnter('m'); await w(1500); o.chooser = /要做什麼呢/.test($('#modalCard').textContent);
+    btn(/甜點麵包店/).click(); await w(400); o.ceremony = !!document.getElementById('vevScene');
+    for (let i = 0; i < 4 && document.getElementById('vevScene'); i++) { document.querySelector('#vevScene .big').click(); await w(400); }
+    const S = lotState('m'); o.opened = S.open === 1 && S.use === 'bakery' && shopState().stock.bakery === 1 && G.rooms.find(r => r.lot === 'm').items.some(it => it.id === 'shop_bakery');
+    o.menu = !!btn(/開店！/);
+    // 🧁 麵包店
+    btn(/開店！/).click(); await w(300); let guard = 0;
+    while (guard++ < 60) { const txt = $('#modalCard').textContent; const done = btn(/^好！$/); if (done) break;
+      const nx = btn(/下一位|打烊/); if (nx) { nx.click(); await w(100); continue; }
+      const m = /要找多少錢？（(\d+) − (\d+)）/.exec(txt); if (m) { btn(new RegExp(`^${+m[1] - +m[2]} 元$`)).click(); await w(100); continue; }
+      const say = [...document.querySelectorAll('#modalCard div')].map(d => d.textContent).find(t => /：我要/.test(t)) || ''; const re = /(\d) 個([^、！（]+)/g; let q; const items = [];
+      while ((q = re.exec(say))) items.push([+q[1], q[2]]); if (!items.length) { await w(100); continue; }
+      for (const [c, nm] of items) for (let i = 0; i < c; i++) { [...document.querySelectorAll('#modalCard button')].find(b => b.textContent.includes(nm)).click(); await w(30); }
+      await w(100); }
+    o.bakeEnd = !!btn(/^好！$/) && S.earn > 0 && shopState().n === 1 && !shopState().stock.bakery; btn(/^好！$/).click(); await w(200);
+    // 📚 換成教室
+    S.use = 'tutor'; shopPutFurn('m'); shopRestock('m'); await w(200); o.restock = shopState().stock.tutor === 1 && S.spend === 100;
+    const e0 = S.earn; openTutorShift('m'); await w(200); guard = 0;
+    while (guard++ < 40) { if (btn(/^好！$/)) break; const nx = btn(/下一題|下課/); if (nx) { nx.click(); await w(100); continue; } const op = document.querySelector('#modalCard .rv-o:not([disabled])'); if (op) { op.click(); await w(100); continue; } await w(100); }
+    o.tutorEnd = !!btn(/^好！$/) && S.earn - e0 >= 300; btn(/^好！$/).click(); await w(200);
+    // ✂️ 美容院
+    S.use = 'salon'; shopPutFurn('m'); shopRestock('m'); const e1 = S.earn; openSalonShift('m'); await w(300); guard = 0;
+    const cv = document.querySelector('#modalCard canvas.game-canvas'); const tapAt = (x, y) => { const r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x * r.width / 360, clientY: r.top + y * r.height / 210, bubbles: true })); };
+    while (guard++ < 80) { if (btn(/^好！$/)) break; const nx = btn(/下一位|打烊/); if (nx) { nx.click(); await w(150); continue; } const T = openSalonShift.test(), C = T.C;
+      if (C.step === 'wash' || C.step === 'trim') { const L = C.step === 'wash' ? C.dirt : C.tuft; const it = L.find(q => !q.done); if (it) tapAt(it.x, it.y); await w(40); continue; }
+      if (C.step === 'bow') { const wrong = [...document.querySelectorAll('#modalCard button[aria-label]')].find(b => b.getAttribute('aria-label') !== C.bow[1]); if (wrong && guard < 10) { wrong.click(); await w(50); } document.querySelector(`#modalCard button[aria-label="${C.bow[1]}"]`).click(); await w(100); continue; } await w(100); }
+    o.salonEnd = !!btn(/^好！$/) && S.earn - e1 >= 4 * 100; btn(/^好！$/).click(); await w(200);
+    o.limit = shopLeft() === 0; openMyShop('m'); o.limitBtn = !!btn(/今天開夠了/);
+    openShopLedger('m'); o.ledger = /回本進度/.test($('#modalCard').textContent) && /開店收入/.test($('#modalCard').textContent);
+    const N = normalizeSave(JSON.parse(JSON.stringify(G))); o.save = N.lots.m.use === 'salon' && N.lots.m.open === 1 && N.lots.m.earn === S.earn && N.lots.m.spend === 300 && N.shop.n === 3 && N.shop.log.length >= 4;
+    const bad = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { shop: { n: 'x', stock: { bakery: -1, zz: 3 }, log: [1, ['a', 'b', 2.5]] } })); o.badSave = bad.shop.n === 0 && !bad.shop.stock.zz && !bad.shop.stock.bakery && bad.shop.log.length === 0;
+    return o; });
+  const ok = Object.values(o).every(v => v === true) && !errs.length;
+  console.log(JSON.stringify(o), errs.slice(0, 3)); console.log(ok ? '✅ 全部通過' : '❌ 有問題');
+  await b.close(); process.exit(ok ? 0 : 1);
+})();
