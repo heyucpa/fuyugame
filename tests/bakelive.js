@@ -13,7 +13,7 @@ const path = require('path');
     while (guard++ < 400) { await w(100); { const vs = document.getElementById('vevScene'); if (vs) { vs.querySelector('.big').click(); continue; } } if (btn(/^好！$/)) break; const pan = T.panel.textContent;
       const m = /一共 (\d+) 元，給你 (\d+) 元/.exec(pan); if (m) { btn(new RegExp(`^${+m[2] - +m[1]} 元$`)).click(); changes++; continue; }
       if (/展示櫃/.test(pan)) { const b = [...T.panel.querySelectorAll('button')].find(b => !b.disabled && /補滿|換成/.test(b.textContent)); if (b) { b.click(); restocked++; } else btn(/先不要/).click(); T.tapReg(); continue; }
-      lowT += .1; if (lowT > 2) { lowT = 0; const low = T.SH.slice().sort((a, b) => a.n - b.n)[0]; if (low.n <= 1) T.tapShelf(low.i); else T.tapReg(); } }
+      lowT += .1; if (lowT > 2) { lowT = 0; const low = T.SH.slice().sort((a, b) => a.n - b.n)[0]; if (T.OV.some(o => o && o.ready)) T.tapOven(); else if (low.n <= 1 && !low.wait && T.OV.some(o => !o)) T.tapShelf(low.i); else if (!T.kid.act) T.tapReg(); } }
     window.BL_SPEED = 1; for (let i = 0; i < 10 && document.getElementById('vevScene'); i++) { document.querySelector('#vevScene .big').click(); await w(300); }
     o.ended = !!btn(/^好！$/) && /損益表/.test($('#modalCard').textContent); o.dbg = `cust ${T.D.cust} happy ${T.D.happy} sales ${T.D.sales} ing ${T.D.ing} restock ${restocked} change ${changes} fund ${S.fund}`;
     o.customers = T.D.cust >= 8 && T.D.happy >= 3; o.money = S.fund === 3000 + T.D.sales - T.D.ing && S.earn === T.D.sales && S.day === 1 && shopState().n === 1; o.restocked = restocked >= 1;
