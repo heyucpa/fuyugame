@@ -8,7 +8,7 @@ const path = require('path');
   const o = await p.evaluate(async () => { const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), btn = re => [...document.querySelectorAll('#modalCard button')].find(b => re.test(b.textContent) && !b.disabled);
     G.guide = 'done'; speak = () => true; G.bells = 50000; G.lots = { m: { d: lotDesignDefault(), built: 1, cost: 65000, use: 'bakery', open: 1 } }; G.rooms.push({ name: '新房子', w: 8, d: 8, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: 'm' }); saveGame();
     const S = lotState('m'); openMyShop('m'); o.fundBtn = !!btn(/店資金/); btn(/開店！/).click(); await w(200); o.fundFirst = /拿一筆錢出來/.test($('#modalCard').textContent);
-    btn(/放 3,000 元/).click(); await w(300); o.fundIn = S.fund < 3000 && S.fund > 2800 && G.bells === 47000;   // 早上先烤好的材料費已經扣了 o.live = !!openBakeLive.test && /麵包店開門/.test($('#modalCard').textContent);
+    btn(/放 3,000 元/).click(); await w(300); o.fundIn = S.fund < 3000 && S.fund > 2800 && G.bells === 47000; o.live = !!openBakeLive.test && /麵包店開門/.test($('#modalCard').textContent);   // fundIn：早上先烤好的材料費已經扣了
     window.BL_SPEED = 8; const T = openBakeLive.test; let lowT = 0, restocked = 0, changes = 0, guard = 0;
     while (guard++ < 400) { await w(100); if (btn(/^好！$/)) break; const pan = T.panel.textContent;
       const m = /一共 (\d+) 元，給你 (\d+) 元/.exec(pan); if (m) { btn(new RegExp(`^${+m[2] - +m[1]} 元$`)).click(); changes++; continue; }
