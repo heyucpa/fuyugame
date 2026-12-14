@@ -11,7 +11,7 @@ const path = require('path');
     btn(/甜點麵包店/).click(); await w(400); o.ceremony = !!document.getElementById('vevScene');
     for (let i = 0; i < 4 && document.getElementById('vevScene'); i++) { document.querySelector('#vevScene .big').click(); await w(400); }
     const S = lotState('m'); o.opened = S.open === 1 && S.use === 'bakery' && shopState().stock.bakery === 1 && G.rooms.find(r => r.lot === 'm').items.some(it => it.id === 'shop_bakery');
-    o.menu = !!btn(/開店！/);
+    o.menu = !!btn(/開店！|自己顧店/);
     // 🧁 麵包店
     openBakeShift('m'); await w(300); let guard = 0;   // 簡單版（妹妹看圖模式用的）
     while (guard++ < 60) { const txt = $('#modalCard').textContent; const done = btn(/^好！$/); if (done) break;
