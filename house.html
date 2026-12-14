@@ -6493,6 +6493,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-14T18:00', title: '⏳ 新鮮度、💸 倒閉、🛠️ 升級設備', lines: [
+    ['⏳', '麵包放太久會「不新鮮」（有客人不想買），再放更久會過期丟掉；一次少烤一點、賣完再補'],
+    ['💸', '連續兩天賠錢、店資金又快沒了，麵包店會倒閉；可以跟銀行借錢重新開店（每天用營業額的 10% 慢慢還）'],
+    ['🛠️', '升級設備：第三格烤箱、冷藏展示櫃（比較久才不新鮮）、店門口大招牌（客人變多）、烤箱鬧鐘（比較不會烤焦）']
+  ] },
   { id: '2026-12-14T16:00', title: '🔥 烤箱出爐、🧪 研發新口味', lines: [
     ['🔥', '補貨的麵包要先放進烤箱烤，烤好會「叮」一聲，點烤箱拿出來，小可愛會送去展示櫃'],
     ['💨', '烤好放太久會烤焦喔！烤箱一次可以烤兩盤'],
@@ -8352,6 +8357,7 @@ const SHOP_IDS = ['bakery', 'tutor', 'salon', 'home'];
 const BAKE_ITEMS = [['cake', '🍰', '草莓蛋糕', 40], ['bread', '🍞', '吐司', 25], ['crois', '🥐', '可頌', 30], ['cookie', '🍪', '餅乾', 15], ['cupcake', '🧁', '杯子蛋糕', 35], ['donut', '🍩', '甜甜圈', 20]];
 const SHOP_DAY_MAX = 3;
 /* 🧪 研發新口味（家長 12/14）：麵包底＋一種口味，對的組合就研發成功、變成新商品（價錢比較高） */
+const BL_UPS = [['oven3', '🔥', '第三格烤箱', 3000, '烤箱一次可以烤三盤'], ['fridge', '❄️', '冷藏展示櫃', 2500, '麵包放比較久還是新鮮的'], ['sign', '📣', '店門口的大招牌', 2000, '路過的人看到，客人來得比較多'], ['timer', '⏰', '烤箱鬧鐘', 1500, '出爐以後比較不會烤焦（多等 10 秒）']];
 const BL_BASES = [['bread', '🍞', '麵包'], ['cake', '🍰', '蛋糕'], ['crois', '🥐', '可頌'], ['donut', '🍩', '甜甜圈']];
 const BL_FLAVORS = [['straw', '🍓', '草莓'], ['choco', '🍫', '巧克力'], ['matcha', '🍵', '抹茶'], ['cheese', '🧀', '起司'], ['yam', '🍠', '地瓜'], ['banana', '🍌', '香蕉'], ['honey', '🍯', '蜂蜜']];
 const BL_REC = { 'crois+straw': ['草莓可頌', 45], 'donut+choco': ['巧克力甜甜圈', 30], 'cake+matcha': ['抹茶蛋糕', 50], 'bread+cheese': ['起司麵包', 35], 'bread+yam': ['地瓜麵包', 35], 'cake+banana': ['香蕉蛋糕', 45], 'donut+honey': ['蜂蜜甜甜圈', 30], 'crois+choco': ['巧克力可頌', 40], 'cake+choco': ['巧克力蛋糕', 50], 'bread+honey': ['蜂蜜吐司', 35] };
@@ -8601,7 +8607,7 @@ function normalizeSave(g) {
   if (out.rob != null) { if (!isObj(out.rob) || typeof out.rob.d !== 'string' || out.rob.d.length > 12) delete out.rob; else { const r = out.rob; out.rob = { d: r.d, n: Number.isInteger(r.n) && r.n >= 0 && r.n < 1000 ? r.n : 0 }; if (r.paid === 1) out.rob.paid = 1; if (r.auto === 1) out.rob.auto = 1; } }   // 💰 銀行搶匪：今天的狀況
   if (out.foxEp != null) { if (!isObj(out.foxEp)) delete out.foxEp; else { const e = out.foxEp, o2 = {}; o2.ep = Number.isInteger(e.ep) && e.ep >= 0 && e.ep <= 4 ? e.ep : 0; o2.st = Number.isInteger(e.st) && e.st >= 0 && e.st <= 3 ? e.st : 0; o2.clues = Array.isArray(e.clues) ? [...new Set(e.clues.filter(k => typeof k === 'string' && k.length <= 12))].slice(0, 4) : []; if (Number.isInteger(e.last) && e.last > 0 && e.last < 1e6) o2.last = e.last; out.foxEp = o2; } }   // 🦊 怪盜狐狸連續劇
   if (out.fox != null) { if (!isObj(out.fox)) delete out.fox; else { const f = out.fox; if (!(Number.isInteger(f.st) && f.st >= 0 && f.st <= 5)) f.st = 0; f.clues = Array.isArray(f.clues) ? [...new Set(f.clues.filter(k => ['library', 'museum', 'park'].includes(k)))] : []; if (f.d != null && !(typeof f.d === 'string' && f.d.length <= 12)) delete f.d; Object.keys(f).forEach(k => { if (!['st', 'clues', 'd'].includes(k)) delete f[k]; }); } }   // 🦊 怪盜狐狸事件
-  if (out.lots != null) { if (!isObj(out.lots)) delete out.lots; else { const L0 = out.lots, L1 = {}; Object.keys(L0).forEach(k => { const v = L0[k]; if (!LOT_BY_ID[k] || !isObj(v)) return; L1[k] = { d: lotDesignClean(v.d, LOT_BY_ID[k]) }; if (v.built === 1) L1[k].built = 1; if (typeof v.nm === 'string' && v.nm.trim()) L1[k].nm = v.nm.slice(0, 10); if (L1[k]) { const v2 = L0[k], o3 = L1[k]; if (SHOP_IDS.includes(v2.use)) o3.use = v2.use; if (v2.open === 1) o3.open = 1; ['earn', 'spend', 'cost', 'day'].forEach(q => { if (Number.isInteger(v2[q]) && v2[q] >= 0 && v2[q] < 1e9) o3[q] = v2[q]; }); if (typeof v2.fund === 'number' && isFinite(v2.fund) && v2.fund > -1e6 && v2.fund < 1e9) o3.fund = Math.round(v2.fund); if (typeof v2.pop === 'number' && v2.pop >= 0 && v2.pop <= 100) o3.pop = v2.pop; if (isObj(v2.mem)) { o3.mem = {}; Object.keys(v2.mem).slice(0, 20).forEach(q => { if (/^(first|k1000|pop50|payback|day7|rec|ev_(cake|rain|reporter|mouse|vip)|rep_(paper|tv|star))$/.test(q) && typeof v2.mem[q] === 'string') o3.mem[q] = v2.mem[q].slice(0, 12); }); } if (isObj(v2.pr)) { o3.pr = {}; Object.keys(v2.pr).slice(0, 30).forEach(id => { const n = v2.pr[id]; if (blFind(id) && Number.isInteger(n) && n >= 5 && n <= 200) o3.pr[id] = n; }); } if (Array.isArray(v2.rec)) o3.rec = [...new Set(v2.rec.filter(k => typeof k === 'string' && BL_REC[k]))].slice(0, 20); } }); out.lots = L1; } }   // 🏞️ 自己蓋的房子
+  if (out.lots != null) { if (!isObj(out.lots)) delete out.lots; else { const L0 = out.lots, L1 = {}; Object.keys(L0).forEach(k => { const v = L0[k]; if (!LOT_BY_ID[k] || !isObj(v)) return; L1[k] = { d: lotDesignClean(v.d, LOT_BY_ID[k]) }; if (v.built === 1) L1[k].built = 1; if (typeof v.nm === 'string' && v.nm.trim()) L1[k].nm = v.nm.slice(0, 10); if (L1[k]) { const v2 = L0[k], o3 = L1[k]; if (SHOP_IDS.includes(v2.use)) o3.use = v2.use; if (v2.open === 1) o3.open = 1; ['earn', 'spend', 'cost', 'day'].forEach(q => { if (Number.isInteger(v2[q]) && v2[q] >= 0 && v2[q] < 1e9) o3[q] = v2[q]; }); if (typeof v2.fund === 'number' && isFinite(v2.fund) && v2.fund > -1e6 && v2.fund < 1e9) o3.fund = Math.round(v2.fund); if (typeof v2.pop === 'number' && v2.pop >= 0 && v2.pop <= 100) o3.pop = v2.pop; if (isObj(v2.mem)) { o3.mem = {}; Object.keys(v2.mem).slice(0, 20).forEach(q => { if (/^(first|k1000|pop50|payback|day7|rec|reopen|ev_(cake|rain|reporter|mouse|vip)|rep_(paper|tv|star))$/.test(q) && typeof v2.mem[q] === 'string') o3.mem[q] = v2.mem[q].slice(0, 12); }); } if (isObj(v2.pr)) { o3.pr = {}; Object.keys(v2.pr).slice(0, 30).forEach(id => { const n = v2.pr[id]; if (blFind(id) && Number.isInteger(n) && n >= 5 && n <= 200) o3.pr[id] = n; }); } if (isObj(v2.up)) { o3.up = {}; ['oven3', 'fridge', 'sign', 'timer'].forEach(q => { if (v2.up[q] === 1) o3.up[q] = 1; }); } if (Number.isInteger(v2.loan) && v2.loan > 0 && v2.loan < 1e6) o3.loan = v2.loan; if (v2.closed === 1) o3.closed = 1; if (Number.isInteger(v2.bad) && v2.bad > 0 && v2.bad < 10) o3.bad = v2.bad; if (Array.isArray(v2.rec)) o3.rec = [...new Set(v2.rec.filter(k => typeof k === 'string' && BL_REC[k]))].slice(0, 20); } }); out.lots = L1; } }   // 🏞️ 自己蓋的房子
   if (out.shop != null) { if (!isObj(out.shop)) delete out.shop; else { const s0 = out.shop, o2 = { d: typeof s0.d === 'string' && s0.d.length <= 12 ? s0.d : '', n: Number.isInteger(s0.n) && s0.n >= 0 && s0.n <= 99 ? s0.n : 0, stock: {}, log: [] }; if (isObj(s0.stock)) ['bakery', 'tutor', 'salon'].forEach(k => { const n = s0.stock[k]; if (Number.isInteger(n) && n > 0 && n < 1000) o2.stock[k] = n; }); if (Array.isArray(s0.log)) o2.log = s0.log.filter(e => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string' && Number.isInteger(e[2])).slice(-60).map(e => [e[0].slice(0, 12), e[1].slice(0, 24), e[2]]); out.shop = o2; } }   // 🏪 開店
   if (out.bmat != null) { if (!isObj(out.bmat)) delete out.bmat; else { const b = out.bmat, o2 = { paint: {}, pn: {} }; ['bw', 'bg', 'wood', 'tile'].forEach(k => { o2[k] = Number.isInteger(b[k]) && b[k] >= 0 && b[k] < 1e5 ? b[k] : 0; }); if (isObj(b.paint)) Object.keys(b.paint).slice(0, 60).forEach(k => { if (HEX_RE.test(k) && Number.isInteger(b.paint[k]) && b.paint[k] > 0 && b.paint[k] < 1e4) o2.paint[k] = b.paint[k]; }); if (isObj(b.pn)) Object.keys(b.pn).slice(0, 30).forEach(k => { if (HEX_RE.test(k) && typeof b.pn[k] === 'string') o2.pn[k] = b.pn[k].slice(0, 8); }); out.bmat = o2; } }   // 🧱 建材
   if (out.bank != null) { if (!isObj(out.bank)) delete out.bank; else { const b = out.bank; if (!(Number.isInteger(b.sav) && b.sav >= 0 && b.sav < 1e9)) b.sav = 0; if (b.d != null && !(typeof b.d === 'string' && b.d.length <= 12)) delete b.d; if (b.goal != null && !(typeof b.goal === 'string' && ESTATE_BY_ID[b.goal])) delete b.goal; Object.keys(b).forEach(k => { if (!['sav', 'd', 'goal'].includes(k)) delete b[k]; }); } }   // 🐷 銀行
@@ -50275,13 +50281,17 @@ function openMyShop(id) {
   closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
   card.appendChild(el('h2', '', `${D.icon} ${lotName(id)}`)); card.appendChild(note(`${D.name}｜今天還可以開 ${shopLeft()} 場｜${D.pack}：${stock} 份`));
   const row = el('div', 'invite-row'); row.style.flexDirection = 'column';
+  if (S.use === 'bakery' && S.closed) { card.querySelector('.note').textContent = '😢 麵包店倒閉了……可以借錢或自己放錢重新開店'; const r2 = el('div', 'invite-row'); r2.style.flexDirection = 'column';
+    const ln = el('button', 'big', S.loan ? `🏦 還欠銀行 ${fmt(S.loan)} 元，不能再借` : '🏦 跟銀行借 5,000 元重新開店（之後每天用營業額的 10% 還，總共還 5,500）'); ln.disabled = !!S.loan; ln.onclick = () => { S.fund = (S.fund || 0) + 5000; S.loan = 5500; delete S.closed; S.pop = Math.max(10, S.pop || 0); shopLog('🏦 跟銀行借錢', 0); const f = !(S.mem || {}).reopen; S.mem = S.mem || {}; if (f) S.mem.reopen = today(); saveGame(); $('#modal').hidden = true; vevScene(blArt('reopen', { loan: 1 }), () => openMyShop(id)); }; r2.appendChild(ln);
+    const self = el('button', 'big alt', '💵 自己放錢重新開店（店資金要有 1,000 元以上）'); self.onclick = () => openBakeFund(id, () => { if ((S.fund || 0) >= 1000) { delete S.closed; S.pop = Math.max(10, S.pop || 0); S.mem = S.mem || {}; if (!S.mem.reopen) S.mem.reopen = today(); saveGame(); $('#modal').hidden = true; vevScene(blArt('reopen', {}), () => openMyShop(id)); } else { toast('還要再多放一點，店資金要 1,000 元以上才能重新開店喔'); openBakeFund(id); } }); r2.appendChild(self);
+    const ch2 = el('button', 'mini', '🔄 換開別的店'); ch2.onclick = () => openShopChoose(id); r2.appendChild(ch2); card.appendChild(r2); $('#modal').hidden = false; return; }
   const live = S.use === 'bakery';   // 🧁 會動的麵包店（店資金、補貨、收銀）；可以請店長顧店（家長 12/14：給妹妹）
   if (live) card.querySelector('.note').textContent = `${D.name}｜第 ${(S.day || 0) + 1} 天｜今天還可以開 ${shopLeft()} 場｜⭐ 人氣 ${Math.round(S.pop >= 0 ? S.pop : 10)}｜🏦 店資金 ${Number.isInteger(S.fund) ? fmt(S.fund) + ' 元' : '還沒放'}`;
   if (live) { const mg = el('button', 'big' + (picOn() ? '' : ' alt'), shopLeft() ? '👔 請店長幫我顧店（薪水：100 元＋營業額的 15%）' : '😴 今天開夠了，明天再來'); mg.onclick = () => { if (!shopLeft()) { toast('今天已經開 3 場了，老闆也要休息～明天再來！'); return; } openBakeLive(id, { mgr: true }); }; if (picOn()) row.appendChild(mg); else setTimeout(() => op.after(mg), 0); }
   const op = el('button', 'big' + (live && picOn() ? ' alt' : ''), shopLeft() ? (live ? '🔔 自己顧店！' : '🔔 開店！') : '😴 今天開夠了，明天再來'); op.onclick = () => { if (!shopLeft()) { toast('今天已經開 3 場了，老闆也要休息～明天再來！'); return; } if (live) { openBakeLive(id); return; } if (!stock) { toast(`先進貨喔！要一份${D.pack}`); return; } $('#modal').hidden = true; ({ bakery: openBakeShift, tutor: openTutorShift, salon: openSalonShift })[S.use](id); }; row.appendChild(op);
   if (live) { const fb = el('button', 'big alt', '🏦 店資金（放錢、領錢）'); fb.onclick = () => openBakeFund(id); row.appendChild(fb); if (picOn()) { const ez = el('button', 'big alt', '🧁 簡單版（照點單拿麵包）'); ez.onclick = () => { if (!shopLeft()) { toast('今天已經開 3 場了，明天再來！'); return; } const st2 = shopState(); st2.stock.bakery = Math.max(1, st2.stock.bakery || 0); $('#modal').hidden = true; openBakeShift(id); }; row.appendChild(ez); } }
   else { const buy = el('button', 'big alt', `📦 進貨：${D.pack}（${D.packCost} 元）`); buy.onclick = () => shopRestock(id); row.appendChild(buy); }
-  if (S.use === 'bakery') { const pr = el('button', 'big alt', '💲 訂價錢'); pr.onclick = () => openBakePrice(id); row.appendChild(pr); const lb = el('button', 'big alt', `🧪 研發新口味（${(S.rec || []).length} / ${Object.keys(BL_REC).length}）`); lb.onclick = () => openBakeLab(id); row.appendChild(lb); }
+  if (S.use === 'bakery') { const pr = el('button', 'big alt', '💲 訂價錢'); pr.onclick = () => openBakePrice(id); row.appendChild(pr); const lb = el('button', 'big alt', `🧪 研發新口味（${(S.rec || []).length} / ${Object.keys(BL_REC).length}）`); lb.onclick = () => openBakeLab(id); row.appendChild(lb); const ub = el('button', 'big alt', `🛠️ 升級設備（${Object.keys(S.up || {}).length} / ${BL_UPS.length}）`); ub.onclick = () => openBakeUp(id); row.appendChild(ub); }
   const lg = el('button', 'big alt', '📒 記帳本'); lg.onclick = () => openShopLedger(id); row.appendChild(lg);
   const ch = el('button', 'mini', '🔄 換開別的店'); ch.onclick = () => openShopChoose(id); row.appendChild(ch);
   card.appendChild(row); $('#modal').hidden = false;
@@ -50432,7 +50442,7 @@ function blArtBg(g, W, H, night) {
   g.fillStyle = night ? '#4a3b5a' : '#e6c49c'; g.fillRect(0, H - 52, W, 52); g.fillStyle = '#8a5a33'; g.fillRect(40, H - 92, 150, 44); g.fillStyle = '#a8703f'; g.fillRect(40, H - 92, 150, 6); blEmo(g, '💰', 70, H - 100, 20);
 }
 function blConfetti(g, W, H, t) { for (let k = 0; k < 22; k++) { g.fillStyle = BM_RAINBOW[k % 6]; g.fillRect((k * 53 + t * 50) % W, (k * 37 + t * 90) % H, 6, 3); } }
-const BL_MEM = { first: ['🎉', '第一筆生意'], k1000: ['🎆', '一天賺到 1,000 元'], pop50: ['⭐', '人氣到 50'], payback: ['🎯', '回本了'], day7: ['📅', '開店第 7 天'], ev_cake: ['🎂', '生日蛋糕訂單'], ev_rain: ['🌧️', '下大雨的一天'], ev_reporter: ['📸', '美食記者來採訪'], ev_mouse: ['🐭', '小老鼠偷吃'], ev_vip: ['👑', '神秘的大客人'], rep_paper: ['📰', '登上報紙頭版'], rep_tv: ['📺', '上電視美食節目'], rep_star: ['📱', '網紅直播爆紅'], rec: ['🧪', '第一次研發成功'] };
+const BL_MEM = { first: ['🎉', '第一筆生意'], k1000: ['🎆', '一天賺到 1,000 元'], pop50: ['⭐', '人氣到 50'], payback: ['🎯', '回本了'], day7: ['📅', '開店第 7 天'], ev_cake: ['🎂', '生日蛋糕訂單'], ev_rain: ['🌧️', '下大雨的一天'], ev_reporter: ['📸', '美食記者來採訪'], ev_mouse: ['🐭', '小老鼠偷吃'], ev_vip: ['👑', '神秘的大客人'], rep_paper: ['📰', '登上報紙頭版'], rep_tv: ['📺', '上電視美食節目'], rep_star: ['📱', '網紅直播爆紅'], rec: ['🧪', '第一次研發成功'], reopen: ['🌱', '倒閉後重新開店'] };
 function blArt(key, X) {
   X = Object.assign({ quote: '因為我每天都很用心做！', item: ['🍰', '草莓蛋糕'] }, X || {});   // 每張圖的文字都會先組好：缺的欄位要有預設值
   const nb = i => NEIGHBORS.filter(Boolean)[i % NEIGHBORS.filter(Boolean).length], kid = (g, x, y, t, f) => copDrawKid(g, x, y, 1, t, false, 1, f || 'joy');
@@ -50465,6 +50475,11 @@ function blArt(key, X) {
     rep_bad: [{ text: '📰 記者等太久，先走了……報導寫：「麵包很香，可是要等好久。」沒關係，下次快一點就好！', draw: (g, W, H, t) => { blArtBg(g, W, H); vevNb(g, nb(4), 320, H - 30, .9, {}); blEmo(g, '💤', 300, H - 100, 24); kid(g, 115, H - 50, t, 'worried'); } }],
     rec: [{ text: `🧪 乳牛廚師和${charName()}在廚房試做新口味……攪一攪、烤一烤！`, draw: (g, W, H, t) => { blArtBg(g, W, H); vevNb(g, HOSTS.chef_food, 270, H - 22, 1.5, { happy: true }); kid(g, 110, H - 50, t, 'wow'); blEmo(g, X.base || '🥐', 190, H - 120 + Math.sin(t * 6) * 4, 30); blEmo(g, X.flavor || '🍓', 220, H - 140 - Math.abs(Math.sin(t * 5)) * 10, 22); for (let i = 0; i < 5; i++) blEmo(g, '✨', 200 + Math.cos(t * 3 + i) * 40, H - 130 + Math.sin(t * 3 + i) * 24, 12); } },
       { text: `🎉 研發成功！新口味：「${X.name || '草莓可頌'}」！一個可以賣 ${X.price || 45} 元，補貨的時候就選得到喔！`, draw: (g, W, H, t) => { blArtBg(g, W, H); const k = 1 + Math.sin(t * 3) * .06; g.fillStyle = '#fff'; g.beginPath(); g.arc(180, 92, 54, 0, 7); g.fill(); g.strokeStyle = '#ffb02e'; g.lineWidth = 4; g.stroke(); blEmoItem(g, ['', X.base || '🥐', '', 0, X.flavor || '🍓'], 176, 96, 54 * k); kid(g, 70, H - 20, t); vevNb(g, HOSTS.chef_food, 300, H - 16, 1.3, { happy: true }); blConfetti(g, W, H, t); } }],
+    bankrupt: [{ text: '😢 店資金不夠了……麵包店只好先關門。熊熊店員來幫忙收拾。', draw: (g, W, H, t) => { blArtBg(g, W, H, true); vevNb(g, HOSTS.clerk_build, 280, H - 22, 1.4, {}); blEmo(g, '🧹', 250, H - 70 + Math.sin(t * 6) * 4, 26); kid(g, 110, H - 50, t, 'worried'); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(140, 30, 80, 30, 6); g.fill(); g.fillStyle = '#e8505b'; g.font = '700 13px sans-serif'; g.textAlign = 'center'; g.fillText('暫停營業', 180, 50); } },
+      { text: '倉鼠經紀人：「沒關係！很多厲害的老闆都失敗過。想想看：是不是烤太多、價錢太貴，還是客人等太久？」', draw: (g, W, H, t) => { blArtBg(g, W, H); vevNb(g, HOSTS.realtor, 270, H - 22, 1.5, { happy: true }); kid(g, 110, H - 50, t, 'worried'); blEmo(g, '💡', 190, 60 + Math.sin(t * 3) * 4, 34); } },
+      { text: '💪 可以跟銀行借錢重新開店，或自己放錢進店資金。這次一定會更好！', draw: (g, W, H, t) => { blArtBg(g, W, H); kid(g, 150, H - 50, t, 'joy'); blEmo(g, '🏦', 260, 80, 40); blEmo(g, '🌱', 210, H - 70 + Math.sin(t * 2) * 3, 26); } }],
+    reopen: [{ text: `${X.loan ? '🏦 銀行借你 5,000 元！之後每天用營業額的 10% 慢慢還（總共要還 5,500 元）' : '💵 你自己放錢進店資金了！'}`, draw: (g, W, H, t) => { blArtBg(g, W, H); vevNb(g, X.loan ? HOSTS.banker : HOSTS.realtor, 270, H - 22, 1.4, { happy: true }); blEmo(g, '💰', 200, H - 100 + Math.sin(t * 4) * 4, 34); kid(g, 110, H - 50, t, 'wow'); } },
+      { text: '🎉 麵包店重新開幕！大家又來了，這次要好好想想怎麼做喔！', draw: (g, W, H, t) => { blArtBg(g, W, H); kid(g, 180, H - 40, t); [0, 1, 2, 3].forEach(i => vevNb(g, nb(i), [50, 100, 260, 310][i], H - 20 - Math.abs(Math.sin(t * 6 + i)) * 6, .9, { happy: true })); blConfetti(g, W, H, t); } }],
     rec_fail: [{ text: X.text || '味道怪怪的……', draw: (g, W, H, t) => { blArtBg(g, W, H); vevNb(g, HOSTS.chef_food, 270, H - 22, 1.5, {}); kid(g, 110, H - 50, t, 'worried'); blEmo(g, X.base || '🍞', 190, H - 110, 30); blEmo(g, X.flavor || '🧀', 214, H - 126, 20); blEmo(g, '❓', 200, H - 150 + Math.sin(t * 4) * 4, 22); blEmo(g, '💨', 160 + Math.sin(t * 3) * 6, H - 140, 18); } }],
     ev_mouse: [{ text: '🐭 哎呀！一隻小老鼠偷偷跑上展示櫃偷吃麵包！快點牠，把牠趕走！', draw: (g, W, H, t) => { blArtBg(g, W, H); blEmo(g, '🐭', 120 + Math.sin(t * 8) * 10, 70, 34); kid(g, 260, H - 30, t, 'worried'); } }],
     ev_vip: [{ text: '👑 一位神秘的大客人來了！他說：「每一種麵包，我都要買一個！」', draw: (g, W, H, t) => { blArtBg(g, W, H); vevNb(g, nb(5), 270, H - 30, 1.1, { happy: true }); blEmo(g, '👑', 270, H - 104 + Math.sin(t * 3) * 3, 30); kid(g, 115, H - 50, t, 'wow'); } }]
@@ -50479,7 +50494,8 @@ function openBakeLive(id, opt) {
   const hud = el('div', ''); hud.style.cssText = 'display:flex;justify-content:space-around;font-weight:800;font-size:14px;margin:4px 0;flex-wrap:wrap;gap:4px'; w.stage.insertBefore(hud, cv);
   const panel = el('div', ''); panel.style.cssText = 'max-width:420px;margin:6px auto 0'; w.stage.appendChild(panel);
   const nbs = NEIGHBORS.filter(Boolean), items = BAKE_ITEMS.concat(blRecItems(S));
-  const OV = [null, null], OV_STAND = [6.5, 1.5];   // 🔥 烤箱兩格：{ item, sh, n, t, dur, ready, rt }
+  const UP = S.up || {}, FRESH = UP.fridge ? 90 : 60, EXPIRE = UP.fridge ? 150 : 100, BURN = UP.timer ? 24 : 14;   // ⏳ 新鮮度、🛠️ 設備
+  const OV = UP.oven3 ? [null, null, null] : [null, null], OV_STAND = [6.5, 1.5];   // 🔥 烤箱兩格：{ item, sh, n, t, dur, ready, rt }
   const SH = [{ gx: .6, gy: 2.2 }, { gx: .6, gy: 4.4 }, { gx: 3, gy: 1.6 }, { gx: 3, gy: 3.8 }].map((p, i) => Object.assign(p, { i, item: items[i][0], n: 4, stand: [p.gx + 1.9, p.gy + .4] }));
   const REG = { gx: 5.4, gy: 4.3, stand: [6.1, 3.6] }, QSPOT = i => [6.2 - i * .9, 6.1], DOOR = [8.8, 6.6];
   const D = { t: 0, sales: 0, ing: 0, sold: 0, cust: 0, happy: 0, soldout: 0, pricey: 0, angry: 0, pop0: S.pop };
@@ -50513,7 +50529,7 @@ function openBakeLive(id, opt) {
   const ovFree = () => OV.findIndex(o => !o);
   const ovPut = (sh, item, n) => { const i = ovFree(); if (i < 0) return false; const cost = n * blCost(item); S.fund -= cost; D.ing += cost; S.spend = (S.spend || 0) + cost; OV[i] = { item, sh, n, t: 0, dur: blBakeT(item), ready: false, rt: 0 }; sh.wait = 1; return true; };
   const ovReady = () => OV.filter(o => o && o.ready);
-  const deliver = o => { const sh = o.sh; if (sh.item !== o.item) { D.waste = (D.waste || 0) + sh.n * blCost(sh.item); sh.item = o.item; sh.n = 0; } sh.n = Math.min(BL_BATCH, sh.n + o.n); sh.pop = .6; sh.sold = 0; sh.wait = 0; Sound.play('coin'); };
+  const deliver = o => { const sh = o.sh; if (sh.item !== o.item) { D.waste = (D.waste || 0) + sh.n * blCost(sh.item); sh.item = o.item; sh.n = 0; } const n0 = sh.n; sh.n = Math.min(BL_BATCH, sh.n + o.n); sh.age = n0 ? (sh.age || 0) * n0 / sh.n : 0; sh.pop = .6; sh.sold = 0; sh.wait = 0; Sound.play('coin'); };   // 新烤的跟原本的混在一起：新鮮度算平均
   const openRestock = sh => { paused = true; panel.innerHTML = ''; const cur = items.find(b => b[0] === sh.item);
     panel.appendChild(el('div', 'help-l-t', `🍞 展示櫃 ${sh.i + 1}：現在是 ${cur[1]}${cur[4] || ''}${cur[2]} ${sh.n} 個　🏦 店資金 ${fmt(S.fund)} 元`));
     if (sh.wait) panel.appendChild(el('div', 'note', '🔥 這個櫃子的麵包已經在烤箱裡了，等出爐喔！')); else if (ovFree() < 0) panel.appendChild(el('div', 'note', '🔥 烤箱兩格都在烤，等一下再補！（點烤箱可以把烤好的拿出來）'));
@@ -50544,7 +50560,7 @@ function openBakeLive(id, opt) {
     }); };
   const mgrStep = (dt, kidAtReg) => {   // 👔 店長自己顧店：老鼠 → 拿出爐的 → 放進烤箱 → 收銀 → 回廚房
     if (!MG.task) {
-      const low = SH.find(sh => sh.n <= 1 && !sh.wait && kid.act !== sh && S.fund >= blCost(sh.item) * 3 && D.t < BL_DAY - 20);
+      const low = SH.find(sh => (sh.n <= 1 || (sh.age || 0) > EXPIRE - 20 && sh.n <= 3) && !sh.wait && kid.act !== sh && S.fund >= blCost(sh.item) * 3 && D.t < BL_DAY - 20);
       if (mouse && mouse.t > 3.5) { const sh = SH[mouse.shelf]; MG.task = { k: 'mouse' }; goTo(MG, sh.stand[0] + .3, sh.stand[1] - .4); mgrSay('小老鼠走開！'); }
       else if (ovReady().length && kid.act !== 'oven') { MG.task = { k: 'take' }; goTo(MG, ...OV_STAND); mgrSay('叮！出爐了，我去拿！'); }
       else if (low && ovFree() >= 0) { MG.task = { k: 'bake', sh: low }; MG.wait = 0; goTo(MG, ...OV_STAND); const it = items.find(b => b[0] === low.item); mgrSay(D.t > BL_DAY * .72 ? `${it[2]}快賣完了，快打烊了，少烤幾個就好，才不會浪費！` : `${it[2]}快賣完了，我去烤一盤！`); }
@@ -50566,16 +50582,21 @@ function openBakeLive(id, opt) {
   };
   const endDay = (silent) => { if (ended) return; ended = true; cancelAnimationFrame(raf); const left = SH.reduce((a, sh) => a + sh.n * blCost(sh.item), 0) + OV.concat(kid.carry || [], MG && MG.carry || []).reduce((a, o) => a + (o ? o.n * blCost(o.item) : 0), 0); D.waste = (D.waste || 0) + left; S.day = (S.day || 0) + 1;
     if (MG) { D.wage = 100 + Math.round(D.sales * .15); S.fund -= D.wage; S.spend = (S.spend || 0) + D.wage; shopLog('👔 店長薪水', -D.wage); }   // 底薪 100 ＋ 營業額的 15%（請人顧店比自己顧少賺一點）
-    const net = D.sales - D.ing - (D.wage || 0); shopState().n++; shopLog(`🧁 第 ${S.day} 天：營業額`, D.sales); if (D.ing) shopLog(`🧁 第 ${S.day} 天：材料`, -D.ing); saveGame(); refreshTop();
+    const net = D.sales - D.ing - (D.wage || 0);
+    if (S.loan > 0) { D.repay = Math.min(S.loan, Math.round(D.sales * .1)); S.loan -= D.repay; S.fund -= D.repay; if (!S.loan) delete S.loan; if (D.repay) shopLog('🏦 還銀行', -D.repay); }   // 🏦 借的錢：每天用營業額的 10% 慢慢還
+    if (net < 0 && S.fund < 300 && !picOn()) S.bad = (S.bad || 0) + 1; else delete S.bad; if (S.bad >= 2) { S.closed = 1; delete S.bad; D.broke = 1; }   // 💸 連續兩天賠錢、店資金又快沒了 → 倒閉（妹妹看圖模式不會倒閉）
+    shopState().n++; shopLog(`🧁 第 ${S.day} 天：營業額`, D.sales); if (D.ing) shopLog(`🧁 第 ${S.day} 天：材料`, -D.ing); saveGame(); refreshTop();
     if (silent) return; Sound.play(net >= 0 ? 'fanfare' : 'miss'); panel.innerHTML = ''; hud.textContent = '';
     w.status.textContent = net >= 0 ? `🎉 打烊囉！今天賺了 ${fmt(net)} 元` : `😣 打烊囉……今天賠了 ${fmt(-net)} 元`;
     const tb = el('div', ''); tb.style.cssText = 'display:grid;grid-template-columns:1fr auto;gap:3px 12px;background:#fff8ec;border-radius:12px;padding:10px 14px;font-size:15px';
-    [[`📒 第 ${S.day} 天的損益表`, ''], ['💰 營業額（賣麵包收的錢）', `＋${fmt(D.sales)}`], ['🥚 材料費（補貨花的錢）', `－${fmt(D.ing)}`], ...(D.wage ? [['👔 店長薪水', `－${fmt(D.wage)}`]] : []), ['🧮 今天淨賺', `${net < 0 ? '－' : '＋'}${fmt(Math.abs(net))}`], ['🗑️ 沒賣完丟掉的（包含在材料費裡）', `${fmt(D.waste)} 元`], ['🏦 店資金', `${fmt(S.fund)} 元`], ['⭐ 人氣', `${Math.round(D.pop0)} → ${Math.round(S.pop)}`]].forEach(([a, b], i) => { const A = el(i ? 'div' : 'b', '', a), B = el('b', '', b); if (!i) A.style.gridColumn = '1 / 3'; tb.append(A); if (i) tb.append(B); });
+    [[`📒 第 ${S.day} 天的損益表`, ''], ['💰 營業額（賣麵包收的錢）', `＋${fmt(D.sales)}`], ['🥚 材料費（補貨花的錢）', `－${fmt(D.ing)}`], ...(D.wage ? [['👔 店長薪水', `－${fmt(D.wage)}`]] : []), ['🧮 今天淨賺', `${net < 0 ? '－' : '＋'}${fmt(Math.abs(net))}`], ['🗑️ 沒賣完丟掉的（包含在材料費裡）', `${fmt(D.waste)} 元`], ...(D.repay ? [['🏦 還銀行的錢（不算賠錢）', `－${fmt(D.repay)}`]] : []), ['🏦 店資金', `${fmt(S.fund)} 元`], ...(S.loan ? [['🏦 還欠銀行', `${fmt(S.loan)} 元`]] : []), ['⭐ 人氣', `${Math.round(D.pop0)} → ${Math.round(S.pop)}`]].forEach(([a, b], i) => { const A = el(i ? 'div' : 'b', '', a), B = el('b', '', b); if (!i) A.style.gridColumn = '1 / 3'; tb.append(A); if (i) tb.append(B); });
     panel.appendChild(tb);
     panel.appendChild(el('div', 'help-l-s', `👥 客人 ${D.cust} 位：買到開心 ${D.happy}、賣光走掉 ${D.soldout}、嫌太貴 ${D.pricey}、等太久生氣 ${D.angry}`));
-    const tips = []; if (D.soldout >= 3) tips.push('常常賣光：可以早一點補貨，或多擺客人愛的口味'); if (D.waste > D.sales * .3 && D.waste > 50) tips.push('剩太多被丟掉：下次快打烊就不要補那麼多'); if (D.pricey >= 3) tips.push('好幾個客人嫌貴：可以到「💲 訂價錢」調便宜一點'); if (D.angry >= 2) tips.push('客人等太久：記得常常回收銀台結帳'); if (!tips.length) tips.push('做得很好！客人都很開心～');
+    const tips = []; if (D.soldout >= 3) tips.push('常常賣光：可以早一點補貨，或多擺客人愛的口味'); if (D.waste > D.sales * .3 && D.waste > 50) tips.push('剩太多被丟掉：下次快打烊就不要補那麼多'); if (D.pricey >= 3) tips.push('好幾個客人嫌貴：可以到「💲 訂價錢」調便宜一點'); if (D.angry >= 2) tips.push('客人等太久：記得常常回收銀台結帳'); if (D.expired || D.stale >= 3) tips.push('麵包放太久不新鮮了：一次少烤一點、賣完再補，比較不會浪費'); if (D.burnt) tips.push('有麵包烤焦了：聽到「叮」就點烤箱拿出來'); if (!tips.length) tips.push('做得很好！客人都很開心～');
     tips.forEach(t => panel.appendChild(el('div', 'note', `💡 ${t}`)));
     w.btns.innerHTML = ''; const ok = el('button', 'big', '好！'); ok.onclick = () => openMyShop(id); w.btns.appendChild(ok);
+    if (S.bad === 1) panel.appendChild(el('div', 'note', '⚠️ 今天賠錢，店資金也快沒了！明天再賠錢的話，店會倒閉喔～可以先放一點錢進店資金'));
+    if (D.broke) { setTimeout(() => scene('bankrupt'), 700); return; }
     const ms = []; if (net >= 1000 && memo('k1000')) ms.push('k1000'); if ((S.earn || 0) - (S.spend || 0) >= lotCost(id) && memo('payback')) ms.push('payback'); if (S.day === 7 && memo('day7')) ms.push('day7');
     const play = () => { const k = ms.shift(); if (k) scene(k, play); }; setTimeout(play, 600); };   // 🖼️ 打烊時的里程碑插圖
   cv.addEventListener('pointerdown', e => { if (paused || paused0 || ended) return; const [x, y] = pos(e);
@@ -50588,7 +50609,7 @@ function openBakeLive(id, opt) {
   const frame = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000) * (window.BL_SPEED || 1); last = now;   // BL_SPEED：只有測試會加快
     if (!paused && !paused0 && !ended) { D.t += dt;
       // 客人來店
-      spawnT -= dt; if (D.t < BL_DAY - 10 && spawnT <= 0 && C.length < 8) { const noon = Math.abs(D.t / BL_DAY - .45) < .12 ? .65 : 1; spawnT = (3.6 - S.pop * .022) * noon * (.7 + Math.random() * .6);   // 人氣 10：大約 3 秒多來一位；人氣高、中午更多
+      spawnT -= dt; if (D.t < BL_DAY - 10 && spawnT <= 0 && C.length < 8) { const noon = Math.abs(D.t / BL_DAY - .45) < .12 ? .65 : 1; spawnT = (3.6 - S.pop * .022) * noon * (.7 + Math.random() * .6) * (UP.sign ? .88 : 1);   // 人氣 10：大約 3 秒多來一位；人氣高、中午更多
         const shown = SH.filter(s => s.n > 0).map(s => s.item), want = shown.length && Math.random() < .85 ? shown[Math.floor(Math.random() * shown.length)] : items[Math.floor(Math.random() * items.length)][0];
         C.push({ n: nbs[Math.floor(Math.random() * nbs.length)], gx: DOOR[0], gy: DOOR[1], st: 'in', item: rainT > 0 && Math.random() < .6 ? 'crois' : want, want: 1 + (Math.random() < .35 ? 1 : 0), pat: 22 + Math.random() * 8, shelf: -1, tries: 0 }); D.cust++; if (rainT > 0) spawnT *= 1.9; }
       rainT = Math.max(0, rainT - dt); if (!evDone && D.t >= evAt && D.t < BL_DAY - 40) { evDone = true; startEvent(); }
@@ -50598,6 +50619,7 @@ function openBakeLive(id, opt) {
         else if (c.st === 'look') { c.lt -= dt; if (c.lt <= 0 && c.sp === 'vip') { if (SH.some(s2 => s2.n > 0)) sellTo(c); else { D.soldout++; leave(c, '😢', -1); } } else if (c.lt <= 0) { const sh = SH[c.shelf], f = items.find(b => b[0] === c.item);
           if (sh.item !== c.item || sh.n <= 0) { const other = SH.find(s => s.item === c.item && s.n > 0); if (other && c.tries < 1) { c.tries++; c.shelf = other.i; goTo(c, other.stand[0] + .3, other.stand[1] + .5); c.st = 'in'; } else { D.soldout++; leave(c, '😢', -1); } }
           else if (bakePrice(id, sh.item) > f[3] * (1.15 + Math.random() * .8)) { D.pricey++; leave(c, '💸', -.5); }
+          else if ((sh.age || 0) > FRESH && Math.random() < .4) { D.stale = (D.stale || 0) + 1; leave(c, '😕', -.3); }   // 看起來不新鮮，不想買
           else sellTo(c); } }
         else if (c.st === 'toq' || c.st === 'q') { const qi = queue.indexOf(c); const [qx, qy] = QSPOT(Math.max(0, qi)); goTo(c, qx, qy); if (step(c, dt, 2.6)) c.st = 'q'; c.pat -= dt; if (c.pat < 7 && !c.mad) { c.mad = 1; say(c, '😠', 99); } if (c.pat <= 0) { D.angry++; leave(c, '😠', -2); } }
         else if (c.st === 'out') { if (step(c, dt, 2.8)) c.gone = 1; } });
@@ -50607,13 +50629,13 @@ function openBakeLive(id, opt) {
         if (kid.act === 'oven') { kid.act = null; const R = ovReady(); R.forEach(o => { OV[OV.indexOf(o)] = null; }); kid.carry = (kid.carry || []).concat(R); if (kid.carry.length) { kid.act = 'deliver'; goTo(kid, ...kid.carry[0].sh.stand); msg = `🧺 拿出來了！送去展示櫃～`; } else msg = '🔥 還沒烤好喔，等一下！'; }
         else if (kid.act === 'deliver') { const o = kid.carry.shift(); if (o) deliver(o); if (kid.carry.length) goTo(kid, ...kid.carry[0].sh.stand); else { kid.act = null; msg = '✨ 上架了！'; } }
         else if (kid.act !== 'reg') { const sh = kid.act; kid.act = null; openRestock(sh); } }
-      OV.forEach((o, i) => { if (!o) return; if (!o.ready) { o.t += dt; if (o.t >= o.dur) { o.ready = true; Sound.play('coin'); const f = items.find(b => b[0] === o.item); msg = `🔔 ${f[2]}出爐了！點烤箱拿出來${MG ? '（店長會幫忙）' : ''}`; } } else { o.rt += dt; if (o.rt > 14) { OV[i] = null; o.sh.wait = 0; D.waste = (D.waste || 0) + o.n * blCost(o.item); D.burnt = (D.burnt || 0) + 1; msg = '🔥 哎呀，放太久烤焦了！下次出爐要早點拿出來'; Sound.play('miss'); } } });
+      OV.forEach((o, i) => { if (!o) return; if (!o.ready) { o.t += dt; if (o.t >= o.dur) { o.ready = true; Sound.play('coin'); const f = items.find(b => b[0] === o.item); msg = `🔔 ${f[2]}出爐了！點烤箱拿出來${MG ? '（店長會幫忙）' : ''}`; } } else { o.rt += dt; if (o.rt > BURN) { OV[i] = null; o.sh.wait = 0; D.waste = (D.waste || 0) + o.n * blCost(o.item); D.burnt = (D.burnt || 0) + 1; msg = '🔥 哎呀，放太久烤焦了！下次出爐要早點拿出來'; Sound.play('miss'); } } });
       const atReg = !kid.tgt && Math.hypot(kid.gx - REG.stand[0], kid.gy - REG.stand[1]) < .1;
       if (atReg && queue.length && queue[0].st === 'q' && !paused) { kid.busy += dt; if (kid.busy > .7) { kid.busy = 0; const c = queue[0]; if (!picOn() && Math.random() < .35) askChange(c); else checkout(c); } } else kid.busy = 0;
       if (MG) mgrStep(dt, atReg);
       if (mouse) { mouse.t += dt; const sh = SH[mouse.shelf]; if (mouse.t > 5 * (mouse.ate + 1) && sh.n > 0 && mouse.ate < 2) { sh.n--; if (!sh.n) sh.sold = 1; mouse.ate++; D.waste = (D.waste || 0) + blCost(sh.item); msg = '🐭 小老鼠偷吃了一個！快點牠！'; } if (mouse.t > 14) { mouse = null; msg = '🐭 小老鼠吃飽跑掉了……'; } }
       if (D.t >= BL_DAY) { C.forEach(c => { if (c.st !== 'out') leave(c); }); if (!C.length || D.t > BL_DAY + 6) endDay(); }
-      SH.forEach(s => { s.pop = Math.max(0, (s.pop || 0) - dt); });
+      SH.forEach(s => { s.pop = Math.max(0, (s.pop || 0) - dt); if (s.n > 0) { s.age = (s.age || 0) + dt; if (s.age > EXPIRE) { const f = items.find(b => b[0] === s.item) || items[0]; D.waste = (D.waste || 0) + s.n * blCost(s.item); D.expired = (D.expired || 0) + s.n; msg = `⏳ ${f[2]}放太久過期了，只好丟掉 ${s.n} 個……`; s.n = 0; s.age = 0; s.sold = 1; Sound.play('miss'); } } else s.age = 0; });
     }
     // 畫
     g.fillStyle = '#f6e9d6'; g.fillRect(0, 0, W, H);
@@ -50621,14 +50643,15 @@ function openBakeLive(id, opt) {
       for (let y = 0; y < 7; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#d9b48a' : '#e6c49c'; if (x >= 6 && y <= 1) g.fillStyle = (x + y) % 2 ? '#eef2f5' : '#ffffff'; g.beginPath(); g.moveTo(...P(x, y)); g.lineTo(...P(x + 1, y)); g.lineTo(...P(x + 1, y + 1)); g.lineTo(...P(x, y + 1)); g.closePath(); g.fill(); }
       const [wx, wy] = P(2, 0); g.fillStyle = '#bfe6f6'; g.fillRect(wx + 6, wy - 38, 30, 20); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(wx + 6, wy - 38, 30, 20); const [mx, my] = P(0, 3); g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(mx - 28, my - 40, 30, 18, 4); g.fill(); blEmo(g, '🧁', mx - 13, my - 31, 12); }
     blBox(g, 6.2, .2, 1.6, .7, 22, '#9aa7b4', '#7f8b97', '#6e7a86'); blEmo(g, '🔥', ...blIso(7, .5).map((v, i) => i ? v - 18 : v), 12);   // 廚房的烤箱
-    OV.forEach((o, i) => { const [ox, oy] = blIso(6.6 + i * .8, .4); const by = oy - 40; if (!o) { g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(ox, by, 9, 0, 7); g.fill(); return; }
-      const f = items.find(b => b[0] === o.item); if (o.ready) { const bounce = Math.abs(Math.sin(D.t * 8)) * 4; blEmoItem(g, f, ox, by - bounce, 15); blEmo(g, o.rt > 8 ? '💨' : '🔔', ox + 10, by - 14 - bounce, 12); }
+    OV.forEach((o, i) => { const [ox, oy] = blIso(6.5 + i * (OV.length > 2 ? .55 : .8), .4); const by = oy - 40; if (!o) { g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(ox, by, 9, 0, 7); g.fill(); return; }
+      const f = items.find(b => b[0] === o.item); if (o.ready) { const bounce = Math.abs(Math.sin(D.t * 8)) * 4; blEmoItem(g, f, ox, by - bounce, 15); blEmo(g, o.rt > BURN - 6 ? '💨' : '🔔', ox + 10, by - 14 - bounce, 12); }
       else { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(ox, by, 11, 0, 7); g.fill(); g.strokeStyle = '#ff9f43'; g.lineWidth = 3; g.beginPath(); g.arc(ox, by, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, o.t / o.dur)); g.stroke(); blEmoItem(g, f, ox, by, 11); } });
     const ents = [];
     SH.forEach(sh => ents.push({ d: sh.gx + sh.gy + 1, f: () => { const [cx, cy] = blBox(g, sh.gx, sh.gy, 1.4, .9, 16, '#fffaf0', '#c98d5a', '#b07a4a'); const e = items.find(b => b[0] === sh.item) || items[0];
       for (let k = 0; k < sh.n; k++) blEmoItem(g, e, cx - 15 + (k % 3) * 15, cy - 6 - Math.floor(k / 3) * 9 - (sh.pop > 0 ? sh.pop * 8 : 0), 12);
       if (!sh.n) { g.fillStyle = 'rgba(232,80,91,.9)'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.fillText(sh.wait ? '🔥 烤箱裡' : sh.sold ? '賣光了' : '空的，點我補貨', cx, cy - 6); }
-      if (sh.n && sh.n <= 2) { g.fillStyle = '#e8a23a'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.fillText('快沒了', cx, cy + 16); } } }));
+      if (sh.n && sh.n <= 2) { g.fillStyle = '#e8a23a'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.fillText('快沒了', cx, cy + 16); }
+      if (sh.n && (sh.age || 0) > FRESH) { blEmo(g, '⏳', cx + 24, cy - 18 + Math.sin(D.t * 5) * 2, 13); g.fillStyle = '#8a7a6a'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.fillText(sh.age > EXPIRE - 15 ? '快過期了！' : '不新鮮了', cx, cy + 26); } } }));
     ents.push({ d: REG.gx + REG.gy + 1, f: () => { const [cx, cy] = blBox(g, REG.gx, REG.gy, 1.1, .8, 18, '#fff', '#8a5a33', '#6b4428'); blEmo(g, '💰', cx, cy - 8, 13); if (queue.length && !(Math.hypot(kid.gx - REG.stand[0], kid.gy - REG.stand[1]) < .1)) { g.fillStyle = '#e8505b'; g.beginPath(); g.arc(cx + 16, cy - 20, 8, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(queue.length), cx + 16, cy - 20); g.textBaseline = 'alphabetic'; } } });
     C.forEach(c => ents.push({ d: c.gx + c.gy, f: () => { const [sx, sy] = blIso(c.gx, c.gy); try { vevNb(g, c.n, sx, sy, .85, { happy: c.st === 'out' && c.bub === '💰', still: true }); } catch (e) {} if (c.sp && !(c.bubT > 0)) blEmo(g, { cake: '🎂', reporter: '📸', vip: '👑' }[c.sp], sx, sy - 52, 14); if (c.bubT > 0 || c.bub === '😠' && c.mad) { g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(sx, sy - 58, 10, 0, 7); g.fill(); blEmo(g, c.bub, sx, sy - 58, 12); } } }));
     if (MG) ents.push({ d: MG.gx + MG.gy, f: () => { const [sx, sy] = blIso(MG.gx, MG.gy); try { vevNb(g, MGN, sx, sy, .85, { happy: true, still: true }); } catch (e) {} g.fillStyle = '#4a3b2a'; g.font = '700 9px sans-serif'; g.textAlign = 'center'; g.fillText('店長', sx, sy + 9); } });
@@ -50643,6 +50666,15 @@ function openBakeLive(id, opt) {
   raf = requestAnimationFrame(frame); w.btns.innerHTML = ''; leaveButton(w);
   gameCleanup = () => { cancelAnimationFrame(raf); if (!ended) endDay(true); };   // 中途離開：今天就算打烊
   openBakeLive.test = { OV, items, tapOven: () => { kid.act = 'oven'; goTo(kid, ...OV_STAND); }, MG, MEM, startEvent, get REP() { return REP; }, get mouse() { return mouse; }, get rainT() { return rainT; }, D, SH, kid, get C() { return C; }, get queue() { return queue; }, tapReg: () => { kid.act = 'reg'; goTo(kid, ...REG.stand); }, tapShelf: i => { kid.act = SH[i]; goTo(kid, ...SH[i].stand); }, endDay, skip: s => { D.t += s; }, panel };
+}
+/* 🛠️ 升級設備：用店資金買（第三格烤箱、冷藏櫃、大招牌、烤箱鬧鐘） */
+function openBakeUp(id) {
+  const S = lotState(id); if (!Number.isInteger(S.fund)) { openBakeFund(id, () => openBakeUp(id)); return; }
+  const w = openGameWindow('🛠️ 升級設備', '用店資金買新設備，麵包店會變得更好顧！'); const box = el('div', ''); box.style.cssText = 'max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:8px'; w.stage.appendChild(box);
+  const render = () => { box.innerHTML = ''; box.appendChild(el('div', 'note', `🏦 店資金 ${fmt(S.fund)} 元`));
+    BL_UPS.forEach(([k, e, nm, pr, how]) => { const own = S.up && S.up[k], b = el('button', 'big' + (own ? '' : ' alt'), own ? `✅ ${e} ${nm}（已經有了）\n${how}` : `${e} ${nm}　${fmt(pr)} 元\n${how}`); b.style.cssText = 'white-space:pre-line;text-align:left;padding:8px 12px';
+      b.disabled = !!own || S.fund < pr; b.onclick = () => { if (S.fund < pr) return; S.fund -= pr; S.spend = (S.spend || 0) + pr; S.up = Object.assign({}, S.up, { [k]: 1 }); if (k === 'sign') S.pop = Math.min(100, (S.pop || 10) + 5); shopLog(`🛠️ 買了${nm}`, -pr); saveGame(); Sound.play('fanfare'); toast(`${e} 買了${nm}！`); render(); }; box.appendChild(b); }); };
+  render(); w.btns.innerHTML = ''; const bk = el('button', 'big alt', '回店裡'); bk.onclick = () => openMyShop(id); w.btns.appendChild(bk);
 }
 /* 🧪 研發新口味：選一種麵包底＋一種口味，花店資金 200 元試做；對的組合變成新商品，不對的有好笑的結果和小提示 */
 const BL_LAB_COST = 200;
