@@ -23,7 +23,7 @@ const path = require('path');
     openBmMixer(); await w(100); openBmMixer.test.cnt.y = 2; openBmMixer.test.cnt.b = 2; const hex = openBmMixer.test.upd(); const [r, g2, b2] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)); o.green = g2 > r && g2 > b2;
     document.querySelector('#modalCard input').value = '森林綠'; [...document.querySelectorAll('#modalCard button')].find(b => /調好了/.test(b.textContent)).click(); await w(200); o.mixed = bmState().paint[hex] === 1 && bmState().pn[hex] === '森林綠';
     closeGameWindow(); $('#modal').hidden = true;
-    const nRooms = G.rooms.length; openLotBuild('m'); await w(100); const n = openLotBuild.test.steps.length; for (let i = 0; i < n; i++) { openLotBuild.test.tap(); await w(30); } await w(900);
+    const nRooms = G.rooms.length; openLotBuild('m'); await w(300); o.islAnim = !!lotAnim && !!document.getElementById('islandLayer'); lotAnim.t0 -= 30000; await w(800); o.animDone = !lotAnim;
     o.built = lotBuilt('m') && G.rooms.length === nRooms + 1 && G.rooms[G.rooms.length - 1].lot === 'm';
     o.used = bmState().bw === 0 && !bmState().paint['#ff8fb3'] && bmState().paint[hex] === 1;
     const N = normalizeSave(JSON.parse(JSON.stringify(G))); o.save = !!N && N.lots.m.built === 1 && N.lots.m.d.pat === 'alt' && N.rooms.some(r => r.lot === 'm') && N.bmat.pn[hex] === '森林綠';

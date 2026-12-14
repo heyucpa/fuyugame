@@ -6493,6 +6493,12 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-14T20:00', title: '🏢 房子可以蓋好幾層樓，還有蓋房子動畫', lines: [
+    ['🏢', '設計房子多了「樓層」：1 樓、2 樓、3 樓（小空地最多 2 樓），多一層就多一間房間'],
+    ['🎬', '開始蓋的時候會拉到小島大地圖：地基、1F、2F、3F 一層一層往上蓋，蓋屋頂、刷油漆、放煙火'],
+    ['👆', '蓋的時候點地圖，工人會加油、蓋得更快'],
+    ['🏗️', '已經蓋好的房子，可以在小可愛不動產「加蓋一層」']
+  ] },
   { id: '2026-12-14T18:00', title: '⏳ 新鮮度、💸 倒閉、🛠️ 升級設備', lines: [
     ['⏳', '麵包放太久會「不新鮮」（有客人不想買），再放更久會過期丟掉；一次少烤一點、賣完再補'],
     ['💸', '連續兩天賠錢、店資金又快沒了，麵包店會倒閉；可以跟銀行借錢重新開店（每天用營業額的 10% 慢慢還）'],
@@ -8364,14 +8370,16 @@ const BL_REC = { 'crois+straw': ['草莓可頌', 45], 'donut+choco': ['巧克力
 function blRecItem(key) { const R = BL_REC[key]; if (!R) return null; const [b, f] = key.split('+'), B = BL_BASES.find(x => x[0] === b), F = BL_FLAVORS.find(x => x[0] === f); return [`r_${b}_${f}`, B[1], R[0], R[1], F[1], key]; }
 function blRecKeyOf(id) { const m = /^r_([a-z]+)_([a-z]+)$/.exec(String(id)); return m && BL_REC[`${m[1]}+${m[2]}`] ? `${m[1]}+${m[2]}` : null; }
 function blFind(id) { return BAKE_ITEMS.find(b => b[0] === id) || (blRecKeyOf(id) ? blRecItem(blRecKeyOf(id)) : null); }   // 一天最多開 3 場（不會放著自動賺錢）
-function lotDesignDefault() { return { wt: 'brick', base: 'w', pat: 'none', c1: '#ff8fb3', c2: '#ffffff', wood: BM_NATURAL.wood, roof: BM_NATURAL.roof, door: BM_NATURAL.door, win: BM_NATURAL.win, rs: 'tri', cells: [] }; }
+function lotDesignDefault() { return { fl: 1, wt: 'brick', base: 'w', pat: 'none', c1: '#ff8fb3', c2: '#ffffff', wood: BM_NATURAL.wood, roof: BM_NATURAL.roof, door: BM_NATURAL.door, win: BM_NATURAL.win, rs: 'tri', cells: [] }; }
 function lotDesignClean(d, L) {
   const o = lotDesignDefault(); if (!d || typeof d !== 'object') return o;
   if (['brick', 'wood'].includes(d.wt)) o.wt = d.wt; if (['w', 'g'].includes(d.base)) o.base = d.base; if (['none', 'solid', 'alt', 'two', 'rainbow', 'paint'].includes(d.pat)) o.pat = d.pat; if (['tri', 'flat', 'round'].includes(d.rs)) o.rs = d.rs;
   ['c1', 'c2', 'wood', 'roof', 'door', 'win'].forEach(k => { if (typeof d[k] === 'string' && HEX_RE.test(d[k])) o[k] = d[k]; });
+  if ([1, 2, 3].includes(d.fl)) o.fl = Math.min(d.fl, lotMaxFl(L));
   const n = lotGrid(L).n; if (Array.isArray(d.cells)) o.cells = d.cells.slice(0, n).map(c => typeof c === 'string' && HEX_RE.test(c) ? c : '');
   return o;
 }
+function lotMaxFl(L) { return L && L.size[0] < 4 ? 2 : 3; }   // 小空地最多 2 樓
 function lotGrid(L) { const cols = (L ? L.size[0] : 4) * 4, rows = 6; return { cols, rows, n: cols * rows }; }
 const ESTATES = [
   { id: 'cabin', name: '海邊小木屋', icon: '🏖️', price: 20000, plot: [86, 29], size: [4, 3], look: { style: 'log', wall: '#c98d5a', roof: '#4a90d9' }, desc: '在海邊，可以聽到海浪的聲音', rooms: [{ name: '🏖️ 海邊小木屋', w: 6, d: 6, wall: 'wp_log', floor: 'fl_wood' }] },
@@ -29060,7 +29068,8 @@ function islTap(e, hold) {
   }
   islWalkTo(null, t.x, t.y);
 }
-function islDown(e) { if (!isl) return; e.preventDefault(); hideItemMenu(); if (isl.act) { if (isl.act.kind === 'fish') islPull(); return; } try { isl.cv.setPointerCapture(e.pointerId); } catch (er) {} isl.press = e; isl.pressTile = islTile(e); isl.repath = performance.now(); islTap(e, false); }
+function islDown(e) { if (!isl) return; e.preventDefault(); if (lotAnim) { lotAnimTap(); return; }   // 🏗️ 蓋房子動畫：點一下工人加快
+   hideItemMenu(); if (isl.act) { if (isl.act.kind === 'fish') islPull(); return; } try { isl.cv.setPointerCapture(e.pointerId); } catch (er) {} isl.press = e; isl.pressTile = islTile(e); isl.repath = performance.now(); islTap(e, false); }
 function islMove(e) { if (isl && isl.press && !isl.act) isl.press = e; }
 function islUp() { if (isl) isl.press = null; }
 function islDoPending() {
@@ -49986,7 +49995,7 @@ function lotPaintList(d) {   // 要用到哪些油漆（原色不用買）
 }
 function lotNeeds(id) {
   const L = LOT_BY_ID[id], S = lotState(id), d = S.d, o = { bw: 0, bg: 0, wood: 2, tile: L.need.tile, paint: {} };
-  if (d.wt === 'brick') o[d.base === 'g' ? 'bg' : 'bw'] = L.need.brick; else o.wood += L.need.wood;
+  const nF = d.fl || 1; if (d.wt === 'brick') o[d.base === 'g' ? 'bg' : 'bw'] = L.need.brick * nF; else o.wood += L.need.wood * nF;   // 🏢 多一層就多一份牆壁材料
   lotPaintList(d).forEach(c => { o.paint[c] = 1; }); return o;
 }
 function lotMissing(id) {   // 還缺什麼：[[鍵, 顏色或空, 缺幾個, 名字, 單價]]
@@ -49996,8 +50005,8 @@ function lotMissing(id) {   // 還缺什麼：[[鍵, 顏色或空, 缺幾個, �
   return out;
 }
 /* 🏠 畫房子正面：prog = { rows: 蓋到第幾層, roof: 0~1, paint: 0~1 }（蓋房子的時候一點一點出現）；沒給就是蓋好的樣子 */
-function lotDrawHouse(ctx, x, y, w, h, L, d, prog) {
-  const P = prog || { rows: 6, roof: 1, paint: 1, door: 1 }, G0 = lotGrid(L), wy = y + 8, wh = h - 8, bh = wh / G0.rows, bw = w / G0.cols;
+function lotDrawFloor(ctx, x, y, w, h, L, d, P, f) {   // 畫一層樓（f：第幾層，0 是一樓）
+  const G0 = lotGrid(L), wy = y, wh = h, bh = wh / G0.rows, bw = w / G0.cols;
   const unp = d.wt === 'brick' ? (d.base === 'g' ? '#b9bcc2' : '#f4f1ea') : BM_NATURAL.wood;
   const painted = c => (c + .5) / G0.cols <= (P.paint || 0);
   for (let r = 0; r < Math.min(G0.rows, P.rows); r++) {
@@ -50016,11 +50025,14 @@ function lotDrawHouse(ctx, x, y, w, h, L, d, prog) {
     const ww = Math.min(22, w / 6), hh = ww * .8, wyy = wy + wh * .25, xs = L.size[0] >= 5 ? [.12, .3, .7, .88] : [.2, .8];
     xs.forEach(f => { const cx0 = x + w * f - ww / 2; ctx.fillStyle = (P.paint || 0) >= 1 ? d.win : BM_NATURAL.win; ctx.fillRect(cx0 - 2, wyy - 2, ww + 4, hh + 4); ctx.fillStyle = '#bfe6f6'; ctx.fillRect(cx0, wyy, ww, hh); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx0 + ww / 2, wyy); ctx.lineTo(cx0 + ww / 2, wyy + hh); ctx.moveTo(cx0, wyy + hh / 2); ctx.lineTo(cx0 + ww, wyy + hh / 2); ctx.stroke(); });
   }
-  if (P.rows >= 3) {   // 門
+  if (P.rows >= 3 && !f) {   // 門（只有一樓有門）
     const dw = 16, dh = Math.min(28, wh * .55), dx = x + w / 2 - dw / 2, dy = y + h - dh;
     ctx.fillStyle = (P.paint || 0) >= 1 ? d.door : BM_NATURAL.door; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(dx, dy, dw, dh, [6, 6, 0, 0]) : ctx.rect(dx, dy, dw, dh); ctx.fill();
     ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(dx + dw - 4, dy + dh / 2, 1.6, 0, 7); ctx.fill();
   }
+  if (f > 0) { ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(x - 2, y + h - 2, w + 4, 3); }   // 樓層中間的分隔線
+}
+function lotDrawRoof(ctx, x, wy, w, L, d, P) {
   const rk = Math.max(0, Math.min(1, P.roof || 0)); if (rk > 0) {   // 屋頂
     ctx.fillStyle = (P.paint || 0) >= 1 ? d.roof : BM_NATURAL.roof; ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1;
     if (d.rs === 'flat') { ctx.fillRect(x - 6, wy - 10 * rk, w + 12, 10 * rk); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x - 6, wy - 10 * rk, w + 12, 2); }
@@ -50029,6 +50041,11 @@ function lotDrawHouse(ctx, x, y, w, h, L, d, prog) {
       ctx.strokeStyle = 'rgba(0,0,0,.14)'; for (let k = 1; k < 4; k++) { const yy = wy - (wy - top) * k / 4, half = (w / 2 + 8) * (1 - k / 4); ctx.beginPath(); ctx.moveTo(x + w / 2 - half, yy); ctx.lineTo(x + w / 2 + half, yy); ctx.stroke(); } }
     if (L.size[0] >= 5 && rk >= 1 && d.rs !== 'round') { ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x + w * .72, wy - (d.rs === 'flat' ? 24 : 30), 10, d.rs === 'flat' ? 16 : 18); }
   }
+}
+function lotDrawHouse(ctx, x, y, w, h, L, d, prog) {   // 🏢 好幾層樓：每層一樣高，從一樓往上疊；prog.rows 是全部蓋了幾排（每層 6 排）
+  const nF = Math.max(1, Math.min(3, (d && d.fl) || 1)), P = prog || { rows: 6 * nF, roof: 1, paint: 1 }, fh = (h - 8) / nF;
+  for (let f = 0; f < nF; f++) { const r = Math.max(0, Math.min(6, (P.rows || 0) - f * 6)); if (r <= 0 && f > 0) break; lotDrawFloor(ctx, x, y + h - (f + 1) * fh, w, fh, L, d, { rows: r, paint: P.paint }, f); }
+  lotDrawRoof(ctx, x, y + 8, w, L, d, P);
 }
 function lotThumb(id, W, H, empty) {
   const L = LOT_BY_ID[id], S = lotState(id), dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px';
@@ -50056,6 +50073,7 @@ function lotRealtySection(card, focus) {
     const txt = el('div', ''); txt.style.flex = '1'; txt.append(el('div', 'help-l-t', `${L.icon} ${L.name}　💰 ${fmt(L.price)}`), el('div', 'help-l-s', `${L.desc}（${L.size[0]}×${L.size[1]} 格）`));
     const row = el('div', 'invite-row');
     if (own) { const go = el('button', 'big', lotBuilt(L.id) ? '✅ 蓋好了！🚶 去看看' : '📐 設計・蓋房子'); go.onclick = () => { $('#modal').hidden = true; lotBuilt(L.id) ? lotEnter(L.id) : openLotPanel(L.id); }; row.appendChild(go);
+      if (lotBuilt(L.id) && (lotState(L.id).d.fl || 1) < lotMaxFl(L)) { const af = el('button', 'big alt', `🏗️ 加蓋到 ${(lotState(L.id).d.fl || 1) + 1} 樓（材料＋工錢 ${fmt(lotAddFloorCost(L.id))} 元）`); let sure = false; af.onclick = () => { if (estateMoney().all < lotAddFloorCost(L.id)) { Sound.play('miss'); toast('錢不夠喔～'); return; } if (!sure) { sure = true; af.textContent = '✅ 確定要加蓋嗎？再按一次'; return; } lotAddFloor(L.id); }; row.appendChild(af); }
       if (lotBuilt(L.id)) { const S2 = lotState(L.id), D2 = typeof SHOP_DEF !== 'undefined' && SHOP_DEF[S2.use]; const sh = el('button', 'big alt', D2 ? `🔄 換開別的店（現在：${D2.icon} ${D2.name}）` : '🏪 開店'); sh.onclick = () => openShopChoose(L.id); row.appendChild(sh); } }   // 🏪 自己住的房子也可以從這裡再開店
     else { const buy = el('button', 'big' + (m.all >= L.price ? '' : ' alt'), m.all >= L.price ? '🏞️ 買這塊地！' : `還差 ${fmt(L.price - m.all)} 元`); let sure = false;
       buy.onclick = () => { if (m.all < L.price) { Sound.play('miss'); toast(`還差 ${fmt(L.price - m.all)} 元喔～`); return; } if (!sure) { sure = true; buy.textContent = '✅ 確定要買嗎？再按一次'; Sound.play('click'); return; }
@@ -50092,11 +50110,11 @@ function bmGoShop() { if (G.away && G.away.place === 'dept') { goPlaceRoom(4); r
 function openLotDesign(id) {
   const L = LOT_BY_ID[id], S = lotState(id); if (!L || !S) return; const d = S.d, G0 = lotGrid(L);
   const w = openGameWindow('📐 設計我的房子', '選牆壁、配顏色，上面馬上看得到！'); const H = 200, { cv, g, W, pos } = beaverCanvas(w, H);
-  const bwid = Math.min(260, L.size[0] * 56), bh = 130, bx = (W - bwid) / 2, by = H - 16 - bh;
+  const bwid = Math.min(260, L.size[0] * 56), bx = (W - bwid) / 2; let bh = 130, by = H - 16 - bh;
   let brush = d.c1;
-  const draw = () => { g.fillStyle = '#dff1ff'; g.fillRect(0, 0, W, H); g.fillStyle = '#9fd17a'; g.fillRect(0, H - 18, W, 18); lotDrawHouse(g, bx, by, bwid, bh, L, d); };
+  const draw = () => { bh = 130 + ((d.fl || 1) - 1) * 18; by = H - 16 - bh; g.fillStyle = '#dff1ff'; g.fillRect(0, 0, W, H); g.fillStyle = '#9fd17a'; g.fillRect(0, H - 18, W, 18); lotDrawHouse(g, bx, by, bwid, bh, L, d); };
   const save = () => { saveGame(); draw(); paintRow(); needLine(); };
-  cv.addEventListener('pointerdown', e => { if (d.wt !== 'brick' || d.pat !== 'paint') { if (d.wt === 'brick') toast('想一塊一塊塗：選「✋ 自己塗」'); return; } const [px, py] = pos(e), rbh = (bh - 8) / G0.rows, r = Math.floor((by + bh - py) / rbh); if (r < 0 || r >= G0.rows) return; const off = r % 2 ? bwid / G0.cols / 2 : 0, c = Math.max(0, Math.min(G0.cols - 1, Math.floor((px - bx - off) / (bwid / G0.cols)))); const rr = G0.rows - 1 - r;
+  cv.addEventListener('pointerdown', e => { if (d.wt !== 'brick' || d.pat !== 'paint') { if (d.wt === 'brick') toast('想一塊一塊塗：選「✋ 自己塗」'); return; } const [px, py] = pos(e), nF = d.fl || 1, fh = (bh - 8) / nF, rbh = fh / G0.rows, r = Math.floor(((by + bh - py) % fh + fh) % fh / rbh); if (py < by + 8 || py > by + bh || r < 0 || r >= G0.rows) return; const off = r % 2 ? bwid / G0.cols / 2 : 0, c = Math.max(0, Math.min(G0.cols - 1, Math.floor((px - bx - off) / (bwid / G0.cols)))); const rr = G0.rows - 1 - r;
     while (d.cells.length < G0.n) d.cells.push(''); d.cells[rr * G0.cols + c] = brush === 'erase' ? '' : brush; Sound.play('click'); save(); });
   const box = el('div', ''); box.style.cssText = 'display:flex;flex-direction:column;gap:6px;max-width:420px;margin:6px auto 0'; w.stage.appendChild(box);
   const chips = (label, opts, cur, set) => { const r = el('div', ''); r.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center'; r.appendChild(el('b', '', label)); opts.forEach(([v, t]) => { const b = el('button', 'chip' + (cur() === v ? ' on' : ''), t); if (cur() === v) b.style.outline = '3px solid #ffd23f'; b.onclick = () => { set(v); Sound.play('click'); rebuild(); }; r.appendChild(b); }); return r; };
@@ -50105,6 +50123,7 @@ function openLotDesign(id) {
     list.forEach(([c, nm]) => { const b = el('button', ''); b.title = nm; b.setAttribute('aria-label', nm); b.style.cssText = `width:28px;height:28px;border-radius:50%;background:${c === 'erase' ? '#fff' : c};border:${cur() === c ? '3px solid #2b2d42' : '1px solid #b8a898'};cursor:pointer;font-size:13px`; if (c === 'erase') b.textContent = '🧽'; else if (Object.values(BM_NATURAL).includes(c) && extra && extra.some(q => q[0] === c)) b.textContent = '✨'; b.onclick = () => { set(c); Sound.play('click'); rebuild(); }; r.appendChild(b); }); return r; };
   let paintRow = () => {}, needLine = () => {};
   const rebuild = () => { box.innerHTML = ''; draw();
+    box.appendChild(chips('🏢 樓層：', [[1, '1 樓'], [2, '2 樓'], [3, '3 樓']].slice(0, lotMaxFl(L)), () => d.fl || 1, v => { d.fl = v; saveGame(); }));
     box.appendChild(chips('牆壁：', [['brick', '🧱 磚牆'], ['wood', '🌳 木牆']], () => d.wt, v => { d.wt = v; saveGame(); }));
     if (d.wt === 'brick') {
       box.appendChild(chips('磚塊：', [['w', '⬜ 白磚'], ['g', '◻️ 灰磚']], () => d.base, v => { d.base = v; saveGame(); }));
@@ -50185,9 +50204,56 @@ function openBmMixer() {
   w.btns.appendChild(buy); leaveButton(w);
   openBmMixer.test = { cnt, upd };
 }
+/* 🎬 蓋房子動畫（家長 12/14）：蓋好的時候拉到小島大地圖，從地基、一樓、二樓、三樓一層一層往上蓋，蓋屋頂、刷油漆、放煙火。點地圖可以讓工人加快 */
+const LOT_ISL_BUILD = true;   // false：回到以前在小視窗裡點一點蓋的版本
+let lotAnim = null;
+function lotBuildPay(id) {   // 用掉材料、記帳、蓋出房間
+  const L = LOT_BY_ID[id], S = lotState(id), d = S.d, B = bmState(), N = lotNeeds(id);
+  ['bw', 'bg', 'wood', 'tile'].forEach(k => { B[k] = Math.max(0, B[k] - N[k]); }); Object.keys(N.paint).forEach(c => { B.paint[c] = (B.paint[c] || 0) - 1; if (B.paint[c] <= 0) delete B.paint[c]; });
+  S.cost = L.price + N.bw * BM_PRICE.bw + N.bg * BM_PRICE.bg + N.wood * BM_PRICE.wood + N.tile * BM_PRICE.tile + Object.keys(N.paint).reduce((a, c) => a + (BM_PAL.some(q => q[0] === c) ? BM_PRICE.paint : BM_PRICE.mix), 0);
+  S.built = 1; const nm = (S.nm || '我的新房子').slice(0, 8);
+  L.rooms.forEach(([rw, rd], k) => G.rooms.push({ name: `${L.icon} ${nm}${k ? ' 2' : ''}`, w: rw, d: rd, wall: d.wt === 'brick' ? 'wp_cream' : 'wp_log', floor: 'fl_wood', items: [], wallItems: [], lot: id }));
+  for (let f = 2; f <= (d.fl || 1); f++) G.rooms.push({ name: `${L.icon} ${nm} ${f}F`, w: 6, d: 6, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: id });
+  saveGame(); try { islMapCache = null; } catch (e) {} try { kidMoodUp(15); } catch (e) {}
+}
+function lotIslAnim(id, from) {   // from：從第幾層開始蓋（加蓋的時候只蓋新的那層）
+  const L = LOT_BY_ID[id], S = lotState(id); closeGameWindow(); $('#modal').hidden = true;
+  try { if (!isl) openIsland(); } catch (e) {}
+  const nF = S.d.fl || 1, f0 = from || 0, tR = 2 + (nF - f0) * 1.6, tP = tR + 1, tD = tP + 1.2;
+  lotAnim = { id, t0: performance.now(), f0, nF, tR, tP, tD, end: tD + 2.2, said: {} };
+  try { if (isl) isl.pan = { x: L.plot[0] + L.size[0] / 2, y: L.plot[1] + L.size[1] / 2 - 1, until: performance.now() + (lotAnim.end + .6) * 1000 }; } catch (e) {}
+  Sound.play('fanfare'); toast('🏗️ 開工囉！點地圖可以幫工人加油，蓋得更快！');
+}
+function lotAnimTap() { if (!lotAnim) return false; lotAnim.t0 -= 600; Sound.play('click'); return true; }
+function lotAnimDraw(ctx, x, y, w, h, L, S) {   // 在小島上畫正在蓋的房子
+  const A = lotAnim, e = (performance.now() - A.t0) / 1000, nF = A.nF, ext = (nF - 1) * h * .75;
+  const say = (k, tx) => { if (!A.said[k]) { A.said[k] = 1; toast(tx); try { Sound.play(k === 'done' ? 'fanfare' : 'coin'); } catch (er) {} } };
+  if (e > A.end) { lotAnim = null; toast(`🎉 ${lotName(L.id)}蓋好了！走到門口就可以進去`); try { if (isl) isl.pan = null; } catch (er) {} }
+  const rows = A.f0 * 6 + Math.max(0, Math.min((nF - A.f0) * 6, (e - 2) / 1.6 * 6)), roof = Math.max(0, Math.min(1, e - A.tR)), paint = A.f0 ? 1 : Math.max(0, Math.min(1, (e - A.tP) / 1.2));
+  ctx.fillStyle = 'rgba(200,170,120,.45)'; ctx.fillRect(x, y + h - 14, w, 14);
+  if (e > 1) { ctx.fillStyle = '#9aa7b4'; ctx.fillRect(x + 2, y + h - 8, w - 4, 6); }   // 地基
+  if (e > 1.2) lotDrawHouse(ctx, x + 6, y + 4 - ext, w - 12, h - 6 + ext, L, S.d, { rows, roof: A.f0 && e < A.tR ? 0 : roof, paint });
+  if (e < A.tP + .4) {   // 鷹架、吊車
+    ctx.strokeStyle = '#c98d5a'; ctx.lineWidth = 2; const top = y + 4 - ext; for (let k = 0; k <= nF; k++) { const yy = y + h - 4 - k * (h - 14 + ext) / nF; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke(); } [x, x + w].forEach(xx => { ctx.beginPath(); ctx.moveTo(xx, y + h); ctx.lineTo(xx, top); ctx.stroke(); });
+    const cx = x + w + 16, cy = top - 30; ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, y + h); ctx.lineTo(cx, cy); ctx.lineTo(x + w * .4, cy); ctx.stroke(); const hy = cy + 20 + Math.abs(Math.sin(e * 2)) * (h * .5 + ext * .5); ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + w * .55, cy); ctx.lineTo(x + w * .55, hy); ctx.stroke(); ctx.fillStyle = S.d.base === 'g' ? '#b9bcc2' : '#f4f1ea'; ctx.fillRect(x + w * .55 - 10, hy, 20, 8);
+  }
+  if (e > 1 && e < A.tD) for (let k = 0; k < 3; k++) { try { vevNb(ctx, HOSTS.realtor, x + w * (.15 + k * .35) + Math.sin(e * 3 + k) * 8, y + h + 14 - Math.abs(Math.sin(e * 8 + k)) * 4, .55, { happy: true, still: true }); } catch (er) {} }
+  for (let f = A.f0; f < nF; f++) if (rows >= (f + 1) * 6) { const ago = e - (2 + (f + 1 - A.f0) * 1.6); say('f' + f, `🏢 ${f + 1}F 蓋好了！`); if (ago < 1.2) { ctx.save(); ctx.fillStyle = '#e8505b'; ctx.font = `900 ${18 + ago * 6}px sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.max(0, 1 - ago / 1.2); ctx.fillText(`${f + 1}F！`, x + w / 2, y + h - 10 - (f + 1) * (h - 14 + ext) / nF); ctx.restore(); } }
+  if (e > A.tR) say('roof', '🏠 屋頂蓋好了！'); if (e > A.tP && !A.f0) say('paint', '🎨 刷油漆！');
+  if (e > A.tD) { say('done', `🎉 ${lotName(L.id)}蓋好了！`); for (let k = 0; k < 4; k++) { const p = ((e - A.tD) * .9 + k * .25) % 1, fx = x + w * (k / 3), fy = y - ext - 30 - (k % 2) * 16; ctx.strokeStyle = BM_RAINBOW[(k * 2) % 6]; ctx.lineWidth = 2; for (let a = 0; a < 10; a++) { ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + Math.cos(a * .63) * 24 * p, fy + Math.sin(a * .63) * 24 * p); ctx.stroke(); } } }
+  return lotAnim ? '' : lotName(L.id);
+}
+function lotAddFloorCost(id) { const L = LOT_BY_ID[id], S = lotState(id); return (S.d.wt === 'brick' ? L.need.brick * BM_PRICE.bw : L.need.wood * BM_PRICE.wood) + 1000; }   // 材料＋工錢
+function lotAddFloor(id) {   // 🏗️ 已經蓋好的房子加蓋一層
+  const L = LOT_BY_ID[id], S = lotState(id); if (!S || !S.built) return false; const nF = S.d.fl || 1; if (nF >= lotMaxFl(L)) return false;
+  const cost = lotAddFloorCost(id), m = estateMoney(); if (m.all < cost) return false; const b = bankState(), fromBank = Math.max(0, cost - G.bells); b.sav -= fromBank; G.bells += fromBank; if (!spend(cost)) { G.bells -= fromBank; b.sav += fromBank; return false; }
+  S.d.fl = nF + 1; S.cost = (S.cost || lotCost(id)) + cost; G.rooms.push({ name: `${L.icon} ${(S.nm || '我的新房子').slice(0, 8)} ${nF + 1}F`, w: 6, d: 6, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: id }); saveGame(); refreshTop();
+  lotIslAnim(id, nF); return true;
+}
 /* 🏗️ 蓋房子：倉鼠工人一起蓋——點一下蓋一層磚（木板），再蓋屋頂、刷油漆、剪綵 */
 function openLotBuild(id) {
   const L = LOT_BY_ID[id], S = lotState(id); if (!L || !S || S.built) return; if (lotMissing(id).length) { openLotPanel(id); return; }
+  if (LOT_ISL_BUILD) { lotBuildPay(id); lotIslAnim(id, 0); return; }
   const d = S.d, G0 = lotGrid(L), paints = lotPaintList(d);
   const w = openGameWindow('🏗️ 蓋房子', '點畫面：一層一層蓋起來！蓋好屋頂、刷油漆，最後剪綵！'); const H = 230, { cv, g, W } = beaverCanvas(w, H);
   const bwid = Math.min(240, L.size[0] * 52), bh = 120, bx = (W - bwid) / 2, by = H - 22 - bh;
@@ -50224,7 +50290,8 @@ function lotEnter(id) {
 }
 function islDrawMyLot(ctx, b, tt) {   // 小島上：出售中的空地／工地（材料堆著）／蓋好的房子
   const T = ISL.T, x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, L = LOT_BY_ID[b.lot], S = lotState(b.lot);
-  if (S && S.built) { lotDrawHouse(ctx, x + 6, y + 4, w - 12, h - 6, L, S.d); const D = typeof SHOP_DEF !== 'undefined' && SHOP_DEF[S.use]; if (D) { const sx = x + w / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(sx - 15, y + h - 46, 30, 18, 6); ctx.fill(); ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(D.icon, sx, y + h - 37); ctx.textBaseline = 'alphabetic'; return `${D.icon} ${lotName(b.lot)}`; } return lotName(b.lot); }
+  if (lotAnim && lotAnim.id === b.lot && S) return lotAnimDraw(ctx, x, y, w, h, L, S);
+  if (S && S.built) { const ext = ((S.d.fl || 1) - 1) * h * .75; lotDrawHouse(ctx, x + 6, y + 4 - ext, w - 12, h - 6 + ext, L, S.d); const D = typeof SHOP_DEF !== 'undefined' && SHOP_DEF[S.use]; if (D) { const sx = x + w / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(sx - 15, y + h - 46, 30, 18, 6); ctx.fill(); ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(D.icon, sx, y + h - 37); ctx.textBaseline = 'alphabetic'; return `${D.icon} ${lotName(b.lot)}`; } return lotName(b.lot); }
   ctx.fillStyle = 'rgba(200,170,120,.45)'; ctx.fillRect(x, y + 10, w, h - 10); ctx.strokeStyle = S ? '#e8a23a' : '#a0703e'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.strokeRect(x + 2, y + 12, w - 4, h - 14); ctx.setLineDash([]);
   if (S) {   // 🏗️ 工地：買的材料堆在空地上
     const B = bmState(); let px = x + 10; const by0 = y + h - 8;
