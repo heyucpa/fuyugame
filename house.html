@@ -722,7 +722,8 @@ body.pic-mode #modalCard .card .emoji { font-size: 44px; }
 body.small-btns .photo-btn, body.small-btns .phone-btn { width: 36px; height: 36px; font-size: 17px; }   /* 🔘 設定裡選「小按鈕」（家長 12/13：佈置、照相可以縮小） */
 body.small-btns .decor-mode-btn { font-size: 12px; padding: 3px 9px; bottom: 146px; }
 body.small-btns .photo-btn { bottom: 104px; } body.small-btns .phone-btn { bottom: 186px; }
-.photo-btn, .theme-btn, .phone-btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+.photo-btn, .theme-btn, .phone-btn, .zoom-btn, .decor-mode-btn { touch-action: none; user-select: none; -webkit-user-select: none; }   /* 🔍🛠️ 家長 12/14：iPad 上放大、佈置也要拖得動（沒有這行，手指一動就被當成捲畫面） */
+.decor-mode-btn.dragging, .zoom-btn.dragging, .phone-btn.dragging { opacity: .85; cursor: grabbing; box-shadow: 0 10px 24px rgba(0,0,0,.2); }
 .pc-head button { border: none; background: none; font-size: 14px; padding: 0 4px; color: var(--muted); }
 .petcard.mini .pc-body { display: none; }
 /* 超寬螢幕（21:9）：房間是正方形，左右一定會剩空間——面板再寬一點（卡片變大），小卡移到房間左邊垂直置中 */
@@ -20586,6 +20587,7 @@ const dragPhoto = makeDraggable($('#btnPhoto'), $('#btnPhoto'), 'photo');
 const dragTheme = makeDraggable($('#btnTheme'), $('#btnTheme'), 'theme');
 const dragPhone = makeDraggable($('#btnPhone'), $('#btnPhone'), 'phone');   // 📱 手機、「◀ 收起選單」也可以拖（家長 12/10：會疊在一起）
 const dragZoom = makeDraggable($('#btnZoom'), $('#btnZoom'), 'zoom');
+const dragDecor = makeDraggable($('#btnDecorMode'), $('#btnDecorMode'), 'decor');   // 🛠️ 佈置也可以拖（家長 12/14）
 const DOLL_FAB_ON = false;   // 右邊浮著的「🏠 整棟」：上面分頁列已經有一顆，重複了先關掉（要再打開改 true）
 const dragDoll = makeDraggable($('#btnDoll'), $('#btnDoll'), 'doll'); $('#btnDoll').onclick = () => { Sound.play('click'); cancelHold(); openDollhouse(); };
 /* 小卡展開／收起：手機（窄螢幕）一開始是收起來的——展開會佔房間三分之一（家長：手機上先收起來）。
@@ -20983,7 +20985,7 @@ function fitFloatBtns() {
   if (!dragged(pt) && pt.getBoundingClientRect().top < lim) { pt.dataset.fit = 1; pt.style.bottom = '10px'; pt.style.right = '10px'; }
   /* 💰 拖過的手機／照相／小主題，被右上角的錢、星星蓋住（家長 12/13：錢擋住手機）→ 往下挪到它們下面 */
   const sr = stats && stats.offsetParent ? stats.getBoundingClientRect() : null;
-  if (sr) [ph, pt, document.getElementById('btnTheme')].forEach(b => { if (!b || !dragged(b)) return; const r = b.getBoundingClientRect(); if (r.right > sr.left && r.left < sr.right && r.bottom > sr.top && r.top < sr.bottom) b.style.top = Math.round(sr.bottom + 6 - S.top) + 'px'; });
+  if (sr) [ph, pt, document.getElementById('btnTheme'), document.getElementById('btnDecorMode')].forEach(b => { if (!b || !dragged(b)) return; const r = b.getBoundingClientRect(); if (r.right > sr.left && r.left < sr.right && r.bottom > sr.top && r.top < sr.bottom) b.style.top = Math.round(sr.bottom + 6 - S.top) + 'px'; });
 }
 try { new ResizeObserver(() => { clearTimeout(fitFloatBtns.rz); fitFloatBtns.rz = setTimeout(() => { try { fitFloatBtns(); } catch (e) {} }, 150); }).observe(document.querySelector('.stats')); } catch (e) {}   // 錢變多、換行的時候也重新量
 window.addEventListener('resize', () => { clearTimeout(refreshTop.rz); refreshTop.rz = setTimeout(() => { try { refreshTop(); fitFloatBtns(); } catch (e) {} }, 200); });
@@ -23292,9 +23294,9 @@ function tabSave(body) {
      tb.onclick = () => { Sound.play('click'); if (G.away) goHome(); openIsland(); setTimeout(() => { if (isl) islBigTour(); }, 600); }; body.appendChild(tb); }
   { const rc = el('button', 'mini', G.realClock ? '🕐 天色現在跟著真實時間（點一下改成：一開始是白天，玩 30 分鐘變晚上）' : '🕐 天色現在跟著玩的時間：一開始是白天，玩 30 分鐘變晚上（點一下改成跟著真實時間）'); rc.onclick = () => { G.realClock = G.realClock ? undefined : 1; saveGame(); requestDraw(); renderTab(); }; body.appendChild(rc); }
   { const tb = el('button', 'mini', G.noThief ? '🐭 讓小偷鼠偶爾來家裡（現在：關）' : '🐭 不要讓小偷鼠來家裡（現在：開，一天最多一次）'); tb.onclick = () => { G.noThief = G.noThief ? undefined : 1; saveGame(); renderTab(); }; body.appendChild(tb); }
-  const rp = el('button', 'mini', '↩️ 小卡、📷、💡、📱、收起選單 位置歸位');
+  const rp = el('button', 'mini', '↩️ 小卡、📷、💡、📱、🔍、🛠️、收起選單 位置歸位');
   rp.title = '小卡和按鈕可以拖到喜歡的地方；拖亂了按這裡放回原位';
-  rp.onclick = () => { dragCard.reset(); dragPhoto.reset(); dragTheme.reset(); dragPhone.reset(); dragZoom.reset(); dragDoll.reset(); toast('放回原位了'); };
+  rp.onclick = () => { dragCard.reset(); dragPhoto.reset(); dragTheme.reset(); dragPhone.reset(); dragZoom.reset(); dragDecor.reset(); dragDoll.reset(); toast('放回原位了'); };
   body.appendChild(rp);
   const ib = el('button', 'mini', '🎬 再看一次開場');
   ib.onclick = () => playIntro();
