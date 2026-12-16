@@ -6493,6 +6493,11 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-16T10:00', title: '👷 小工人、🛍️ 小客人在小島上走動', lines: [
+    ['👷', '蓋房子的時候，倉鼠工人會從材料堆搬磚塊走到房子前面，蓋屋頂拿鐵鎚、刷油漆拿刷子，蓋好排一排揮手'],
+    ['🛍️', '開店以後，小島上會有小客人走進你的店，再提著東西、冒著愛心走出來；人氣越高客人越多'],
+    ['🚧', '店收起來或倒閉的時候，門口會掛「暫停營業」']
+  ] },
   { id: '2026-12-14T20:00', title: '🏢 房子可以蓋好幾層樓，還有蓋房子動畫', lines: [
     ['🏢', '設計房子多了「樓層」：1 樓、2 樓、3 樓（小空地最多 2 樓），多一層就多一間房間'],
     ['🎬', '開始蓋的時候會拉到小島大地圖：地基、1F、2F、3F 一層一層往上蓋，蓋屋頂、刷油漆、放煙火'],
@@ -50237,11 +50242,35 @@ function lotAnimDraw(ctx, x, y, w, h, L, S) {   // 在小島上畫正在蓋的�
     ctx.strokeStyle = '#c98d5a'; ctx.lineWidth = 2; const top = y + 4 - ext; for (let k = 0; k <= nF; k++) { const yy = y + h - 4 - k * (h - 14 + ext) / nF; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke(); } [x, x + w].forEach(xx => { ctx.beginPath(); ctx.moveTo(xx, y + h); ctx.lineTo(xx, top); ctx.stroke(); });
     const cx = x + w + 16, cy = top - 30; ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(cx, y + h); ctx.lineTo(cx, cy); ctx.lineTo(x + w * .4, cy); ctx.stroke(); const hy = cy + 20 + Math.abs(Math.sin(e * 2)) * (h * .5 + ext * .5); ctx.strokeStyle = '#555'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + w * .55, cy); ctx.lineTo(x + w * .55, hy); ctx.stroke(); ctx.fillStyle = S.d.base === 'g' ? '#b9bcc2' : '#f4f1ea'; ctx.fillRect(x + w * .55 - 10, hy, 20, 8);
   }
-  if (e > 1 && e < A.tD) for (let k = 0; k < 3; k++) { try { vevNb(ctx, HOSTS.realtor, x + w * (.15 + k * .35) + Math.sin(e * 3 + k) * 8, y + h + 14 - Math.abs(Math.sin(e * 8 + k)) * 4, .55, { happy: true, still: true }); } catch (er) {} }
+  lotWorkers(ctx, x, y, w, h, S, e, A);
   for (let f = A.f0; f < nF; f++) if (rows >= (f + 1) * 6) { const ago = e - (2 + (f + 1 - A.f0) * 1.6); say('f' + f, `🏢 ${f + 1}F 蓋好了！`); if (ago < 1.2) { ctx.save(); ctx.fillStyle = '#e8505b'; ctx.font = `900 ${18 + ago * 6}px sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.max(0, 1 - ago / 1.2); ctx.fillText(`${f + 1}F！`, x + w / 2, y + h - 10 - (f + 1) * (h - 14 + ext) / nF); ctx.restore(); } }
   if (e > A.tR) say('roof', '🏠 屋頂蓋好了！'); if (e > A.tP && !A.f0) say('paint', '🎨 刷油漆！');
   if (e > A.tD) { say('done', `🎉 ${lotName(L.id)}蓋好了！`); for (let k = 0; k < 4; k++) { const p = ((e - A.tD) * .9 + k * .25) % 1, fx = x + w * (k / 3), fy = y - ext - 30 - (k % 2) * 16; ctx.strokeStyle = BM_RAINBOW[(k * 2) % 6]; ctx.lineWidth = 2; for (let a = 0; a < 10; a++) { ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + Math.cos(a * .63) * 24 * p, fy + Math.sin(a * .63) * 24 * p); ctx.stroke(); } } }
   return lotAnim ? '' : lotName(L.id);
+}
+function lotWorkers(ctx, x, y, w, h, S, e, A) {   // 👷 倉鼠工人：從材料堆搬磚塊（木板）走到房子前面，放下再走回去；刷油漆的時候拿刷子；蓋好排一排揮手（家長 12/16：要有小工人走來走去）
+  if (e < 1) return; const px = x - 22, py = y + h + 10, mat = S.d.wt === 'brick' ? '🧱' : '🌳';
+  ctx.fillStyle = S.d.wt === 'brick' ? (S.d.base === 'g' ? '#b9bcc2' : '#f4f1ea') : '#c98d5a'; for (let j = 0; j < 3; j++) { ctx.fillRect(px - 12 + j * 3, py - 6 - j * 5, 22 - j * 6, 5); ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = 1; ctx.strokeRect(px - 12 + j * 3, py - 6 - j * 5, 22 - j * 6, 5); }   // 材料堆
+  for (let k = 0; k < 3; k++) {
+    let wx, wy, carry = null, bub = null;
+    if (e > A.tD) { wx = x + w * (.2 + k * .3); wy = py + 4; bub = Math.sin(e * 6 + k) > 0 ? '👋' : null; }   // 蓋好了：排一排揮手
+    else { const per = 2.4, ph = ((e + k * per / 3) % per) / per, tx = x + w * (.25 + k * .25), go = ph < .5, q = go ? ph / .5 : (ph - .5) / .5;
+      wx = go ? px + (tx - px) * q : tx + (px - tx) * q; wy = py + 4 + Math.sin(q * Math.PI) * -3;
+      carry = go ? (e > A.tP ? '🖌️' : e > A.tR - .6 ? '🔨' : mat) : null; if (go && q > .85 && Math.floor(e * 2 + k) % 3 === 0) bub = '嘿咻！'; }
+    try { vevNb(ctx, HOSTS.realtor, wx, wy - Math.abs(Math.sin(e * 9 + k)) * 3, .55, { happy: true, still: true }); } catch (er) {}
+    if (carry) blEmo(ctx, carry, wx, wy - 30, 13);
+    if (bub) { if (bub.length > 2) { ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.roundRect(wx - 18, wy - 46, 36, 14, 6); ctx.fill(); ctx.fillStyle = '#4a3b2a'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(bub, wx, wy - 36); } else blEmo(ctx, bub, wx + 10, wy - 34, 12); }
+  }
+}
+function lotShoppers(ctx, x, y, w, h, S) {   // 🛍️ 開店以後：小客人從路上走到店門口、進去、提著袋子出來（只是熱鬧，不會賺錢）
+  const D = typeof SHOP_DEF !== 'undefined' && SHOP_DEF[S.use]; if (!D) return;
+  const dx = x + w / 2, dy = y + h + 6;
+  if (S.closed) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(dx - 26, dy - 4, 52, 16, 5); ctx.fill(); ctx.strokeStyle = '#e8505b'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#e8505b'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('暫停營業', dx, dy + 7); return; }
+  const t = performance.now() / 1000, nbs = NEIGHBORS.filter(Boolean), n = Math.min(3, 1 + Math.floor((S.pop || 10) / 35)), per = 9, ex = { bakery: '🥐', tutor: '📚', salon: '🎀' }[S.use] || '🛍️';
+  for (let k = 0; k < n; k++) { const ph = ((t + k * per / n) % per) / per, nb = nbs[(k * 3 + Math.floor((t + k * per / n) / per)) % nbs.length];
+    let wx, wy, out = false; if (ph < .4) { const q = ph / .4; wx = dx - 90 + 90 * q; wy = dy + 18 - 12 * q; } else if (ph < .6) continue; else { const q = (ph - .6) / .4; out = true; wx = dx + 90 * q; wy = dy + 6 + 12 * q; }
+    try { vevNb(ctx, nb, wx, wy - Math.abs(Math.sin(t * 8 + k)) * 2, .62, { happy: out, still: true }); } catch (er) {}
+    if (out) { blEmo(ctx, ex, wx + 12, wy - 14, 11); if (ph < .75) blEmo(ctx, '💗', wx, wy - 34 - (ph - .6) * 60, 11); } }
 }
 function lotAddFloorCost(id) { const L = LOT_BY_ID[id], S = lotState(id); return (S.d.wt === 'brick' ? L.need.brick * BM_PRICE.bw : L.need.wood * BM_PRICE.wood) + 1000; }   // 材料＋工錢
 function lotAddFloor(id) {   // 🏗️ 已經蓋好的房子加蓋一層
@@ -50291,7 +50320,7 @@ function lotEnter(id) {
 function islDrawMyLot(ctx, b, tt) {   // 小島上：出售中的空地／工地（材料堆著）／蓋好的房子
   const T = ISL.T, x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, L = LOT_BY_ID[b.lot], S = lotState(b.lot);
   if (lotAnim && lotAnim.id === b.lot && S) return lotAnimDraw(ctx, x, y, w, h, L, S);
-  if (S && S.built) { const ext = ((S.d.fl || 1) - 1) * h * .75; lotDrawHouse(ctx, x + 6, y + 4 - ext, w - 12, h - 6 + ext, L, S.d); const D = typeof SHOP_DEF !== 'undefined' && SHOP_DEF[S.use]; if (D) { const sx = x + w / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(sx - 15, y + h - 46, 30, 18, 6); ctx.fill(); ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(D.icon, sx, y + h - 37); ctx.textBaseline = 'alphabetic'; return `${D.icon} ${lotName(b.lot)}`; } return lotName(b.lot); }
+  if (S && S.built) { const ext = ((S.d.fl || 1) - 1) * h * .75; lotDrawHouse(ctx, x + 6, y + 4 - ext, w - 12, h - 6 + ext, L, S.d); try { lotShoppers(ctx, x, y, w, h, S); } catch (er) {} const D = typeof SHOP_DEF !== 'undefined' && SHOP_DEF[S.use]; if (D) { const sx = x + w / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(sx - 15, y + h - 46, 30, 18, 6); ctx.fill(); ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(D.icon, sx, y + h - 37); ctx.textBaseline = 'alphabetic'; return `${D.icon} ${lotName(b.lot)}`; } return lotName(b.lot); }
   ctx.fillStyle = 'rgba(200,170,120,.45)'; ctx.fillRect(x, y + 10, w, h - 10); ctx.strokeStyle = S ? '#e8a23a' : '#a0703e'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.strokeRect(x + 2, y + 12, w - 4, h - 14); ctx.setLineDash([]);
   if (S) {   // 🏗️ 工地：買的材料堆在空地上
     const B = bmState(); let px = x + 10; const by0 = y + h - 8;
