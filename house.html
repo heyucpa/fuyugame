@@ -741,6 +741,14 @@ body.small-btns .photo-btn { bottom: 104px; } body.small-btns .phone-btn { botto
 .pc-bar b { display: block; height: 100%; width: 50%; background: #7cc38e; border-radius: 999px; transition: width .4s, background .4s; }
 .pc-bar b.low { background: #f09a7a; }
 .pc-stage { font-size: 11px; color: var(--muted); font-weight: 400; }
+.pc-stage.pc-title { font-size: 13px; color: #b0703a; font-weight: 800; background: #fff3dc; border-radius: 999px; padding: 1px 8px; }
+.title-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.title-tile { border: 2px solid #e7d9c3; border-radius: 14px; background: #fff; padding: 8px; text-align: center; font-weight: 800; color: #4a3b2a; cursor: pointer; font-size: 14px; line-height: 1.35; }
+.title-tile .te { font-size: 30px; display: block; }
+.title-tile small { display: block; font-weight: 400; color: #8a7a6a; font-size: 12px; }
+.title-tile.on { border-color: #ff9f43; background: #fff3dc; box-shadow: 0 0 0 2px #ffd9a8; }
+.title-tile.locked { background: #f3efe9; color: #a89a8a; cursor: default; }
+.title-tile.locked .te { filter: grayscale(1); opacity: .45; }
 .pc-bar.grow b { background: linear-gradient(90deg, #ffb3c7, #ff7fa3); }
 .pc-bar.grow.max b { background: linear-gradient(90deg, #ffe08a, #f2c14e); }
 .sc-pic.grow-pic { width: auto; }
@@ -8637,6 +8645,7 @@ function normalizeSave(g) {
   if (out.wish != null) { out.wish = Array.isArray(out.wish) ? [...new Set(out.wish.filter(k => typeof k === 'string' && /^[fc]:[\w-]{1,40}$/.test(k)))].slice(0, 12) : []; }   // ⭐ 我的願望
   if (out.wishOk != null) { out.wishOk = Array.isArray(out.wishOk) ? out.wishOk.filter(k => typeof k === 'string' && k.length < 50).slice(0, 12) : []; }
   if (out.badges != null) { if (!isObj(out.badges)) delete out.badges; else { const b0 = out.badges, o2 = {}; ['honest', 'bow', 'help'].forEach(k => { if (typeof b0[k] === 'string' && b0[k].length <= 12) o2[k] = b0[k]; }); out.badges = o2; } }   // 🧾🎀🤝 品格徽章
+  if (out.title != null) { if (!isObj(out.title)) delete out.title; else { const t0 = out.title, got = {}; if (isObj(t0.got)) Object.keys(t0.got).slice(0, 200).forEach(k => { if (/^[a-z_]{1,20}$/.test(k) && typeof t0.got[k] === 'string' && t0.got[k].length <= 12) got[k] = t0.got[k]; }); out.title = { got }; if (typeof t0.on === 'string' && got[t0.on]) out.title.on = t0.on; } }   // 🏅 稱號：{ got: { 稱號: 拿到的日期 }, on: 戴著的稱號 }
   ['theater', 'honest'].forEach(k => { if (out[k] != null) { if (!isObj(out[k]) || (out[k].d != null && !(typeof out[k].d === 'string' && out[k].d.length <= 12))) delete out[k]; else out[k] = out[k].d ? { d: out[k].d } : {}; } });   // 🎭 一天一次
   if (out.shop != null) { if (!isObj(out.shop)) delete out.shop; else { const s0 = out.shop, o2 = { d: typeof s0.d === 'string' && s0.d.length <= 12 ? s0.d : '', n: Number.isInteger(s0.n) && s0.n >= 0 && s0.n <= 99 ? s0.n : 0, stock: {}, log: [] }; if (isObj(s0.stock)) ['bakery', 'tutor', 'salon'].forEach(k => { const n = s0.stock[k]; if (Number.isInteger(n) && n > 0 && n < 1000) o2.stock[k] = n; }); if (Array.isArray(s0.log)) o2.log = s0.log.filter(e => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string' && Number.isInteger(e[2])).slice(-60).map(e => [e[0].slice(0, 12), e[1].slice(0, 24), e[2]]); out.shop = o2; } }   // 🏪 開店
   if (out.bmat != null) { if (!isObj(out.bmat)) delete out.bmat; else { const b = out.bmat, o2 = { paint: {}, pn: {} }; ['bw', 'bg', 'wood', 'tile'].forEach(k => { o2[k] = Number.isInteger(b[k]) && b[k] >= 0 && b[k] < 1e5 ? b[k] : 0; }); if (isObj(b.paint)) Object.keys(b.paint).slice(0, 60).forEach(k => { if (HEX_RE.test(k) && Number.isInteger(b.paint[k]) && b.paint[k] > 0 && b.paint[k] < 1e4) o2.paint[k] = b.paint[k]; }); if (isObj(b.pn)) Object.keys(b.pn).slice(0, 30).forEach(k => { if (HEX_RE.test(k) && typeof b.pn[k] === 'string') o2.pn[k] = b.pn[k].slice(0, 8); }); out.bmat = o2; } }   // 🧱 建材
@@ -20467,7 +20476,7 @@ function updatePetCard() {
     const sm0 = kidSmall(), ks0 = kidStage(), sg0 = stageOf(st);
     const sig = [G.activePet, petName(), st.stage, charName(), Math.round(G.kid.hunger), Math.round(G.kid.mood != null ? G.kid.mood : 80), Math.round(G.kid.clean != null ? G.kid.clean : 100),
       ks0.id, sm0 ? (sm0.baby ? 'b' : 's') + Math.max(0, Math.ceil((sm0.until - Date.now()) / 1000)) : '', Math.round(kidGrowPct() * 100), ks0.id !== 'big' && kidRestedToday(),
-      Math.round(st.hunger), Math.round(st.clean), Math.round(st.mood), Math.round(st.growth * 10), sg0.next].join('|');
+      Math.round(st.hunger), Math.round(st.clean), Math.round(st.mood), Math.round(st.growth * 10), sg0.next, (G.title && G.title.on) || '', petName()].join('|');
     if (sig === petCardSig && $('#petNameLbl').textContent === petName()) return;
     petCardSig = sig;
   } catch (e) { petCardSig = ''; }
@@ -20482,8 +20491,8 @@ function updatePetCard() {
   const ks = kidStage(), sm = kidSmall();
   $('#kidStageIc').textContent = sm ? (sm.baby ? '👶' : '🧪') : '👧';   // 🌱 只留給長大進度條用（家長：名字前面又一個 🌱 會重複）
   if (sm) { const left = Math.max(0, Math.ceil((sm.until - Date.now()) / 1000)); $('#kidStageLbl').textContent = `${sm.baby ? '小寶寶' : '⭐'}　${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }
-  else $('#kidStageLbl').textContent = ks.name + (G.kid.bday ? `🎂${G.kid.bday}` : '');
-  $('#kidStageLbl').onclick = e => { if (e) e.stopPropagation(); if ($('#modal').hidden && !kidSmall()) { Sound.play('click'); openGrowAlbum(); } };   // 📸 點星星看長大相簿
+  else { const T = typeof titleOn === 'function' ? titleOn() : null; $('#kidStageLbl').textContent = (T ? `${T.e} ${titleName(T)}` : ks.name) + (G.kid.bday ? `🎂${G.kid.bday}` : ''); $('#kidStageLbl').classList.toggle('pc-title', !!T); }   // 🏅 家長 12/17：三顆星換成稱號（長大的星星收在長大相簿裡）
+  $('#kidStageLbl').onclick = e => { if (e) e.stopPropagation(); if ($('#modal').hidden && !kidSmall()) { Sound.play('click'); if (typeof openTitleBook === 'function') openTitleBook(); else openGrowAlbum(); } };
   $('#barKidGrow').style.width = Math.round(kidGrowPct() * 100) + '%';
   $('#kidGrowRow').classList.toggle('max', ks.id === 'big');
   /* 🌙 今天長夠了（一天最多長 KID_GROW_DAY_MAX）：成長條旁邊出現月亮，
@@ -50986,6 +50995,87 @@ function treasureSection(body) {
   const grid = el('div', 'dex-tiles'); L.forEach(x => { const t = el('button', 'dex-tile' + (x.got ? '' : ' none')); t.append(el('div', 'dex-big', x.got ? x.ic : '❔'), el('div', '', x.got ? x.nm : '還沒拿到'));
     t.onclick = () => { Sound.play('click'); if (x.art) { vevScene(blArt(x.art), () => {}); return; } const tx = x.got ? `${x.nm}：${x.how}${x.d ? `（${x.d}）` : ''}` : `還沒拿到。怎麼拿：${x.how}`; try { showcase(el('div', 'magic-pic', x.got ? x.ic : '❔'), x.got ? x.nm : '還沒拿到的寶物', tx, { head: '🎁 寶物盒' }); } catch (e) { toast(tx); } wishSay(tx); };
     grid.appendChild(t); }); body.appendChild(grid);
+}
+/* ===== 🏅 稱號（家長 12/17：三顆星沒什麼意義 → 做到不同的事情就拿到不同的稱號，每個都有大圖可以收藏；不給零用錢）=====
+   G.title：{ got: { 稱號 id: 拿到的日期 }, on: 戴著的稱號 }。條件都看原本就有的存檔資料，舊存檔第一次打開會自動補發 */
+const TITLE_CAT = { kind: ['💗', '品格', '#ffe3ec', '#ff8fb3'], friend: ['🤝', '朋友', '#e3f1ff', '#6fb7e8'], pet: ['🐾', '寵物', '#fff1d6', '#ffb547'], shop: ['🏪', '開店', '#fde6d2', '#e8915b'], adv: ['🧭', '冒險', '#e2f5e2', '#5fb36b'], learn: ['📚', '學習', '#efe6ff', '#9b7bd8'], life: ['🌈', '生活', '#e4f8f3', '#3fb39a'] };
+function titleLots() { return Object.values((G && G.lots && typeof G.lots === 'object') ? G.lots : {}).filter(v => v && typeof v === 'object'); }
+function titleHearts() { try { return phoneFriends().map(p => bondHearts(p.id)); } catch (e) { return []; } }
+const TITLES = [
+  { id: 'newbie', e: '🌱', n: '小島新朋友', c: 'life', hint: '一開始就有喔！', ok: () => true, p: ['🏝️', '🌼', '☀️'], tx: '歡迎來到小島！從今天開始，這裡就是你的家～' },
+  { id: 'honest', e: '🧾', n: '誠實的好孩子', c: 'kind', hint: '小劇場裡，把多找的錢還給店員', ok: () => !!(G.badges && G.badges.honest), p: ['💰', '🧾', '💖'], tx: '多找的錢還回去，店員好開心！誠實讓大家都安心。' },
+  { id: 'bow', e: '🎀', n: '先問再借的好朋友', c: 'kind', hint: '小劇場裡，想要別人的東西先問一聲', ok: () => !!(G.badges && G.badges.bow), p: ['🎀', '💕', '✨'], tx: '想要的時候先問「可以借我嗎？」，大家都喜歡跟你玩！' },
+  { id: 'help', e: '🧩', n: '會求助的小勇士', c: 'kind', hint: '小劇場裡，不會的時候請別人幫忙', ok: () => !!(G.badges && G.badges.help), p: ['🧩', '🤝', '⭐'], tx: '不會的時候說「可以幫我嗎？」，這也是一種勇敢！' },
+  { id: 'peace', e: '🕊️', n: '和平小使者', c: 'kind', hint: '幫吵架的居民和好', ok: () => (G.peaceMedal || 0) >= 1, p: ['🕊️', '🤝', '🌈'], tx: '你讓吵架的居民又變回好朋友，小島又熱鬧起來了！' },
+  { id: 'friends', e: '🤝', n: '大家的好朋友', c: 'friend', hint: '跟 3 位朋友的友情都到 ❤️❤️❤️', ok: () => titleHearts().filter(h => h >= 3).length >= 3, p: ['💬', '🎈', '💕'], tx: '大家都好喜歡跟你聊天、一起玩！' },
+  { id: 'bestie', e: '💞', n: '最好的朋友', c: 'friend', hint: '跟一位朋友的友情集滿 ❤️❤️❤️❤️❤️', ok: () => titleHearts().some(h => h >= 5), p: ['💞', '🎁', '✨'], tx: '有一個什麼話都可以說的好朋友，真幸福！' },
+  { id: 'petfam', e: '🏡', n: () => `${petName()}的好家人`, c: 'pet', hint: '把寵物照顧到長大', ok: () => !!(G.pet && G.pet.stage === 'adult'), pet: 1, p: ['🍖', '🛁', '💤'], tx: () => `每天餵飯、洗澡、陪睡覺，${petName()}長大了！你們是最好的家人。` },
+  { id: 'coach', e: '🏅', n: '寵物運動會教練', c: 'pet', hint: '寵物運動會拿到一次金牌', ok: () => !!(G.petSports && G.petSports.gold >= 1), pet: 1, p: ['🥇', '🏃', '🎉'], tx: () => `${petName()}跑第一名！教練教得真好～` },
+  { id: 'baker', e: '🍞', n: '麵包店小老闆', c: 'shop', hint: '自己的麵包店第一次賣出麵包', ok: () => titleLots().some(v => v.mem && v.mem.first), p: ['🍞', '🥐', '🧁'], tx: '叮咚！第一個客人買走了你的麵包，開店成功！' },
+  { id: 'chef', e: '🧪', n: '研發小廚師', c: 'shop', hint: '麵包店研發出新口味', ok: () => titleLots().some(v => v.mem && v.mem.rec), p: ['🧪', '🍓', '🍫'], tx: '試了好多次，終於做出全新的口味！' },
+  { id: 'builder', e: '🏗️', n: '小小建築師', c: 'shop', hint: '在小島上蓋好一棟自己的房子', ok: () => titleLots().some(v => v.built === 1), p: ['🧱', '🏠', '🎨'], tx: '從一塊空地到一棟漂亮的房子，都是你設計的！' },
+  { id: 'explorer', e: '🧭', n: '小島探險家', c: 'adv', hint: '探險集章，小島每個地方都去過', ok: () => G.exploreDone === 1, p: ['🗺️', '🎒', '⛰️'], tx: '小島的每一個角落，你都去探險過了！' },
+  { id: 'spy', e: '🔍', n: '小偵探', c: 'adv', hint: '找出一次變裝的怪盜', ok: () => !!(G.spy && G.spy.n >= 1), p: ['🔍', '👣', '❓'], tx: '仔細觀察，就找出了怪怪的地方！' },
+  { id: 'fox', e: '🦊', n: '怪盜剋星', c: 'adv', hint: '抓到怪盜狐狸', ok: () => !!(G.fox && G.fox.st >= 5), p: ['🦊', '🔦', '📜'], tx: '看懂暗號、找到線索，怪盜狐狸被你抓到了！' },
+  { id: 'forest', e: '🌲', n: '森林小救星', c: 'adv', hint: '幫河狸森林滅火、整理河流、修好水壩', ok: () => !!(G.beaver && G.beaver.fire >= 1 && G.beaver.river >= 1 && G.beaver.dam >= 1), p: ['🌲', '💧', '🌳'], tx: '森林的大家都說：謝謝你救了我們的家！' },
+  { id: 'hanzi', e: '📖', n: '國字小達人', c: 'learn', hint: '國字小練習學會 30 個字', ok: () => Object.keys((G.hanzi && typeof G.hanzi === 'object') ? G.hanzi : {}).length >= 30, p: ['📖', '✏️', '🀄'], tx: '一個字、一個字慢慢學，現在認得好多字了！' },
+  { id: 'calm', e: '⏰', n: '準時說掰掰', c: 'life', hint: '準時跟遊戲說掰掰，收心章集到 7 個', ok: () => (G.calmStamp || 0) >= 7, p: ['⏰', '🌙', '👋'], tx: '時間到了就說掰掰，爸爸媽媽都說你好棒！' },
+  { id: 'saver', e: '🐿️', n: '存錢小松鼠', c: 'life', hint: '銀行存款存到 10,000 元', ok: () => !!(G.bank && G.bank.sav >= 10000), p: ['🏦', '🐷', '🌰'], tx: '一點一點存起來，存錢筒變得好重喔！' },
+  { id: 'garden', e: '🌷', n: '花花小園丁', c: 'life', hint: '花卉比賽拿到第一名', ok: () => G.fshowTrophy === 1, p: ['🌷', '🌻', '🏆'], tx: '你種的花是全島最漂亮的！' }
+];
+const TITLE_BY_ID = Object.fromEntries(TITLES.map(T => [T.id, T]));
+function titleName(T) { return typeof T.n === 'function' ? T.n() : T.n; }
+function titleText(T) { return typeof T.tx === 'function' ? T.tx() : T.tx; }
+function titleState() { if (!G.title || typeof G.title !== 'object') G.title = { got: {} }; if (!G.title.got || typeof G.title.got !== 'object') G.title.got = {}; return G.title; }
+function titleOn() { const S = G && G.title; return S && S.on && S.got && S.got[S.on] ? TITLE_BY_ID[S.on] || null : null; }
+let titleQ = [];
+function titleCheck() {   // 看看有沒有新的稱號；舊存檔第一次：悄悄補發，不一個一個跳出來
+  if (!G || G.guide !== 'done') return [];
+  const first = !G.title, S = titleState(), news = [];
+  TITLES.forEach(T => { if (S.got[T.id]) return; let ok = false; try { ok = !!T.ok(); } catch (e) {} if (ok) { S.got[T.id] = today(); news.push(T.id); } });
+  if (!news.length) return news;
+  const best = news.filter(k => k !== 'newbie').slice(-1)[0] || news[news.length - 1]; S.on = best; saveGame(); try { updatePetCard(); } catch (e) {}
+  if (first) { if (news.length > 1) setTimeout(() => toast(`🏅 你已經有 ${news.length} 個稱號了！點名字旁邊的稱號看看～`), 1500); }
+  else titleQ.push(...news);
+  return news;
+}
+function titleArt(T, isNew) {
+  const C = TITLE_CAT[T.c] || TITLE_CAT.life, nm = titleName(T);
+  const sp = T.pet && G.pet && G.pet.stage !== 'egg' ? PET_SPECIES_BY_ID[G.pet.species] : null;
+  return [{ text: isNew ? `🎉 得到新稱號「${nm}」！${titleText(T)}` : `${T.e} ${nm}：${titleText(T)}`, draw: (g, W, H, t) => {
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fffdf7'); bg.addColorStop(1, C[2]); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(W / 2, 96); g.rotate(t * .25); g.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 12; k++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(0, 0); g.lineTo(-14, -230); g.lineTo(14, -230); g.closePath(); g.fill(); } g.restore();
+    g.fillStyle = 'rgba(0,0,0,.06)'; g.fillRect(0, H - 26, W, 26);
+    T.p.forEach((e2, i) => blEmo(g, e2, [52, 308, 70][i], [92, 84, 160][i] + Math.sin(t * 2 + i * 2) * 6, 30));
+    try { copDrawKid(g, sp ? 150 : 180, H - 24, 1.35, t, false, 1, 'joy'); } catch (e) {}
+    if (sp) { try { g.save(); g.translate(232, H - 22 - Math.abs(Math.sin(t * 3)) * 6); g.scale(.5, .5); drawCreature(g, sp, { happy: true, clean: 100, adult: G.pet.stage === 'adult' }); g.restore(); } catch (e) { g.restore(); } }
+    blEmo(g, T.e, sp ? 290 : 262, 150 + Math.sin(t * 3) * 4, 40);
+    const bw = Math.min(W - 40, 70 + nm.length * 22); g.fillStyle = C[3]; g.beginPath(); g.moveTo(W / 2 - bw / 2 - 16, 18); g.lineTo(W / 2 - bw / 2, 30); g.lineTo(W / 2 - bw / 2 - 16, 42); g.lineTo(W / 2 + bw / 2 + 16, 42); g.lineTo(W / 2 + bw / 2, 30); g.lineTo(W / 2 + bw / 2 + 16, 18); g.closePath(); g.fill();
+    g.fillStyle = '#fff'; g.fillRect(W / 2 - bw / 2, 12, bw, 36); g.strokeStyle = C[3]; g.lineWidth = 3; g.strokeRect(W / 2 - bw / 2, 12, bw, 36);
+    g.fillStyle = '#4a3b2a'; g.font = '800 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(`${T.e} ${nm}`, W / 2, 31);
+    if (isNew) blConfetti(g, W, H, t); } }];
+}
+function titleShow(id, isNew, done) { const T = TITLE_BY_ID[id]; if (!T) return; if (isNew) Sound.play('fanfare'); vevScene(titleArt(T, isNew), done || (() => {})); }
+setInterval(() => {   // 每幾秒看一次；有新稱號就等她有空（沒在玩小遊戲、看劇情）再演出來
+  try { if (!G || G.guide !== 'done') return; titleCheck(); if (!titleQ.length || evBusy() || (navigator.webdriver && !window.TITLE_TEST)) return; titleShow(titleQ.shift(), true); } catch (e) {}
+}, 4000);
+function openTitleBook() {
+  try { titleCheck(); } catch (e) {} const S = titleState(), card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game');
+  const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  const n = TITLES.filter(T => S.got[T.id]).length; card.appendChild(el('h2', '', '🏅 我的稱號'));
+  card.appendChild(note(`收集了 ${n} / ${TITLES.length} 個稱號。點拿到的稱號可以看大圖；按「戴上」，名字旁邊就會換成這個稱號！`));
+  Object.keys(TITLE_CAT).forEach(c => { const L = TITLES.filter(T => T.c === c); if (!L.length) return; const C = TITLE_CAT[c];
+    card.appendChild(el('div', '', `${C[0]} ${C[1]}`)).style.cssText = 'font-weight:800;color:#6a5a4a;margin-top:4px'; const grid = el('div', 'title-grid');
+    L.forEach(T => { const has = S.got[T.id], on = S.on === T.id, tile = el('div', 'title-tile' + (has ? '' : ' locked') + (on ? ' on' : ''));
+      tile.appendChild(el('span', 'te', has ? T.e : '❓')); tile.appendChild(el('div', '', has ? titleName(T) : '？？？')); tile.appendChild(el('small', '', has ? (on ? '⭐ 戴著' : has.slice(5).replace('-', '/') + ' 拿到') : T.hint));
+      if (has) { tile.onclick = () => { Sound.play('click'); $('#modal').hidden = true; titleShow(T.id, false, () => openTitleBook()); };
+        if (!on) { const wb = el('button', 'mini', '戴上'); wb.style.marginTop = '4px'; wb.onclick = e => { e.stopPropagation(); S.on = T.id; saveGame(); Sound.play('pop'); try { updatePetCard(); } catch (e2) {} toast(`🏅 戴上「${titleName(T)}」了！`); openTitleBook(); }; tile.appendChild(wb); } }
+      grid.appendChild(tile); }); card.appendChild(grid); });
+  const row = el('div', ''); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+  const ga = el('button', 'big alt', '📸 長大相簿（⭐ 長大的星星）'); ga.onclick = () => { $('#modal').hidden = true; openGrowAlbum(); };
+  const ok = el('button', 'big', '好'); ok.onclick = () => { $('#modal').hidden = true; }; row.append(ga, ok); card.appendChild(row);
+  $('#modal').hidden = false; try { wishSay(`我的稱號，收集了 ${n} 個`); } catch (e) {}
+  openTitleBook.test = { S };
 }
 /* 📒 記帳本 */
 function openShopLedger(id) {
