@@ -1,0 +1,24 @@
+const { chromium } = require('playwright');
+const path = require('path');
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--no-sandbox'] });
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
+  await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
+  const o = await p.evaluate(async () => { const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), btn = re => [...document.querySelectorAll('#modalCard button')].find(b => re.test(b.textContent));
+    G.guide = 'done'; speak = () => true; G.bells = 500000; saveGame(); lotBuy('m'); lotBuy('s'); $('#modal').hidden = true; await w(200);
+    openLotPanel('m'); await w(200); o.chooser = /要怎麼設計房子/.test($('#modalCard').textContent) && $('#modalCard').querySelectorAll('canvas').length === 6;
+    btn(/草莓麵包店/).click(); await w(300); const S = lotState('m'); o.applied = S.tp === 'straw' && S.d.pat === 'alt' && S.d.c1 === '#ff8fb3' && /材料/.test($('#modalCard').textContent);
+    o.tplBtn = !!btn(/換一個範本/); const ph = btn(/打電話訂材料/); o.phoneBtn = !!ph;
+    const cost = lotMissing('m').reduce((a, q) => a + q[2] * q[4], 0), b0 = G.bells; ph.click(); await w(300); o.ordered = !lotMissing('m').length && G.bells === b0 - cost && !!btn(/開始蓋房子/);
+    btn(/換一個範本/).click(); await w(200); btn(/小城堡/).click(); await w(300); o.castle = S.tp === 'castle' && S.d.fl === 2 && S.d.base === 'g';
+    G.bells = 0; openLotPanel('m'); await w(200); const b1 = JSON.stringify(G.bmat); const ph2 = btn(/打電話訂材料/); if (ph2) ph2.click(); await w(200); o.noMoney = G.bells === 0 && JSON.stringify(G.bmat) === b1;
+    G.bells = 500000; openLotPanel('s'); await w(200); btn(/自己設計/).click(); await w(300); o.own = lotState('s').tp === 'own' && !!document.querySelector('#modalCard canvas'); closeGameWindow(); $('#modal').hidden = true;
+    openLotPanel('s'); await w(200); o.noChooserAgain = !/要怎麼設計房子/.test($('#modalCard').textContent); $('#modal').hidden = true;
+    const N = normalizeSave(JSON.parse(JSON.stringify(G))); o.save = N.lots.m.tp === 'castle' && N.lots.s.tp === 'own';
+    const bad = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { lots: { m: Object.assign({}, G.lots.m, { tp: '<b>x' }) } })); o.badSave = bad.lots.m.tp == null;
+    return o; });
+  const ok = Object.values(o).every(v => v === true) && !errs.length;
+  console.log(JSON.stringify(o), errs.slice(0, 3)); console.log(ok ? '✅ 全部通過' : '❌ 有問題');
+  await b.close(); process.exit(ok ? 0 : 1);
+})();
