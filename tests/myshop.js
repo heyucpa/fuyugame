@@ -35,7 +35,7 @@ const path = require('path');
       if (C.step === 'bow') { const wrong = [...document.querySelectorAll('#modalCard button[aria-label]')].find(b => b.getAttribute('aria-label') !== C.bow[1]); if (wrong && guard < 10) { wrong.click(); await w(50); } document.querySelector(`#modalCard button[aria-label="${C.bow[1]}"]`).click(); await w(100); continue; } await w(100); }
     o.salonEnd = !!btn(/^好！$/) && S.earn - e1 >= 4 * 100; btn(/^好！$/).click(); await w(200);
     o.limit = shopLeft() === 0; openMyShop('m'); o.limitBtn = !!btn(/今天開夠了/);
-    openShopLedger('m'); o.ledger = /回本進度/.test($('#modalCard').textContent) && /開店收入/.test($('#modalCard').textContent);
+    openShopLedger('m'); o.ledger = /開店回憶/.test($('#modalCard').textContent) && !/回本進度/.test($('#modalCard').textContent);
     const N = normalizeSave(JSON.parse(JSON.stringify(G))); o.save = N.lots.m.use === 'salon' && N.lots.m.open === 1 && N.lots.m.earn === S.earn && N.lots.m.spend === 300 && N.shop.n === 3 && N.shop.log.length >= 4;
     const bad = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { shop: { n: 'x', stock: { bakery: -1, zz: 3 }, log: [1, ['a', 'b', 2.5]] } })); o.badSave = bad.shop.n === 0 && !bad.shop.stock.zz && !bad.shop.stock.bakery && bad.shop.log.length === 0;
     shopState().stock.salon = 2; openShopChoose('m'); btn(/把店收起來/).click(); await w(200); o.closed = S.use === 'home' && !G.rooms.find(r => r.lot === 'm').items.some(it => /^shop_/.test(it.id)) && shopState().stock.salon === 2;

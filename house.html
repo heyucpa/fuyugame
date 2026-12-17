@@ -50447,7 +50447,7 @@ function openMyShop(id) {
     const fb = el('button', 'big alt', '🏦 店資金（放錢、領錢）'); fb.onclick = () => openBakeFund(id); row.appendChild(fb); if (picOn()) { const ez = el('button', 'big alt', '🧁 簡單版（照點單拿麵包）'); ez.onclick = () => { if (!shopLeft()) { toast('今天已經開 3 場了，明天再來！'); return; } const st2 = shopState(); st2.stock.bakery = Math.max(1, st2.stock.bakery || 0); $('#modal').hidden = true; openBakeShift(id); }; row.appendChild(ez); } }
   else { const buy = el('button', 'big alt', `📦 進貨：${D.pack}（${D.packCost} 元）`); buy.onclick = () => shopRestock(id); row.appendChild(buy); }
   if (S.use === 'bakery') { const pr = el('button', 'big alt', '💲 訂價錢'); pr.onclick = () => openBakePrice(id); row.appendChild(pr); const lb = el('button', 'big alt', `🧪 研發新口味（${(S.rec || []).length} / ${Object.keys(BL_REC).length}）`); lb.onclick = () => openBakeLab(id); row.appendChild(lb); const ub = el('button', 'big alt', `🛠️ 升級設備（${Object.keys(S.up || {}).length} / ${BL_UPS.length}）`); ub.onclick = () => openBakeUp(id); row.appendChild(ub); }
-  const lg = el('button', 'big alt', '📒 記帳本'); lg.onclick = () => openShopLedger(id); row.appendChild(lg);
+  const lg = el('button', 'big alt', BL_RELAX ? '📸 開店回憶' : '📒 記帳本'); lg.onclick = () => openShopLedger(id); row.appendChild(lg);
   const ch = el('button', 'mini', '🔄 換開別的店'); ch.onclick = () => openShopChoose(id); row.appendChild(ch);
   card.appendChild(row); $('#modal').hidden = false;
 }
@@ -50461,7 +50461,7 @@ function shopEnd(w, id, income, lines) {   // 一場結束：收錢、記帳
   income = Math.max(0, Math.round(income)); S.earn = (S.earn || 0) + income; addBells(income); shopLog(`${D.icon} 開店收入`, income); saveGame(); refreshTop(); Sound.play('fanfare');
   w.btns.innerHTML = ''; w.status.textContent = `🎉 打烊囉！今天這場收入 💰 ${fmt(income)} 元`;
   const sum = el('div', 'help-letter'); sum.append(el('div', 'help-l-t', `📒 這一場：收入 ${fmt(income)} 元`)); (lines || []).forEach(t => sum.appendChild(el('div', 'help-l-s', t))); sum.appendChild(el('div', 'help-l-s', `（材料包用掉一份，進貨花了 ${D.packCost} 元 → 這場淨賺 ${fmt(income - D.packCost)} 元）`)); w.stage.appendChild(sum);
-  const lg = el('button', 'big alt', '📒 看記帳本'); lg.onclick = () => openShopLedger(id); const ok = el('button', 'big', '好！'); ok.onclick = () => { closeGameWindow(); $('#modal').hidden = true; }; w.btns.append(lg, ok);
+  const lg = el('button', 'big alt', BL_RELAX ? '📸 開店回憶' : '📒 看記帳本'); lg.onclick = () => openShopLedger(id); const ok = el('button', 'big', '好！'); ok.onclick = () => { closeGameWindow(); $('#modal').hidden = true; }; w.btns.append(lg, ok);
 }
 function shopCustomer() { const L = NEIGHBORS.filter(Boolean); return L[Math.floor(Math.random() * L.length)]; }
 function shopFace(n, size) { try { const c = renderNeighborPortrait(n, size || 64, size || 60, false); c.style.flex = 'none'; return c; } catch (e) { return el('div', '', '🙂'); } }
@@ -50992,6 +50992,12 @@ function treasureSection(body) {
 function openShopLedger(id) {
   const S = lotState(id) || {}, cost = lotCost(id), earn = S.earn || 0, sp = S.spend || 0, net = earn - sp, pct = Math.max(0, Math.min(100, Math.round(net / cost * 100)));
   closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  if (BL_RELAX) {   // 家長 12/17：記帳本只留開店回憶
+    card.appendChild(el('h2', '', `📸 ${lotName(id)}的開店回憶`)); const M = S.mem || {}, ks = Object.keys(BL_MEM).filter(k => M[k]);
+    if (!ks.length) card.appendChild(note('還沒有回憶喔～開店的時候，第一次賣出、美食記者來採訪、研發新口味……都會收進這裡！'));
+    else { const g2 = el('div', ''); g2.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,1fr));gap:8px'; ks.forEach(k => { const b = el('button', 'big alt', `${BL_MEM[k][0]} ${BL_MEM[k][1]}\n${M[k].slice(5)}`); b.style.cssText = 'white-space:pre-line;font-size:14px;padding:8px'; b.onclick = () => vevScene(blArt(k), () => {}); g2.appendChild(b); }); card.appendChild(g2);
+      const left = Object.keys(BL_MEM).length - ks.length; card.appendChild(note(`已經收集 ${ks.length} 個回憶${left > 0 ? `，還有 ${left} 個等你發現！` : '，全部都收集到了！🎉'}`)); }
+    const ok0 = el('button', 'big alt', '好'); ok0.onclick = () => openMyShop(id); card.appendChild(ok0); $('#modal').hidden = false; try { wishSay(`${lotName(id)}的開店回憶`); } catch (e) {} return; }
   card.appendChild(el('h2', '', `📒 ${lotName(id)}的記帳本`));
   const tb = el('div', ''); tb.style.cssText = 'display:grid;grid-template-columns:1fr auto;gap:4px 12px;background:#fff8ec;border-radius:12px;padding:10px 14px;font-size:16px';
   [['🏗️ 蓋房子花了（地＋材料）', `${fmt(cost)} 元`], ['💰 開店收入', `＋${fmt(earn)} 元`], ['📦 進貨花了', `－${fmt(sp)} 元`], ['🧮 開店淨賺（收入－進貨）', `${net < 0 ? '－' : ''}${fmt(Math.abs(net))} 元`]].forEach(([a, b]) => tb.append(el('div', '', a), el('b', '', b))); card.appendChild(tb);
