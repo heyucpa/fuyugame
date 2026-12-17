@@ -6443,8 +6443,6 @@ function removeSlot(id) {
   try {
     localStorage.removeItem('myHouseGame_snaps:' + id);
     localStorage.removeItem(slotUndo(id));
-    localStorage.removeItem('myHouse_photos:' + id); try { photoDBDrop('myHouse_photos:' + id); } catch (e) {} // 那一格的照片也一起刪
-    ['myHouse_lastBackup:', 'myHouse_firstSeen:', 'myHouseGame_rescue:'].forEach(k => localStorage.removeItem(k + id)); // 之後新開的存檔可能用到同一個編號
   } catch (e) {}
   if (raw) {   // 回收桶（最多 2 份），「🔍 其他找得到的舊紀錄」找得到
     let tr = []; try { tr = JSON.parse(localStorage.getItem(TRASH_KEY)) || []; } catch (e) {}
@@ -6459,6 +6457,7 @@ function removeSlot(id) {
   if (slots().some(s => s.id === id)) { try { toast('⚠️ 存檔清單寫不進去，存檔沒有刪'); } catch (e) {} return false; }
   if (id === curSlotId()) RELOADING = true;
   try { localStorage.removeItem(slotSave(id)); } catch (e) {}
+  try { localStorage.removeItem('myHouse_photos:' + id); try { photoDBDrop('myHouse_photos:' + id); } catch (e) {} ['myHouse_lastBackup:', 'myHouse_firstSeen:', 'myHouseGame_rescue:'].forEach(k => localStorage.removeItem(k + id)); } catch (e) {}   // 照片和這一格的其他紀錄：確定刪掉存檔以後才刪（其他 AI 檢查 12/17：以前先刪，萬一回收桶放不進去，存檔留著照片卻不見了）
   if (id === localStorage.getItem(CUR_KEY)) {
     try { localStorage.setItem(CUR_KEY, rest[0].id); } catch (e) {}
   }
@@ -8292,7 +8291,7 @@ function trimSnaps(level) {
   if (level === 2) { // 別的存檔格的自動存檔
     try { Object.keys(localStorage).filter(k => k.startsWith('myHouseGame_snaps:') && k !== SNAP_KEY).forEach(k => {
       let a = []; try { a = JSON.parse(localStorage.getItem(k)) || []; } catch (e) {}
-      localStorage.setItem(k, JSON.stringify((Array.isArray(a) ? a : []).filter(x => x && x.kind !== 'auto')));
+      try { localStorage.setItem(k, JSON.stringify((Array.isArray(a) ? a : []).filter(x => x && x.kind !== 'auto'))); } catch (e) {}   // 一格寫不進去也繼續清下一格
     }); } catch (e) {}
     return true;
   }
@@ -8480,21 +8479,13 @@ function normalizeSave(g) {
     out.allow = (a && typeof a === 'object' && !Array.isArray(a)) ? {
       on: typeof a.on === 'boolean' ? a.on : def.on,
       day: Number.isInteger(a.day) && a.day >= 0 && a.day <= 6 ? a.day : def.day,
-      amt: !a.v5 ? 100000 : Number.isInteger(a.amt) && a.amt >= 0 && a.amt <= 100000 ? a.amt : def.amt,   // 家長 11/29：舊存檔一起改成每天 100,000
+      amt: !a.v7 ? 50000 : Number.isInteger(a.amt) && a.amt >= 0 && a.amt <= 100000 ? a.amt : def.amt,   // 還沒換過 v7 的舊存檔：每天 50,000（家長 12/10）；之後家長調多少都照家長的
       paid: typeof a.paid === 'string' ? a.paid : allowPeriod(Number.isInteger(a.day) && a.day >= 0 && a.day <= 6 ? a.day : def.day),
-      daily: !a.v5 ? true : typeof a.daily === 'boolean' ? a.daily : def.daily,
+      daily: !a.v7 ? true : typeof a.daily === 'boolean' ? a.daily : def.daily,
       ...(a.held === 1 ? { held: 1 } : {}),   // 💰 零用錢暫停中（到 50 萬停、低於 10 萬才再發）
       v2: 1, v3: 1, v4: 1, v5: 1, v6: 1, v7: 1
     } : def;
-    /* 預設從 3,000 改成 10,000（家長）：舊存檔還是舊的預設 3,000、家長沒改過的，換成 10,000；只換一次（v2），之後家長再調成多少都照家長的 */
-    if (a && typeof a === 'object' && !a.v2 && out.allow.amt === 3000) out.allow.amt = 10000;
-    /* 改成每天送 10,000（家長）：還沒換過的舊存檔（沒有 v3）換成每天 10,000，只換一次；之後家長再調成每週或別的金額都照家長的。
-       上次領的日子（paid）不動：今天還沒領過的，今天就會來一次；今天剛好領過每週的，就明天再來。 */
-    if (a && typeof a === 'object' && !a.v3) { out.allow.daily = true; out.allow.amt = 10000; }
-    /* 家長 11/29：改成每天 50,000、沒玩的日子最多存 5 天：還沒換過的舊存檔（沒有 v4）換成每天 50,000，只換一次；之後家長再調都照家長的 */
-    if (a && typeof a === 'object' && !a.v5) { out.allow.daily = true; out.allow.amt = 100000; }   // v5（11/29 第二次）：每天 100,000，一個禮拜買得光
-    if (a && typeof a === 'object' && !a.v6) { out.allow.daily = true; out.allow.amt = 10000; }   // v6（家長 12/10）：想買的都買得差不多了 → 每天 10,000
-    if (a && typeof a === 'object' && !a.v7) { out.allow.daily = true; out.allow.amt = 50000; } }   // v7（家長 12/10 第二次）：先改成每天 50,000，只換一次；之後家長再調都照家長的
+  }   /* 以前 v2～v7 一版一版改零用錢的設定，最後都等於 v7（每天 50,000），所以只看 v7 一次就好（其他 AI 檢查 12/17：避免以後改順序蓋掉家長的設定） */
   out.hwPrize = (Array.isArray(out.hwPrize) ? out.hwPrize : []).filter(x => typeof x === 'string');
   if (!num(out.hwEarned) || out.hwEarned < 0) out.hwEarned = 0;
   if (out.ghost && (!Number.isInteger(out.ghost.n) || out.ghost.n < 1 || out.ghost.n > 9)) out.ghost.n = 1;
@@ -8839,7 +8830,7 @@ function currentOutfit() {
 function ownsClothes(id) { return G.wardrobe.includes(id); }
 // 買（沒有的話）並穿上；錢不夠回傳 false
 function buyAndWear(id) {
-  const c = CLOTHES_BY_ID[id];
+  const c = CLOTHES_BY_ID[id]; if (!c) return false;   // 不認得的衣服：不扣錢、不當掉
   if (!ownsClothes(id)) {
     if (!spend(c.price)) return false;
     G.wardrobe.push(id);
@@ -8962,7 +8953,6 @@ function saveGame() {
   if (SAVE_LOCKED != null) { showSaveWarn('locked'); return false; }
   G.savedAt = Date.now(); // 記下存檔時間：還原備份時拿來比「哪一份比較新」
   const txt = JSON.stringify(G);
-  lastSaveTxt = txt;
   try { localStorage.setItem(SAVE_KEY, txt); }
   catch (e) { // 空間滿了：先把舊的自動存檔清掉再試一次；還是不行才警告（私密視窗等等）
     let ok = false;
@@ -8973,6 +8963,7 @@ function saveGame() {
     }
     if (!ok) { showSaveWarn('fail'); return false; }
   }
+  lastSaveTxt = txt;   // 真的存進去以後才記（其他 AI 檢查 12/17）
   showSaveWarn(null);
   return true;
 }
@@ -9072,7 +9063,9 @@ function openRescue() {
   // 很多時候是瀏覽器還拿著舊版的遊戲（舊版有讀不出來的 bug）：先強制更新再試一次，不會動到紀錄
   const b0 = el('button', 'big', '🔄 先更新遊戲再試一次（建議先按這個）');
   b0.onclick = () => { b0.disabled = true; b0.textContent = '更新中…'; forceUpdate(); };
-  card.append(b0, b1, b2, b3);
+  card.appendChild(note('👧 小朋友：紀錄沒有不見喔！請先按下面這顆「🔄 先更新遊戲」，還是不行的話，拿給爸爸或媽媽看～'));
+  const det = document.createElement('details'), sm = document.createElement('summary'); sm.textContent = '👨‍👩 家長處理區（下載、用備份還原、重新開始）'; sm.style.cssText = 'cursor:pointer;margin:8px 0;font-weight:800;color:#8a6a4a'; det.append(sm, b1, b2, b3);
+  card.append(b0, det);
   const lm = new Date(document.lastModified);
   card.appendChild(note(`遊戲版本：${isNaN(lm) ? document.lastModified : `${lm.getMonth() + 1}/${lm.getDate()} ${lm.getHours()}:${String(lm.getMinutes()).padStart(2, '0')}`}${SAVE_LOCK_WHY ? `　原因：${SAVE_LOCK_WHY}` : ''}`));
   $('#modal').hidden = false;
