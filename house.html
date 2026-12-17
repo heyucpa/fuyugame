@@ -50731,7 +50731,7 @@ function openBakeLive(id, opt) {
     else if (T2.k === 'take') { const R = ovReady(); R.forEach(o => { OV[OV.indexOf(o)] = null; }); MG.carry = R; if (R.length) { MG.task = { k: 'deliver' }; goTo(MG, R[0].sh.stand[0] + .3, R[0].sh.stand[1] - .4); } else MG.task = null; }
     else if (T2.k === 'deliver') { const o = MG.carry.shift(); if (o) { deliver(o); mgrSay(`${(items.find(b => b[0] === o.item) || items[0])[2]}上架囉！`); } if (MG.carry.length) goTo(MG, MG.carry[0].sh.stand[0] + .3, MG.carry[0].sh.stand[1] - .4); else MG.task = null; }
     else if (T2.k === 'reg') { const c = queue[0]; if (!c) { MG.task = null; return; } if (c.st !== 'q') return; MG.busy += dt; if (MG.busy < (MG.pet ? (EASY ? 1.2 : 1.8) : 1.3)) return; MG.busy = 0; if (MG.pet) MG.helps++;
-      if (c.price > 0 && Math.random() < .4) { const bill = [50, 100, 500].find(v => v > c.price) || 1000; mgrSay(`客人給 ${bill} 元，買 ${c.price} 元，要找 ${bill - c.price} 元！`); } else mgrSay(`謝謝光臨！一共 ${c.price} 元～`);
+      if (!BL_RELAX && c.price > 0 && Math.random() < .4) { const bill = [50, 100, 500].find(v => v > c.price) || 1000; mgrSay(`客人給 ${bill} 元，買 ${c.price} 元，要找 ${bill - c.price} 元！`); } else mgrSay(`謝謝光臨！一共 ${c.price} 元～`);
       checkout(c); if (!queue.length) MG.task = null; }
   };
   const endDay = (silent) => { if (ended) return; ended = true; cancelAnimationFrame(raf); const left = SH.reduce((a, sh) => a + sh.n * blCost(sh.item), 0) + OV.concat(kid.carry || [], MG && MG.carry || []).reduce((a, o) => a + (o ? o.n * blCost(o.item) : 0), 0); D.waste = (D.waste || 0) + left; S.day = (S.day || 0) + 1;
@@ -50752,11 +50752,11 @@ function openBakeLive(id, opt) {
       const BL_PL = false;   // 家長 12/17：不要損益表，只留「今天的小成績」（改成 true 會在下面收一份詳細的帳）
       const kids = [...panel.children], det = document.createElement('details'), sm = document.createElement('summary'); sm.textContent = '📒 詳細的帳（給大人看）'; sm.style.cssText = 'cursor:pointer;color:#8a7a6a;font-size:13px;margin-top:6px'; det.appendChild(sm); kids.forEach(k => det.appendChild(k));
       const card = el('div', ''); card.style.cssText = 'background:#fff8ec;border-radius:16px;padding:12px 16px;text-align:center;font-weight:800;color:#4a3b2a';
-      card.style.fontSize = '18px'; card.append(el('div', '', `🧁 賣出 ${D.sold} 個麵包！`), el('div', '', `😊 有 ${D.happy} 位客人開心回家！`)); const big = el('div', '', `💰 今天賺了 ＋${fmt(Math.max(0, net > 0 ? net : D.sales))} 元！`); big.style.cssText = 'font-size:26px;color:#3f8f5c;margin:6px 0'; card.appendChild(big);
+      card.style.fontSize = '18px'; card.append(el('div', '', `🧁 賣出 ${D.sold} 個麵包！`), el('div', '', `😊 有 ${D.happy} 位客人開心回家！`)); const big = el('div', '', net > 0 ? `💰 今天賺了 ＋${fmt(net)} 元！` : `💰 今天收到 ＋${fmt(Math.max(0, D.sales || 0))} 元！`); big.style.cssText = 'font-size:26px;color:#3f8f5c;margin:6px 0'; card.appendChild(big);
       { const tip = D.soldout >= 3 ? '💡 下次可以早點補麵包喔！' : D.angry >= 2 ? '💡 記得常常回收銀台看看喔！' : D.pricey >= 3 ? '💡 有客人覺得有點貴，可以便宜一點喔！' : D.waste > D.sales * .3 && D.waste > 50 ? '💡 快打烊的時候，少烤一點就好～' : '🌟 做得很好！客人都很開心～'; card.appendChild(el('div', 'note', tip)); }   // 一行就好、口氣溫和
       panel.innerHTML = ''; panel.append(card); if (BL_PL) panel.appendChild(det); w.status.textContent = '🎉 打烊囉！'; try { wishSay(`今天賣出${D.sold}個，${D.happy}位客人開心回家`); } catch (e) {} }
     w.btns.innerHTML = ''; const ok = el('button', 'big', '好！'); ok.onclick = () => openMyShop(id); w.btns.appendChild(ok);
-    if (MG && MG.pet) { if (!BL_RELAX) panel.appendChild(el('div', 'note', `🐾 ${petName()}今天幫忙結帳 ${MG.helps} 次！${petName()}：「今天好累喔～可是好好玩！」`)); try { G.pet.mood = Math.min(100, (G.pet.mood || 50) + 5); } catch (e) {} }
+    if (MG && MG.pet) { panel.appendChild(el('div', 'note', `🐾 ${petName()}今天幫忙結帳 ${MG.helps} 次！${petName()}：「今天好累喔～可是好好玩！」`)); try { G.pet.mood = Math.min(100, (G.pet.mood || 50) + 5); } catch (e) {} }
     if (S.bad === 1) panel.appendChild(el('div', 'note', '⚠️ 今天賠錢，店資金也快沒了！明天再賠錢的話，店會倒閉喔～可以先放一點錢進店資金'));
     if (D.broke) { setTimeout(() => scene('bankrupt'), 700); return; }
     const ms = []; if (net >= 1000 && memo('k1000')) ms.push('k1000'); if ((S.earn || 0) - (S.spend || 0) >= lotCost(id) && memo('payback')) ms.push('payback'); if (S.day === 7 && memo('day7')) ms.push('day7');
@@ -50791,7 +50791,7 @@ function openBakeLive(id, opt) {
         if (kid.act === 'oven') { kid.act = null; const R = ovReady(); R.forEach(o => { OV[OV.indexOf(o)] = null; }); kid.carry = (kid.carry || []).concat(R); if (kid.carry.length) { kid.act = 'deliver'; goTo(kid, ...kid.carry[0].sh.stand); msg = `🧺 拿出來了！送去展示櫃～`; } else msg = '🔥 還沒烤好喔，等一下！'; }
         else if (kid.act === 'deliver') { const o = kid.carry.shift(); if (o) deliver(o); if (kid.carry.length) goTo(kid, ...kid.carry[0].sh.stand); else { kid.act = null; msg = '✨ 上架了！'; } }
         else if (kid.act !== 'reg') { const sh = kid.act; kid.act = null; openRestock(sh); } }
-      OV.forEach((o, i) => { if (!o) return; if (!o.ready) { o.t += dt; if (o.t >= o.dur) { o.ready = true; Sound.play('coin'); const f = items.find(b => b[0] === o.item); msg = `🔔 ${f[2]}出爐了！點烤箱拿出來${MG ? '（店長會幫忙）' : ''}`; } } else { o.rt += dt; if (o.rt > BURN) { OV[i] = null; o.sh.wait = 0; D.waste = (D.waste || 0) + o.n * blCost(o.item); D.burnt = (D.burnt || 0) + 1; msg = '🔥 哎呀，放太久烤焦了！下次出爐要早點拿出來'; Sound.play('miss'); } } });
+      OV.forEach((o, i) => { if (!o) return; if (!o.ready) { o.t += dt; if (o.t >= o.dur) { o.ready = true; Sound.play('coin'); const f = items.find(b => b[0] === o.item); msg = `🔔 ${f[2]}出爐了！點烤箱拿出來${MG ? (MG.pet ? `（${petName()}會幫忙）` : '（店長會幫忙）') : ''}`; } } else { o.rt += dt; if (o.rt > BURN) { OV[i] = null; o.sh.wait = 0; D.waste = (D.waste || 0) + o.n * blCost(o.item); D.burnt = (D.burnt || 0) + 1; msg = '🔥 哎呀，放太久烤焦了！下次出爐要早點拿出來'; Sound.play('miss'); } } });
       const atReg = !kid.tgt && Math.hypot(kid.gx - REG.stand[0], kid.gy - REG.stand[1]) < .1;
       if (atReg && queue.length && queue[0].st === 'q' && !paused) { kid.busy += dt; if (kid.busy > .7) { kid.busy = 0; const c = queue[0]; if (!picOn() && !BL_RELAX && D.t - lastAsk > 30 && Math.random() < .3) { lastAsk = D.t; askChange(c); } else checkout(c); } } else kid.busy = 0;
       if (MG) mgrStep(dt, atReg);
@@ -50988,10 +50988,10 @@ function openShopLedger(id) {
   const S = lotState(id) || {}, cost = lotCost(id), earn = S.earn || 0, sp = S.spend || 0, net = earn - sp, pct = Math.max(0, Math.min(100, Math.round(net / cost * 100)));
   closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
   if (BL_RELAX) {   // 家長 12/17：記帳本只留開店回憶
-    card.appendChild(el('h2', '', `📸 ${lotName(id)}的開店回憶`)); const M = S.mem || {}, ks = Object.keys(BL_MEM).filter(k => M[k]);
+    card.appendChild(el('h2', '', `📸 ${lotName(id)}的開店回憶`)); const M = S.mem || {}, all = Object.keys(BL_MEM).filter(k => k !== 'reopen' || M.reopen), ks = all.filter(k => M[k]);
     if (!ks.length) card.appendChild(note('還沒有回憶喔～開店的時候，第一次賣出、美食記者來採訪、研發新口味……都會收進這裡！'));
     else { const g2 = el('div', ''); g2.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,1fr));gap:8px'; ks.forEach(k => { const b = el('button', 'big alt', `${BL_MEM[k][0]} ${BL_MEM[k][1]}\n${M[k].slice(5)}`); b.style.cssText = 'white-space:pre-line;font-size:14px;padding:8px'; b.onclick = () => vevScene(blArt(k), () => {}); g2.appendChild(b); }); card.appendChild(g2);
-      const left = Object.keys(BL_MEM).length - ks.length; card.appendChild(note(`已經收集 ${ks.length} 個回憶${left > 0 ? `，還有 ${left} 個等你發現！` : '，全部都收集到了！🎉'}`)); }
+      const left = all.length - ks.length; card.appendChild(note(`已經收集 ${ks.length} 個回憶${left > 0 ? `，還有 ${left} 個等你發現！` : '，全部都收集到了！🎉'}`)); }
     const ok0 = el('button', 'big alt', '好'); ok0.onclick = () => openMyShop(id); card.appendChild(ok0); $('#modal').hidden = false; try { wishSay(`${lotName(id)}的開店回憶`); } catch (e) {} return; }
   card.appendChild(el('h2', '', `📒 ${lotName(id)}的記帳本`));
   const tb = el('div', ''); tb.style.cssText = 'display:grid;grid-template-columns:1fr auto;gap:4px 12px;background:#fff8ec;border-radius:12px;padding:10px 14px;font-size:16px';
