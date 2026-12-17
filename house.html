@@ -6498,6 +6498,7 @@ const OPEN_GIFT_BELLS = 100000;
 const NEWS = [
   { id: '2026-12-17T12:00', title: '🌿 悠閒一點、🐾 寵物小幫手', lines: [
     ['🌿', '事件和電話不會擠在一起了：兩個事件之間大約隔 6 分鐘，剛打開遊戲的 3 分鐘也不會有事件'],
+    ['🎮', '正在玩小遊戲、看故事、講電話、佈置的時候，不會有其他事件跑出來；忙完以後也會再等一下下'],
     ['🐾', '麵包店自己顧店的時候，你的寵物會來幫忙：拿出爐的麵包、幫忙收銀；客人排太多會喊🆘，你再下來幫忙'],
     ['🌿', '麵包店變悠閒了：不會烤焦、不會不新鮮、不會倒閉、收銀不用算找錢，客人慢慢來；打烊看「今天的小成績」；店資金不夠時媽媽會贊助材料費']
   ] },
@@ -20629,7 +20630,13 @@ const DRAG_POS_KEY = 'myHouse_dragPos';
 const EV_LV = { few: [600000, '少（大約 10 分鐘一次）'], normal: [360000, '普通（大約 6 分鐘一次）'], many: [180000, '多（大約 3 分鐘一次）'] };   // 家長 12/17：這款要悠閒地玩
 let evLastAt = navigator.webdriver ? -1e9 : performance.now() - 360000 + 180000;   // 打開遊戲 3 分鐘內不會有事件（自動測試不等）
 function evLv() { return (G && EV_LV[G.evLv]) ? G.evLv : 'normal'; }
-function evGate() { return performance.now() - evLastAt > EV_LV[evLv()][0]; }
+function evBusy() {   // 正在玩小遊戲、看劇情、講電話、處理事件、佈置：其他事件先不要來（家長 12/17）
+  try { return !$('#modal').hidden || !!document.getElementById('vevScene') || !!document.getElementById('phoneWrap') || !!document.getElementById('showcase')
+    || (typeof vev !== 'undefined' && !!vev) || (typeof thiefAct !== 'undefined' && thiefAct.on) || (typeof dispatch !== 'undefined' && !!dispatch) || (typeof copRun !== 'undefined' && !!copRun)
+    || (typeof lotAnim !== 'undefined' && !!lotAnim) || (typeof hold !== 'undefined' && !!hold) || (typeof decorMode !== 'undefined' && !!decorMode); } catch (e) { return false; }
+}
+function evGate() { return !evBusy() && performance.now() - evLastAt > EV_LV[evLv()][0]; }
+setInterval(() => { if (evBusy()) evLastAt = Math.max(evLastAt, performance.now() - EV_LV[evLv()][0] + 90000); }, 1000);   // 忙完以後至少再等一分半，下一個事件才會來
 function evMark() { evLastAt = performance.now(); }
 try { if (localStorage.getItem('myHouse_smallBtns') === '1') document.body.classList.add('small-btns'); } catch (e) {}   // 🔘 小按鈕（只影響這台機器）
 function dragPosAll() { try { return JSON.parse(localStorage.getItem(DRAG_POS_KEY) || '{}') || {}; } catch (e) { return {}; } }
