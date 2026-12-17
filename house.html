@@ -23109,7 +23109,7 @@ function backupNagDue() { return daysSinceBackup() >= BACKUP_REMIND_DAYS; }   //
 async function shareBackup() {
   const txt = freshBackup();
   if (txt == null) { toast(BACKUP_LOCKED_MSG); return false; }
-  const name = `我的小屋備份-${curSlotName()}-${today()}.txt`;
+  const name = `我的小屋備份-${safeFileName(curSlotName())}-${today()}.txt`;
   try {
     const file = new File([txt], name, { type: 'text/plain' });
     if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
@@ -23171,13 +23171,14 @@ function fsIdb(mode, fn) { return new Promise(res => { try { const r = indexedDB
   r.onsuccess = () => { try { const tx = r.result.transaction('h', mode), st = tx.objectStore('h'), q = fn(st); tx.oncomplete = () => res(q && 'result' in q ? q.result : true); tx.onerror = () => res(null); } catch (e) { res(null); } }; } catch (e) { res(null); } }); }
 const fsGetDir = () => fsIdb('readonly', st => st.get('dir'));
 const fsSetDir = h => fsIdb('readwrite', st => h ? st.put(h, 'dir') : st.delete('dir'));
+const safeFileName = t => String(t || '').replace(/[\\/:*?"<>|]/g, '_').trim() || '存檔';   // 存檔名有 / : * 這些字也存得進去（其他 AI 檢查 12/17）
 function fsLog() { try { return JSON.parse(lsGet(FS_LOG) || '{}') || {}; } catch (e) { return {}; } }
 async function fsWriteBackup(dir) {   // 寫一份今天的備份，再把太舊的刪掉（只動「我的小屋備份-這個存檔名-」開頭的檔）
   const txt = freshBackup(); if (txt == null || !dir) return false;
-  const pre = `我的小屋備份-${curSlotName()}-`, name = `${pre}${today()}.txt`;
+  const pre = `我的小屋備份-${safeFileName(curSlotName())}-`, name = `${pre}${today()}.txt`;
   const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable(); await w.write(txt); await w.close();
   try { const old = []; for await (const [n] of dir.entries()) if (n.startsWith(pre) && n.endsWith('.txt')) old.push(n);
-    old.sort((a, b) => (fsDateNum(b.slice(pre.length, -4)) - fsDateNum(a.slice(pre.length, -4)))).slice(FS_KEEP).forEach(n => { try { dir.removeEntry(n); } catch (e) {} }); } catch (e) {}
+    old.sort((a, b) => (fsDateNum(b.slice(pre.length, -4)) - fsDateNum(a.slice(pre.length, -4)))).slice(FS_KEEP).forEach(n => { try { dir.removeEntry(n).catch(() => {}); } catch (e) {} }); } catch (e) {}
   lsSet(FS_LOG, JSON.stringify({ at: Date.now(), d: today(), dir: dir.name || '', file: name })); markBackedUp(); return true;
 }
 const fsDateNum = k => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(k); return m ? +m[1] * 10000 + +m[2] * 100 + +m[3] : 0; };
@@ -23201,7 +23202,7 @@ function fsNeedClick(on) {   // 瀏覽器重開以後要再同意一次：右下
 setTimeout(() => { try { fsAutoBackup(false); } catch (e) {} }, 30000);
 function saveToFile() {   // 💾 存成檔案：電腦到「下載」資料夾、iPad 到「檔案」App
   const txt = freshBackup(); if (txt == null) { toast(BACKUP_LOCKED_MSG); return false; }
-  try { downloadText(txt, `我的小屋備份-${curSlotName()}-${today()}.txt`); markBackedUp(); toast('💾 存好了！電腦在「下載」資料夾，iPad 在「檔案」App 的「下載項目」'); return true; } catch (e) { toast('存不了，請用「📋 複製備份」'); return false; }
+  try { downloadText(txt, `我的小屋備份-${safeFileName(curSlotName())}-${today()}.txt`); markBackedUp(); toast('💾 存好了！電腦在「下載」資料夾，iPad 在「檔案」App 的「下載項目」'); return true; } catch (e) { toast('存不了，請用「📋 複製備份」'); return false; }
 }
 function tabBackup(body) {
   const code = makeBackup();
@@ -23267,7 +23268,7 @@ function tabBackup(body) {
   };
   body.appendChild(copy);
 
-  const dl = el('button', 'big alt', '💾 存成檔案（電腦比較好用）');
+  const dl = el('button', 'big alt', '💾 存成檔案（電腦比較好用）'); dl.hidden = true;   // 跟最上面的「存到電腦／iPad 的資料夾」重複，先藏起來（其他 AI 檢查 12/17）
   dl.onclick = () => {
     Sound.play('click');
     const txt = freshBackup();
@@ -23300,7 +23301,7 @@ function tabBackup(body) {
         // 選好就寫出這份裡面有什麼，好幾個檔案時比較得出哪一份是對的
         const sb = readBackup(String(r.result));
         picked.textContent = `📄 ${f.name}\n${snapSummary(sb.data) || ''}`;
-        const cmp = compareBackup(readBackup(String(r.result)));
+        const cmp = compareBackup(sb);
         toast(cmp && cmp.older ? '讀好了，但⚠️ 這份比現在的進度舊，還原前請確認' : cmp && cmp.otherKid ? '讀好了，但⚠️ 這份的角色名字跟現在不一樣' : '讀好了，按下面的「還原」');
       }
     };
@@ -24117,6 +24118,7 @@ function rescueCopy() {
   if (!raw) return null;
   let g = null;
   try { g = normalizeSave(JSON.parse(raw)); } catch (e) { g = null; }
+  if (!g) { for (const r of readSnaps().filter(x => x.kind === 'rescue' && x.raw !== cur && x.raw !== raw)) { try { g = normalizeSave(JSON.parse(r.raw)); } catch (e) { g = null; } if (g) { raw = r.raw; break; } } }   // 那一份壞掉了：再找找快照裡別的救援紀錄（其他 AI 檢查 12/17）
   if (!g) return null;
   return { raw, g, same: cur === raw, key: raw.length + ':' + (g.savedAt || 0), better: rescueBetter(g, G) };
 }
@@ -50135,7 +50137,7 @@ function lotRealtySection(card, focus) {
       buy.onclick = () => { if (m.all < L.price) { Sound.play('miss'); toast(`還差 ${fmt(L.price - m.all)} 元喔～`); return; } if (!sure) { sure = true; buy.textContent = '✅ 確定要買嗎？再按一次'; Sound.play('click'); return; }
         const r = lotBuy(L.id); if (!r) return; $('#modal').hidden = true;
         try { showcase(lotThumb(L.id, 200, 150, true), `買到${L.name}了！`, `${r.fromBank ? `（用了銀行的 ${fmt(r.fromBank)} 元）` : ''}🏷️ 土地權狀拿好囉！空地在主島東邊。接下來：📐 設計房子 → 🛍️ 百貨公司 B1 買建材 → 🏗️ 蓋房子`, { head: '🏞️ 土地權狀' }); } catch (e) { toast(`🏞️ 買到${L.name}了！`); }
-        setTimeout(() => { try { if ($('#modal').hidden) openLotPanel(L.id); } catch (e) {} }, 400); };
+        { const wait = () => { try { if (document.getElementById('showcase')) { setTimeout(wait, 500); return; } if ($('#modal').hidden) openLotPanel(L.id); } catch (e) {} }; setTimeout(wait, 600); } };   // 先看完土地權狀，再打開設計（其他 AI 檢查 12/17）
       row.appendChild(buy); }
     txt.appendChild(row); box.appendChild(txt); card.appendChild(box);
   });
@@ -50186,7 +50188,7 @@ function openLotDesign(id) {
       box.appendChild(chips('塗法：', [['none', '不塗（原色）'], ['solid', '全部同色'], ['alt', '兩色交錯'], ['two', '上下兩色'], ['rainbow', '🌈 彩虹'], ['paint', '✋ 自己塗']], () => d.pat, v => { d.pat = v; if (v === 'paint') brush = d.c1; saveGame(); }));
       if (d.pat === 'solid' || d.pat === 'alt' || d.pat === 'two') box.appendChild(swatches(d.pat === 'solid' ? '顏色：' : d.pat === 'two' ? '上面：' : '顏色1：', () => d.c1, v => { d.c1 = v; saveGame(); }));
       if (d.pat === 'alt' || d.pat === 'two') box.appendChild(swatches(d.pat === 'two' ? '下面：' : '顏色2：', () => d.c2, v => { d.c2 = v; saveGame(); }));
-      if (d.pat === 'paint') { box.appendChild(swatches('🖌️ 筆刷（點上面的磚塊塗）：', () => brush, v => { brush = v; }, [['erase', '擦掉']])); const clr = el('button', 'chip', '🧽 全部擦掉'); clr.onclick = () => { d.cells = []; save(); }; box.appendChild(clr); }
+      if (d.pat === 'paint') { box.appendChild(swatches((d.fl || 1) > 1 ? '🖌️ 筆刷（點上面的磚塊塗，每層樓會一起塗喔！）：' : '🖌️ 筆刷（點上面的磚塊塗）：', () => brush, v => { brush = v; }, [['erase', '擦掉']])); const clr = el('button', 'chip', '🧽 全部擦掉'); clr.onclick = () => { d.cells = []; save(); }; box.appendChild(clr); }
     } else box.appendChild(swatches('木頭顏色：', () => d.wood, v => { d.wood = v; saveGame(); }, [[BM_NATURAL.wood, '原木色']]));
     box.appendChild(chips('屋頂：', [['tri', '🔺 尖尖'], ['round', '🌙 圓圓'], ['flat', '▬ 平平']], () => d.rs, v => { d.rs = v; saveGame(); }));
     box.appendChild(swatches('屋頂顏色：', () => d.roof, v => { d.roof = v; saveGame(); }, [[BM_NATURAL.roof, '原色屋瓦']]));
@@ -50221,7 +50223,7 @@ function openBuildMart() {
     box.appendChild(el('div', 'note', `🏠 倉庫裡有：白磚 ${B.bw}、灰磚 ${B.bg}、木板 ${B.wood}、屋瓦 ${B.tile}、油漆 ${Object.values(B.paint).reduce((a, b) => a + b, 0)} 罐　👛 ${fmt(G.bells)} 元`));
     if (lot) { const miss = lotMissing(lot.id), cost = miss.reduce((a, q) => a + q[2] * q[4], 0), sec = el('div', 'help-letter');
       sec.appendChild(el('div', 'help-l-t', `📋 購物清單（${lot.name}）`)); sec.appendChild(lotNeedRows(lot.id));
-      if (miss.length) { const all = el('button', 'big', `🛒 清單上的全部買齊（${fmt(cost)} 元）`); all.onclick = () => { if (G.bells < cost) { Sound.play('miss'); toast(`錢不夠喔～還差 ${fmt(cost - G.bells)} 元`); return; } miss.forEach(([k, c, n]) => bmBuy(k, n, c)); Sound.play('coin'); refreshTop(); bmTruck(w); render(); w.status.textContent = '✅ 都買齊了！回到空地就可以蓋房子囉！'; }; sec.appendChild(all); }
+      if (miss.length) { const all = el('button', 'big', `🛒 清單上的全部買齊（${fmt(cost)} 元）`); all.onclick = () => { if (G.bells < cost) { Sound.play('miss'); toast(`錢不夠喔～還差 ${fmt(cost - G.bells)} 元`); return; } for (const [k, c, n] of miss) if (!bmBuy(k, n, c)) break; Sound.play('coin'); refreshTop(); bmTruck(w); render(); w.status.textContent = '✅ 都買齊了！回到空地就可以蓋房子囉！'; }; sec.appendChild(all); }
       else sec.appendChild(el('div', 'help-l-s', '✅ 材料都齊了！去空地蓋房子吧！'));
       box.appendChild(sec); }
     else box.appendChild(note(LOTS.some(L => lotBuilt(L.id)) ? '想重新油漆房子，也可以在這裡買油漆喔！' : '還沒有空地喔～先去🏡小可愛不動產買一塊地，買的建材會先放在倉庫。'));
@@ -50255,7 +50257,7 @@ function openBmMixer() {
   upd(); w.btns.innerHTML = '';
   const buy = el('button', 'big', `🌀 嗡嗡嗡～調好了！買一罐（${BM_PRICE.mix} 元）`); buy.onclick = () => {
     const c = upd(); if (!BM_PIG.some(p => cnt[p[0]])) { toast('先加幾滴顏料喔～'); return; }
-    if (BM_PAL.some(p => p[0] === c)) { if (!bmBuy('paint', 1, c)) return; } else { if (!bmBuy('paint', 1, c)) return; const B = bmState(); B.pn[c] = (inp.value.trim() || '我的特調色').slice(0, 8); if (Object.keys(B.pn).length > 30) delete B.pn[Object.keys(B.pn)[0]]; saveGame(); }
+    if (BM_PAL.some(p => p[0] === c)) { if (!bmBuy('paint', 1, c)) return; toast(`🎨 調出來剛好是「${bmColorName(c)}」！這是店裡本來就有的顏色，算你便宜一點（${BM_PRICE.paint} 元）`); } else { if (!bmBuy('paint', 1, c)) return; const B = bmState(); B.pn[c] = (inp.value.trim() || '我的特調色').slice(0, 8); if (Object.keys(B.pn).length > 30) delete B.pn[Object.keys(B.pn)[0]]; saveGame(); }
     Sound.play('fanfare'); refreshTop(); toast(`🎨 調好了一罐「${bmColorName(c)}」！設計房子的時候就選得到`); openBuildMart(); };
   w.btns.appendChild(buy); leaveButton(w);
   openBmMixer.test = { cnt, upd };
@@ -50267,7 +50269,7 @@ function lotBuildPay(id) {   // 用掉材料、記帳、蓋出房間
   const L = LOT_BY_ID[id], S = lotState(id), d = S.d, B = bmState(), N = lotNeeds(id);
   ['bw', 'bg', 'wood', 'tile'].forEach(k => { B[k] = Math.max(0, B[k] - N[k]); }); Object.keys(N.paint).forEach(c => { B.paint[c] = (B.paint[c] || 0) - 1; if (B.paint[c] <= 0) delete B.paint[c]; });
   S.cost = L.price + N.bw * BM_PRICE.bw + N.bg * BM_PRICE.bg + N.wood * BM_PRICE.wood + N.tile * BM_PRICE.tile + Object.keys(N.paint).reduce((a, c) => a + (BM_PAL.some(q => q[0] === c) ? BM_PRICE.paint : BM_PRICE.mix), 0);
-  S.built = 1; const nm = (S.nm || '我的新房子').slice(0, 8);
+  S.built = 1; const nm = (S.nm || '我的新房子').slice(0, 10);
   L.rooms.forEach(([rw, rd], k) => G.rooms.push({ name: `${L.icon} ${nm}${k ? ' 2' : ''}`, w: rw, d: rd, wall: d.wt === 'brick' ? 'wp_cream' : 'wp_log', floor: 'fl_wood', items: [], wallItems: [], lot: id }));
   for (let f = 2; f <= (d.fl || 1); f++) G.rooms.push({ name: `${L.icon} ${nm} ${f}F`, w: 6, d: 6, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: id });
   saveGame(); try { islMapCache = null; } catch (e) {} try { kidMoodUp(15); } catch (e) {}
@@ -50327,7 +50329,7 @@ function lotAddFloorCost(id) { const L = LOT_BY_ID[id], S = lotState(id); return
 function lotAddFloor(id) {   // 🏗️ 已經蓋好的房子加蓋一層
   const L = LOT_BY_ID[id], S = lotState(id); if (!S || !S.built) return false; const nF = S.d.fl || 1; if (nF >= lotMaxFl(L)) return false;
   const cost = lotAddFloorCost(id), m = estateMoney(); if (m.all < cost) return false; const b = bankState(), fromBank = Math.max(0, cost - G.bells); b.sav -= fromBank; G.bells += fromBank; if (!spend(cost)) { G.bells -= fromBank; b.sav += fromBank; return false; }
-  S.d.fl = nF + 1; S.cost = (S.cost || lotCost(id)) + cost; G.rooms.push({ name: `${L.icon} ${(S.nm || '我的新房子').slice(0, 8)} ${nF + 1}F`, w: 6, d: 6, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: id }); saveGame(); refreshTop();
+  S.d.fl = nF + 1; S.cost = (S.cost || lotCost(id)) + cost; G.rooms.push({ name: `${L.icon} ${(S.nm || '我的新房子').slice(0, 10)} ${nF + 1}F`, w: 6, d: 6, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: id }); saveGame(); refreshTop();
   lotIslAnim(id, nF); return true;
 }
 /* 🏗️ 蓋房子：倉鼠工人一起蓋——點一下蓋一層磚（木板），再蓋屋頂、刷油漆、剪綵 */
@@ -50344,7 +50346,7 @@ function openLotBuild(id) {
   let i = 0, raf = 0, t = 0, last = performance.now(), done = false, pop = 0; const hamster = (HOSTS && HOSTS.realtor) || null;
   const finish = () => { done = true; const B = bmState(), N = lotNeeds(id); ['bw', 'bg', 'wood', 'tile'].forEach(k => { B[k] = Math.max(0, B[k] - N[k]); }); Object.keys(N.paint).forEach(c => { B.paint[c] = (B.paint[c] || 0) - 1; if (B.paint[c] <= 0) delete B.paint[c]; });
     S.cost = L.price + N.bw * BM_PRICE.bw + N.bg * BM_PRICE.bg + N.wood * BM_PRICE.wood + N.tile * BM_PRICE.tile + Object.keys(N.paint).reduce((a, c) => a + (BM_PAL.some(q => q[0] === c) ? BM_PRICE.paint : BM_PRICE.mix), 0);   // 📒 記帳本：蓋房子花了多少
-    S.built = 1; L.rooms.forEach(([rw, rd], k) => G.rooms.push({ name: `${L.icon} ${(S.nm || '我的新房子').slice(0, 8)}${k ? ' 2' : ''}`, w: rw, d: rd, wall: d.wt === 'brick' ? 'wp_cream' : 'wp_log', floor: 'fl_wood', items: [], wallItems: [], lot: id }));
+    S.built = 1; L.rooms.forEach(([rw, rd], k) => G.rooms.push({ name: `${L.icon} ${(S.nm || '我的新房子').slice(0, 10)}${k ? ' 2' : ''}`, w: rw, d: rd, wall: d.wt === 'brick' ? 'wp_cream' : 'wp_log', floor: 'fl_wood', items: [], wallItems: [], lot: id }));
     saveGame(); try { islMapCache = null; } catch (e) {} Sound.play('fanfare'); try { kidMoodUp(15); } catch (e) {}
     w.status.textContent = `🎉 ${lotName(id)}蓋好了！`; w.btns.innerHTML = ''; const go = el('button', 'big', '🚶 進去看看'); go.onclick = () => { closeGameWindow(); $('#modal').hidden = true; lotEnter(id); }; w.btns.appendChild(go); };   // 進去以後會問要不要開店
   const tap = () => { if (done || i >= steps.length) return; const [k, msg] = steps[i++]; pop = .5;
