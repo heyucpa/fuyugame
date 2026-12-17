@@ -15559,11 +15559,11 @@ function islEvState() { if (!G.islEv || typeof G.islEv !== 'object') G.islEv = {
 function islEvTick() {
   const now = performance.now(); if (!islEvNext) { islEvNext = now + 45000; return; } if (now < islEvNext) return; islEvNext = now + 45000;   // 打開地圖 45 秒以後才會有第一次
   if (!isl || G.guide !== 'done' || copRun || dispatch || (typeof smis !== 'undefined' && smis) || !$('#modal').hidden || document.getElementById('vevScene') || (typeof xmasRun !== 'undefined' && xmasRun)) return;
-  const st = islEvState(); if (st.n >= 3 || !evGate()) return; evMark();   // 一天最多 3 個小鎮事件（家長 12/08：小鎮事件多一些）
+  const st = islEvState(); if (st.n >= 3 || !evGate()) return;   // 一天最多 3 個小鎮事件（家長 12/08：小鎮事件多一些）；真的有事件才算進事件間隔
   const night = islPhase() === 'night';
-  if (night && Math.random() < .3) islEvOffer('meteor'); else if (Math.random() < .15) islEvOffer('balloon');
-  else if (Math.random() < .45) { const done = Array.isArray(st.done) ? st.done : [], pool = ISL_TOWN_EVENTS.filter(e => !done.includes(e.id) && !(night && e.day)); if (pool.length) islTownEvent(pool[Math.floor(Math.random() * pool.length)].id); }
-  else if (!st.q && !G.quarrel && Math.random() < .35 && islQuarrelStart()) { st.q = 1; saveGame(); }   // 💢 一天最多一次居民吵架
+  if (night && Math.random() < .3) { evMark(); islEvOffer('meteor'); } else if (Math.random() < .15) { evMark(); islEvOffer('balloon'); }
+  else if (Math.random() < .45) { const done = Array.isArray(st.done) ? st.done : [], pool = ISL_TOWN_EVENTS.filter(e => !done.includes(e.id) && !(night && e.day)); if (pool.length) { evMark(); islTownEvent(pool[Math.floor(Math.random() * pool.length)].id); } }
+  else if (!st.q && !G.quarrel && Math.random() < .35 && islQuarrelStart()) { evMark(); st.q = 1; saveGame(); }   // 💢 一天最多一次居民吵架
 }
 /* 🌠🎈 流星、熱氣球（家長 12/10：看完就有獎勵 → 改成先問她要不要去看，自己選了才有） */
 function islEvOffer(kind) {
@@ -15873,7 +15873,7 @@ function visitorTick(dt, now) {
     return;
   }
   if (host.n) { host.n = null; host.a = null; host.say = null; farm.actors = []; } // 回家了：親戚、小牛小羊留在他們家
-  if (!vis.who) { if (now > vis.nextAt) { if (!phoneInvite && !evGate()) { vis.nextAt = now + 60000; return; } visitorArrive(now); } return; }   // 朋友自己來玩：也等事件之間的空檔（約好的照樣來）
+  if (!vis.who) { if (now > vis.nextAt) { if (!phoneInvite && !evGate()) { vis.nextAt = now + 60000; return; } if (!phoneInvite) evMark(); visitorArrive(now); } return; }   // 朋友自己來玩：也等事件之間的空檔（約好的照樣來）
   const a = vis.a, room = curRoom();
   a.t += dt;
   if (a.room !== roomKey()) { endChat(false); a.z = 0; } // 換房間：跟過去
@@ -27155,10 +27155,10 @@ function spyInvestigate(D, C, mates, mn, replay, prev) {
 }
 function spyOnArrive(place) {   // 🏫 到學校：一天最多一次、三分之一的機會，先問要不要看（百貨公司、博物館、公園、醫院也會有）
   const other = { dept: ['🏬 百貨公司的店員好像怪怪的……', () => spyCase('dept', false)], museum: ['🏛️ 館長說：「這幅畫好像怪怪的……」', () => openFakePainting()], park: ['🗿 公園的雕像……剛剛是不是動了一下？', () => openStatueGame()], hospital: ['🏥 醫院來了一位奇怪的新醫生……', () => spyCase('hospital', false)] }[place];
-  if (other) { if (G.guide !== 'done' || (navigator.webdriver && !window.SPY_AUTO)) return; const S0 = spyState(); if (S0.d === today() || Math.random() > .2 || !evGate()) return; evMark();
-    setTimeout(() => { if (!G.away || G.away.place !== place || !$('#modal').hidden || document.getElementById('vevScene') || resting) return; S0.d = today(); saveGame(); gamePicker(other[0], '要當小偵探嗎？', [['▶️ 看看', '', other[1]], ['⏭️ 下次再說', '', () => {}]]); }, 5000); return; }
-  if (place !== 'school' || G.guide !== 'done' || (navigator.webdriver && !window.SPY_AUTO)) return; const S = spyState(); if (S.d === today() || Math.random() > .34 || !evGate()) return; evMark();
-  setTimeout(() => { if (!G.away || G.away.place !== 'school' || !$('#modal').hidden || document.getElementById('vevScene') || resting) return; S.d = today(); saveGame();
+  if (other) { if (G.guide !== 'done' || (navigator.webdriver && !window.SPY_AUTO)) return; const S0 = spyState(); if (S0.d === today() || Math.random() > .2 || !evGate()) return;
+    setTimeout(() => { if (!G.away || G.away.place !== place || !$('#modal').hidden || document.getElementById('vevScene') || resting || evBusy()) return; evMark(); S0.d = today(); saveGame(); gamePicker(other[0], '要當小偵探嗎？', [['▶️ 看看', '', other[1]], ['⏭️ 下次再說', '', () => {}]]); }, 5000); return; }
+  if (place !== 'school' || G.guide !== 'done' || (navigator.webdriver && !window.SPY_AUTO)) return; const S = spyState(); if (S.d === today() || Math.random() > .34 || !evGate()) return;
+  setTimeout(() => { if (!G.away || G.away.place !== 'school' || !$('#modal').hidden || document.getElementById('vevScene') || resting || evBusy()) return; evMark(); S.d = today(); saveGame();
     gamePicker('🏫 今天班上來了一位轉學生……', '好像有點怪怪的？', [['▶️ 看看會發生什麼', '當小偵探', () => spyEvent(false)], ['⏭️ 下次再說', '', () => {}]]); }, 5000);
 }
 const SPY_FIND_LEVELS = [{ name: '🔍 很明顯', sub: '6 位同學', n: 6, k: 1.25, mul: 1 }, { name: '🕵️ 仔細看', sub: '8 位同學，破綻比較小', n: 8, k: .8, mul: 2 }];
@@ -48045,7 +48045,7 @@ function phoneTypeReply0(P, text) {
   try { let tt = String(text || ''); const nb = P.who && P.who(); [P.name, nb && nb.name, nb && nb.short].filter(x => x && x.length >= 3).sort((a, b) => b.length - a.length).forEach(x => { tt = tt.split(x).join(''); }); if (tt.trim()) text = tt; } catch (e) {}   // 叫對方的名字不算話題
   if (P.group && !phoneTypeReply.inner && /在哪|呢|咧|怎麼沒有|沒看到|叫|邀請|也來|加入|進來|一起|拉/.test(String(text))) {   // 👥 提到不在群組的朋友：拉進來
     const want = GRP_ALL.filter(id => !grpIds().includes(id) && GRP_ALIAS[id].test(String(text)));
-    if (want.length) { const M0 = grpMembers(), added = grpAdd(want); if (added.length) { const k0 = Math.floor(Math.random() * GRP_HI.length), hi = added.map((n, i) => `${n.short}：${GRP_HI[(k0 + i) % GRP_HI.length]}`).join('\n'); return { text: `${M0[0].short}：好呀！我把${added.map(n => n.short).join('、')}拉進群組了！\n${hi}` }; } } }
+    if (want.length) { const M0 = grpMembers(), added = grpAdd(want); if (added.length) { const k0 = Math.floor(Math.random() * GRP_HI.length), hi = added.map((n, i) => `${n.short}：${GRP_HI[(k0 + i) % GRP_HI.length]}`).join('\n'); return { text: `${(M0[0] || {}).short || '大家'}：好呀！我把${added.map(n => n.short).join('、')}拉進群組了！\n${hi}` }; } } }
   if (P.group && !phoneTypeReply.inner) { const M = grpMembers(), FP = x => phoneFriends().find(q => q.nb === x), gm = M.find(x => { const q = FP(x); return q && phGame[q.id] && Date.now() - phGame[q.id].at < 300000; }), a = gm || M[Math.floor(Math.random() * M.length)]; phoneTypeReply.inner = 1; let R; try { R = phoneTypeReply(Object.assign({}, a ? phoneFriends().find(q => q.nb === a) || P : P, { group: false }), text); } finally { phoneTypeReply.inner = 0; } const b = M.filter(x => x !== a)[Math.floor(Math.random() * 2)]; const R2 = b && !R.mood && Math.random() < .7 ? 1 : null, b2 = R.go ? ['我也要去！', '算我一個！', '等等我～我也要！'][Math.floor(Math.random() * 3)] : /新同學|轉學生|新來的/.test(String(text)) ? ['歡迎歡迎！👏', '耶～有新朋友了！', '歡迎你！下課一起玩～'][Math.floor(Math.random() * 3)] : /你是誰|你叫什麼|你們是誰/.test(String(text)) && b ? `我是${(FP(b) || {}).name || b.short}！` : /你好|大家好|哈囉|嗨|早安/.test(String(text)) ? ['嗨嗨！', '哈囉～大家好！', '你好呀！'][Math.floor(Math.random() * 3)] : /你們|大家/.test(String(text)) && b && FP(b) && (() => { try { const q = phQA(FP(b), String(text).trim()) || phChatFun(FP(b), String(text).replace(/你們/g, '你').trim()); return q && !q.go && !phGame[FP(b).id] ? (phGame[FP(b).id] = undefined, delete phGame[FP(b).id], phoneFill(q.text, FP(b))) : null; } catch (e) { return null; } })() || (R.gib ? ['哈哈，我也看不懂！', '嘻嘻，好好笑喔～', '我也來：嘰哩咕嚕！'][Math.floor(Math.random() * 3)] : null) || (R.fun ? ['我也要玩！', '哈哈，好好玩！', '我也想知道！'][Math.floor(Math.random() * 3)] : null) || ['哈哈，對呀！', '我也這樣覺得！', '真的嗎？好好玩！', '我也要！', '嘻嘻～'][Math.floor(Math.random() * 5)]; return { text: `${a ? a.short : ''}：${R.text}${b && (R2 || Math.random() < .5) ? `\n${b.short}：${b2}` : ''}`, mood: R.mood, go: R.go }; }   // 👭 群組：兩個朋友都會說話   // 第二個朋友只附和，不另外開小遊戲（不然猜謎會亂掉）
   const t = String(text || '').trim(); const here = phoneHere(P.id), pick = a => a[Math.floor(Math.random() * a.length)];
   if (PH_BAD.test(t)) return { text: phoneFill(pick(PH_BAD_REPLY), P), mood: 'sad' };
@@ -48076,7 +48076,7 @@ function phoneTypeReply0(P, text) {
   return { text: phoneFill(fb, P), fallback: true };
 }
 
-/* 💤 聊天一直聽不懂（家長 12/07）：連續聽不懂第 2、3 次 → 對方換一個話題；第 4 次 → 溫柔地結束（我今天好累……），休息 3 分鐘：不能打字給他、打電話會在忙（可以留言） */
+/* 💤 聊天一直聽不懂（家長 12/07）：連續聽不懂第 3、5 次 → 對方換一個話題；第 6 次 → 溫柔地結束（我今天好累……），休息 3 分鐘：不能打字給他、打電話會在忙（可以留言） */
 const phRest = {}, phMiss = {}, pick2 = a => a[Math.floor(Math.random() * a.length)];
 const PH_REST_LINES = ['我今天好累喔，先這樣，我們明天再聊！掰掰～', '我要去吃飯了，等一下再聊喔！掰掰～', '我有點想睡覺了，先去休息一下，等等再聊！'];
 function phResting(id) { return !!(phRest[id] && Date.now() < phRest[id]); }
@@ -48240,12 +48240,12 @@ function openPhoneThread(id) {
     const go = el('button', 'go', '送出'); go.onclick = () => { sendText(inp.value); inp.value = ''; };
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go.click(); } }); inp.addEventListener('keyup', e => e.stopPropagation()); inp.addEventListener('keypress', e => e.stopPropagation());
     tr.append(inp, go);
-    { const lastThem = ((phoneState().th[id] || []).filter(m => m && !m[0]).slice(-1)[0] || [])[1] || '';   // 💬 快速回覆（家長 12/12：妹妹打字比較慢，點一下就送出）
+    if (!(T && !T.fight && T.r && T.r.length)) { const lastThem = ((phoneState().th[id] || []).filter(m => m && !m[0]).slice(-1)[0] || [])[1] || '';   // 正在選故事的選項時先收起來，選完再出現   // 💬 快速回覆（家長 12/12：妹妹打字比較慢，點一下就送出）
       const base = P.group ? ['大家好！', '哈哈哈', '我也是！', '你們在做什麼？', '我們來猜謎', '要不要來我家玩？', '掰掰～'] : ['好呀！', '哈哈哈', '我也是！', '你在做什麼？', '我們來猜謎', '講個笑話', '我愛你 ❤️', '掰掰～'];
       const L = /[？?]\s*$/.test(String(lastThem)) ? ['好！', '不要～'].concat(base.filter(x => x !== '好呀！')) : base;
       const qr = el('div', 'ph-qr'); L.forEach(tx => { const b = el('button', '', tx); b.onclick = () => { Sound.play('click'); sendText(tx); }; qr.appendChild(b); }); foot.appendChild(qr); }
     foot.appendChild(tr); }
-    if (!phResting(id)) { const stk = el('div', 'ph-opts ph-stk'); let more = false;   // 😆 貼圖：前 6 個＋「更多」；對方看懂貼圖再回、有時也回一個貼圖；連續 3 個愛心有驚喜
+    if (!phResting(id) && !(T && !T.fight && T.r && T.r.length)) { const stk = el('div', 'ph-opts ph-stk'); let more = false;   // 😆 貼圖：前 6 個＋「更多」；對方看懂貼圖再回、有時也回一個貼圖；連續 3 個愛心有驚喜
       const fill = () => { stk.innerHTML = ''; (more ? PH_STK : PH_STK.slice(0, 6)).forEach(e2 => { const b = el('button', '', e2); b.onclick = () => sendStk(e2); stk.appendChild(b); }); const mb = el('button', '', more ? '⬆ 收起' : '➕ 更多'); mb.style.fontSize = '13px'; mb.onclick = () => { more = !more; Sound.play('click'); fill(); }; stk.appendChild(mb); };
       const sendStk = e2 => { say(1, e2); Sound.play('pop'); phStkFly(e2); const th = phoneState().th[id] || [], lastMine = th.filter(m => m[0] === 1).slice(-3).filter(m => m[1] === '❤️' || m[1] === '🥰').length;
         const adult = !!(P && (P.id === 'mom' || P.id === 'dad' || P.id === 'grandma' || P.id === 'uncle')), L = (PH_STK_SAY[e2] || [[...PH_STK_REPLY], [...PH_STK_REPLY]])[adult ? 0 : 1];
@@ -49085,23 +49085,24 @@ function phoneCallScreen(id, out, opt) {
   const vmAsk = () => { if (run.dead) return; state = 'end'; sub.textContent = `${P.name}在忙，沒有接……要留言嗎？`; btns.innerHTML = ''; ch.innerHTML = '';
     VM_PRESETS.forEach(tx => { const b = el('button', '', tx); b.onclick = () => { phoneVmLeave(id, tx); hang('📼 留言好了！等一下會回電給你'); }; ch.appendChild(b); });
     const inp = document.createElement('input'); inp.maxLength = 40; inp.placeholder = '或是自己打字留言…'; inp.style.cssText = 'width:90%;border:2px solid #e7d9c3;border-radius:999px;padding:6px 10px;margin-top:4px'; const go = el('button', '', '📼 留言'); go.onclick = () => { if (phoneVmLeave(id, inp.value)) hang('📼 留言好了！等一下會回電給你'); }; ch.append(inp, go);
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go.click(); } }); inp.addEventListener('keyup', e => e.stopPropagation()); inp.addEventListener('keypress', e => e.stopPropagation());
     const end = el('button', 'ph-no', '📴'); end.onclick = () => hang('沒有留言'); btns.appendChild(end); };
   if (opt.vm) C = { lines: ['喂～{名字}！我聽到你的留言了！', `你說「${opt.vm}」……${(() => { try { return phoneTypeReply(P, opt.vm).text; } catch (e) { return '謝謝你打給我！'; } })()}`, '剛剛在忙，現在可以聊了！'], ch: [['嘻嘻，對呀！', '跟你講電話好開心！'], ['我好想你', P.love || '我也好想你！'], ['掰掰～', '掰掰，下次再聊！']] };
   const ringBack = n => { let k = 0; Sound.play('ringback'); run.ring = setInterval(() => { if (run.dead || state !== 'ring') { clearInterval(run.ring); return; } if (++k < n) Sound.play('ringback'); }, 3000); };
   if (out && phoneNoAnswer(id)) { ringBack(3); run.tm = setTimeout(vmAsk, 7600); const end = el('button', 'ph-no', '📴'); end.onclick = () => hang('取消了'); btns.appendChild(end); }
   else if (out) { ringBack(hereAt ? 1 : 2); run.tm = setTimeout(() => { Sound.play('pickup'); talk(); }, hereAt ? 1300 : 3400); const end = el('button', 'ph-no', '📴'); end.onclick = () => hang('取消了'); btns.appendChild(end); }
   else { let k = 0;
-    const missed = (txt, how) => { if (opt.help) { const h = helpState(); if (!h.list.includes(opt.help)) h.list.push(opt.help); saveGame(); try { helpChip(); } catch (e) {} setTimeout(() => toast(`📬 ${P.name}的求救留言放進信箱了`), 400); }
+    const missed = (txt, how, noRetry) => { if (opt.help) { const h = helpState(); if (!h.list.includes(opt.help)) h.list.push(opt.help); saveGame(); try { helpChip(); } catch (e) {} setTimeout(() => toast(`📬 ${P.name}的求救留言放進信箱了`), 400); }
       else if (phQuiet()) { if (phonePeople().some(q => q.id === id)) phoneAdd(id, 0, '好，那今天先不吵你，明天再聊喔！💤'); phoneRetry = null; }
-      else { if (phonePeople().some(q => q.id === id)) phoneAdd(id, 0, opt.retry ? '又打給你了，你還在忙嗎？沒關係，有空回我喔！' : txt); if (!opt.retry) phoneRetry = { id, at: performance.now() + 120000 + Math.random() * 60000, mis: opt.mis || null }; if (opt.mis) phoneMisMissed = opt.mis; }
+      else { if (phonePeople().some(q => q.id === id)) phoneAdd(id, 0, opt.retry ? '又打給你了，你還在忙嗎？沒關係，有空回我喔！' : txt); if (!opt.retry && !noRetry) phoneRetry = { id, at: performance.now() + 120000 + Math.random() * 60000, mis: opt.mis || null }; if (opt.mis) phoneMisMissed = opt.mis; }
       hang(how); };
-    if (opt.retry) sub.textContent = '又打來了…';
+    run.missed = missed; if (opt.retry) sub.textContent = '又打來了…';
     run.ring = setInterval(() => { if (run.dead) { clearInterval(run.ring); return; } if (k++ % 4 === 0) Sound.play('phoneRing'); if (k > 24) { clearInterval(run.ring); missed('剛剛打電話給你，你沒接到～等一下再打給你喔！', '未接來電'); } }, 500);
     const no = el('button', 'ph-no', '❌'), ok = el('button', 'ph-ok', '✅'); no.title = '不接'; ok.title = '接聽';
-    no.onclick = () => missed('剛剛打電話給你，你在忙嗎？等一下再打給你喔！', '沒有接'); ok.onclick = () => { Sound.play('pickup'); phoneRetry = phoneRetry && phoneRetry.id === id ? null : phoneRetry; if (opt.mis && phoneMisMissed === opt.mis) phoneMisMissed = null; talk(); };
+    no.onclick = () => missed('剛剛打電話給你，你在忙嗎？有空再找我玩喔！', '沒有接', true); ok.onclick = () => { Sound.play('pickup'); phoneRetry = phoneRetry && phoneRetry.id === id ? null : phoneRetry; if (opt.mis && phoneMisMissed === opt.mis) phoneMisMissed = null; talk(); };   // 自己按不接：不會再打來（沒聽到才會再打一次）
     btns.append(no, ok); const lb = el('div', ''); lb.className = 'ph-lb'; lb.style.cssText = 'display:flex;gap:56px;font-size:13px;opacity:.85'; lb.append(el('span', '', '不接'), el('span', '', '接聽')); box.appendChild(lb);
     const qd = el('button', '', '🔕 今天先不要打來'); qd.style.cssText = 'margin-top:10px;border:0;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;font-weight:800;padding:5px 12px;cursor:pointer'; qd.onclick = () => { phCfg().quiet = today(); saveGame(); toast('🔕 好～今天大家都不會傳訊息、打電話來，明天再聊！'); no.click(); }; box.appendChild(qd); }
-  phoneCallScreen.test = { opt, C, accept: () => { const b = btns.querySelector('.ph-ok'); if (b) b.click(); }, decline: () => { const b = btns.querySelector('.ph-no'); if (b) b.click(); }, get state() { return state; }, get li() { return li; }, ch, line };
+  phoneCallScreen.test = { opt, C, timeout: () => { if (run.missed) run.missed('剛剛打電話給你，你沒接到～等一下再打給你喔！', '未接來電'); }, accept: () => { const b = btns.querySelector('.ph-ok'); if (b) b.click(); }, decline: () => { const b = btns.querySelector('.ph-no'); if (b) b.click(); }, get state() { return state; }, get li() { return li; }, ch, line };
 }
 /* 有人主動傳訊息／打電話來：玩 90 秒以後，每 3～5 分鐘一次；一天最多 4 則訊息、2 通電話。在玩小遊戲、看動畫的時候不會來。 */
 function phoneTick() {
@@ -50875,11 +50876,11 @@ function wishToggle(k) { const L = wishList(), i = L.indexOf(k), W = wishDef(k);
   if (i >= 0) { L.splice(i, 1); toast(`把「${W.name}」從願望拿掉了`); }
   else { if (L.length >= 12) { toast('願望最多 12 個喔～先買到一個再加'); return; } L.push(k); const tx = `⭐ 「${W.name}」加入我的願望！${wishHave() >= W.price ? '錢已經夠了，可以買了！' : `還差 ${fmt(W.price - wishHave())} 元，存錢加油！`}`; toast(tx); wishSay(tx); }
   saveGame(); Sound.play('click'); }
-function wishBuy(k) { const W = wishDef(k); if (!W) return false; if (W.t === 'c' && ownsClothes(W.id)) { wishList().splice(wishList().indexOf(k), 1); saveGame(); return true; }
+function wishBuy(k) { const W = wishDef(k); if (!W) return false; if (W.t === 'c' && ownsClothes(W.id)) { const L0 = wishList(), i0 = L0.indexOf(k); if (i0 >= 0) L0.splice(i0, 1); saveGame(); return true; }
   if (wishHave() < W.price) { toast(`還差 ${fmt(W.price - wishHave())} 元喔～`); return false; }
   const b = bankState(), fromBank = Math.max(0, W.price - G.bells); b.sav -= fromBank; G.bells += fromBank; if (!spend(W.price)) { G.bells -= fromBank; b.sav += fromBank; return false; }
   if (W.t === 'f') addItem(W.id); else if (!G.wardrobe.includes(W.id)) G.wardrobe.push(W.id);
-  const L = wishList(); L.splice(L.indexOf(k), 1); G.wishOk = (G.wishOk || []).filter(x => x !== k); saveGame(); refreshTop(); Sound.play('fanfare');
+  const L = wishList(), i1 = L.indexOf(k); if (i1 >= 0) L.splice(i1, 1); G.wishOk = (G.wishOk || []).filter(x => x !== k); saveGame(); refreshTop(); Sound.play('fanfare');
   const tx = `🎉 買到「${W.name}」了！存錢存到的，好棒！${fromBank ? `（用了銀行的 ${fmt(fromBank)} 元）` : ''}${W.t === 'f' ? '放進「我的東西」了' : '去「換裝」就可以穿戴'}`; toast(tx); wishSay(tx); return true; }
 function wishCheck() {   // 存夠的時候提醒一次「可以買了！」
   if (!G || !Array.isArray(G.wish) || !G.wish.length) return; G.wishOk = Array.isArray(G.wishOk) ? G.wishOk : []; const have = wishHave();
@@ -50919,17 +50920,17 @@ const THEATERS = {
     a2: { tx: () => `旁白：${charName()}心裡覺得怪怪的，不太開心。`, st: { kidBow: 1, sad: 1, kid: 'worried' }, ch: [[`把蝴蝶結還給${petName()}，說對不起`, 'a3']] },
     a3: { tx: () => `${petName()}：「謝謝你還給我！我們還是好朋友。」`, st: { petBow: 1, kid: 'joy' }, ch: [['🔄 回到開頭，再選一次', 's']] },
     b1: { tx: () => `${petName()}：「好啊！我們一起戴！」兩個好朋友開心地轉圈圈～`, st: { kidBow: 1, petBow: 1, jump: 1, hearts: 1 }, good: 'bow', ch: [['好！', null]] },
-    c1: { tx: () => '旁白：「粉紅蝴蝶結」加入我的願望了！存夠錢就能買到自己的蝴蝶結囉！', st: { petBow: 1, kid: 'joy' }, act: () => { if (!wishList().includes('c:pink_ribbon') && !ownsClothes('pink_ribbon')) { wishList().push('c:pink_ribbon'); saveGame(); } }, ch: [['⭐ 去看我的願望', 'WISH'], ['好！', null]] } } },
+    c1: { tx: () => ownsClothes('pink_ribbon') ? '旁白：你已經有粉紅蝴蝶結囉！去「換裝」就可以戴上，跟寵物一起漂漂亮亮～' : '旁白：「粉紅蝴蝶結」加入我的願望了！存夠錢就能買到自己的蝴蝶結囉！', st: { petBow: 1, kid: 'joy' }, act: () => { if (!wishList().includes('c:pink_ribbon') && !ownsClothes('pink_ribbon')) { wishList().push('c:pink_ribbon'); saveGame(); } }, ch: [['⭐ 去看我的願望', 'WISH'], ['好！', null]] } } },
   puzzle: { title: '🎭 拼不起來的拼圖', start: 's', nodes: {
     s: { tx: () => `旁白：${charName()}在拼一個好大的拼圖，可是最後一塊怎麼拼都拼不進去……`, st: { puzzle: 0, kid: 'worried' }, ch: [['好生氣，不玩了！', 'a1'], ['一直自己試', 'b1'], [`請${petName()}幫忙：「可以一起找嗎？」`, 'c1']] },
     a1: { tx: () => `${petName()}：「好可惜喔……拼圖還在等你耶～」`, st: { puzzle: 0, sad: 1, kid: 'angry' }, ch: [['🔄 回到開頭，再選一次', 's']] },
     b1: { tx: () => '旁白：試了好久好久，還是拼不起來，手好痠喔……', st: { puzzle: 0, kid: 'worried' }, ch: [['🔄 回到開頭，再選一次', 's']] },
     c1: { tx: () => `${petName()}：「這塊是不是要轉一下？」喀！拼好了！不會的時候請別人幫忙，一下就做到了！`, st: { puzzle: 1, jump: 1, hearts: 1 }, good: 'help', ch: [['好！', null]] } } },
   honest: { title: '🧾 多找的錢', start: 's', nodes: {
-    s: { tx: () => '旁白：店員找錢的時候，不小心多給了 10 元！', st: { shop: 1, coin: 1, kid: 'wow' }, act: S => { if (!S.got) { S.got = 1; G.bells += 10; refreshTop(); } }, ch: [['把多的 10 元還給店員', 'r'], ['收下來', 'k1']] },
+    s: { tx: () => '旁白：店員找錢的時候，不小心多給了 10 元！', st: { shop: 1, coin: 1, kid: 'wow' }, ch: [['把多的 10 元還給店員', 'r'], ['收下來', 'k1']] },   // 多找的 10 元只是故事，不會真的加錢（收下來不會比較划算）
     k1: { tx: () => `旁白：${charName()}把 10 元放進口袋……`, st: { shop: 1, kid: 'worried' }, ch: [['下一頁', 'k2']] },
     k2: { tx: () => '旁白：店員回家算錢時，發現錢不見了，好煩惱喔。', st: { shop: 1, happy: false, kid: 'worried' }, ch: [['回去還給店員', 'r'], ['先不要', null]] },
-    r: { tx: () => (G.badges && G.badges.honest ? '店員：「謝謝你！你真是誠實的好孩子～」' : '店員：「你好誠實！這個送給你。」'), st: { shop: 1, hearts: 1 }, act: S => { if (S.got) { S.got = 0; G.bells = Math.max(0, G.bells - 10); refreshTop(); } }, good: 'honest', ch: [['好！', null]] } } }
+    r: { tx: () => (G.badges && G.badges.honest ? '店員：「謝謝你！你真是誠實的好孩子～」' : '店員：「你好誠實！這個送給你。」'), st: { shop: 1, hearts: 1 }, good: 'honest', ch: [['好！', null]] } } }
 };
 function openTheater(key, src) {
   const T = THEATERS[key]; if (!T) return; const S = { got: 0 };
@@ -50955,9 +50956,11 @@ function openTheater(key, src) {
 function theaterPick() { const seen = (G.badges || {}); const L = ['bow', 'puzzle'], fresh = L.filter(k => !seen[{ bow: 'bow', puzzle: 'help' }[k]]); return (fresh.length ? fresh : L)[Math.floor(Math.random() * (fresh.length ? fresh.length : L.length))]; }
 setInterval(() => {   // 一天最多自動演一次：在家裡、沒開視窗、玩超過 5 分鐘
   try { if (!G || G.guide !== 'done' || G.away || !$('#modal').hidden || document.getElementById('vevScene') || (typeof isl !== 'undefined' && isl) || (typeof decorMode !== 'undefined' && decorMode) || navigator.webdriver) return;
-    if (performance.now() < 5 * 60000 || (G.theater && G.theater.d === today()) || Math.random() > .3 || !evGate()) return; evMark(); toast(`🎭 ${petName()}好像有事想告訴你……`); setTimeout(() => { if ($('#modal').hidden) openTheater(theaterPick()); }, 1500); } catch (e) {} }, 30000);
+    if (performance.now() < 5 * 60000 || (G.theater && G.theater.d === today()) || Math.random() > .3 || !evGate()) return; toast(`🎭 ${petName()}好像有事想告訴你……`); setTimeout(() => { if ($('#modal').hidden && !evBusy()) { evMark(); openTheater(theaterPick()); } }, 1500); } catch (e) {} }, 30000);
 function honestyMaybe() {   // 🧾 在商店買東西以後，偶爾店員多找錢（一天最多一次）
-  try { if (navigator.webdriver && !window.KIND_TEST) return; const h = G.honest = (G.honest && typeof G.honest === 'object') ? G.honest : {}; if (h.d === today() || Math.random() > .3 || !evGate()) return; evMark(); h.d = today(); saveGame(); setTimeout(() => openTheater('honest'), 700); } catch (e) {}
+  try { if (navigator.webdriver && !window.KIND_TEST) return; const h = G.honest = (G.honest && typeof G.honest === 'object') ? G.honest : {}; if (h.d === today() || Math.random() > .3 || !evGate()) return; let n = 0;
+    const tryOpen = () => { if (h.d === today()) return; if (!$('#modal').hidden || evBusy()) { if (++n < 40) setTimeout(tryOpen, 3000); return; } evMark(); h.d = today(); saveGame(); openTheater('honest'); };   // 等她看完、關掉商店的視窗再演（最多等 2 分鐘）
+    setTimeout(tryOpen, 700); } catch (e) {}
 }
 function openTheaterMenu() {   // 🎭 寵物卡上的「小劇場」：選一個故事
   closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);

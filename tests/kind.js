@@ -22,7 +22,7 @@ const path = require('path');
     // 🧩 拼圖
     openTheater('puzzle'); T = openTheater.test; T.go('a1'); T.go('s'); T.go('b1'); T.go('s'); T.go('c1'); o.helpBadge = !!G.badges.help; closeGameWindow();
     // 🧾 誠實
-    const b0 = G.bells; openTheater('honest'); T = openTheater.test; o.extra10 = G.bells === b0 + 10; T.go('k1'); T.go('k2'); T.go('r'); o.honest = G.bells === b0 + 50 && !!G.badges.honest; closeGameWindow();
+    const b0 = G.bells; openTheater('honest'); T = openTheater.test; o.extra10 = G.bells === b0; T.go('k1'); T.go('k2'); T.go('r'); o.honest = G.bells === b0 + 50 && !!G.badges.honest; closeGameWindow();
     const b1 = G.bells; openTheater('honest'); openTheater.test.go('r'); o.honestAgain = G.bells === b1; closeGameWindow();
     // 🔤 看注音找字
     openHanziGame(); await w(200); btn(/看注音找字/).click(); await w(300); o.zy = !!document.querySelector('.zy-big') && /[ㄅ-ㄩ]/.test(document.querySelector('.zy-big').textContent);
