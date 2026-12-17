@@ -6,7 +6,7 @@ const path = require('path');
   const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
   await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
   const o = await p.evaluate(async () => { const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), btn = re => [...document.querySelectorAll('#modalCard button')].find(b => re.test(b.textContent) && !b.disabled);
-    G.guide = 'done'; speak = () => true; picSay = () => {}; picOn = () => false; G.bells = 50000; G.lots = { m: { d: lotDesignDefault(), built: 1, cost: 65000, use: 'bakery', open: 1, fund: 3000, pop: 5, mem: { first: '2026-12-14' } } }; G.rooms.push({ name: '新房子', w: 8, d: 8, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: 'm' }); saveGame();
+    G.guide = 'done'; BL_RELAX = false; speak = () => true; picSay = () => {}; picOn = () => false; G.bells = 50000; G.lots = { m: { d: lotDesignDefault(), built: 1, cost: 65000, use: 'bakery', open: 1, diff: 'normal', fund: 3000, pop: 5, mem: { first: '2026-12-14' } } }; G.rooms.push({ name: '新房子', w: 8, d: 8, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: 'm' }); saveGame();
     const S = lotState('m');
     // 🧪 研發
     openBakeLab('m'); await w(100); const L = openBakeLab.test, f0 = S.fund; L.pick('bread', 'cheese'); L.labTry(); await w(300); o.recOk = (S.rec || []).includes('bread+cheese') && S.fund === f0 - 200 && !!document.getElementById('vevScene'); document.querySelector('#vevScene .big').click(); await w(300); o.recName = /起司麵包/.test(document.getElementById('vevScene').textContent);
@@ -16,7 +16,7 @@ const path = require('path');
     L.pick('bread', 'cheese'); const f1 = S.fund; L.labTry(); o.recDup = S.fund === f1;
     closeGameWindow(); openBakePrice('m'); o.priceList = /起司麵包/.test($('#modalCard').textContent); closeGameWindow();
     // 🔥 烤箱
-    openBakeLive('m'); await w(200); const T = openBakeLive.test; o.recInGame = T.items.some(b => b[0] === 'r_bread_cheese');
+    openBakeLive('m', { noPet: true }); await w(200); const T = openBakeLive.test; o.recInGame = T.items.some(b => b[0] === 'r_bread_cheese');
     T.SH[0].n = 0; T.tapShelf(0); let g = 0; while (!/展示櫃 1/.test(T.panel.textContent) && g++ < 40) await w(100);
     const bt = [...T.panel.querySelectorAll('button')].find(b => /起司麵包/.test(b.textContent)); o.recBtn = !!bt; bt.click(); o.inOven = !!T.OV[0] && T.OV[0].item === 'r_bread_cheese' && T.SH[0].wait === 1;
     window.BL_SPEED = 6; g = 0; while (!(T.OV[0] && T.OV[0].ready) && g++ < 60) await w(100); o.ready = !!(T.OV[0] && T.OV[0].ready);
