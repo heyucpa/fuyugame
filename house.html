@@ -8644,7 +8644,7 @@ function normalizeSave(g) {
   if (out.evLv != null && !['few', 'normal', 'many'].includes(out.evLv)) delete out.evLv;   // 🔔 事件多寡
   if (out.wish != null) { out.wish = Array.isArray(out.wish) ? [...new Set(out.wish.filter(k => typeof k === 'string' && /^[fc]:[\w-]{1,40}$/.test(k)))].slice(0, 12) : []; }   // ⭐ 我的願望
   if (out.wishOk != null) { out.wishOk = Array.isArray(out.wishOk) ? out.wishOk.filter(k => typeof k === 'string' && k.length < 50).slice(0, 12) : []; }
-  if (out.badges != null) { if (!isObj(out.badges)) delete out.badges; else { const b0 = out.badges, o2 = {}; ['honest', 'bow', 'help'].forEach(k => { if (typeof b0[k] === 'string' && b0[k].length <= 12) o2[k] = b0[k]; }); out.badges = o2; } }   // 🧾🎀🤝 品格徽章
+  if (out.badges != null) { if (!isObj(out.badges)) delete out.badges; else { const b0 = out.badges, o2 = {}; ['honest', 'bow', 'help', 'sorry', 'share', 'wait', 'comfort', 'thanks', 'promise'].forEach(k => { if (typeof b0[k] === 'string' && b0[k].length <= 12) o2[k] = b0[k]; }); out.badges = o2; } }   // 🧾🎀🤝 品格徽章
   if (out.title != null) { if (!isObj(out.title)) delete out.title; else { const t0 = out.title, got = {}; if (isObj(t0.got)) Object.keys(t0.got).slice(0, 200).forEach(k => { if (/^[a-z_]{1,20}$/.test(k) && typeof t0.got[k] === 'string' && t0.got[k].length <= 12) got[k] = t0.got[k]; }); out.title = { got }; if (typeof t0.on === 'string' && got[t0.on]) out.title.on = t0.on; } }   // 🏅 稱號：{ got: { 稱號: 拿到的日期 }, on: 戴著的稱號 }
   ['theater', 'honest'].forEach(k => { if (out[k] != null) { if (!isObj(out[k]) || (out[k].d != null && !(typeof out[k].d === 'string' && out[k].d.length <= 12))) delete out[k]; else out[k] = out[k].d ? { d: out[k].d } : {}; } });   // 🎭 一天一次
   if (out.shop != null) { if (!isObj(out.shop)) delete out.shop; else { const s0 = out.shop, o2 = { d: typeof s0.d === 'string' && s0.d.length <= 12 ? s0.d : '', n: Number.isInteger(s0.n) && s0.n >= 0 && s0.n <= 99 ? s0.n : 0, stock: {}, log: [] }; if (isObj(s0.stock)) ['bakery', 'tutor', 'salon'].forEach(k => { const n = s0.stock[k]; if (Number.isInteger(n) && n > 0 && n < 1000) o2.stock[k] = n; }); if (Array.isArray(s0.log)) o2.log = s0.log.filter(e => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string' && Number.isInteger(e[2])).slice(-60).map(e => [e[0].slice(0, 12), e[1].slice(0, 24), e[2]]); out.shop = o2; } }   // 🏪 開店
@@ -50912,15 +50912,19 @@ function wishSection(body) {
     const x = el('button', 'mini', '✕'); x.title = '拿掉'; x.onclick = () => { wishToggle(k); renderTab(); }; row.appendChild(x); body.appendChild(row); }); }
 /* 🎭 寵物小劇場：分支故事播放器（每一段都有 🔊，念給我聽打開時自動念） */
 function kindBadge(k) { G.badges = (G.badges && typeof G.badges === 'object') ? G.badges : {}; if (G.badges[k]) return false; G.badges[k] = today(); saveGame(); return true; }
-const KIND_BADGES = { honest: ['🧾', '誠實徽章', '店員多找錢，把錢還給店員'], bow: ['🎀', '好朋友徽章', '想要朋友的東西，先問「可以借我嗎？」'], help: ['🤝', '會求助徽章', '不會的時候，請別人幫忙'] };
+const KIND_BADGES = { honest: ['🧾', '誠實徽章', '店員多找錢，把錢還給店員'], bow: ['🎀', '好朋友徽章', '想要朋友的東西，先問「可以借我嗎？」'], help: ['🤝', '會求助徽章', '不會的時候，請別人幫忙'], sorry: ['🏺', '勇敢認錯徽章', '做錯事的時候，勇敢說「對不起，是我」'], share: ['🍪', '分享徽章', '好吃的東西分給大家一起吃'], wait: ['🍦', '排隊徽章', '想要的東西也乖乖排隊'], comfort: ['💗', '溫暖徽章', '朋友難過的時候，過去陪他'], thanks: ['🎁', '有禮貌徽章', '收到禮物，先說「謝謝」'], promise: ['🧸', '說到做到徽章', '說好的事情，自己做到'] };
+const KIND_NO_MONEY = ['sorry', 'share', 'wait', 'comfort', 'thanks', 'promise'];   // 家長 12/17：新的品格故事只給徽章和稱號，不給零用錢
 function theaterDraw(g, W, H, t, st) {   // 小劇場的畫面：房間、小可愛、寵物（可以戴蝴蝶結、難過、開心）、拼圖、店員
-  g.fillStyle = '#fbe9d0'; g.fillRect(0, 0, W, H); g.fillStyle = '#e6c49c'; g.fillRect(0, H - 50, W, 50); g.fillStyle = '#bfe6f6'; g.fillRect(250, 26, 70, 50); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(250, 26, 70, 50);
+  if (st.park) { g.fillStyle = '#cfeefc'; g.fillRect(0, 0, W, H); g.fillStyle = '#a8da8a'; g.fillRect(0, H - 50, W, 50); blEmo(g, '🌳', 40, H - 90, 54); blEmo(g, '☁️', 230, 40, 30); }   // 公園
+  else { g.fillStyle = '#fbe9d0'; g.fillRect(0, 0, W, H); g.fillStyle = '#e6c49c'; g.fillRect(0, H - 50, W, 50); g.fillStyle = '#bfe6f6'; g.fillRect(250, 26, 70, 50); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(250, 26, 70, 50); }
   const bow = (x, y, k) => { g.fillStyle = '#ff7eae'; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 12 * k, y - 7 * k); g.lineTo(x + s * 12 * k, y + 7 * k); g.closePath(); g.fill(); }); g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill(); };
   if (st.shop) { try { vevNb(g, HOSTS.clerk, 270, H - 18, 1.3, { happy: st.happy !== false }); } catch (e) {} g.fillStyle = '#c98d5a'; g.fillRect(190, H - 84, 120, 34); blEmo(g, '💰', 220, H - 94, 18); if (st.coin) blEmo(g, '💰', 150, H - 110 - Math.abs(Math.sin(t * 4)) * 6, 20); }
-  else if (G.pet) { const sp = PET_SPECIES_BY_ID[G.pet.species] || PET_SPECIES[0]; g.save(); g.translate(260, H - 22 - (st.jump ? Math.abs(Math.sin(t * 6)) * 10 : 0)); g.scale(3.2, 3.2); try { drawCreature(g, sp, { happy: !st.sad, clean: 100, adult: G.pet.stage === 'adult' }); } catch (e) {} g.restore();
+  else if (st.nbs) { const L = NEIGHBORS.filter(Boolean); st.nbs.forEach(([i, x, k, hp]) => { try { vevNb(g, L[i % L.length], x, H - 18, k, { happy: hp }); } catch (e) {} }); if (st.sad) { const [, x0, k0] = st.nbs[0]; blEmo(g, '💧', x0 + 12 * k0, H - 18 - 12 * k0 + (t * 20) % 14, 16); } }
+  else if (G.pet && !st.noPet) { const sp = PET_SPECIES_BY_ID[G.pet.species] || PET_SPECIES[0]; g.save(); g.translate(260, H - 22 - (st.jump ? Math.abs(Math.sin(t * 6)) * 10 : 0)); g.scale(3.2, 3.2); try { drawCreature(g, sp, { happy: !st.sad, clean: 100, adult: G.pet.stage === 'adult' }); } catch (e) {} g.restore();
     if (st.petBow) bow(262, H - 96, 1); if (st.sad) blEmo(g, '💧', 290, H - 80 + (t * 20) % 14, 14); }
   copDrawKid(g, 110, H - 20, 1.3, t, false, 1, st.kid || 'joy'); if (st.kidBow) bow(113, H - 118, 1);
   if (st.puzzle != null) { const px = 150, py = H - 120, done = st.puzzle >= 1; g.fillStyle = '#fff8ec'; g.fillRect(px, py, 70, 52); for (let i = 0; i < 6; i++) { if (!done && i === 4) continue; g.fillStyle = BM_RAINBOW[i]; g.fillRect(px + 4 + (i % 3) * 22, py + 4 + Math.floor(i / 3) * 24, 20, 22); } if (!done) { g.save(); g.translate(px + 56 + Math.sin(t * 3) * 4, py + 70); g.rotate(.5); g.fillStyle = BM_RAINBOW[4]; g.fillRect(-10, -11, 20, 22); g.restore(); blEmo(g, '❓', px + 35, py - 12, 18); } else blEmo(g, '✨', px + 35, py - 12, 18); }
+  if (st.em) st.em.forEach(([e, x, y, sz, bob]) => blEmo(g, e, x, y + (bob ? Math.sin(t * 3 + x) * 4 : 0), sz));   // 故事裡的小道具（花瓶、餅乾、冰淇淋……）
   if (st.hearts) for (let i = 0; i < 5; i++) blEmo(g, '💗', 120 + i * 40, 50 - ((t * 30 + i * 17) % 40), 14);
 }
 const THEATERS = {
@@ -50936,6 +50940,36 @@ const THEATERS = {
     a1: { tx: () => `${petName()}：「好可惜喔……拼圖還在等你耶～」`, st: { puzzle: 0, sad: 1, kid: 'angry' }, ch: [['🔄 回到開頭，再選一次', 's']] },
     b1: { tx: () => '旁白：試了好久好久，還是拼不起來，手好痠喔……', st: { puzzle: 0, kid: 'worried' }, ch: [['🔄 回到開頭，再選一次', 's']] },
     c1: { tx: () => `${petName()}：「這塊是不是要轉一下？」喀！拼好了！不會的時候請別人幫忙，一下就做到了！`, st: { puzzle: 1, jump: 1, hearts: 1 }, good: 'help', ch: [['好！', null]] } } },
+  sorry: { title: '🎭 打破的花瓶', start: 's', nodes: {
+    s: { tx: () => `旁白：${charName()}在客廳玩球，砰！媽媽最喜歡的花瓶破掉了……`, st: { kid: 'worried', em: [['🏺', 172, 128, 30], ['💥', 192, 110, 24], ['⚽', 150, 165, 18]] }, ch: [['偷偷把碎片藏起來', 'a1'], [`說是${petName()}打破的`, 'b1'], ['跟媽媽說：「對不起，是我不小心打破的」', 'c1']] },
+    a1: { tx: () => `旁白：碎片藏在沙發下面……可是心裡一直怦怦跳，玩什麼都不開心。`, st: { kid: 'worried', em: [['💦', 140, 60, 18, 1]] }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    b1: { tx: () => `${petName()}：「嗚……不是我……」${petName()}被罵了，好委屈。`, st: { sad: 1, kid: 'worried', em: [['🏺', 190, 128, 30]] }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    c1: { tx: () => '媽媽：「謝謝你說實話！你有沒有受傷？我們一起收拾吧。」勇敢說出來，心裡輕鬆多了！', st: { hearts: 1, jump: 1, em: [['🧹', 190, 140, 26]] }, good: 'sorry', ch: [['好！', null]] } } },
+  share: { title: '🎭 最後一塊餅乾', start: 's', nodes: {
+    s: { tx: () => `旁白：盤子裡只剩最後一塊餅乾，${petName()}也好想吃……`, st: { kid: 'wow', em: [['🍪', 185, 120, 30, 1]] }, ch: [['一口吃掉', 'a1'], ['藏起來，晚一點自己吃', 'b1'], [`分成兩半，跟${petName()}一人一半`, 'c1']] },
+    a1: { tx: () => `${petName()}：「……」看起來好失望。`, st: { sad: 1, kid: 'joy' }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    b1: { tx: () => '旁白：躲起來吃的餅乾，好像沒有那麼好吃……', st: { kid: 'worried', em: [['🍪', 130, 120, 18]] }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    c1: { tx: () => `${petName()}：「謝謝你！一起吃最好吃了！」`, st: { hearts: 1, jump: 1, em: [['🍪', 165, 120, 20], ['🍪', 215, 120, 20]] }, good: 'share', ch: [['好！', null]] } } },
+  wait: { title: '🎭 排隊買冰淇淋', start: 's', nodes: {
+    s: { tx: () => '旁白：冰淇淋車來了！前面已經有兩個人在排隊，好想快點吃到喔……', st: { kid: 'wow', nbs: [[1, 205, 2, true], [2, 280, 2, true]], park: 1, em: [['🍦', 320, 60, 30, 1]] }, ch: [['擠到最前面', 'a1'], ['一直催：「快一點啦！」', 'b1'], ['乖乖排在最後面', 'c1']] },
+    a1: { tx: () => '排隊的朋友：「喂～要排隊喔！」大家都皺眉頭了。', st: { kid: 'worried', nbs: [[1, 205, 2, false], [2, 280, 2, false]], park: 1 }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    b1: { tx: () => '旁白：大家聽了都不太開心，冰淇淋也沒有變快……', st: { kid: 'angry', nbs: [[1, 205, 2, false], [2, 280, 2, false]], park: 1 }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    c1: { tx: () => '老闆：「謝謝你乖乖排隊！冰淇淋多送你一顆彩色糖粒～」', st: { hearts: 1, nbs: [[1, 205, 2, true], [2, 280, 2, true]], park: 1, em: [['🍦', 150, 92, 28, 1], ['🌈', 190, 60, 20]] }, good: 'wait', ch: [['好！', null]] } } },
+  comfort: { title: '🎭 跌倒的朋友', start: 's', nodes: {
+    s: { tx: () => '旁白：朋友在公園跌倒了，膝蓋好痛，哭了起來……', st: { kid: 'wow', nbs: [[0, 270, 2.4, false]], sad: 1, park: 1 }, ch: [['哈哈大笑', 'a1'], ['假裝沒看到，自己去玩', 'b1'], ['跑過去問：「你還好嗎？我陪你去擦藥」', 'c1']] },
+    a1: { tx: () => '朋友：「嗚……你為什麼笑我……」哭得更傷心了。', st: { kid: 'joy', nbs: [[0, 270, 2.4, false]], sad: 1, park: 1 }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    b1: { tx: () => '旁白：朋友一個人坐在那裡，好孤單……', st: { kid: 'worried', nbs: [[0, 270, 2.4, false]], sad: 1, park: 1 }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    c1: { tx: () => '朋友：「謝謝你……有你在，就沒有那麼痛了！」', st: { hearts: 1, nbs: [[0, 270, 2.4, true]], park: 1 }, good: 'comfort', ch: [['好！', null]] } } },
+  thanks: { title: '🎭 奶奶送的禮物', start: 's', nodes: {
+    s: { tx: () => `旁白：奶奶送了一雙襪子當禮物，可是${charName()}其實想要玩具……`, st: { kid: 'worried', noPet: 1, em: [['👵', 270, 140, 64], ['🧦', 190, 130, 26, 1], ['🎁', 220, 150, 20]] }, ch: [['說：「我不要襪子！」', 'a1'], ['把禮物丟在一邊', 'b1'], ['抱抱奶奶說：「謝謝奶奶！好溫暖喔！」', 'c1']] },
+    a1: { tx: () => '奶奶：「這樣啊……」奶奶看起來有點難過。', st: { kid: 'angry', noPet: 1, em: [['👵', 270, 140, 64], ['💧', 296, 112, 14, 1]] }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    b1: { tx: () => '旁白：襪子被丟在角落，奶奶默默地看著……', st: { kid: 'worried', noPet: 1, em: [['👵', 270, 140, 64], ['🧦', 40, 170, 20]] }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    c1: { tx: () => '奶奶：「你喜歡就好！冬天穿著暖暖的喔～」', st: { hearts: 1, noPet: 1, em: [['👵', 270, 140, 64], ['🧦', 190, 130, 26, 1]] }, good: 'thanks', ch: [['好！', null]] } } },
+  promise: { title: '🎭 收玩具的約定', start: 's', nodes: {
+    s: { tx: () => `旁白：說好玩完要把玩具收好，可是${charName()}還想看卡通……`, st: { kid: 'worried', em: [['🧸', 170, 160, 24], ['🚗', 205, 168, 20], ['📦', 50, 160, 30], ['📺', 300, 60, 30]] }, ch: [['玩具丟著不管', 'a1'], [`叫${petName()}幫忙收`, 'b1'], ['自己把玩具收回箱子', 'c1']] },
+    a1: { tx: () => '旁白：晚上起床上廁所，踩到小汽車，好痛！', st: { kid: 'angry', em: [['🚗', 140, 170, 20], ['💥', 130, 150, 22], ['🌙', 300, 50, 26]] }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    b1: { tx: () => `${petName()}：「我……我叼不動這麼多啦！」`, st: { sad: 1, kid: 'worried', em: [['🧸', 230, 160, 22], ['🚗', 200, 168, 20]] }, ch: [['🔄 回到開頭，再選一次', 's']] },
+    c1: { tx: () => '旁白：房間變得乾乾淨淨！說到做到，好帥氣！', st: { hearts: 1, jump: 1, em: [['📦', 170, 150, 34], ['✨', 200, 120, 20]] }, good: 'promise', ch: [['好！', null]] } } },
   honest: { title: '🧾 多找的錢', start: 's', nodes: {
     s: { tx: () => '旁白：店員找錢的時候，不小心多給了 10 元！', st: { shop: 1, coin: 1, kid: 'wow' }, ch: [['把多的 10 元還給店員', 'r'], ['收下來', 'k1']] },   // 多找的 10 元只是故事，不會真的加錢（收下來不會比較划算）
     k1: { tx: () => `旁白：${charName()}把 10 元放進口袋……`, st: { shop: 1, kid: 'worried' }, ch: [['下一頁', 'k2']] },
@@ -50956,14 +50990,14 @@ function openTheater(key, src) {
     node.ch.forEach(([lb, nx]) => { const b = el('button', 'big' + (nx === 's' || nx == null ? ' alt' : ''), lb); b.style.textAlign = 'left'; b.onclick = () => { Sound.play('click'); go(nx); }; ch.appendChild(b); });
     const rd = el('button', 'mini', '🔊 念給我聽'); rd.onclick = read; ch.appendChild(rd);
     if (node.good) { const first = kindBadge(node.good), B = KIND_BADGES[node.good]; Sound.play('fanfare');
-      if (first) { addBells(50); refreshTop(); setTimeout(() => { try { showcase(el('div', 'magic-pic', B[0]), `得到「${B[1]}」！`, `${B[2]}。💰 +50，收進「我的東西」的🎁寶物盒了`, { head: '🌟 好結局' }); } catch (e) { toast(`🌟 得到「${B[1]}」！`); } }, 900); }
+      if (first) { const pay = !KIND_NO_MONEY.includes(node.good); if (pay) { addBells(50); refreshTop(); } setTimeout(() => { try { showcase(el('div', 'magic-pic', B[0]), `得到「${B[1]}」！`, `${B[2]}。${pay ? '💰 +50，' : ''}收進「我的東西」的🎁寶物盒了`, { head: '🌟 好結局' }); } catch (e) { toast(`🌟 得到「${B[1]}」！`); } }, 900); }
       if (G.pet && key !== 'honest') { G.pet.mood = Math.min(100, (G.pet.mood || 50) + 15); } saveGame(); }
     if (picOn()) read(); };
   const frame = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(frame); t += Math.min(.05, (now - last) / 1000); last = now; if (node) theaterDraw(g, W, H, t, node.st); };
   raf = requestAnimationFrame(frame); gameCleanup = () => cancelAnimationFrame(raf); w.btns.innerHTML = ''; go(T.start);
   openTheater.test = { go, node: () => node, S };
 }
-function theaterPick() { const seen = (G.badges || {}); const L = ['bow', 'puzzle'], fresh = L.filter(k => !seen[{ bow: 'bow', puzzle: 'help' }[k]]); return (fresh.length ? fresh : L)[Math.floor(Math.random() * (fresh.length ? fresh.length : L.length))]; }
+function theaterPick() { const seen = (G.badges || {}); const L = ['bow', 'puzzle', 'sorry', 'share', 'wait', 'comfort', 'thanks', 'promise'], fresh = L.filter(k => !seen[k === 'puzzle' ? 'help' : k]); return (fresh.length ? fresh : L)[Math.floor(Math.random() * (fresh.length ? fresh.length : L.length))]; }
 setInterval(() => {   // 一天最多自動演一次：在家裡、沒開視窗、玩超過 5 分鐘
   try { if (!G || G.guide !== 'done' || G.away || !$('#modal').hidden || document.getElementById('vevScene') || (typeof isl !== 'undefined' && isl) || (typeof decorMode !== 'undefined' && decorMode) || navigator.webdriver) return;
     if (performance.now() < 5 * 60000 || (G.theater && G.theater.d === today()) || Math.random() > .3 || !evGate()) return; toast(`🎭 ${petName()}好像有事想告訴你……`); setTimeout(() => { if ($('#modal').hidden && !evBusy()) { evMark(); openTheater(theaterPick()); } }, 1500); } catch (e) {} }, 30000);
@@ -50975,7 +51009,7 @@ function honestyMaybe() {   // 🧾 在商店買東西以後，偶爾店員多�
 function openTheaterMenu() {   // 🎭 寵物卡上的「小劇場」：選一個故事
   closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
   card.appendChild(el('h2', '', `🎭 ${petName()}的小劇場`)); card.appendChild(note('選一個故事來看！每個故事都可以選不同的做法，選錯沒關係，可以重選。'));
-  [['bow', '🎀 漂亮的蝴蝶結', 'bow'], ['puzzle', '🧩 拼不起來的拼圖', 'help']].forEach(([k, lb, bk]) => { const b = el('button', 'big' + ((G.badges || {})[bk] ? ' alt' : ''), `${lb}${(G.badges || {})[bk] ? '　✅ 看過好結局' : ''}`); b.onclick = () => { Sound.play('click'); openTheater(k); }; card.appendChild(b); });
+  [['bow', '🎀 漂亮的蝴蝶結', 'bow'], ['puzzle', '🧩 拼不起來的拼圖', 'help'], ['sorry', '🏺 打破的花瓶', 'sorry'], ['share', '🍪 最後一塊餅乾', 'share'], ['wait', '🍦 排隊買冰淇淋', 'wait'], ['comfort', '💗 跌倒的朋友', 'comfort'], ['thanks', '🎁 奶奶送的禮物', 'thanks'], ['promise', '🧸 收玩具的約定', 'promise']].forEach(([k, lb, bk]) => { const b = el('button', 'big' + ((G.badges || {})[bk] ? ' alt' : ''), `${lb}${(G.badges || {})[bk] ? '　✅ 看過好結局' : ''}`); b.onclick = () => { Sound.play('click'); openTheater(k); }; card.appendChild(b); });
   $('#modal').hidden = false; wishSay(`${petName()}的小劇場，選一個故事來看`);
 }
 try { const bc = document.getElementById('btnCall'); if (bc && !document.getElementById('btnTheater')) { const tb = document.createElement('button'); tb.id = 'btnTheater'; tb.textContent = '🎭 小劇場'; tb.onclick = () => { Sound.play('click'); openTheaterMenu(); }; bc.after(tb); } } catch (e) {}
@@ -51006,6 +51040,12 @@ const TITLES = [
   { id: 'honest', e: '🧾', n: '誠實的好孩子', c: 'kind', hint: '小劇場裡，把多找的錢還給店員', ok: () => !!(G.badges && G.badges.honest), p: ['💰', '🧾', '💖'], tx: '多找的錢還回去，店員好開心！誠實讓大家都安心。' },
   { id: 'bow', e: '🎀', n: '先問再借的好朋友', c: 'kind', hint: '小劇場裡，想要別人的東西先問一聲', ok: () => !!(G.badges && G.badges.bow), p: ['🎀', '💕', '✨'], tx: '想要的時候先問「可以借我嗎？」，大家都喜歡跟你玩！' },
   { id: 'help', e: '🧩', n: '會求助的小勇士', c: 'kind', hint: '小劇場裡，不會的時候請別人幫忙', ok: () => !!(G.badges && G.badges.help), p: ['🧩', '🤝', '⭐'], tx: '不會的時候說「可以幫我嗎？」，這也是一種勇敢！' },
+  { id: 'sorry', e: '🏺', n: '勇敢承認錯誤的小勇士', c: 'kind', hint: '小劇場「打破的花瓶」，勇敢說出是自己做的', ok: () => !!(G.badges && G.badges.sorry), p: ['🏺', '🧹', '💖'], tx: '做錯事的時候說「對不起，是我」，是最勇敢的事！' },
+  { id: 'share', e: '🍪', n: '會分享的好朋友', c: 'kind', hint: '小劇場「最後一塊餅乾」，跟寵物一起分', ok: () => !!(G.badges && G.badges.share), p: ['🍪', '🥛', '💕'], tx: '好吃的東西一起吃，就變得更好吃了！' },
+  { id: 'wait', e: '🍦', n: '會排隊的好孩子', c: 'kind', hint: '小劇場「排隊買冰淇淋」，乖乖排隊', ok: () => !!(G.badges && G.badges.wait), p: ['🍦', '🌈', '⭐'], tx: '再想要也乖乖排隊，大家都覺得你好有禮貌！' },
+  { id: 'comfort', e: '💗', n: '溫暖的小天使', c: 'kind', hint: '小劇場「跌倒的朋友」，過去陪朋友', ok: () => !!(G.badges && G.badges.comfort), p: ['💗', '🤗', '🌼'], tx: '朋友難過的時候，你陪在旁邊，朋友就不孤單了。' },
+  { id: 'thanks', e: '🎁', n: '有禮貌的好孩子', c: 'kind', hint: '小劇場「奶奶送的禮物」，先說謝謝', ok: () => !!(G.badges && G.badges.thanks), p: ['🎁', '🧦', '💐'], tx: '收到禮物先說「謝謝」，送禮物的人也好開心！' },
+  { id: 'promise', e: '🧸', n: '說到做到的好孩子', c: 'kind', hint: '小劇場「收玩具的約定」，自己把玩具收好', ok: () => !!(G.badges && G.badges.promise), p: ['🧸', '📦', '✨'], tx: '說好的事情自己做到，真是值得信任的好孩子！' },
   { id: 'peace', e: '🕊️', n: '和平小使者', c: 'kind', hint: '幫吵架的居民和好', ok: () => (G.peaceMedal || 0) >= 1, p: ['🕊️', '🤝', '🌈'], tx: '你讓吵架的居民又變回好朋友，小島又熱鬧起來了！' },
   { id: 'friends', e: '🤝', n: '大家的好朋友', c: 'friend', hint: '跟 3 位朋友的友情都到 ❤️❤️❤️', ok: () => titleHearts().filter(h => h >= 3).length >= 3, p: ['💬', '🎈', '💕'], tx: '大家都好喜歡跟你聊天、一起玩！' },
   { id: 'bestie', e: '💞', n: '最好的朋友', c: 'friend', hint: '跟一位朋友的友情集滿 ❤️❤️❤️❤️❤️', ok: () => titleHearts().some(h => h >= 5), p: ['💞', '🎁', '✨'], tx: '有一個什麼話都可以說的好朋友，真幸福！' },
