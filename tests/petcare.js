@@ -16,6 +16,8 @@ const path = require('path');
       G.food = { [other]: 2, [L.hate]: 1 }; close(); openPetSpoon(other); await w(100); let S = openPetSpoon.test;
       S.setT(1.5); S.feed(); await w(100); o.closedNo = S.bites === 0;
       for (let i = 0; i < 3; i++) { S.setT(0.2); S.feed(); await w(1500); } o.spoonDone = S.done && G.food[other] === 1;
+      close(); openPetSpoon(other); S = openPetSpoon.test; const m0 = G.pet.mood; for (let i = 0; i < 3; i++) { S.setT(0.2); if (i === 2) G.food = {}; S.feed(); await w(1500); } o.spoonGone = S.done && G.pet.mood <= m0 && /已經沒有了/.test(document.body.textContent); G.food = { [other]: 2, [L.hate]: 1 };
+      G.pet.lastTick = Date.now() + 3600000; G.kid.lastTick = Date.now() + 3600000; petTick(); o.clockBack = G.pet.lastTick <= Date.now() && G.kid.lastTick <= Date.now();
       close(); openPetSpoon(L.hate); S = openPetSpoon.test; S.setT(0.2); S.feed(); await w(100); o.hateTurn = S.refused === 1 && S.bites === 0; close();
       openPetTeeth(); await w(100); const Tt = openPetTeeth.test; for (let k = 0; k < 12; k++) Tt.teeth.forEach(q => Tt.brush(q.x, q.r ? q.y - 8 : q.y + 6)); Tt.rinse(); await w(1700); o.teeth = Tt.done; close();
       openPetGroom(); await w(100); const Gm = openPetGroom.test; Gm.tufts.forEach(q => Gm.comb(q.x, q.y)); o.combed = Gm.phase === 'nails'; Gm.nails.forEach(q => Gm.cut(q.x, q.y - 4)); o.groom = Gm.done; close();

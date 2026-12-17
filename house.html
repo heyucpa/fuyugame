@@ -9384,6 +9384,7 @@ function petTick() {
   const pet = G.pet, kid = G.kid, now = Date.now();
   if (parentPaused(now)) { pet.lastTick = now; kid.lastTick = now; return false; } // 暫停：時間不算進去
   let changed = false;
+  if (pet.lastTick > now) pet.lastTick = now; if (kid.lastTick > now) kid.lastTick = now;   // 裝置時間被調回去：從現在重新算，不會卡住不動
   const mins = (now - (pet.lastTick || now)) / 60000;
   if (pet.stage === 'egg') { pet.lastTick = now; } // 蛋不會餓、不會髒
   else if (mins >= .05) { // 大約每 3 秒結算一次
@@ -44846,7 +44847,7 @@ function openPetSpoon(foodId) {
     if (foodId === L.hate && refused < 1) { refused++; turn = 1.2; Sound.play('boing'); say(`${nm}轉頭：「不要～我不喜歡${f.name}…」再試一次看看？`); return; }
     spoonT = .5; Sound.play('eat'); setTimeout(() => { if (!live) return; bites++; chew = .9; if (foodId === L.love) hearts = 1.2;
       say(bites >= 3 ? '吃完了！' : foodId === L.love ? `好好吃！${f.name}最喜歡了！（${bites}/3）` : foodId === L.hate ? `好啦…吃一口…（${bites}/3）` : `嚼嚼嚼～好吃！（${bites}/3）`);
-      if (bites >= 3) { done = true; try { petFeed(foodId); } catch (e) {} careEnd(w, foodId === L.love ? `${nm}吃到最喜歡的${f.emoji}${f.name}，超開心！` : `${nm}吃飽飽了！`, { mood: foodId === L.love ? 15 : 5 }); } }, 450); };
+      if (bites >= 3) { done = true; let ate = false; try { ate = petFeed(foodId) !== false; } catch (e) {} if (!ate) { w.status.textContent = `咦？${f.name}已經沒有了～去商店買一些吧！`; w.btns.innerHTML = ''; const b0 = el('button', 'big', '🧸 回照顧選單'); b0.onclick = () => openPetCare(); w.btns.appendChild(b0); leaveButton(w); return; } careEnd(w, foodId === L.love ? `${nm}吃到最喜歡的${f.emoji}${f.name}，超開心！` : `${nm}吃飽飽了！`, { mood: foodId === L.love ? 15 : 5 }); } }, 450); };
   c.addEventListener('pointerdown', e => { e.preventDefault(); feed(); });
   const kd = e => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) feed(); } }; document.addEventListener('keydown', kd);
   gameCleanup = () => { live = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); };
