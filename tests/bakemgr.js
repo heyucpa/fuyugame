@@ -15,7 +15,7 @@ const path = require('path');
       if (!greeted && T.C.length) { const c = T.C.find(c2 => c2.st !== 'out'); if (c) { const cv = document.querySelector('#modalCard canvas.game-canvas'), r = cv.getBoundingClientRect(), [sx, sy] = blIso(c.gx, c.gy); cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + sx * r.width / 360, clientY: r.top + (sy - 18) * r.height / 232, bubbles: true })); greeted = !!c.greeted; } } }
     window.BL_SPEED = 1; for (let i = 0; i < 10 && document.getElementById('vevScene'); i++) { document.querySelector('#vevScene .big').click(); await w(300); }
     o.dbg = `cust ${T.D.cust} happy ${T.D.happy} sales ${T.D.sales} ing ${T.D.ing} wage ${T.D.wage} scenes ${scenes} mem ${Object.keys(T.MEM)}`;
-    o.ended = !!btn(/^好！$/) && /店長薪水/.test($('#modalCard').textContent);
+    o.ended = !!btn(/^好！$/) && /有 \d+ 位客人開心回家/.test($('#modalCard').textContent);
     o.mgrWorked = T.D.happy >= 10 && T.D.ing > ing0 && T.D.wage === 100 + Math.round(T.D.sales * .15) && S.fund === f0 + T.D.sales - (T.D.ing - ing0) - T.D.wage;
     o.greet = greeted; o.memFirst = !!T.MEM.first && !!T.MEM.ev_vip; o.scenes = scenes >= 2;
     btn(/^好！$/).click(); await w(300); openShopLedger('m'); o.ledgerMem = /開店回憶/.test($('#modalCard').textContent) && !!btn(/第一筆生意/);
