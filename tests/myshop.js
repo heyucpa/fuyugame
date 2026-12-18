@@ -24,8 +24,10 @@ const path = require('path');
     o.bakeEnd = !!btn(/^好！$/) && S.earn > 0 && shopState().n === 1 && !shopState().stock.bakery; btn(/^好！$/).click(); await w(200);
     // 📚 換成教室
     S.use = 'tutor'; shopPutFurn('m'); shopRestock('m'); await w(200); o.restock = shopState().stock.tutor === 1 && S.spend === 100;
-    const e0 = S.earn; openTutorShift('m'); await w(200); guard = 0;
-    while (guard++ < 40) { if (btn(/^好！$/)) break; const nx = btn(/下一題|下課/); if (nx) { nx.click(); await w(100); continue; } const op = document.querySelector('#modalCard .rv-o:not([disabled])'); if (op) { op.click(); await w(100); continue; } await w(100); }
+    const e0 = S.earn; openTutorShift('m'); await w(200); btn(/功課輔導/).click(); await w(300); guard = 0;
+    while (guard++ < 80) { if (btn(/^好！$/)) break; const TT = tutorClass.test, tag = TT.cards.find(c => /💤|✏️/.test(c.tag.textContent)); if (tag) { tag.c.click(); await w(1000); continue; }
+      const enc = btn(/鼓勵他/); if (enc) { enc.click(); await w(900); continue; } const hint = btn(/給提示/); if (hint) { hint.click(); await w(2400); continue; }
+      const op = [...document.querySelectorAll('#modalCard .rv-o:not([disabled])')].find(x => TT.hw() && x.textContent === TT.hw().ans); if (op) { op.click(); await w(200); continue; } await w(200); }
     o.tutorEnd = !!btn(/^好！$/) && S.earn - e0 >= 300; btn(/^好！$/).click(); await w(200);
     // ✂️ 美容院
     S.use = 'salon'; shopPutFurn('m'); shopRestock('m'); const e1 = S.earn; openSalonShift('m'); await w(300); guard = 0;

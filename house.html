@@ -8651,6 +8651,8 @@ function normalizeSave(g) {
   if (out.badges != null) { if (!isObj(out.badges)) delete out.badges; else { const b0 = out.badges, o2 = {}; ['honest', 'bow', 'help', 'sorry', 'share', 'wait', 'comfort', 'thanks', 'promise', 'selfwork', 'notake', 'fixit'].forEach(k => { if (typeof b0[k] === 'string' && b0[k].length <= 12) o2[k] = b0[k]; }); out.badges = o2; } }   // 🧾🎀🤝 品格徽章
   if (out.title != null) { if (!isObj(out.title)) delete out.title; else { const t0 = out.title, got = {}; if (isObj(t0.got)) Object.keys(t0.got).slice(0, 200).forEach(k => { if (/^[a-z_]{1,20}$/.test(k) && typeof t0.got[k] === 'string' && t0.got[k].length <= 12) got[k] = t0.got[k]; }); out.title = { got }; if (typeof t0.on === 'string' && got[t0.on]) out.title.on = t0.on; } }   // 🏅 稱號：{ got: { 稱號: 拿到的日期 }, on: 戴著的稱號 }
   if (out.salonBook != null) { if (!Array.isArray(out.salonBook)) delete out.salonBook; else out.salonBook = out.salonBook.filter(p => isObj(p) && typeof p.s === 'string' && p.s.length <= 20 && [0, 1, 2].includes(p.h) && (p.c === '' || HEX_RE.test(p.c)) && ['', 'hat', 'crown', 'glass', 'scarf', 'flower'].includes(p.a) && (p.b === '' || HEX_RE.test(p.b))).slice(-40).map(p => ({ s: p.s, h: p.h, c: p.c, a: p.a, b: p.b, d: typeof p.d === 'string' ? p.d.slice(0, 12) : '', n: typeof p.n === 'string' ? p.n.slice(0, 12) : '' })); }   // ✂️ 美容作品集
+  if (out.tutorStu != null) { if (!isObj(out.tutorStu)) delete out.tutorStu; else { const o2 = {}; Object.keys(out.tutorStu).slice(0, 100).forEach(k => { const v = out.tutorStu[k]; if (k.length <= 30 && Number.isInteger(v) && v >= 0 && v <= 999) o2[k] = v; }); out.tutorStu = o2; } }   // 📚 才藝教室：每位學生學會幾顆星
+  if (out.tutorShow != null && !(Number.isInteger(out.tutorShow) && out.tutorShow >= 0 && out.tutorShow <= 999)) delete out.tutorShow;
   ['theater', 'honest'].forEach(k => { if (out[k] != null) { if (!isObj(out[k]) || (out[k].d != null && !(typeof out[k].d === 'string' && out[k].d.length <= 12))) delete out[k]; else out[k] = out[k].d ? { d: out[k].d } : {}; } });   // 🎭 一天一次
   if (out.shop != null) { if (!isObj(out.shop)) delete out.shop; else { const s0 = out.shop, o2 = { d: typeof s0.d === 'string' && s0.d.length <= 12 ? s0.d : '', n: Number.isInteger(s0.n) && s0.n >= 0 && s0.n <= 99 ? s0.n : 0, stock: {}, log: [] }; if (isObj(s0.stock)) ['bakery', 'tutor', 'salon'].forEach(k => { const n = s0.stock[k]; if (Number.isInteger(n) && n > 0 && n < 1000) o2.stock[k] = n; }); if (Array.isArray(s0.log)) o2.log = s0.log.filter(e => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string' && Number.isInteger(e[2])).slice(-60).map(e => [e[0].slice(0, 12), e[1].slice(0, 24), e[2]]); out.shop = o2; } }   // 🏪 開店
   if (out.bmat != null) { if (!isObj(out.bmat)) delete out.bmat; else { const b = out.bmat, o2 = { paint: {}, pn: {} }; ['bw', 'bg', 'wood', 'tile'].forEach(k => { o2[k] = Number.isInteger(b[k]) && b[k] >= 0 && b[k] < 1e5 ? b[k] : 0; }); if (isObj(b.paint)) Object.keys(b.paint).slice(0, 60).forEach(k => { if (HEX_RE.test(k) && Number.isInteger(b.paint[k]) && b.paint[k] > 0 && b.paint[k] < 1e4) o2.paint[k] = b.paint[k]; }); if (isObj(b.pn)) Object.keys(b.pn).slice(0, 30).forEach(k => { if (HEX_RE.test(k) && typeof b.pn[k] === 'string') o2.pn[k] = b.pn[k].slice(0, 8); }); out.bmat = o2; } }   // 🧱 建材
@@ -50620,6 +50622,7 @@ function openMyShop(id) {
     const fb = el('button', 'big alt', '🏦 店資金（放錢、領錢）'); fb.onclick = () => openBakeFund(id); row.appendChild(fb); if (picOn()) { const ez = el('button', 'big alt', '🧁 簡單版（照點單拿麵包）'); ez.onclick = () => { if (!shopLeft()) { toast('今天已經開 3 場了，明天再來！'); return; } const st2 = shopState(); st2.stock.bakery = Math.max(1, st2.stock.bakery || 0); $('#modal').hidden = true; openBakeShift(id); }; row.appendChild(ez); } }
   else { const buy = el('button', 'big alt', `📦 進貨：${D.pack}（${D.packCost} 元）`); buy.onclick = () => shopRestock(id); row.appendChild(buy); }
   if (S.use === 'bakery') { const pr = el('button', 'big alt', '💲 訂價錢'); pr.onclick = () => openBakePrice(id); row.appendChild(pr); const lb = el('button', 'big alt', `🧪 研發新口味（${(S.rec || []).length} / ${Object.keys(BL_REC).length}）`); lb.onclick = () => openBakeLab(id); row.appendChild(lb); const ub = el('button', 'big alt', `🛠️ 升級設備（${Object.keys(S.up || {}).length} / ${BL_UPS.length}）`); ub.onclick = () => openBakeUp(id); row.appendChild(ub); }
+  if (S.use === 'tutor') { const tb = el('button', 'big alt', `🎓 我的學生（⭐ ${tutorTotal()}）`); tb.onclick = () => openTutorStudents(id); row.appendChild(tb); }
   if (S.use === 'salon') { const sb = el('button', 'big alt', `📸 美容作品集（${salonBook().length}）`); sb.onclick = () => openSalonBook(id); row.appendChild(sb);
     if (G.pet && G.pet.stage !== 'egg') { const pb = el('button', 'big alt', `🐾 幫${petName()}做造型（不用錢）`); pb.onclick = () => { $('#modal').hidden = true; openSalonShift(id, { pet: true }); }; row.appendChild(pb); } }
   const lg = el('button', 'big alt', BL_RELAX ? '📸 開店回憶' : '📒 記帳本'); lg.onclick = () => openShopLedger(id); row.appendChild(lg);
@@ -50681,25 +50684,103 @@ function openBakeShift(id) {
   w.btns.innerHTML = ''; leaveButton(w); next();
   openBakeShift.test = () => ({ k, income });
 }
-/* 📚 小老師才藝教室：用期末複習的題目（妹妹看圖模式用國語 1 上） */
+/* 📚 小老師才藝教室 2.0（家長 12/18：要像真的在教學生）
+   開課前選一種課：🎨 繪畫課（幫學生改畫）、🎵 音樂課（敲出旋律，學生跟著敲）、💃 跳舞課（跟著做動作）、✏️ 功課輔導（用提示教，不直接說答案）
+   ・學生有個性：愛睡覺（要叫醒）、害羞（要鼓勵才敢回答）、調皮（上課偷畫畫，要提醒）
+   ・每位學生都有「學會的星星」（G.tutorStu），全部加起來每 15 顆辦一次「🎉 成果發表會」（G.tutorShow） */
+const TUTOR_CLASS = [['paint', '🎨 繪畫課', '學生照著黑板畫畫，幫他把畫錯的地方改好'], ['music', '🎵 音樂課', '老師先敲一段旋律，學生跟著敲'], ['dance', '💃 跳舞課', '老師先跳一段動作，學生跟著跳'], ['hw', '✏️ 功課輔導', '學生問功課，用「提示」教他自己想出來']];
+const TUTOR_COLORS = ['#e8505b', '#ffd23f', '#4a90d9', '#5fae7c'];
+const TUTOR_MOVES = [['⬅️', '往左'], ['⬆️', '舉手'], ['⬇️', '蹲下'], ['➡️', '往右']];
 function tutorPool() {
   const subs = picOn() ? [RV_ZH1] : [RV_MATH4, RV_ZH4, RV_SCI4, RV_SOC4]; let all = [];
   subs.forEach(S => S.units.forEach(U => { try { all = all.concat(rvUnitQs(S, U).filter(q => q && q.q && Array.isArray(q.o) && q.o.length >= 2)); } catch (e) {} }));
   return rvShuffle(all).slice(0, 5);
 }
+function tutorStu() { if (!G.tutorStu || typeof G.tutorStu !== 'object') G.tutorStu = {}; return G.tutorStu; }
+function tutorTotal() { return Object.values(tutorStu()).reduce((a, b) => a + (Number(b) || 0), 0); }
 function openTutorShift(id) {
-  const w = openGameWindow('📚 小老師才藝教室上課囉！', '學生舉手問問題，選正確的答案教他！'); const qs = tutorPool(), studs = NEIGHBORS.filter(Boolean).sort(() => Math.random() - .5).slice(0, 3);
-  let k = 0, right = 0; const box = el('div', ''); box.style.cssText = 'max-width:440px;margin:0 auto'; w.stage.appendChild(box);
-  const desk = el('div', ''); desk.style.cssText = 'display:flex;justify-content:center;gap:10px;margin-bottom:4px'; studs.forEach(n => desk.appendChild(shopFace(n, 46))); w.stage.insertBefore(desk, box);
-  const next = () => { box.innerHTML = ''; if (k >= qs.length || !qs.length) { const fee = studs.length * 100 + right * 40; shopEnd(w, id, fee, [`👩‍🏫 教了 ${qs.length} 題，學生學會 ${right} 題`, `學費 ${studs.length} 位 × 100 元 ＋ 教會一題 40 元`]); return; }
-    const q = qs[k++], n = studs[(k - 1) % studs.length], S = shopSayRow(n); box.appendChild(S.r); S.say(['老師！這題我不會～', '老師，這題要選哪一個？', '老師老師！教我這題！'][k % 3]); w.status.textContent = `第 ${k} / ${qs.length} 題　學會 ${right} 題`;
-    box.appendChild(el('div', 'help-l-t', q.q)); if (q.chart) try { box.appendChild(rvChart(q.chart)); } catch (e) {} if (picOn()) try { speakPlain(q.say || q.q); } catch (e) {}
-    const ans = q.o[0], r = el('div', ''); r.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:6px'; box.appendChild(r);
+  const w = openGameWindow('📚 小老師才藝教室上課囉！', '今天要上什麼課呢？'); const box = el('div', ''); box.style.cssText = 'max-width:440px;margin:0 auto'; w.stage.appendChild(box);
+  w.btns.innerHTML = ''; leaveButton(w);
+  TUTOR_CLASS.forEach(([k, nm, desc]) => { const b = el('button', 'big alt', `${nm}\n`); b.style.cssText = 'white-space:pre-line;text-align:left;margin:4px 0;width:100%'; b.append(el('small', '', desc)); b.onclick = () => { Sound.play('click'); tutorClass(w, box, id, k); }; box.appendChild(b); });
+  openTutorShift.test = { w, box, pick: k => tutorClass(w, box, id, k) };
+}
+function tutorClass(w, box, id, kind) {
+  box.innerHTML = ''; const studs = NEIGHBORS.filter(Boolean).sort(() => Math.random() - .5).slice(0, 3), P = tutorStu(), earned = {}, T = { k: 0, stars: 0, kind, studs, events: [] };
+  const personas = rvShuffle(['sleepy', 'shy', 'naughty', '', '']).slice(0, 3), per = new Map(studs.map((n, i) => [n, personas[i]])), brave = new Set();   // 個性放在這一堂課自己的表，不改到鄰居資料
+  const desk = el('div', ''); desk.style.cssText = 'display:flex;justify-content:center;gap:14px;margin-bottom:6px'; box.appendChild(desk);
+  const cards = studs.map(n => { const c = el('div', ''); c.style.cssText = 'text-align:center;position:relative;cursor:pointer;font-size:12px;font-weight:800;color:#6a5a4a'; const f = shopFace(n, 50); const tag = el('div', '', ''); tag.style.cssText = 'position:absolute;top:-6px;right:-6px;font-size:20px'; const st = el('div', '', `⭐ ${P[n.id] || 0}`); c.append(f, tag, el('div', '', n.short || n.name), st); desk.appendChild(c); return { c, tag, st, n }; });
+  const bubble = el('div', ''); bubble.style.cssText = 'background:#fff;border-radius:14px;padding:8px 12px;font-weight:800;color:#4a3b2a;margin:4px auto;max-width:420px;min-height:1.4em'; box.appendChild(bubble);
+  const say = (n, tx) => { bubble.textContent = n ? `${n.short || n.name}：${tx}` : tx; if (picOn()) try { picSay(tx); } catch (e) {} };
+  const area = el('div', ''); box.appendChild(area);
+  const star = (n, k) => { P[n.id] = Math.min(999, (P[n.id] || 0) + k); earned[n.id] = (earned[n.id] || 0) + k; T.stars += k; const cd = cards.find(c => c.n === n); if (cd) { cd.st.textContent = `⭐ ${P[n.id]}`; cd.c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 500 }); } saveGame(); };
+  const nm = TUTOR_CLASS.find(c => c[0] === kind)[1];
+  const finish = () => { area.innerHTML = ''; const before = Math.floor((tutorTotal() - T.stars) / 15), after = Math.floor(tutorTotal() / 15);
+    const lines = [`${nm}：教了 ${studs.length} 位學生`, `⭐ 學生一共學會 ${T.stars} 顆星星（每顆 +20 元）`].concat(studs.map(n => `${n.short || n.name}：⭐ +${earned[n.id] || 0}（全部 ${P[n.id] || 0} 顆）`));
+    if (id && lotState(id)) shopEnd(w, id, studs.length * 100 + T.stars * 20, lines); else w.status.textContent = `🔔 下課囉！${lines[1]}`;
+    if (after > before) { G.tutorShow = Math.min(999, (G.tutorShow || 0) + 1); saveGame(); setTimeout(() => { try { tutorShowScene(studs); } catch (e) {} }, 900); } };
+  /* 學生的個性：開課前叫醒愛睡覺的；上課中調皮的要提醒；害羞的要先鼓勵 */
+  const sleepy = cards.find(c => per.get(c.n) === 'sleepy'), naughty = cards.find(c => per.get(c.n) === 'naughty');
+  const round = () => { area.innerHTML = ''; if (T.k >= studs.length) { finish(); return; } const n = studs[T.k], cd = cards[T.k]; w.status.textContent = `${nm}　第 ${T.k + 1} / ${studs.length} 位學生`;
+    cards.forEach(c => { c.c.style.opacity = c === cd ? '1' : '.55'; });
+    if (naughty && T.k === 1 && !naughty.done) { naughty.tag.textContent = '✏️'; say(naughty.n, '（偷偷在課本上畫畫……）'); w.status.textContent = '有學生在偷畫畫！點他提醒一下'; T.events.push('naughty'); naughty.c.onclick = () => { naughty.c.onclick = null; naughty.done = 1; naughty.tag.textContent = ''; Sound.play('pop'); say(naughty.n, '好～我認真上課！'); setTimeout(round, 700); }; return; }
+    if (per.get(n) === 'shy' && !brave.has(n)) { say(n, '（小小聲）老師……我、我不敢……'); T.events.push('shy'); const eb = el('button', 'big alt', '💪 鼓勵他：「沒關係，慢慢來，你可以的！」'); eb.onclick = () => { brave.add(n); Sound.play('petHappy'); say(n, '嗯！我試試看！'); setTimeout(round, 700); }; area.appendChild(eb); return; }
+    ({ paint: paintRound, music: seqRound, dance: seqRound, hw: hwRound })[kind](n, () => { T.k++; setTimeout(round, 900); }); };
+  const paintRound = (n, done) => {   // 🎨 黑板上的範例 3×3，學生畫錯 2 格：選顏色、點格子改好
+    const goal = Array.from({ length: 9 }, () => TUTOR_COLORS[Math.floor(Math.random() * 3)]), mine = goal.slice(); rvShuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 2).forEach(i => { mine[i] = TUTOR_COLORS.find(c => c !== goal[i]); });
+    let pen = TUTOR_COLORS[0], fin = false; say(n, '老師，我照著畫了，可是好像有地方不一樣……');
+    const row = el('div', ''); row.style.cssText = 'display:flex;gap:14px;justify-content:center;align-items:center;margin:6px 0'; area.appendChild(row);
+    const grid = (arr, click) => { const gd = el('div', ''); gd.style.cssText = 'display:grid;grid-template-columns:repeat(3,38px);gap:3px;padding:6px;border-radius:10px;background:' + (click ? '#fff' : '#3f6b4f'); arr.forEach((c, i) => { const cell = el('div', ''); cell.style.cssText = `width:38px;height:38px;border-radius:6px;background:${c};cursor:${click ? 'pointer' : 'default'}`; if (click) cell.onclick = () => { if (fin) return; mine[i] = pen; cell.style.background = pen; Sound.play('pop'); check(); }; gd.appendChild(cell); }); return gd; };
+    const l1 = el('div', ''); l1.append(el('div', '', '🖍️ 黑板的範例'), grid(goal)); const l2 = el('div', ''); l2.append(el('div', '', `📄 ${n.short || n.name}的畫`), grid(mine, 1)); row.append(l1, l2);
+    const pal = el('div', ''); pal.style.cssText = 'display:flex;gap:8px;justify-content:center;margin:4px 0'; TUTOR_COLORS.forEach(c => { const b = el('button', 'salon-chip' + (c === pen ? ' on' : ''), ''); b.style.cssText += `;width:40px;height:40px;background:${c}`; b.onclick = () => { pen = c; [...pal.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); }; pal.appendChild(b); }); area.append(note('選一個顏色，再點學生畫錯的格子'), pal);
+    const check = () => { if (!fin && mine.every((c, i) => c === goal[i])) { fin = true; Sound.play('fanfare'); say(n, '哇！一模一樣了！謝謝老師！'); star(n, 2); area.querySelectorAll('div').forEach(d => { d.onclick = null; }); done(); } };
+    paintRound.test = { goal, mine, fix: () => { goal.forEach((c, i) => { mine[i] = c; }); check(); } }; };
+  const seqRound = (n, done) => {   // 🎵／💃 老師先示範，自己照著按一次，學生就學會了
+    const music = kind === 'music', len = 3 + T.k, seq = Array.from({ length: len }, () => Math.floor(Math.random() * 4)); let pos = 0, demo = true;
+    say(n, music ? '老師，我想學一首新的歌！' : '老師，教我跳舞！');
+    area.appendChild(note(music ? '👂 先聽老師敲一次，再照著敲出一樣的旋律' : '👀 先看老師示範，再照著做一樣的動作'));
+    const pads = el('div', ''); pads.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:8px auto'; area.appendChild(pads);
+    const btns = [0, 1, 2, 3].map(i => { const b = el('button', 'big', music ? '🔔' : TUTOR_MOVES[i][0]); b.style.cssText = `font-size:28px;padding:14px 0;background:${music ? TUTOR_COLORS[i] : '#fff3dc'};transition:transform .15s`; b.onclick = () => press(i); pads.appendChild(b); return b; });
+    const flash = i => { const b = btns[i]; b.style.transform = 'scale(1.18)'; b.style.filter = 'brightness(1.3)'; Sound.play('note', i); setTimeout(() => { b.style.transform = ''; b.style.filter = ''; }, 300); };
+    const play = (then) => { demo = true; let j = 0; const tick = () => { if (!box.isConnected) return; if (j >= seq.length) { demo = false; then && then(); return; } flash(seq[j++]); setTimeout(tick, 650); }; setTimeout(tick, 500); };
+    const again = el('button', 'mini', music ? '🔁 再聽一次' : '🔁 再看一次'); again.onclick = () => { if (!demo) { pos = 0; play(); } }; area.appendChild(again);
+    const press = i => { if (demo) return; flash(i); if (i !== seq[pos]) { Sound.play('miss'); pos = 0; say(n, '咦？好像不太一樣，老師再示範一次好不好？'); play(); return; } pos++;
+      if (pos >= seq.length) { demo = true; say(n, music ? '我也來敲敲看！' : '我也來跳跳看！'); setTimeout(() => play(() => { Sound.play('fanfare'); say(n, music ? '我學會了！好好聽！' : '我學會了！好好玩！'); star(n, 2); done(); }), 400); } };
+    play(); seqRound.test = { seq, press, get demo() { return demo; } }; };
+  const hwRound = (n, done) => {   // ✏️ 先自己選出正確答案，再決定怎麼教：給提示（學生自己想出來）或直接說
+    const qs = T.qs || (T.qs = tutorPool()), q = qs[T.k % Math.max(1, qs.length)]; if (!q) { say(n, '老師，今天沒有問題了！'); star(n, 1); done(); return; }
+    const ans = q.o[0]; say(n, ['老師！這題我不會～', '老師，這題要選哪一個？', '老師老師！教我這題！'][T.k % 3]);
+    area.appendChild(el('div', 'help-l-t', q.q)); if (q.chart) try { area.appendChild(rvChart(q.chart)); } catch (e) {} if (picOn()) try { speakPlain(q.say || q.q); } catch (e) {}
+    area.appendChild(note('👩‍🏫 老師先想一想：正確答案是哪一個？'));
+    const r = el('div', ''); r.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:6px'; area.appendChild(r);
+    const teach = () => { const t2 = el('div', ''); t2.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:8px'; area.appendChild(note('要怎麼教他呢？')); area.appendChild(t2);
+      const hint = el('button', 'big', '💡 給提示，讓他自己想'), tell = el('button', 'big alt', '📢 直接告訴他答案');
+      hint.onclick = () => { t2.remove(); const wrong = rvShuffle(q.o.filter(o => o !== ans))[0]; say(n, `嗯……是「${wrong}」還是「${ans}」……`); setTimeout(() => { say(n, `我知道了！是「${ans}」！我自己想出來的！`); Sound.play('fanfare'); star(n, 2); done(); }, 1300); };
+      tell.onclick = () => { t2.remove(); say(n, `喔～是「${ans}」，我記住了！`); Sound.play('coin'); star(n, 1); done(); };
+      t2.append(hint, tell); };
     rvShuffle(q.o).forEach(o => { const b = el('button', 'rv-o', o); b.onclick = () => { [...r.children].forEach(x => { x.disabled = true; if (x.textContent === ans) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
-      if (o === ans) { right++; Sound.play('coin'); S.say(['原來是這樣！謝謝老師！', '哇！我懂了！老師好厲害！', '我學會了！🙌'][k % 3]); } else { Sound.play('bad'); S.say(`嗯……老師，答案是「${ans}」耶！我們一起學到了～`); }
-      if (q.why) box.appendChild(el('div', 'note', `💡 ${q.why}`)); const nx = el('button', 'big', k >= qs.length ? '下課！' : '下一題 →'); nx.onclick = next; box.appendChild(nx); }; r.appendChild(b); }); };
-  w.btns.innerHTML = ''; leaveButton(w); next();
-  openTutorShift.test = () => ({ k, right, n: qs.length });
+      if (o !== ans) { Sound.play('bad'); area.appendChild(note(`老師也是會想錯的～正確答案是「${ans}」${q.why ? `：${q.why}` : ''}`)); } else Sound.play('coin'); teach(); }; r.appendChild(b); });
+    hwRound.test = { ans }; };
+  if (sleepy) { sleepy.tag.textContent = '💤'; say(sleepy.n, 'Zzz……呼嚕……'); w.status.textContent = '有學生睡著了！點他叫醒他'; T.events.push('sleepy'); sleepy.c.onclick = () => { sleepy.c.onclick = null; sleepy.tag.textContent = ''; Sound.play('pop'); say(sleepy.n, '啊！老師早！我醒了！'); setTimeout(round, 800); }; }
+  else round();
+  tutorClass.test = { T, cards, per, paint: () => paintRound.test, seq: () => seqRound.test, hw: () => hwRound.test };
+}
+function tutorShowScene(studs) {   // 🎉 成果發表會
+  const L = (studs && studs.length ? studs : NEIGHBORS.filter(Boolean).slice(0, 3)).slice(0, 3);
+  const stage = (g, W, H, t) => { g.fillStyle = '#3a2d4a'; g.fillRect(0, 0, W, H); g.fillStyle = '#c0392b'; g.fillRect(0, 0, 40, H); g.fillRect(W - 40, 0, 40, H); g.fillRect(0, 0, W, 22); g.fillStyle = '#8a5a33'; g.fillRect(0, H - 50, W, 50);
+    g.fillStyle = 'rgba(255,240,180,.18)'; g.beginPath(); g.moveTo(W / 2 - 20, 0); g.lineTo(W / 2 + 20, 0); g.lineTo(W / 2 + 140, H - 50); g.lineTo(W / 2 - 140, H - 50); g.closePath(); g.fill(); };
+  vevScene([
+    { text: `🎉 小老師才藝教室的成果發表會！學生們要上台表演學會的才藝囉！`, draw: (g, W, H, t) => { stage(g, W, H, t); L.forEach((n, i) => { try { vevNb(g, n, 110 + i * 70, H - 46 - Math.abs(Math.sin(t * 4 + i)) * 8, 1.6, { happy: true }); } catch (e) {} }); ['🎵', '🎨', '💃'].forEach((e, i) => blEmo(g, e, 110 + i * 70, 60 + Math.sin(t * 3 + i) * 6, 24)); } },
+    { text: `台下的爸爸媽媽一直拍手！學生們一起說：「謝謝${charName()}老師！」`, draw: (g, W, H, t) => { stage(g, W, H, t); L.forEach((n, i) => { try { vevNb(g, n, 110 + i * 70, H - 46, 1.6, { happy: true }); } catch (e) {} }); for (let i = 0; i < 6; i++) blEmo(g, '👏', 60 + i * 48, H - 14 + Math.sin(t * 10 + i) * 3, 18); blConfetti(g, W, H, t); } }
+  ], () => {});
+}
+function openTutorStudents(id) {   // 🎓 我的學生
+  closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  const P = tutorStu(), tot = tutorTotal(); card.append(el('h2', '', '🎓 我的學生'), note(`學生一共學會 ⭐ ${tot} 顆星星，已經辦了 ${G.tutorShow || 0} 次成果發表會。再 ${15 - tot % 15} 顆星星就可以辦下一次！`));
+  const list = NEIGHBORS.filter(Boolean).filter(n => P[n.id]).sort((a, b) => P[b.id] - P[a.id]);
+  if (!list.length) card.appendChild(note('還沒有學生喔～開課教教他們吧！'));
+  list.forEach(n => { const r = el('div', ''); r.style.cssText = 'display:flex;align-items:center;gap:10px;margin:4px 0;background:#fff;border-radius:12px;padding:6px 10px'; r.append(shopFace(n, 40), el('b', '', n.short || n.name), el('span', '', `⭐ ${P[n.id]}`)); card.appendChild(r); });
+  if (G.tutorShow) { const sb = el('button', 'big alt', '🎉 再看一次成果發表會'); sb.onclick = () => { $('#modal').hidden = true; tutorShowScene(list); }; card.appendChild(sb); }
+  const ok = el('button', 'big', '好'); ok.onclick = () => openMyShop(id); card.appendChild(ok); $('#modal').hidden = false;
 }
 /* ✂️ 寵物美容院 2.0（家長 12/18：玩法要更有趣）
    拖著工具在寵物身上滑：🧽 搓泡泡 → 🚿 沖水 → 💨 吹乾（毛會蓬起來）→ ✂️ 做造型 → 📸 拍照收進作品集
