@@ -1,6 +1,8 @@
 <!doctype html><html lang="zh-Hant" translate="no" class="notranslate"><head><meta charset=utf8><meta name="google" content="notranslate"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>我的小屋 🏡</title>
 <script>
+  /* ☁️ 公用電腦模式（家長 12/18：學校電腦是公用的）：上次沒按「掰掰」就關掉 → 這次一打開先把這台電腦上的遊戲資料清掉，下一個人看不到她的進度 */
+  try { if (localStorage.getItem('myHouse_cloudPub') === '1' && !sessionStorage.getItem('myHouse_cloudSess')) { Object.keys(localStorage).filter(function (k) { return /^myHouse/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); ['myHouse_photos', 'myHouse_fs', 'myHouse_vid'].forEach(function (n) { try { indexedDB.deleteDatabase(n); } catch (e) {} }); } } catch (e) {}
   /* 家長 12/06：手機連點會放大畫面。iOS Safari 不理 user-scalable=no，所以再擋：兩指縮放（gesture*）、點兩下（dblclick）。不影響一般點擊。 */
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
   document.addEventListener('dblclick', function (e) { if (!(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) e.preventDefault(); }, { passive: false });
@@ -8974,6 +8976,7 @@ function saveGame() {
   }
   lastSaveTxt = txt;   // 真的存進去以後才記（其他 AI 檢查 12/17）
   showSaveWarn(null);
+  try { if (typeof cloudMarkDirty === 'function') cloudMarkDirty(); } catch (e) {}   // ☁️ 有新進度：等一下上傳
   return true;
 }
 function showSaveWarn(kind) {
@@ -23214,6 +23217,132 @@ function saveToFile() {   // 💾 存成檔案：電腦到「下載」資料夾�
   const txt = freshBackup(); if (txt == null) { toast(BACKUP_LOCKED_MSG); return false; }
   try { downloadText(txt, `我的小屋備份-${safeFileName(curSlotName())}-${today()}.txt`); markBackedUp(); toast('💾 存好了！電腦在「下載」資料夾，iPad 在「檔案」App 的「下載項目」'); return true; } catch (e) { toast('存不了，請用「📋 複製備份」'); return false; }
 }
+/* ===== ☁️ 線上存檔（家長 12/18：姊姊在學校電腦、家裡平板都能接著玩）=====
+   ・伺服器：Cloudflare Worker（程式在 cloud/worker.js），網址存在 myHouse_cloudUrl（家長在「💾 備份」貼上）
+   ・每一格存檔各自有一組 12 位數「存檔碼」（myHouse_cloud_<格>：{ code, ver: 上次同步的版本, dirty: 有沒有還沒上傳 }）
+   ・存檔以後約 2 分鐘自動上傳；切到背景也會上傳。打開時雲端比較新 → 自動接上；兩台都有新進度 → 問要用哪一台（另一份都留著可以還原）
+   ・公用電腦：存檔碼每次都要打、玩完按「👋 掰掰」上傳＋清乾淨；忘了按，下次打開也會先清掉（最上面的 <script>） */
+const CLOUD_DEFAULT_URL = '';
+const CLOUD_PUSH_MS = 120000;
+let cloudBusy = false, cloudLastPush = 0;
+function cloudUrl() { let u = ''; try { u = localStorage.getItem('myHouse_cloudUrl') || ''; } catch (e) {} return (u || CLOUD_DEFAULT_URL).trim().replace(/\/+$/, ''); }
+function cloudCfg() { try { const c = JSON.parse(localStorage.getItem('myHouse_cloud_' + curSlotId()) || 'null'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
+function cloudSetCfg(c) { try { if (c) localStorage.setItem('myHouse_cloud_' + curSlotId(), JSON.stringify(c)); else localStorage.removeItem('myHouse_cloud_' + curSlotId()); } catch (e) {} }
+function cloudPub() { try { return localStorage.getItem('myHouse_cloudPub') === '1'; } catch (e) { return false; } }
+function cloudOn() { return !!(cloudUrl() && /^\d{12}$/.test(cloudCfg().code || '')); }
+function cloudFmt(c) { return String(c || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1-'); }
+function cloudNewCode() { const a = new Uint32Array(3); crypto.getRandomValues(a); return [...a].map(x => String(x % 10000).padStart(4, '0')).join(''); }
+function cloudDev() { if (cloudPub()) return '學校電腦'; const u = navigator.userAgent || ''; return /iPad|iPhone|Android/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? '平板' : '電腦'; }
+function cloudWhen(t) { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+async function cloudApi(path, body) {   // 回傳 [狀態碼, 資料]；沒網路回 [0, null]
+  const u = cloudUrl(); if (!u) return [0, null];
+  const ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 20000);
+  try { const r = await fetch(u + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac && ac.signal } : { signal: ac && ac.signal });
+    let j = null; try { j = await r.json(); } catch (e) {} return [r.status, j]; } catch (e) { return [0, null]; } finally { clearTimeout(tm); }
+}
+function cloudMarkDirty() { if (!cloudOn() || RELOADING) return; const c = cloudCfg(); if (!c.dirty) { c.dirty = 1; cloudSetCfg(c); } }
+async function cloudPush(force) {   // ⬆️ 上傳這台的進度
+  if (!cloudOn() || cloudBusy || RELOADING || SAVE_LOCKED != null) return false; const c = cloudCfg(); if (!c.dirty && !force) return true;
+  let data = null; try { data = localStorage.getItem(SAVE_KEY); } catch (e) {} if (!data) return false;
+  cloudBusy = true; try {
+    const [st, j] = await cloudApi('/save', { code: c.code, data, base: c.ver || 0, dev: cloudDev(), force: force === 'force' ? 1 : 0 });
+    if (st === 200 && j && j.meta) { const c2 = cloudCfg(); if (c2.code === c.code) { c2.ver = j.meta.ver; c2.at = j.meta.at; c2.st = Date.now(); if (localStorage.getItem(SAVE_KEY) === data) delete c2.dirty; cloudSetCfg(c2); } cloudLastPush = Date.now(); return true; }
+    if (st === 409 && j && j.meta) { cloudConflict(j.meta); return false; }
+    return false;
+  } finally { cloudBusy = false; }
+}
+function cloudApply(txt, meta, why, keepDirty) {   // ⬇️ 換成雲端那一份：這台原本的先留一份在「存檔紀錄」，再重新載入
+  let ok = null; try { ok = normalizeSave(JSON.parse(txt)); } catch (e) {} if (!ok) { toast('☁️ 雲端那一份讀不出來，先不換'); return false; }
+  try { const cur = localStorage.getItem(SAVE_KEY); if (cur && cur !== txt) addSnap('auto', cur); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, txt); } catch (e) { toast('☁️ 這台的空間不夠，換不過來'); return false; }
+  const c = cloudCfg(); c.ver = meta.ver; c.at = meta.at; c.st = Date.now(); if (keepDirty) c.dirty = 1; else delete c.dirty; cloudSetCfg(c);
+  try { sessionStorage.setItem('myHouse_cloudMsg', why || `☁️ 接上${meta.dev || '另一台'}的進度了！（${cloudWhen(meta.at)}）`); } catch (e) {}
+  RELOADING = true; try { toast('☁️ 換成最新的進度……'); } catch (e) {} setTimeout(() => reloadNow(), 900); return true;   // 等一下下再重新載入：剛寫進去的存檔才確定存好
+}
+async function cloudPull(meta) { const [st, j] = await cloudApi('/load?code=' + cloudCfg().code); if (st === 200 && j && j.data) return cloudApply(j.data, j.meta || meta); toast('☁️ 現在連不上雲端，等一下再試'); return false; }
+function cloudConflict(meta) {   // 兩台都有新的進度：問一下
+  if (document.getElementById('cloudConflict')) return; const c = cloudCfg();
+  const wrap = el('div', 'modal'); wrap.id = 'cloudConflict'; wrap.style.zIndex = 9000; const card = el('div', 'modal-card'); wrap.appendChild(card);
+  card.append(el('h2', '', '☁️ 兩台都有新的進度'), note(`${meta.dev || '另一台'}在 ${cloudWhen(meta.at)} 存了比較新的進度，這台也有還沒上傳的進度。要用哪一個？通常選時間比較新的那一個。（沒選到的那一份也會留著，家長可以在「💾 備份 → ☁️ 線上存檔」還原）`));
+  const a = el('button', 'big', `⬇️ 用${meta.dev || '另一台'}的（${cloudWhen(meta.at)}）`), b = el('button', 'big alt', `⬆️ 用這台的（${cloudWhen(G.savedAt)}）`);
+  a.onclick = () => { wrap.remove(); cloudPull(meta); }; b.onclick = async () => { wrap.remove(); const c2 = cloudCfg(); c2.dirty = 1; cloudSetCfg(c2); if (await cloudPush('force')) toast('☁️ 用這台的進度了！'); };
+  card.append(a, b); document.body.appendChild(wrap); cloudConflict.test = { a, b };
+}
+async function cloudBoot() {   // 打開遊戲時：雲端比較新就接上
+  try { const m = sessionStorage.getItem('myHouse_cloudMsg'); if (m) { sessionStorage.removeItem('myHouse_cloudMsg'); setTimeout(() => toast(m), 1200); } } catch (e) {}
+  cloudPubUI(); if (!cloudOn()) return; const c = cloudCfg();
+  const [st, j] = await cloudApi('/meta?code=' + c.code); if (st !== 200 || !j) return;
+  if (!j.meta) { cloudMarkDirty(); cloudPush(); return; }   // 雲端還沒有：把這台的放上去
+  if (j.meta.ver > (c.ver || 0)) { const played = c.dirty && c.ver && (G.savedAt || 0) - (c.st || 0) > 90000; if (played) cloudConflict(j.meta); else cloudPull(j.meta); }   // 這台上次同步以後只動了一下下（自動存檔）：直接接上另一台的，不用問
+  else if (c.dirty) cloudPush();
+}
+setInterval(() => { try { if (cloudOn() && cloudCfg().dirty && Date.now() - cloudLastPush > CLOUD_PUSH_MS - 5000) cloudPush(); } catch (e) {} }, 30000);
+document.addEventListener('visibilitychange', () => { try { if (!cloudOn()) return; if (document.visibilityState === 'hidden') { if (cloudCfg().dirty) cloudPush(); } else cloudBoot(); } catch (e) {} });   // 切回來：另一台可能玩過了
+setTimeout(() => { try { if (!navigator.webdriver || window.CLOUD_TEST) cloudBoot(); } catch (e) {} }, 1500);
+function cloudBye() {   // 👋 公用電腦玩完：先上傳，再把這台電腦上的東西都清掉
+  const go = async () => { try { saveGame(); } catch (e) {} const c = cloudCfg(); c.dirty = 1; cloudSetCfg(c); const ok = await cloudPush();
+    if (!ok && !confirm('☁️ 進度沒有傳上去（可能網路斷了）。還是要清掉這台電腦上的進度嗎？\n按「取消」可以再試一次。')) return;
+    RELOADING = true; try { Object.keys(localStorage).filter(k => /^myHouse/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); } catch (e) {}
+    ['myHouse_photos', 'myHouse_fs', 'myHouse_vid'].forEach(n => { try { indexedDB.deleteDatabase(n); } catch (e) {} });
+    const sc = el('div', ''); sc.id = 'cloudByeScreen'; sc.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff8ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:22px;font-weight:800;color:#4a3b2a;text-align:center;padding:20px';
+    sc.append(el('div', '', '👋'), el('div', '', ok ? '進度存到雲端了！回家用平板就能接著玩～' : '這台電腦上的進度清掉了。'), el('div', '', '現在可以關掉這個視窗了')); sc.firstChild.style.fontSize = '64px'; document.body.appendChild(sc); };
+  go();
+}
+function cloudPubUI() {   // 公用電腦：右下角一直有「👋 掰掰」
+  const old = document.getElementById('cloudByeBtn'); if (!cloudPub() || !cloudOn()) { if (old) old.remove(); return; } if (old) return;
+  const b = el('button', 'big', '👋 掰掰（存到雲端）'); b.id = 'cloudByeBtn'; b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:8000;width:auto;padding:8px 14px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.2)'; b.onclick = () => { Sound.play('click'); cloudBye(); }; document.body.appendChild(b);
+}
+function openCloudCode(fromStart) {   // 🔑 輸入存檔碼（新的電腦／學校電腦）
+  closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  card.append(el('h2', '', '☁️ 用存檔碼接著玩'), note('輸入爸爸媽媽給你的 12 個數字（不用打 - ）。'));
+  const inp = document.createElement('input'); inp.className = 'ph-in'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.maxLength = 16; inp.placeholder = '1234-5678-9012'; inp.style.cssText = 'font-size:26px;letter-spacing:2px;text-align:center;width:100%;max-width:320px;display:block;margin:8px auto';
+  inp.addEventListener('keydown', e => e.stopPropagation()); inp.addEventListener('keyup', e => e.stopPropagation()); inp.addEventListener('keypress', e => e.stopPropagation()); card.appendChild(inp);
+  const lb = el('label', ''); lb.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:center;font-weight:800;margin:6px 0'; const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = !!fromStart; lb.append(ck, el('span', '', '🏫 這是學校／公用電腦（玩完不會留在這台電腦）')); card.appendChild(lb);
+  const msg = note(''); card.appendChild(msg);
+  const go = el('button', 'big', '☁️ 拿我的進度'); go.onclick = async () => { const code = inp.value.replace(/\D/g, ''); if (code.length !== 12) { msg.textContent = '要 12 個數字喔～'; Sound.play('miss'); return; }
+    go.disabled = true; msg.textContent = '☁️ 連線中……'; const [st, j] = await cloudApi('/load?code=' + code); go.disabled = false;
+    if (st === 0) { msg.textContent = '連不上雲端。請確認有網路，或請爸爸媽媽檢查設定。'; return; }
+    if (st !== 200 || !j || !j.data) { msg.textContent = '找不到這個存檔碼，再檢查一次數字喔～'; Sound.play('miss'); return; }
+    try { if (ck.checked) { localStorage.setItem('myHouse_cloudPub', '1'); sessionStorage.setItem('myHouse_cloudSess', '1'); } else localStorage.removeItem('myHouse_cloudPub'); } catch (e) {}
+    cloudSetCfg({ code, ver: 0 }); cloudApply(j.data, j.meta); };
+  card.appendChild(go); $('#modal').hidden = false; setTimeout(() => { try { inp.focus(); } catch (e) {} }, 100); openCloudCode.test = { inp, ck, go, msg };
+}
+function cloudStartBtn() {   // 新的電腦（還沒開始玩）：左下角「☁️ 我有存檔碼」
+  const old = document.getElementById('cloudStartBtn'); const show = cloudUrl() && !cloudOn() && G && G.guide !== 'done';
+  if (!show) { if (old) old.remove(); return; } if (old) return;
+  const b = el('button', 'big alt', '☁️ 我有存檔碼'); b.id = 'cloudStartBtn'; b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:100001;width:auto;padding:8px 14px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.2)'; b.onclick = () => { try { const it = document.getElementById('intro'); if (it) it.remove(); } catch (e) {} openCloudCode(true); }; document.body.appendChild(b);
+}
+setInterval(() => { try { cloudStartBtn(); } catch (e) {} }, 1000);
+function cloudSection(body) {   // 💾 備份裡的「☁️ 線上存檔」（家長用）
+  body.appendChild(h3('☁️ 線上存檔（學校電腦、家裡平板都能接著玩）'));
+  const box = el('div', ''); box.id = 'cloudBox'; body.appendChild(box);
+  const draw = () => { box.innerHTML = ''; const u = cloudUrl(), c = cloudCfg();
+    const ur = el('div', 'invite-row'), ui = document.createElement('input'); ui.className = 'ph-in'; ui.placeholder = '線上存檔的網址（照教學架好以後貼上）'; ui.value = u; ui.addEventListener('keydown', e => e.stopPropagation());
+    const us = el('button', 'mini', '儲存網址'); us.onclick = async () => { const v = ui.value.trim().replace(/\/+$/, ''); if (v && !/^https:\/\/[\w.-]+(\/[\w./-]*)?$/.test(v)) { toast('網址要是 https:// 開頭喔'); return; } try { if (v) localStorage.setItem('myHouse_cloudUrl', v); else localStorage.removeItem('myHouse_cloudUrl'); } catch (e) {} if (v) { const [st, j] = await cloudApi('/'); toast(st === 200 && j && j.app === 'myhouse-cloud' ? '☁️ 連上了！' : '⚠️ 連不上這個網址，再檢查一次'); } draw(); };
+    ur.append(ui, us); box.appendChild(ur); if (!u) { box.appendChild(note('還沒設定。照「cloud/設定教學」把線上存檔架好，再把網址貼在上面。')); return; }
+    if (!cloudOn()) {
+      box.appendChild(note('這一格存檔還沒有存檔碼。'));
+      const nb = el('button', 'big', '🆕 產生存檔碼（用這台的進度）'); nb.onclick = async () => { const code = cloudNewCode(); cloudSetCfg({ code, ver: 0, dirty: 1 }); const ok = await cloudPush(); if (ok) toast('☁️ 存檔碼做好了，進度也傳上去了！'); else toast('⚠️ 傳不上去，請檢查網址或網路'); draw(); };
+      const eb = el('button', 'big alt', '🔑 輸入已經有的存檔碼'); eb.onclick = () => openCloudCode(false); box.append(nb, eb); return; }
+    const big = el('div', '', `🔑 存檔碼：${cloudFmt(c.code)}`); big.style.cssText = 'font-size:22px;font-weight:800;letter-spacing:1px;text-align:center;margin:6px 0'; box.appendChild(big);
+    box.appendChild(note(`${c.dirty ? '有新的進度還沒上傳（大約 2 分鐘內會自動上傳）。' : '✅ 都同步好了。'}${c.at ? `上次同步：${cloudWhen(c.at)}。` : ''}${cloudPub() ? '🏫 這台是公用電腦模式。' : ''}請把存檔碼寫在聯絡簿或紙條上，在學校電腦按「☁️ 我有存檔碼」輸入。`));
+    const row = el('div', 'invite-row');
+    const up = el('button', 'mini', '⬆️ 現在上傳'); up.onclick = async () => { const c2 = cloudCfg(); c2.dirty = 1; cloudSetCfg(c2); toast(await cloudPush() ? '☁️ 上傳好了！' : '⚠️ 沒有上傳成功'); draw(); };
+    const dn = el('button', 'mini', '⬇️ 拿雲端最新的'); dn.onclick = async () => { const [st, j] = await cloudApi('/meta?code=' + cloudCfg().code); if (st === 200 && j && j.meta) { if (confirm(`要換成雲端 ${j.meta.dev || ''} ${cloudWhen(j.meta.at)} 的進度嗎？（這台現在的進度會留一份在存檔紀錄）`)) cloudPull(j.meta); } else toast('⚠️ 雲端沒有進度或連不上'); };
+    const hi = el('button', 'mini', '🕘 之前的紀錄'); hi.onclick = () => openCloudHist();
+    const nw = el('button', 'mini', '🔄 換一組新的存檔碼'); nw.onclick = async () => { if (!confirm('換新的存檔碼以後，舊的碼就不能用了（例如被同學看到的時候）。要換嗎？')) return; const old = cloudCfg().code, code = cloudNewCode(); cloudSetCfg({ code, ver: 0, dirty: 1 }); if (await cloudPush()) { await cloudApi('/drop', { code: old }); toast('☁️ 換好了！記得把新的碼告訴姊姊'); } else { cloudSetCfg({ code: old, ver: 0, dirty: 1 }); toast('⚠️ 換不過去，請檢查網路'); } draw(); };
+    const off = el('button', 'mini', '⏏️ 這台不要同步了'); off.onclick = () => { if (!confirm('這台以後不會上傳、也不會接上別台的進度（雲端上的不會刪掉）。確定嗎？')) return; cloudSetCfg(null); try { localStorage.removeItem('myHouse_cloudPub'); } catch (e) {} cloudPubUI(); draw(); };
+    row.append(up, dn, hi, nw, off); box.appendChild(row); };
+  draw(); cloudSection.test = { draw };
+}
+async function openCloudHist() {
+  const [st, j] = await cloudApi('/hist?code=' + cloudCfg().code); if (st !== 200 || !j) { toast('⚠️ 連不上雲端'); return; }
+  const card = $('#modalCard'); card.innerHTML = ''; const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  card.append(el('h2', '', '🕘 雲端上之前的紀錄'), note('最近 14 天每次上傳都留著。點一個就可以換回那時候的進度（這台現在的進度會先留一份在存檔紀錄）。'));
+  (j.list || []).forEach(m => { const b = el('button', 'big alt', `${cloudWhen(m.at)}　${m.dev || ''}（第 ${m.ver} 次）`); b.onclick = async () => { if (!confirm(`要換回 ${cloudWhen(m.at)} 的進度嗎？`)) return; const [s2, j2] = await cloudApi(`/hload?code=${cloudCfg().code}&ver=${m.ver}`); if (s2 === 200 && j2 && j2.data) { const meta = { ver: cloudCfg().ver || 0, at: m.at, dev: m.dev }; cloudApply(j2.data, meta, `☁️ 換回 ${cloudWhen(m.at)} 的進度了！`, true); } else toast('⚠️ 拿不到這一份'); }; card.appendChild(b); });
+  if (!(j.list || []).length) card.appendChild(note('還沒有紀錄。'));
+  $('#modal').hidden = false;
+}
 function tabBackup(body) {
   const code = makeBackup();
   if (SAVE_LOCKED != null) {
@@ -23228,6 +23357,7 @@ function tabBackup(body) {
       body.appendChild(fb);
     }
   }
+  try { cloudSection(body); } catch (e) {}
   /* 💾 家長 12/10：電腦清 Cookie 把紀錄清掉了，「手動存一份」跟著不見 → 最上面放「存到電腦／iPad 的資料夾」，這個才是清 Cookie 也不怕的 */
   body.appendChild(h3('💾 存到電腦／iPad 的資料夾（最安全）'));
   body.appendChild(note('存成一個檔案，放在電腦的「下載」資料夾（iPad 在「檔案」App 的「下載項目」）。清掉 Cookie、瀏覽紀錄也不會不見。紀錄不見的時候，到下面「📥 把備份放回來」選這個檔案就救得回來。'));
