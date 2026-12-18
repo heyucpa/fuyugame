@@ -22,6 +22,9 @@ const path = require('path');
     o.events = [Tp, Tm, Td, Th].some(T => T.events.length > 0);
     o.stars = tutorTotal() - s0 === 24 && Object.values(G.tutorStu).every(v => Number.isInteger(v));
     o.show = (G.tutorShow || 0) >= 1; document.querySelectorAll('#vevScene').forEach(x => x.remove()); closeGameWindow(); $('#modal').hidden = true;
+    // 妹妹看圖模式：旋律短一點、有 👆 提示
+    G.picMode = 1; { const w0 = openGameWindow('t', ''); const box = document.createElement('div'); w0.stage.appendChild(box); tutorClass(w0, box, null, 'music'); const TT = tutorClass.test; let g2 = 0; while (g2++ < 20 && !TT.seq()) { const tag = TT.cards.find(c => /💤|✏️/.test(c.tag.textContent)); if (tag) { o.tapHint = !tag.tap.hidden; tag.c.click(); await w(1000); continue; } const enc = [...box.querySelectorAll('button')].find(b => /鼓勵他/.test(b.textContent)); if (enc) { enc.click(); await w(900); continue; } await w(200); }
+      o.picShort = !!TT.seq() && TT.seq().seq.length === 2; if (o.tapHint === undefined) o.tapHint = TT.cards.every(c => c.tap); closeGameWindow(); $('#modal').hidden = true; } G.picMode = 0;
     o.noMutate = NEIGHBORS.filter(Boolean).every(n => !('_p' in n) && !('_ok' in n));
     openTutorStudents(null); o.students = /我的學生/.test($('#modalCard').textContent) && /成果發表會/.test($('#modalCard').textContent); $('#modal').hidden = true;
     const N = normalizeSave(JSON.parse(JSON.stringify(G))); o.save = tutorTotal() === Object.values(N.tutorStu).reduce((a, b) => a + b, 0) && N.tutorShow === G.tutorShow;

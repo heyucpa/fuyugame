@@ -37,8 +37,8 @@ const path = require('path');
       if (C.step === 'calm') { ev('pointerdown', 180, 100); ev('pointerup', 180, 100); await w(60); continue; }
       if (['soap', 'rinse', 'dry'].includes(C.step)) { const tb = btn(/給牠一塊零食/); if (tb) { tb.click(); await w(60); }   // 先用手指真的滑過去
         ev('pointerdown', 180 + C.zones[0].x, 128 + C.zones[0].y); C.zones.forEach(z => ev('pointermove', 180 + z.x, 128 + z.y)); ev('pointerup', 180, 128); drags++; await w(80); continue; }
-      if (C.step === 'style') { if (C.req) { [...document.querySelectorAll('#modalCard .salon-chip')].find(b => b.textContent === SALON_HAIR[C.req.h][1]).click(); [...document.querySelectorAll('#modalCard .salon-chip')].find(b => b.textContent === C.req.b[1]).click(); chipsUsed++; }
-        else { [...document.querySelectorAll('#modalCard .salon-chip')].find(b => b.textContent === '獅子頭').click(); }
+      if (C.step === 'style') { if (C.req) { [...document.querySelectorAll('#modalCard .salon-chip')].find(b => b.textContent.endsWith(SALON_HAIR[C.req.h][1])).click(); [...document.querySelectorAll('#modalCard .salon-chip')].find(b => b.textContent === C.req.b[1]).click(); chipsUsed++; }
+        else { [...document.querySelectorAll('#modalCard .salon-chip')].find(b => b.textContent.endsWith('獅子頭')).click(); }
         btn(/完成/).click(); await w(900); continue; } await w(150); }
     o.salonDrag = drags >= 9; o.salonBook = salonBook().length >= 3 && salonBook().every(x => PET_SPECIES_BY_ID[x.s]);
     o.salonEnd = !!btn(/^好！$/) && S.earn - e1 >= 3 * 120; btn(/^好！$/).click(); await w(200);
