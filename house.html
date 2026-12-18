@@ -743,6 +743,8 @@ body.small-btns .photo-btn { bottom: 104px; } body.small-btns .phone-btn { botto
 .pc-bar b { display: block; height: 100%; width: 50%; background: #7cc38e; border-radius: 999px; transition: width .4s, background .4s; }
 .pc-bar b.low { background: #f09a7a; }
 .pc-stage { font-size: 11px; color: var(--muted); font-weight: 400; }
+.salon-chip { border: 2px solid #e7d9c3; border-radius: 999px; background: #fff; color: #4a3b2a; font-weight: 800; font-size: 14px; padding: 6px 12px; cursor: pointer; }
+.salon-chip.on { background: #ffe1b8; border-color: #ff9f43; }
 .pc-stage.pc-title { font-size: 13px; color: #b0703a; font-weight: 800; background: #fff3dc; border-radius: 999px; padding: 1px 8px; }
 .title-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; margin: 6px 0 10px; }
 .title-tile { border: 2px solid #e7d9c3; border-radius: 14px; background: #fff; padding: 8px; text-align: center; font-weight: 800; color: #4a3b2a; cursor: pointer; font-size: 14px; line-height: 1.35; }
@@ -8648,6 +8650,7 @@ function normalizeSave(g) {
   if (out.wishOk != null) { out.wishOk = Array.isArray(out.wishOk) ? out.wishOk.filter(k => typeof k === 'string' && k.length < 50).slice(0, 12) : []; }
   if (out.badges != null) { if (!isObj(out.badges)) delete out.badges; else { const b0 = out.badges, o2 = {}; ['honest', 'bow', 'help', 'sorry', 'share', 'wait', 'comfort', 'thanks', 'promise', 'selfwork', 'notake', 'fixit'].forEach(k => { if (typeof b0[k] === 'string' && b0[k].length <= 12) o2[k] = b0[k]; }); out.badges = o2; } }   // 🧾🎀🤝 品格徽章
   if (out.title != null) { if (!isObj(out.title)) delete out.title; else { const t0 = out.title, got = {}; if (isObj(t0.got)) Object.keys(t0.got).slice(0, 200).forEach(k => { if (/^[a-z_]{1,20}$/.test(k) && typeof t0.got[k] === 'string' && t0.got[k].length <= 12) got[k] = t0.got[k]; }); out.title = { got }; if (typeof t0.on === 'string' && got[t0.on]) out.title.on = t0.on; } }   // 🏅 稱號：{ got: { 稱號: 拿到的日期 }, on: 戴著的稱號 }
+  if (out.salonBook != null) { if (!Array.isArray(out.salonBook)) delete out.salonBook; else out.salonBook = out.salonBook.filter(p => isObj(p) && typeof p.s === 'string' && p.s.length <= 20 && [0, 1, 2].includes(p.h) && (p.c === '' || HEX_RE.test(p.c)) && ['', 'hat', 'crown', 'glass', 'scarf', 'flower'].includes(p.a) && (p.b === '' || HEX_RE.test(p.b))).slice(-40).map(p => ({ s: p.s, h: p.h, c: p.c, a: p.a, b: p.b, d: typeof p.d === 'string' ? p.d.slice(0, 12) : '', n: typeof p.n === 'string' ? p.n.slice(0, 12) : '' })); }   // ✂️ 美容作品集
   ['theater', 'honest'].forEach(k => { if (out[k] != null) { if (!isObj(out[k]) || (out[k].d != null && !(typeof out[k].d === 'string' && out[k].d.length <= 12))) delete out[k]; else out[k] = out[k].d ? { d: out[k].d } : {}; } });   // 🎭 一天一次
   if (out.shop != null) { if (!isObj(out.shop)) delete out.shop; else { const s0 = out.shop, o2 = { d: typeof s0.d === 'string' && s0.d.length <= 12 ? s0.d : '', n: Number.isInteger(s0.n) && s0.n >= 0 && s0.n <= 99 ? s0.n : 0, stock: {}, log: [] }; if (isObj(s0.stock)) ['bakery', 'tutor', 'salon'].forEach(k => { const n = s0.stock[k]; if (Number.isInteger(n) && n > 0 && n < 1000) o2.stock[k] = n; }); if (Array.isArray(s0.log)) o2.log = s0.log.filter(e => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string' && Number.isInteger(e[2])).slice(-60).map(e => [e[0].slice(0, 12), e[1].slice(0, 24), e[2]]); out.shop = o2; } }   // 🏪 開店
   if (out.bmat != null) { if (!isObj(out.bmat)) delete out.bmat; else { const b = out.bmat, o2 = { paint: {}, pn: {} }; ['bw', 'bg', 'wood', 'tile'].forEach(k => { o2[k] = Number.isInteger(b[k]) && b[k] >= 0 && b[k] < 1e5 ? b[k] : 0; }); if (isObj(b.paint)) Object.keys(b.paint).slice(0, 60).forEach(k => { if (HEX_RE.test(k) && Number.isInteger(b.paint[k]) && b.paint[k] > 0 && b.paint[k] < 1e4) o2.paint[k] = b.paint[k]; }); if (isObj(b.pn)) Object.keys(b.pn).slice(0, 30).forEach(k => { if (HEX_RE.test(k) && typeof b.pn[k] === 'string') o2.pn[k] = b.pn[k].slice(0, 8); }); out.bmat = o2; } }   // 🧱 建材
@@ -50617,6 +50620,8 @@ function openMyShop(id) {
     const fb = el('button', 'big alt', '🏦 店資金（放錢、領錢）'); fb.onclick = () => openBakeFund(id); row.appendChild(fb); if (picOn()) { const ez = el('button', 'big alt', '🧁 簡單版（照點單拿麵包）'); ez.onclick = () => { if (!shopLeft()) { toast('今天已經開 3 場了，明天再來！'); return; } const st2 = shopState(); st2.stock.bakery = Math.max(1, st2.stock.bakery || 0); $('#modal').hidden = true; openBakeShift(id); }; row.appendChild(ez); } }
   else { const buy = el('button', 'big alt', `📦 進貨：${D.pack}（${D.packCost} 元）`); buy.onclick = () => shopRestock(id); row.appendChild(buy); }
   if (S.use === 'bakery') { const pr = el('button', 'big alt', '💲 訂價錢'); pr.onclick = () => openBakePrice(id); row.appendChild(pr); const lb = el('button', 'big alt', `🧪 研發新口味（${(S.rec || []).length} / ${Object.keys(BL_REC).length}）`); lb.onclick = () => openBakeLab(id); row.appendChild(lb); const ub = el('button', 'big alt', `🛠️ 升級設備（${Object.keys(S.up || {}).length} / ${BL_UPS.length}）`); ub.onclick = () => openBakeUp(id); row.appendChild(ub); }
+  if (S.use === 'salon') { const sb = el('button', 'big alt', `📸 美容作品集（${salonBook().length}）`); sb.onclick = () => openSalonBook(id); row.appendChild(sb);
+    if (G.pet && G.pet.stage !== 'egg') { const pb = el('button', 'big alt', `🐾 幫${petName()}做造型（不用錢）`); pb.onclick = () => { $('#modal').hidden = true; openSalonShift(id, { pet: true }); }; row.appendChild(pb); } }
   const lg = el('button', 'big alt', BL_RELAX ? '📸 開店回憶' : '📒 記帳本'); lg.onclick = () => openShopLedger(id); row.appendChild(lg);
   const ch = el('button', 'mini', '🔄 換開別的店'); ch.onclick = () => openShopChoose(id); row.appendChild(ch);
   card.appendChild(row); $('#modal').hidden = false;
@@ -50696,36 +50701,106 @@ function openTutorShift(id) {
   w.btns.innerHTML = ''; leaveButton(w); next();
   openTutorShift.test = () => ({ k, right, n: qs.length });
 }
-/* ✂️ 寵物美容院：洗澡（點髒髒）→ 剪毛（點毛球）→ 綁蝴蝶結（選對顏色） */
+/* ✂️ 寵物美容院 2.0（家長 12/18：玩法要更有趣）
+   拖著工具在寵物身上滑：🧽 搓泡泡 → 🚿 沖水 → 💨 吹乾（毛會蓬起來）→ ✂️ 做造型 → 📸 拍照收進作品集
+   ・寵物會反應：搓肚子會癢得笑、沖水會冷得發抖、吹乾會甩甩毛
+   ・特別的客人：怕水的貓咪要先摸摸頭、愛亂動的小狗要先給零食
+   ・「交給你設計！」：髮型、染色、配件、蝴蝶結自己搭；也可以幫自己的寵物做造型（不收錢） */
 const SALON_BOWS = [['#ff8fb3', '粉紅色'], ['#4a90d9', '藍色'], ['#ffd23f', '黃色'], ['#9b7bd8', '紫色'], ['#e8505b', '紅色']];
-function openSalonShift(id) {
-  const w = openGameWindow('✂️ 寵物美容院開店囉！', '點髒髒的地方洗澡、點毛球剪毛，再綁上客人要的蝴蝶結！'); const N = 4, H = 210, { cv, g, W, pos } = beaverCanvas(w, H);
+const SALON_HAIR = [[0, '原本的樣子'], [1, '圓球頭'], [2, '獅子頭']];
+const SALON_DYE = [['', '不染'], ['#ff8fb3', '粉紅'], ['#8fd3ff', '天空藍'], ['#9b7bd8', '紫色'], ['#ffd23f', '黃色'], ['#9be0c0', '薄荷綠']];
+const SALON_ACC = [['', '不用', ''], ['hat', '紳士帽', '🎩'], ['crown', '小皇冠', '👑'], ['glass', '眼鏡', '👓'], ['scarf', '圍巾', '🧣'], ['flower', '小花', '🌸']];
+const SALON_ZONES = [[-40, -30], [0, -38], [40, -30], [-56, 0], [-20, -6], [20, -6], [56, 0], [-44, 30], [-14, 34], [14, 34], [44, 30], [0, 52]];
+function salonDrawPet(g, W, H, L, t, o) {   // L：{ sp, h, c, a, b }；o：{ x, fluff, shake, hide, happy, zones, step }
+  o = o || {}; const cx = W / 2 + (o.x || 0) + (o.shake ? Math.sin(t * 40) * 2.5 : 0), sp = L.sp; if (!sp) return;
+  const hc = L.c || sp.body;
+  if (L.h === 1) { g.fillStyle = hc; g.beginPath(); g.arc(cx, 112, 66, 0, 7); g.fill(); g.strokeStyle = sp.edge; g.lineWidth = 2; g.stroke(); }   // 圓球頭
+  if (L.h === 2) { g.fillStyle = L.c || '#ffb547'; g.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, r = i % 2 ? 54 : 74; g.lineTo(cx + Math.cos(a) * r, 108 + Math.sin(a) * r); } g.closePath(); g.fill(); }   // 獅子頭的鬃毛
+  if (o.fluff > 0) { g.fillStyle = sp.body; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; g.beginPath(); g.arc(cx + Math.cos(a) * 58, 128 + Math.sin(a) * 46, 8 * o.fluff, 0, 7); g.fill(); } }   // 吹蓬的毛
+  g.save(); g.translate(cx, 192 - (o.hop ? Math.abs(Math.sin(t * 8)) * 8 : 0)); g.scale(5, 5); try { drawCreature(g, sp, { happy: !!o.happy, clean: 100, adult: true }); } catch (e) {} g.restore();
+  if (L.c && L.h === 0) { g.fillStyle = L.c; [-10, 0, 10].forEach((dx, i) => { g.beginPath(); g.arc(cx + dx, 66 - (i === 1 ? 6 : 0), 9, 0, 7); g.fill(); }); }   // 染色的瀏海
+  if (o.zones) o.zones.forEach(z => { const zx = cx + z.x, zy = 128 + z.y;
+    if (z.mud && !z.s) { g.fillStyle = 'rgba(120,85,50,.75)'; g.beginPath(); g.arc(zx, zy, 9, 0, 7); g.arc(zx + 6, zy + 3, 6, 0, 7); g.fill(); }
+    if (z.s && !z.r) { g.fillStyle = 'rgba(255,255,255,.92)'; g.strokeStyle = '#bfe6f6'; g.lineWidth = 1.5; [[0, 0, 9], [8, -5, 6], [-7, 5, 6]].forEach(([a, b, r]) => { g.beginPath(); g.arc(zx + a, zy + b, r, 0, 7); g.fill(); g.stroke(); }); }
+    if (z.r && !z.d && o.step === 'dry') { g.fillStyle = 'rgba(120,190,255,.7)'; g.beginPath(); g.arc(zx, zy + ((t * 30 + z.x) % 10), 3, 0, 7); g.fill(); } });
+  const A = SALON_ACC.find(a => a[0] === L.a); if (A && A[2]) { const P = { hat: [cx, 58, 42], crown: [cx, 60, 34], glass: [cx, 108, 36], scarf: [cx, 158, 38], flower: [cx + 36, 76, 26] }[A[0]]; blEmo(g, A[2], P[0], P[1], P[2]); }
+  if (L.b) { g.fillStyle = L.b; g.save(); g.translate(cx + 30, 86); [-1, 1].forEach(s => { g.beginPath(); g.moveTo(0, 0); g.lineTo(s * 16, -9); g.lineTo(s * 16, 9); g.closePath(); g.fill(); }); g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill(); g.restore(); }
+}
+function salonThumb(L, w) { const c = document.createElement('canvas'), W = 360, H = 210, dpr = Math.min(2, window.devicePixelRatio || 1); c.width = W * dpr; c.height = H * dpr; c.style.cssText = `width:${w || 150}px;border-radius:12px;display:block;margin:0 auto`;
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#eaf6ff'; g.fillRect(0, 0, W, H); g.translate(W / 2, 118); g.scale(1.45, 1.45); g.translate(-W / 2, -118); salonDrawPet(g, W, H, L, 0, L.mud ? { zones: SALON_ZONES.map(([x, y]) => ({ x, y, mud: 1 })) } : { happy: true, fluff: 1 }); return c; }
+function salonBook() { if (!Array.isArray(G.salonBook)) G.salonBook = []; return G.salonBook; }
+function openSalonShift(id, opt) {
+  opt = opt || {}; const mine = !!opt.pet && G.pet && G.pet.stage !== 'egg';
+  const w = openGameWindow(mine ? `✂️ 幫${petName()}做造型` : '✂️ 寵物美容院開店囉！', '拿著工具在寵物身上滑來滑去：搓泡泡 → 沖水 → 吹乾 → 做造型！'); const N = mine ? 1 : 3, H = 210, { cv, g, W, pos } = beaverCanvas(w, H);
   const box = el('div', ''); box.style.cssText = 'max-width:420px;margin:6px auto 0'; w.stage.appendChild(box);
-  let k = 0, income = 0, stars = 0, C = null, raf = 0, t = 0, last = performance.now();
-  const sps = PET_SPECIES.filter(s => s && s.id);
-  const next = () => { box.innerHTML = ''; if (k >= N) { cancelAnimationFrame(raf); shopEnd(w, id, income, [`🐾 照顧了 ${N} 隻寵物`, `⭐ 客人滿意 ${stars} 次（綁對蝴蝶結有小費）`]); return; } k++;
-    const n = shopCustomer(), sp = sps[Math.floor(Math.random() * sps.length)], trim = Math.random() < .7, bow = SALON_BOWS[Math.floor(Math.random() * SALON_BOWS.length)];
-    C = { n, sp, trim, bow, step: 'wash', dirt: Array.from({ length: 6 }, (_, i) => ({ x: W / 2 + Math.cos(i * 1.05) * 34 + (Math.random() - .5) * 16, y: 132 + Math.sin(i * 1.05) * 22, done: 0 })), tuft: Array.from({ length: 5 }, (_, i) => ({ x: W / 2 + Math.cos(Math.PI + i * Math.PI / 4) * 58, y: 136 + Math.sin(Math.PI + i * Math.PI / 4) * 48, done: 0 })), bowC: null, fx: [] };
-    const S = shopSayRow(n); box.appendChild(S.r); C.say = S.say; S.say(`幫我的${sp.name}${['洗澡', trim ? '、剪毛' : '', `、綁${bow[1]}的蝴蝶結`].join('')}，拜託！`);
-    w.status.textContent = `第 ${k} / ${N} 位客人　🛁 先點髒髒的地方洗澡`; };
-  const bows = () => { const r = el('div', 'invite-row'); r.style.justifyContent = 'center'; box.appendChild(r); SALON_BOWS.forEach(([c, nm]) => { const b = el('button', ''); b.setAttribute('aria-label', nm); b.style.cssText = `width:42px;height:42px;border-radius:50%;background:${c};border:2px solid #9a8a7a;cursor:pointer;font-size:20px`; b.textContent = '🎀'; b.onclick = () => {
-      if (c !== C.bow[0]) { Sound.play('miss'); C.say(`咦～我想要${C.bow[1]}的啦！`); return; } r.remove(); C.bowC = c; stars++; Sound.play('fanfare'); const fee = 60 + (C.trim ? 50 : 0) + 30 + 10; income += fee; C.step = 'done'; C.say(`哇！好漂亮！謝謝你～這是 ${fee} 元（有 10 元小費）！`); w.status.textContent = `💰 ${fmt(income)} 元`;
-      const nx = el('button', 'big', k >= N ? '打烊！' : '下一位 →'); nx.onclick = next; box.appendChild(nx); }; r.appendChild(b); }); };
-  cv.addEventListener('pointerdown', e => { if (!C) return; const [x, y] = pos(e);
-    const L = C.step === 'wash' ? C.dirt : C.step === 'trim' ? C.tuft : null; if (!L) return; const it = L.find(q => !q.done && Math.hypot(q.x - x, q.y - y) < 22); if (!it) return; it.done = 1; Sound.play(C.step === 'wash' ? 'click' : 'coin');
-    for (let i = 0; i < 5; i++) C.fx.push({ x: it.x, y: it.y, vx: (Math.random() - .5) * 60, vy: -20 - Math.random() * 40, life: .8, e: C.step === 'wash' ? 1 : 0 });
-    if (L.every(q => q.done)) { if (C.step === 'wash') { C.step = C.trim ? 'trim' : 'bow'; w.status.textContent = C.trim ? '✂️ 點毛毛的毛球剪毛' : '🎀 綁上客人要的蝴蝶結'; if (!C.trim) bows(); } else { C.step = 'bow'; w.status.textContent = '🎀 綁上客人要的蝴蝶結'; bows(); } } });
+  let k = 0, income = 0, happy = 0, C = null, raf = 0, t = 0, last = performance.now(), down = false, fing = null;
+  const sps = PET_SPECIES.filter(s => s && s.id), TOOL = { soap: '🧽', rinse: '🚿', dry: '💨' }, TIP = { calm: '🤚 牠好害怕……點點牠的頭，摸摸牠', soap: '🧽 用海綿在牠身上滑來滑去，搓出泡泡', rinse: '🚿 用蓮蓬頭把泡泡沖乾淨', dry: '💨 用吹風機把毛吹乾', style: '✂️ 做造型', photo: '📸 拍照囉！', done: '✨ 好漂亮！' };
+  const setStep = s => { C.step = s; w.status.textContent = `${mine ? '' : `第 ${k} / ${N} 位客人　`}${TIP[s]}`; };
+  const next = () => { box.innerHTML = ''; if (k >= N) { cancelAnimationFrame(raf); if (mine) { w.status.textContent = `✨ ${petName()}變得好漂亮！照片收進作品集了`; w.btns.innerHTML = ''; const ok = el('button', 'big', '好！'); ok.onclick = () => { closeGameWindow(); $('#modal').hidden = true; }; w.btns.appendChild(ok); return; }
+      shopEnd(w, id, income, [`🐾 照顧了 ${N} 隻寵物`, `😊 客人開心 ${happy} 次`, '📸 照片都收進「美容作品集」了']); return; } k++;
+    const n = mine ? null : shopCustomer(), sp = mine ? (PET_SPECIES_BY_ID[G.pet.species] || sps[0]) : sps[Math.floor(Math.random() * sps.length)];
+    const free = mine || Math.random() < .5, trait = mine ? '' : ['', '', 'shy', 'wiggle'][Math.floor(Math.random() * 4)];
+    const req = free ? null : { h: Math.floor(Math.random() * 3), b: SALON_BOWS[Math.floor(Math.random() * SALON_BOWS.length)] };
+    C = { n, sp, free, trait, req, L: { sp, h: 0, c: '', a: '', b: '' }, zones: SALON_ZONES.map(([x, y], i) => ({ x, y, mud: i % 2 ? 1 : 0, belly: y >= 30 })), pats: 0, treat: trait !== 'wiggle', giggle: 0, cold: 0, shake: 0, fx: [], hop: 0 };
+    const S = mine ? { r: el('div', ''), say: tx => { w.status.textContent = `🐾 ${petName()}：${tx}`; } } : shopSayRow(n); box.appendChild(S.r); C.say = S.say;
+    if (mine) C.say('洗香香、變漂亮！'); else if (free) C.say(`幫我的${sp.name}洗澎澎，造型交給你設計！✨`); else C.say(`幫我的${sp.name}洗澎澎，剪成${SALON_HAIR[req.h][1]}，綁${req.b[1]}的蝴蝶結，拜託！`);
+    if (trait === 'shy') { setStep('calm'); setTimeout(() => C && C.say(`牠很怕水……要先摸摸牠的頭喔`), 1600); }
+    else { setStep('soap'); if (trait === 'wiggle') { setTimeout(() => C && C.say('牠一直亂動！先給牠一塊零食吧～'), 1400); const tb = el('button', 'big alt', '🍪 給牠一塊零食'); tb.onclick = () => { if (!C) return; C.treat = true; tb.remove(); Sound.play('eat'); C.say('嚼嚼嚼～牠乖乖坐好了！'); }; box.appendChild(tb); C.treatBtn = tb; } } };
+  const allDone = key => C.zones.every(z => z[key]);
+  const advance = () => { if (C.step === 'soap' && allDone('s')) { setStep('rinse'); Sound.play('pop'); }
+    else if (C.step === 'rinse' && allDone('r')) { setStep('dry'); }
+    else if (C.step === 'dry' && allDone('d')) { C.fluff = 1; C.hop = 1.2; Sound.play('petHappy'); C.say(mine ? '甩甩～好舒服！' : '哇～毛毛蓬蓬的！'); setTimeout(() => { if (C) { C.hop = 0; setStep('style'); styleUI(); } }, 1100); C.step = 'wait'; } };
+  const touch = (x, y) => { if (!C) return;
+    if (C.step === 'calm') { if (Math.hypot(x - W / 2, y - 96) < 46) { C.pats++; Sound.play('pop'); for (let i = 0; i < 3; i++) C.fx.push({ x, y, vx: (Math.random() - .5) * 40, vy: -40, life: 1, e: '💗' }); if (C.pats >= 3) { C.say('喵～好舒服，不怕了！'); setStep('soap'); } } return; }
+    const key = { soap: 's', rinse: 'r', dry: 'd' }[C.step]; if (!key) return;
+    if (!C.treat) { if (!C.nag) { C.nag = 1; C.say('牠一直亂動！先給牠一塊零食吧～'); setTimeout(() => { if (C) C.nag = 0; }, 2500); } return; }
+    C.zones.forEach(z => { if (z[key] || Math.hypot(W / 2 + z.x - x, 128 + z.y - y) > 28) return; if (key === 'r' && !z.s) return; if (key === 'd' && !z.r) return; z[key] = 1;
+      if (key === 's') { Sound.play('click'); if (z.belly && !C.giggle) { C.giggle = 1; C.fx.push({ x, y: y - 20, vx: 0, vy: -30, life: 1.4, e: '😆' }); C.say(mine ? '嘻嘻嘻好癢～' : '嘻嘻，牠覺得好癢！'); } }
+      if (key === 'r') { Sound.play('pop'); if (!C.cold && Math.random() < .25) { C.cold = 1; C.shake = 1.2; C.say('嗚～水有點冷，牠在發抖！快沖好吹乾吧'); } }
+      if (key === 'd') C.fluff = Math.min(1, (C.fluff || 0) + 1 / SALON_ZONES.length);
+      C.fx.push({ x: W / 2 + z.x, y: 128 + z.y, vx: (Math.random() - .5) * 50, vy: -30, life: .7, e: key === 'r' ? '💧' : key === 'd' ? '✨' : '' }); });
+    advance(); };
+  const chips = (title, list, cur, on, render, col) => { box.appendChild(el('div', '', title)).style.cssText = 'font-weight:800;color:#6a5a4a;margin-top:6px'; const r = el('div', ''); r.style.cssText = 'display:flex;justify-content:center;flex-wrap:wrap;gap:6px'; box.appendChild(r);
+    list.forEach(it => { const b = el('button', 'salon-chip' + (it[0] === cur() ? ' on' : ''), render(it)); if (col && it[0]) b.style.boxShadow = `inset 0 -5px 0 ${it[0]}`; b.onclick = () => { on(it[0]); Sound.play('click'); [...r.children].forEach(x => x.classList.remove('on')); b.classList.add('on'); }; r.appendChild(b); }); };
+  const styleUI = () => { [...box.children].slice(1).forEach(x => x.remove());
+    chips('✂️ 髮型', SALON_HAIR, () => C.L.h, v => { C.L.h = v; }, it => it[1]);
+    if (C.free) { chips('🎨 染色', SALON_DYE, () => C.L.c, v => { C.L.c = v; }, it => it[1], 1); chips('👒 配件', SALON_ACC, () => C.L.a, v => { C.L.a = v; }, it => `${it[2]} ${it[1]}`.trim()); }
+    chips('🎀 蝴蝶結', [['', '不用']].concat(SALON_BOWS), () => C.L.b, v => { C.L.b = v; }, it => it[1], 1);
+    if (C.req) C.say(`要剪成${SALON_HAIR[C.req.h][1]}，綁${C.req.b[1]}的蝴蝶結喔！`); else C.say(mine ? '幫我設計一個最漂亮的造型！' : '造型交給你設計囉！✨');
+    const ok = el('button', 'big', '✨ 完成！拍照'); ok.onclick = () => { if (C.req) { const R = C.req; if (C.L.h !== R.h || C.L.b !== R.b[0]) { Sound.play('miss'); C.say(`咦～我想要${SALON_HAIR[R.h][1]}，還有${R.b[1]}的蝴蝶結啦！`); return; } } photo(); }; box.appendChild(ok); };
+  const photo = () => { setStep('photo'); [...box.children].slice(1).forEach(x => x.remove()); C.flash = 1; Sound.play('click'); C.happy = 1; happy++;
+    const fee = 120 + (C.trait ? 30 : 0) + (C.free ? 50 : 0); if (!mine) income += fee;
+    const book = salonBook(); book.push({ s: C.sp.id, h: C.L.h, c: C.L.c, a: C.L.a, b: C.L.b, d: today(), n: mine ? petName().slice(0, 12) : (C.n.short || C.n.name || '').slice(0, 12) }); while (book.length > 40) book.shift(); saveGame();
+    const praise = mine ? `${petName()}：「我變得好漂亮！謝謝你～」` : C.free ? ['哇！這是我看過最可愛的造型！', '太有創意了吧！下次還要來！', '牠好像也很喜歡新造型耶！'][Math.floor(Math.random() * 3)] : '就是這樣！好漂亮！謝謝你！';
+    setTimeout(() => { if (!C) return; C.say(praise); setStep('done'); const row = el('div', ''); row.style.cssText = 'display:flex;gap:8px;justify-content:center;align-items:center;margin:6px 0';
+      const bf = salonThumb({ sp: C.sp, h: 0, c: '', a: '', b: '', mud: 1 }, 130), af = salonThumb(C.L, 130); row.append(el('div', '', '美容前'), bf, el('div', '', '➡️'), af, el('div', '', '美容後')); box.appendChild(row);
+      if (!mine) box.appendChild(note(`💰 ${fmt(fee)} 元${C.trait ? '（照顧特別的客人＋30）' : ''}${C.free ? '（自由設計＋50）' : ''}`));
+      const nx = el('button', 'big', k >= N ? (mine ? '好！' : '打烊！') : '下一位 →'); nx.onclick = next; box.appendChild(nx); }, 700); };
+  cv.addEventListener('pointerdown', e => { down = true; const [x, y] = pos(e); fing = [x, y]; touch(x, y); try { cv.setPointerCapture(e.pointerId); } catch (er) {} });
+  cv.addEventListener('pointermove', e => { const [x, y] = pos(e); fing = [x, y]; if (down) touch(x, y); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => cv.addEventListener(ev, () => { down = false; }));
   const frame = now => { if (!cv.isConnected) return; raf = requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
     g.fillStyle = '#eaf6ff'; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(W / 2, 178, 110, 22, 0, 0, 7); g.fill(); g.fillStyle = '#bfe0f5'; g.fillRect(W / 2 - 100, 172, 200, 26);
-    if (!C) return; g.save(); g.translate(W / 2, 192); g.scale(5, 5); try { drawCreature(g, C.sp, { happy: C.step === 'done', clean: 100, adult: true }); } catch (e) {} g.restore();
-    if (C.step === 'trim' || C.step === 'wash') C.tuft.forEach(q => { if (C.trim && !q.done) { g.fillStyle = C.sp.body; g.strokeStyle = C.sp.edge; g.lineWidth = 2; g.beginPath(); for (let a = 0; a < 7; a++) g.arc(q.x + Math.cos(a) * 7, q.y + Math.sin(a) * 7, 7, 0, 7); g.fill(); } });
-    C.dirt.forEach(q => { if (!q.done) { g.fillStyle = 'rgba(120,85,50,.75)'; g.beginPath(); g.arc(q.x, q.y, 9, 0, 7); g.arc(q.x + 6, q.y + 3, 6, 0, 7); g.fill(); } });
-    if (C.bowC) { g.fillStyle = C.bowC; g.save(); g.translate(W / 2 + 26, 88); [-1, 1].forEach(s => { g.beginPath(); g.moveTo(0, 0); g.lineTo(s * 16, -9); g.lineTo(s * 16, 9); g.closePath(); g.fill(); }); g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill(); g.restore(); for (let i = 0; i < 6; i++) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(W / 2 + Math.cos(t * 2 + i) * 80, 110 + Math.sin(t * 3 + i) * 50, 2.5, 0, 7); g.fill(); } }
-    C.fx.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; g.globalAlpha = Math.max(0, f.life); g.fillStyle = C.step === 'trim' || !f.e ? C.sp.body : 'rgba(200,230,255,.9)'; g.beginPath(); g.arc(f.x, f.y, 5, 0, 7); g.fill(); g.strokeStyle = '#9fc6ff'; g.lineWidth = 1; g.stroke(); g.globalAlpha = 1; }); C.fx = C.fx.filter(f => f.life > 0);
-    const L = C.step === 'wash' ? C.dirt : C.step === 'trim' ? C.tuft : null; if (L) { const it = L.find(q => !q.done); if (it) { g.fillStyle = '#000'; g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('👆', it.x + 14, it.y + 26 + Math.sin(t * 6) * 3); } }
-    g.fillStyle = '#4a3b2a'; g.font = '700 13px sans-serif'; g.textAlign = 'left'; g.fillText(C.step === 'wash' ? '🛁 洗澡' : C.step === 'trim' ? '✂️ 剪毛' : C.step === 'bow' ? '🎀 蝴蝶結' : '✨ 好漂亮！', 10, 20); };
+    if (!C) return; if (C.shake > 0) C.shake -= dt; if (C.hop > 0) C.hop -= dt;
+    const wig = C.treat ? 0 : Math.sin(t * 5) * 34, hide = C.step === 'calm';
+    salonDrawPet(g, W, H, C.L, t, { x: wig, fluff: C.fluff || 0, shake: hide || C.shake > 0, happy: C.happy || C.step === 'style', hop: C.hop > 0, zones: C.zones, step: C.step });
+    if (hide) blEmo(g, '💦', W / 2 + 40, 80 + Math.sin(t * 6) * 3, 20);
+    C.fx = C.fx.filter(f => f.life > 0); C.fx.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt; if (f.e) { g.globalAlpha = Math.max(0, Math.min(1, f.life)); blEmo(g, f.e, f.x, f.y, 20); g.globalAlpha = 1; } });
+    const tool = TOOL[C.step]; if (tool && fing) blEmo(g, tool, fing[0] + 10, fing[1] - 14, 30);
+    else if (tool) { const z = C.zones.find(q => !q[{ soap: 's', rinse: 'r', dry: 'd' }[C.step]]); if (z) blEmo(g, '👆', W / 2 + z.x + 14, 128 + z.y + 22 + Math.sin(t * 6) * 4, 20); }
+    if (C.step === 'calm') blEmo(g, '👆', W / 2 + 16, 100 + Math.sin(t * 6) * 4, 22);
+    if (C.flash > 0) { g.fillStyle = `rgba(255,255,255,${C.flash})`; g.fillRect(0, 0, W, H); C.flash -= dt * 2; }
+    const bar = C.step === 'soap' ? 's' : C.step === 'rinse' ? 'r' : C.step === 'dry' ? 'd' : null; if (bar) { const p = C.zones.filter(z => z[bar]).length / C.zones.length; g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(10, 30, 80, 8); g.fillStyle = '#5fae7c'; g.fillRect(10, 30, 80 * p, 8); }
+    g.fillStyle = '#4a3b2a'; g.font = '700 13px sans-serif'; g.textAlign = 'left'; g.fillText({ calm: '🤚 摸摸頭', soap: '🧽 搓泡泡', rinse: '🚿 沖水', dry: '💨 吹乾', style: '✂️ 造型', wait: '✨', photo: '📸', done: '✨ 好漂亮！' }[C.step] || '', 10, 20); };
   raf = requestAnimationFrame(frame); gameCleanup = () => cancelAnimationFrame(raf); w.btns.innerHTML = ''; leaveButton(w); next();
-  openSalonShift.test = () => ({ k, income, C, pos });
+  openSalonShift.test = () => ({ k, income, C, pos, skip: () => { if (!C) return; if (C.step === 'calm') { C.pats = 3; setStep('soap'); return; } C.treat = true; if (C.treatBtn) C.treatBtn.remove(); const key = { soap: 's', rinse: 'r', dry: 'd' }[C.step]; if (key) { C.zones.forEach(z => { z.s = 1; if (key !== 's') z.r = 1; if (key === 'd') z.d = 1; }); advance(); } }, touch });
+}
+function openSalonBook(id) {   // 📸 美容作品集
+  closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  const B = salonBook(); card.append(el('h2', '', '📸 美容作品集'), note(B.length ? `一共 ${B.length} 件作品（最多留 40 件）` : '還沒有作品喔～開店幫寵物做造型，拍的照片會收在這裡！'));
+  const grid = el('div', ''); grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:6px 0';
+  B.slice().reverse().forEach(p => { const sp = PET_SPECIES_BY_ID[p.s]; if (!sp) return; const c = el('div', ''); c.style.cssText = 'background:#fff;border-radius:12px;padding:6px;font-size:13px;font-weight:800;color:#6a5a4a'; c.append(salonThumb({ sp, h: p.h, c: p.c, a: p.a, b: p.b }, 130), el('div', '', `${p.n || ''}　${String(p.d || '').slice(5).replace('-', '/')}`)); grid.appendChild(c); });
+  card.appendChild(grid); const ok = el('button', 'big', '好'); ok.onclick = () => { if (id) openMyShop(id); else $('#modal').hidden = true; }; card.appendChild(ok); $('#modal').hidden = false;
 }
 /* ===== 🧁 會動的麵包店（家長 12/14：像經營遊戲那樣，客人走進來逛、拿麵包、排隊結帳，會賺也會賠）=====
    一場＝店裡的一天（大約 3 分鐘，9 點開到 6 點）。小可愛要自己跑去補貨（花店資金買材料）、跑去收銀台結帳；

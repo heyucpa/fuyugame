@@ -29,11 +29,17 @@ const path = require('path');
     o.tutorEnd = !!btn(/^好！$/) && S.earn - e0 >= 300; btn(/^好！$/).click(); await w(200);
     // ✂️ 美容院
     S.use = 'salon'; shopPutFurn('m'); shopRestock('m'); const e1 = S.earn; openSalonShift('m'); await w(300); guard = 0;
-    const cv = document.querySelector('#modalCard canvas.game-canvas'); const tapAt = (x, y) => { const r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + x * r.width / 360, clientY: r.top + y * r.height / 210, bubbles: true })); };
-    while (guard++ < 80) { if (btn(/^好！$/)) break; const nx = btn(/下一位|打烊/); if (nx) { nx.click(); await w(150); continue; } const T = openSalonShift.test(), C = T.C;
-      if (C.step === 'wash' || C.step === 'trim') { const L = C.step === 'wash' ? C.dirt : C.tuft; const it = L.find(q => !q.done); if (it) tapAt(it.x, it.y); await w(40); continue; }
-      if (C.step === 'bow') { const wrong = [...document.querySelectorAll('#modalCard button[aria-label]')].find(b => b.getAttribute('aria-label') !== C.bow[1]); if (wrong && guard < 10) { wrong.click(); await w(50); } document.querySelector(`#modalCard button[aria-label="${C.bow[1]}"]`).click(); await w(100); continue; } await w(100); }
-    o.salonEnd = !!btn(/^好！$/) && S.earn - e1 >= 4 * 100; btn(/^好！$/).click(); await w(200);
+    const cv = document.querySelector('#modalCard canvas.game-canvas'); const ev = (type, x, y) => { const r = cv.getBoundingClientRect(); cv.dispatchEvent(new PointerEvent(type, { clientX: r.left + x * r.width / 360, clientY: r.top + y * r.height / 210, bubbles: true, pointerId: 1 })); };
+    let drags = 0, chipsUsed = 0;
+    while (guard++ < 120) { if (btn(/^好！$/)) break; const nx = btn(/下一位|打烊/); if (nx) { nx.click(); await w(200); continue; } const T = openSalonShift.test(), C = T.C;
+      if (C.step === 'calm') { ev('pointerdown', 180, 100); ev('pointerup', 180, 100); await w(60); continue; }
+      if (['soap', 'rinse', 'dry'].includes(C.step)) { const tb = btn(/給牠一塊零食/); if (tb) { tb.click(); await w(60); }   // 先用手指真的滑過去
+        ev('pointerdown', 180 + C.zones[0].x, 128 + C.zones[0].y); C.zones.forEach(z => ev('pointermove', 180 + z.x, 128 + z.y)); ev('pointerup', 180, 128); drags++; await w(80); continue; }
+      if (C.step === 'style') { if (C.req) { [...document.querySelectorAll('#modalCard .salon-chip')].find(b => b.textContent === SALON_HAIR[C.req.h][1]).click(); [...document.querySelectorAll('#modalCard .salon-chip')].find(b => b.textContent === C.req.b[1]).click(); chipsUsed++; }
+        else { [...document.querySelectorAll('#modalCard .salon-chip')].find(b => b.textContent === '獅子頭').click(); }
+        btn(/完成/).click(); await w(900); continue; } await w(150); }
+    o.salonDrag = drags >= 9; o.salonBook = salonBook().length >= 3 && salonBook().every(x => PET_SPECIES_BY_ID[x.s]);
+    o.salonEnd = !!btn(/^好！$/) && S.earn - e1 >= 3 * 120; btn(/^好！$/).click(); await w(200);
     o.limit = shopLeft() === 0; openMyShop('m'); o.limitBtn = !!btn(/今天開夠了/);
     openShopLedger('m'); o.ledger = /開店回憶/.test($('#modalCard').textContent) && !/回本進度/.test($('#modalCard').textContent);
     const N = normalizeSave(JSON.parse(JSON.stringify(G))); o.save = N.lots.m.use === 'salon' && N.lots.m.open === 1 && N.lots.m.earn === S.earn && N.lots.m.spend === 300 && N.shop.n === 3 && N.shop.log.length >= 4;
