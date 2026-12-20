@@ -8783,6 +8783,7 @@ function normalizeSave(g) {
   if (out.cashDay != null && !(isObj(out.cashDay) && typeof out.cashDay.d === 'string' && Number.isInteger(out.cashDay.n) && out.cashDay.n >= 0 && out.cashDay.n < 100)) delete out.cashDay;
   if (out.yy != null && !(isObj(out.yy) && typeof out.yy.d === 'string' && Number.isInteger(out.yy.n) && out.yy.n >= 0 && out.yy.n < 100)) delete out.yy;   // 🛋️ 新家大採購今天給過錢的場數
   if (out.coop != null) { if (!isObj(out.coop)) delete out.coop; else out.coop = { done: Array.isArray(out.coop.done) ? [...new Set(out.coop.done.filter(n => Number.isInteger(n) && n >= 1 && n <= 50))].slice(0, 50) : [] }; }   // 🤝 合作大冒險過了哪幾關
+  if (out.chain != null) { if (!isObj(out.chain)) delete out.chain; else { const m = out.chain, o2 = { done: {} }; if (typeof m.d === 'string' && m.d.length <= 12) o2.d = m.d; if (typeof m.on === 'string' && m.on.length <= 12) o2.on = m.on; o2.n = Number.isInteger(m.n) && m.n >= 0 && m.n <= 99 ? m.n : 0; o2.fin = Number.isInteger(m.fin) && m.fin >= 0 && m.fin <= 1e6 ? m.fin : 0; if (typeof m.id === 'string' && m.id.length <= 12) { o2.id = m.id; o2.step = Number.isInteger(m.step) && m.step >= 0 && m.step <= 9 ? m.step : 0; } if (isObj(m.done)) Object.keys(m.done).slice(0, 40).forEach(k => { if (k.length <= 12 && typeof m.done[k] === 'string' && m.done[k].length <= 12) o2.done[k] = m.done[k]; }); out.chain = o2; } }   // ❗ 綜合事件
   if (out.miniEv != null) { if (!isObj(out.miniEv)) delete out.miniEv; else { const m = out.miniEv, o2 = {}; if (typeof m.d === 'string' && m.d.length <= 12) o2.d = m.d; o2.c = Number.isInteger(m.c) && m.c >= 0 && m.c <= 10000 ? m.c : 0; o2.n = {}; if (isObj(m.n)) Object.keys(m.n).slice(0, 60).forEach(k => { if (k.length <= 20 && Number.isInteger(m.n[k]) && m.n[k] >= 0 && m.n[k] <= 99) o2.n[k] = m.n[k]; }); o2.seen = {}; if (isObj(m.seen)) Object.keys(m.seen).slice(0, 300).forEach(k => { if (k.length <= 8 && typeof m.seen[k] === 'string' && m.seen[k].length <= 12) o2.seen[k] = m.seen[k]; }); out.miniEv = o2; } }   // 🟢 小島小事件
   if (out.hostAff != null) { if (!isObj(out.hostAff)) delete out.hostAff; else { const o2 = {}; Object.keys(out.hostAff).slice(0, 60).forEach(k => { const v = out.hostAff[k]; if (k.length <= 20 && Number.isInteger(v) && v >= 0 && v <= 60) o2[k] = v; }); out.hostAff = o2; } }   // 🧑‍🏫 各地方主人的好感度
   if (out.hostTalk != null && !(isObj(out.hostTalk) && typeof out.hostTalk.d === 'string' && Array.isArray(out.hostTalk.ids))) delete out.hostTalk; else if (out.hostTalk) out.hostTalk = { d: out.hostTalk.d.slice(0, 12), ids: out.hostTalk.ids.filter(x => typeof x === 'string' && x.length <= 20).slice(0, 60) };
@@ -18234,7 +18235,7 @@ function travelArrive(place, roomIdx) {
   toast(`🚗 出發去${PLACES[place].name}！`);
   Sound.play('jump');
   commit();
-  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { miniOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {} try { safeOnArrive(place); } catch (e) {} try { spyOnArrive(place); } catch (e) {} try { petPlaceReact(place); } catch (e) {} try { sibSkyGreet(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
+  try { if (!G.visitAt || typeof G.visitAt !== 'object') G.visitAt = {}; G.visitAt[place] = today(); helpOnArrive(place); } catch (e) {} try { phoneOnArrive(place); } catch (e) {} try { foxOnArrive(place); } catch (e) {} try { if (!chainOnArrive(place)) miniOnArrive(place); } catch (e) {} try { robOnArrive(place); } catch (e) {} try { fightOnArrive(place); } catch (e) {} try { fgOnArrive(place); } catch (e) {} try { buddyOnArrive(place); } catch (e) {} try { conflictOnArrive(place); } catch (e) {} try { safeOnArrive(place); } catch (e) {} try { spyOnArrive(place); } catch (e) {} try { petPlaceReact(place); } catch (e) {} try { sibSkyGreet(place); } catch (e) {}   // 📬 這裡有人寄了求救信；記住最後一次去哪天
 }
 /* 🚪 同一個地方的不同房間：房間牆上有真的門（家長：畫面中間應該要有出入口，不是只有左上角有標示）。
    左邊牆的門通到上一間、右邊牆的門通到下一間；門上掛牌子寫要去哪一間。點門 → 走過去、開門、進到下一間，
@@ -29180,6 +29181,7 @@ function islMapMarks() {   // { 房子 id: [圖示…] }
   try { questList().forEach(q => { let id = null; if (q.kind === 'help') { const R = HELP_REQS[q.id]; id = R && ISL_BLD.some(b => b.id === R.place) ? R.place : byName(q.where); } else if (q.kind === 'mis') id = phoneHostPlace(q.id); else id = q.place || byName(q.where); if (id && ISL_BLD.some(b => b.id === id)) add(id, q.kind === 'help' ? '❗' : q.kind === 'mis' ? '📜' : '⭐'); }); } catch (e) {}
   try { if (bdayWeek().some(x => !bdayDone(x))) add('service', '🎂'); } catch (e) {}
   try { if (G.quarrel) add('service', '📢'); } catch (e) {}
+  try { const nx = chainNext(); if (nx) add(nx.place, '❗'); } catch (e) {}
   return out;
 }
 function islMapOpen() {
@@ -38348,6 +38350,81 @@ function miniShow(place, ev) {
     const ok = el('button', 'big', '好！'); ok.onclick = () => { $('#modal').hidden = true; }; row.appendChild(ok); miniShow.done = { id, pay }; }; row.appendChild(b); });
   $('#modal').hidden = false; try { wishSay(text + '。' + choices.map((c, i) => `${i + 1}，${c[0].replace(/^\S+\s/, '')}`).join('。')); } catch (e) {}
   miniShow.test = { id, place };
+}
+/* ===== ❗ 綜合事件：要跑 2～4 個地方才完成的小任務（家長 12/20）=====
+   ・同時只有 1 個；一天最多 2 個；同一個任務 3 天後才會再出現
+   ・到第一個地方時偶爾會遇到；地圖上下一站冒 ❗，手機 📋 任務最上面看得到下一步
+   ・不做也沒關係：任務會一直等你，想到再去就好，不會扣分 */
+const CHAIN_EV = {
+  hat: { icon: '👒', name: '誰的帽子？', steps: [
+    ['park', '公園管理員：「草地上撿到一頂小帽子，裡面寫著『學校』，可以幫忙送到服務處登記嗎？」'],
+    ['service', '服務處：「謝謝！我查了一下，是學校小朋友掉的，麻煩幫我拿去學校給老師～」'],
+    ['school', '老師：「哇，這是班上同學最喜歡的帽子！他一定會很開心，謝謝你！」']] },
+  bento: { icon: '🍱', name: '愛心便當', steps: [
+    ['restaurant', '餐廳老闆：「醫院的護理師忙到沒空吃飯，可以幫我送便當過去嗎？」'],
+    ['hospital', '護理師：「好香！謝謝你～對了，圖書館員也說今天很忙，這盒點心可以幫我拿給他嗎？」'],
+    ['library', '圖書館員：「是點心！我正好肚子餓了，你真是貼心的小幫手！」']] },
+  berry: { icon: '🍓', name: '草莓果醬', steps: [
+    ['grandma', '阿婆：「草莓長好多！想做果醬，可是家裡的糖用完了，幫阿婆去百貨公司買一包好嗎？」'],
+    ['dept', '店員：「糖在這裡～阿婆要做果醬呀？那這個小玻璃罐送給她裝！」'],
+    ['grandma', '阿婆：「有糖又有罐子！來，第一罐果醬給你帶回家，甜甜的喔～」']] },
+  dog: { icon: '🐶', name: '小狗回家', steps: [
+    ['police', '警察：「有隻小狗跑不見了，主人很著急。聽說牠常去公園，可以幫忙找找嗎？」'],
+    ['park', '公園管理員：「剛才有隻小狗往消防局那邊跑過去了！」'],
+    ['firestation', '消防員：「小狗在這裡！牠躲在消防車旁邊睡午覺呢。你帶牠回警察局吧～」'],
+    ['police', '警察：「找到了！主人等一下就來接牠，謝謝你這麼有耐心！」']] },
+  letter: { icon: '✉️', name: '一封信', steps: [
+    ['uncle', '叔叔：「我寫了一封信給阿婆，可是我今天要顧店，可以幫我送過去嗎？」'],
+    ['grandma', '阿婆：「是叔叔的信！呵呵，我也回一封，麻煩你再幫我拿給他～」'],
+    ['uncle', '叔叔：「阿婆回信了！上面還畫了愛心，謝謝你當小郵差！」']] },
+  coin: { icon: '🏺', name: '古老的硬幣', steps: [
+    ['museum', '館長：「有人捐了一枚好舊的硬幣，可以幫我拿去銀行問問看是哪個年代的嗎？」'],
+    ['bank', '銀行員：「哇，這是很久以前的硬幣！我寫了一張說明卡，請帶回博物館～」'],
+    ['museum', '館長：「有了說明卡，大家就看得懂了！我把它放進展示櫃，旁邊寫上你的名字當幫手～」']] },
+};
+const CHAIN_DAY = 2, CHAIN_GAP = 3, CHAIN_COIN = 60;
+function chainDayN(d) { const m = String(d || '').split('-').map(Number); return m.length === 3 && m.every(Number.isFinite) ? Math.round(new Date(m[0], m[1] - 1, m[2]).getTime() / 864e5) : -1e9; }
+function chainState() { const c = G.chain = (G.chain && typeof G.chain === 'object') ? G.chain : {}; if (!c.done || typeof c.done !== 'object') c.done = {}; if (c.d !== today()) { c.d = today(); c.n = 0; } if (!Number.isInteger(c.n)) c.n = 0; if (c.id && !CHAIN_EV[c.id]) c.id = null; return c; }
+function chainNext() { try { const c = chainState(); if (!c.id) return null; const C = CHAIN_EV[c.id], st = C.steps[c.step]; return st ? { id: c.id, C, step: c.step, place: st[0] } : null; } catch (e) { return null; } }
+function chainPlaceName(p) { return (PLACES[p] && PLACES[p].name) || p; }
+function chainOnArrive(place) {
+  if ((typeof VISIT !== 'undefined' && VISIT) || G.guide !== 'done' || (navigator.webdriver && !window.CHAIN_TEST)) return false;
+  const c = chainState(), nx = chainNext();
+  let kind = null, id = null;
+  if (nx && nx.place === place && nx.step > 0) { kind = 'step'; id = nx.id; }
+  else if (!nx && c.n < CHAIN_DAY) {
+    const td = chainDayN(today()), ok = Object.keys(CHAIN_EV).filter(k => CHAIN_EV[k].steps[0][0] === place && !(c.done[k] && td - chainDayN(c.done[k]) < CHAIN_GAP));
+    if (ok.length && Math.random() < (window.CHAIN_TEST ? 1 : .35)) { kind = 'start'; id = ok[Math.floor(Math.random() * ok.length)]; }
+  }
+  if (!kind) return false;
+  try { miniLast = Date.now(); } catch (e) {}
+  let tries = 0; const go = () => { try { if (!G.away || G.away.place !== place) return; if (evBusy()) { if (++tries < 6) setTimeout(go, 2500); return; } chainShow(place, kind, id); } catch (e) {} };
+  setTimeout(go, window.CHAIN_TEST ? 80 : 2500); return true;
+}
+function chainShow(place, kind, id) {
+  const C = CHAIN_EV[id], c = chainState(); if (!C) return; const step = kind === 'start' ? 0 : c.step, S = C.steps[step]; if (!S || S[0] !== place) return;
+  const P = PLACES[place], last = step === C.steps.length - 1, nb = P && HOSTS[P.host];
+  const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); card.appendChild(el('h2', '', `❗ ${C.icon} ${C.name}${C.steps.length > 1 ? `（${step + 1}/${C.steps.length}）` : ''}`));
+  if (nb) try { const pv = renderNeighborPortrait(nb, 100, 92, false, Object.assign({ clean: 100 }, hostFace(P.host))); pv.style.cssText += ';display:block;margin:0 auto'; card.appendChild(pv); } catch (e) {}
+  const tx = note(S[1]); tx.style.cssText += ';font-size:17px;font-weight:800;color:#4a3b2a'; card.appendChild(tx);
+  const dots = el('div', '', C.steps.map((x, i) => `${i < step ? '✅' : i === step ? '📍' : '⚪'}${chainPlaceName(x[0])}`).join(' → ')); dots.style.cssText = 'text-align:center;font-size:13px;color:#7a6a5a;margin:4px 0 8px'; card.appendChild(dots);
+  const row = el('div', ''); row.style.cssText = 'display:flex;flex-direction:column;gap:8px'; card.appendChild(row);
+  const close = () => { $('#modal').hidden = true; };
+  const done = msg => { row.innerHTML = ''; const r = note(msg); r.style.cssText += ';font-size:17px;font-weight:800;color:#3f8f5c'; row.appendChild(r); try { wishSay(msg); } catch (e) {} const ok = el('button', 'big', '好！'); ok.onclick = close; row.appendChild(ok); };
+  if (kind === 'start') {
+    const yes = el('button', 'big', '✅ 好，我來幫忙！'), no = el('button', 'big alt', '🙂 下次再說');
+    yes.onclick = () => { Sound.play('pop'); const c2 = chainState(); c2.id = id; c2.step = 1; c2.on = today(); c2.n++; if (P.host) try { hostAffAdd(P.host, 1); } catch (e) {} saveGame(); chainShow.done = { id, step: 1 }; done(`下一步：去${chainPlaceName(C.steps[1][0])}！地圖上有 ❗ 喔`); };
+    no.onclick = () => { const c2 = chainState(); c2.done[id] = today(); saveGame(); chainShow.done = { id, skip: true }; done('沒關係～下次有空再幫忙！'); };
+    row.append(yes, no);
+  } else {
+    const b = el('button', 'big', last ? '🎉 完成了！' : '✅ 好！');
+    b.onclick = () => { const c2 = chainState(); if (P.host) try { hostAffAdd(P.host, 2); } catch (e) {}
+      if (last) { Sound.play('coin'); c2.done[id] = today(); c2.id = null; c2.step = 0; c2.fin = (Number.isInteger(c2.fin) ? c2.fin : 0) + 1; addBells(CHAIN_COIN); try { refreshTop(); kidMoodUp(5); } catch (e) {} saveGame(); chainShow.done = { id, fin: true }; done(`${C.icon} 「${C.name}」完成！跑了 ${C.steps.length} 個地方，大家都好感謝你　💰 +${CHAIN_COIN}`); try { titleCheck(); } catch (e) {} }
+      else { Sound.play('pop'); c2.step = step + 1; saveGame(); chainShow.done = { id, step: c2.step }; done(`下一步：去${chainPlaceName(C.steps[step + 1][0])}！`); } };
+    row.appendChild(b);
+  }
+  $('#modal').hidden = false; try { wishSay(S[1]); } catch (e) {}
+  chainShow.test = { id, kind, step, place };
 }
 /* ===== 🏠 去家人家參觀＋留言（家長 12/20：妹妹想去姊姊家玩）=====
    ・同一台機器：其他存檔格直接去（不用參觀碼）；不同台：用對方的 6 位數「參觀碼」（要開線上存檔），G.family 記得家人的參觀碼
@@ -49149,7 +49226,8 @@ function openPhoneQuests() {
   const sc = phoneShell(); phoneTop(sc, '📋 任務', openPhone); const body = el('div', 'phone-body'); sc.appendChild(body);
   try { const S = qStampState(); body.appendChild(el('div', '', `📅 這週的任務集點卡：${'⭐'.repeat(S.n)}${'☆'.repeat(5 - S.n)}${S.got ? '　🎁 大禮物拿到了！' : '　集滿 5 個有大禮物'}`)).style.cssText = 'text-align:center;font-size:13px;font-weight:800;color:#4a3b2a;margin:4px 0 6px'; } catch (e) {}
   const B = buddyNow(); if (B) body.appendChild(el('div', '', `🧑‍🤝‍🧑 ${B.P.name}正在陪你做任務`)).style.cssText = 'text-align:center;font-weight:800;color:#5aae7a;margin:4px 0';
-  const L = questList(); if (!L.length) body.appendChild(el('div', '', '現在沒有任務，休息一下吧！')).style.cssText = 'text-align:center;color:#8a7a6a;margin:10px';
+  try { const nx = chainNext(); if (nx) { const row = el('div', 'ph-row'); row.appendChild(el('span', '', '❗')).style.fontSize = '24px'; const tx = el('div', ''); tx.append(el('b', '', `${nx.C.icon} ${nx.C.name}（${nx.step + 1}/${nx.C.steps.length}）`), el('small', '', `下一步：去${chainPlaceName(nx.place)}`)); row.appendChild(tx); const go = el('button', '', '出發'); go.className = 'chain-go'; go.style.cssText = 'margin-left:auto;border:0;border-radius:999px;background:#e0884a;color:#fff;font-weight:800;padding:5px 10px;cursor:pointer'; go.onclick = e => { e.stopPropagation(); closePhone(); if (G.away && G.away.place === nx.place) chainOnArrive(nx.place); else travelTo(nx.place); }; row.appendChild(go); body.appendChild(row); } } catch (e) {}
+  const L = questList(); if (!L.length && !chainNext()) body.appendChild(el('div', '', '現在沒有任務，休息一下吧！')).style.cssText = 'text-align:center;color:#8a7a6a;margin:10px';
   L.forEach(q => { const row = el('div', 'ph-row'); row.appendChild(el('span', '', q.icon)).style.fontSize = '24px'; const tx = el('div', ''); tx.append(el('b', '', q.title), el('small', '', `${q.who}・${q.where}`)); row.appendChild(tx);
     const go = el('button', '', '去幫忙'); go.style.cssText = 'margin-left:auto;border:0;border-radius:999px;background:#5aae7a;color:#fff;font-weight:800;padding:5px 10px;cursor:pointer'; go.onclick = e => { e.stopPropagation(); closePhone(); questPickBuddy(q); }; row.appendChild(go); body.appendChild(row); });
   const T0 = G.theme && THEME_BY_ID[G.theme.id];   // 💡 小主題（家長 12/07：併進任務）：做到哪一步直接看得到
@@ -51832,6 +51910,7 @@ function titleLots() { return Object.values((G && G.lots && typeof G.lots === 'o
 function titleHearts() { try { return phoneFriends().map(p => bondHearts(p.id)); } catch (e) { return []; } }
 const TITLES = [
   { id: 'newbie', e: '🌱', n: '小島新朋友', c: 'life', hint: '一開始就有喔！', ok: () => true, p: ['🏝️', '🌼', '☀️'], tx: '歡迎來到小島！從今天開始，這裡就是你的家～' },
+  { id: 'runner', e: '🗺️', n: '小小跑腿王', c: 'kind', hint: '完成 3 個要跑好幾個地方的 ❗ 任務', ok: () => !!(G.chain && G.chain.fin >= 3), p: ['🗺️', '❗', '👟'], tx: '這裡跑跑、那裡跑跑，把東西送到對的人手上，大家都說你是最可靠的小幫手！' },
   { id: 'honest', e: '🧾', n: '誠實的好孩子', c: 'kind', hint: '小劇場裡，把多找的錢還給店員', ok: () => !!(G.badges && G.badges.honest), p: ['💰', '🧾', '💖'], tx: '多找的錢還回去，店員好開心！誠實讓大家都安心。' },
   { id: 'bow', e: '🎀', n: '先問再借的好朋友', c: 'kind', hint: '小劇場裡，想要別人的東西先問一聲', ok: () => !!(G.badges && G.badges.bow), p: ['🎀', '💕', '✨'], tx: '想要的時候先問「可以借我嗎？」，大家都喜歡跟你玩！' },
   { id: 'help', e: '🧩', n: '會求助的小勇士', c: 'kind', hint: '小劇場裡，不會的時候請別人幫忙', ok: () => !!(G.badges && G.badges.help), p: ['🧩', '🤝', '⭐'], tx: '不會的時候說「可以幫我嗎？」，這也是一種勇敢！' },
