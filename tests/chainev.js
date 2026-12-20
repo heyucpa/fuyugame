@@ -9,7 +9,7 @@ const path = require('path');
     G.guide = "done"; speak = () => true; showcase = () => null; window.CHAIN_TEST = 1; window.MINI_TEST = 1; delete G.chain; G.bells = 0; saveGame();
     const arrive = async pl => { $('#modal').hidden = true; chainShow.test = null; miniShow.test = null; G.away = { place: pl, idx: 0 }; miniLast = 0; travelArrive.length; try { if (!chainOnArrive(pl)) miniOnArrive(pl); } catch (e) {} await w(200); };
     // 每個任務的每一站都是真的地方，而且有主人
-    o.data = Object.keys(CHAIN_EV).length === 6 && Object.values(CHAIN_EV).every(C => C.steps.length >= 3 && C.steps.every(s => PLACES[s[0]] && HOSTS[PLACES[s[0]].host]));
+    o.data = Object.keys(CHAIN_EV).filter(k => !CHAIN_EV[k].story).length === 6 && Object.values(CHAIN_EV).every(C => C.steps.length >= 3 && C.steps.every(s => PLACES[s[0]] && HOSTS[PLACES[s[0]].host]));
     // 開始：到第一站遇到，答應後地圖有 ❗、手機看得到下一步
     await arrive('restaurant'); o.offer = chainShow.test && chainShow.test.id === 'bento' && chainShow.test.kind === 'start' && /愛心便當/.test(txt()) && !!$('#modalCard canvas') && !miniShow.test;
     btn(/我來幫忙/).click(); await w(50); o.started = G.chain.id === 'bento' && G.chain.step === 1 && /下一步：去醫院/.test(txt()); btn(/^好！$/).click();
