@@ -753,6 +753,9 @@ body.small-btns .photo-btn { bottom: 104px; } body.small-btns .phone-btn { botto
 .exam-q { font-weight: 800; color: #4a3b2a; font-size: 15px; }
 .exam-pencil { color: #6b6b7b; font-family: 'Comic Sans MS', cursive, sans-serif; font-size: 15px; padding-left: 14px; }
 .exam-mark { position: absolute; right: 6px; top: 4px; font-size: 26px; }
+.exam-pad { position: absolute; right: 4px; top: 4px; width: 84px; height: 64px; border: 2px dashed #f2b8bf; border-radius: 10px; background: rgba(255,255,255,.55); touch-action: none; cursor: crosshair; }
+.exam-row { padding-right: 96px !important; min-height: 72px; }
+.salon-chip.mini-mark { font-size: 12px; padding: 3px 8px; opacity: .85; }
 .exam-red { color: #e8505b; font-weight: 800; }
 .exam-score { color: #e8505b; font-size: 22px; font-weight: 900; border: 3px solid #e8505b; border-radius: 50%; padding: 2px 8px; transform: rotate(-8deg); display: inline-block; }
 .exam-stamp { position: absolute; right: 14px; bottom: 10px; color: #e8505b; border: 3px double #e8505b; border-radius: 10px; padding: 4px 10px; font-weight: 900; transform: rotate(-12deg); background: rgba(255,255,255,.7); }
@@ -50865,6 +50868,36 @@ function tutorPool() {
   subs.forEach(S => S.units.forEach(U => { try { all = all.concat(rvUnitQs(S, U).filter(q => q && q.q && Array.isArray(q.o) && q.o.length >= 2)); } catch (e) {} }));
   return rvShuffle(all).slice(0, 5);
 }
+/* ✍️ 改考卷用手畫：⭕ 圈圈或 ✓ 打勾＝對、✗ 叉叉＝錯、△ 三角形＝半對（家長 12/20）。畫的紅線留在考卷上 */
+function examRecog(strokes) {   // strokes：[[ [x,y], ... ], ...] → 'o'（圈）｜'v'（勾）｜'x'（叉）｜'h'（三角）｜null
+  const S = (strokes || []).filter(st => st && st.length >= 2); if (!S.length) return null;
+  const all = S.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), size = Math.max(w, h); if (size < 10) return null;
+  const len = st => st.reduce((a, p, i) => i ? a + Math.hypot(p[0] - st[i - 1][0], p[1] - st[i - 1][1]) : 0, 0), straight = st => len(st) / Math.max(1, Math.hypot(st[st.length - 1][0] - st[0][0], st[st.length - 1][1] - st[0][1])) < 1.35;
+  const cross = (a, b) => { const [p, q] = [a[0], a[a.length - 1]], [r, t] = [b[0], b[b.length - 1]], d = (u, v, z) => (v[0] - u[0]) * (z[1] - u[1]) - (v[1] - u[1]) * (z[0] - u[0]); return d(p, q, r) * d(p, q, t) < 0 && d(r, t, p) * d(r, t, q) < 0; };
+  if (S.length >= 2) { const [a, b] = S.slice(-2); return straight(a) && straight(b) && cross(a, b) ? 'x' : null; }
+  const st = S[0], L = len(st); if (L < 20) return null; const N = 40, pts = [];   // 平均取 40 個點
+  for (let k = 0, acc = 0, i = 1, prev = st[0]; k < N; k++) { const tgt = L * k / (N - 1); while (i < st.length - 1 && acc + Math.hypot(st[i][0] - prev[0], st[i][1] - prev[1]) < tgt) { acc += Math.hypot(st[i][0] - prev[0], st[i][1] - prev[1]); prev = st[i]; i++; } const seg = Math.hypot(st[i][0] - prev[0], st[i][1] - prev[1]) || 1, f = Math.max(0, Math.min(1, (tgt - acc) / seg)); pts.push([prev[0] + (st[i][0] - prev[0]) * f, prev[1] + (st[i][1] - prev[1]) * f]); }
+  const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]); let turn = 0, corners = [], kW = 3;
+  for (let i = kW; i < N - kW; i++) { let d = ang(pts[i], pts[i + kW]) - ang(pts[i - kW], pts[i]); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (Math.abs(d) > 1.05 && (!corners.length || i - corners[corners.length - 1] > kW)) corners.push(i); }
+  for (let i = 1; i < N - 1; i++) { let d = ang(pts[i], pts[i + 1]) - ang(pts[i - 1], pts[i]); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; turn += d; }
+  const gap = Math.hypot(pts[N - 1][0] - pts[0][0], pts[N - 1][1] - pts[0][1]), closed = gap < size * .38;
+  if (closed && corners.length >= 2) return 'h';
+  if ((closed || Math.abs(turn) > 5) && corners.length <= 1) return 'o';
+  if (!closed && corners.length >= 1 && corners.length <= 2) { const c = pts[corners[0]], s0 = pts[0], e = pts[N - 1]; if (c[1] > s0[1] - 2 && c[1] > e[1] && e[1] < c[1] - size * .3 && e[0] > c[0] && len(st) > size) return 'v'; }   // 勾：先往下、轉一個角、再往右上（終點比起點高）
+  return null;
+}
+function examPad(onMark, onFail) {   // 一格小小的批改格：手指／滑鼠畫，停 0.7 秒就判斷（叉叉可以畫兩筆）
+  const W = 84, H = 64, dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.className = 'exam-pad'; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let strokes = [], cur = null, tm = 0, locked = false;
+  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+  const ink = () => { g.clearRect(0, 0, W, H); g.strokeStyle = '#e8505b'; g.lineWidth = 3.5; g.lineCap = g.lineJoin = 'round'; strokes.forEach(st => { g.beginPath(); st.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }); };
+  const judge = () => { const v = examRecog(strokes); if (!v) { onFail && onFail(); strokes = []; setTimeout(ink, 350); return; } const ok = onMark(v === 'v' ? 'o' : v); if (ok === false) { strokes = []; ink(); } };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); clearTimeout(tm); if (locked) { strokes = []; locked = false; } cur = [pos(e)]; strokes.push(cur); try { c.setPointerCapture(e.pointerId); } catch (er) {} });
+  c.addEventListener('pointermove', e => { if (!cur) return; e.preventDefault(); cur.push(pos(e)); ink(); });
+  const up = () => { if (!cur) return; cur = null; clearTimeout(tm); tm = setTimeout(() => { judge(); locked = true; }, 700); }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  return { el: c, stamp: v => { strokes = []; locked = true; g.clearRect(0, 0, W, H); g.font = '40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(v === 'o' ? '⭕' : v === 'h' ? '🔺' : '❌', W / 2, H / 2 + 2); },
+    draw: (st, now) => { strokes = st.map(x => x.slice()); ink(); if (now) { judge(); locked = true; } } };
+}
 const TUTOR_PTS = [['專心聽課', 1], ['舉手回答', 1], ['幫同學', 2], ['進步很多', 2], ['上課聊天', -1], ['偷偷睡覺', -1], ['忘記帶作業', -1], ['偷看別人考卷', -2]];
 function tutorPts() { if (!G.tutorPts || typeof G.tutorPts !== 'object') G.tutorPts = {}; return G.tutorPts; }
 function tutorMood() { if (!G.tutorMood || typeof G.tutorMood !== 'object') G.tutorMood = {}; return G.tutorMood; }
@@ -50981,8 +51014,10 @@ function tutorClass(w, box, id, kind) {
       row.appendChild(el('div', 'exam-pencil', `答：${it.said}`)); const mk = el('div', 'exam-mark', ''); row.appendChild(mk); it.mk = mk;
       const ctl = el('div', ''); ctl.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:4px'; row.appendChild(ctl); const fix = el('div', ''); row.appendChild(fix);
       const marks = it.calc ? [['o', '⭕ 全對'], ['h', '🔺 半對（過程對）'], ['x', '❌ 錯']] : [['o', '⭕ 對'], ['x', '❌ 錯']];
-      marks.forEach(([v, lb]) => { const b = el('button', 'salon-chip', lb); b.onclick = () => { it.m = v; it.fixed = false; mk.textContent = v === 'o' ? '⭕' : v === 'h' ? '🔺' : '❌'; [...ctl.children].forEach(y => y.classList.remove('on')); b.classList.add('on'); row.classList.remove('exam-flag'); Sound.play('pop');
-          fix.innerHTML = ''; if (v !== 'o') { fix.appendChild(el('span', '', '✏️ 訂正：')); it.o.forEach(op => { const c = el('button', 'salon-chip', op); c.onclick = () => { if (op !== it.ans) { Sound.play('miss'); c.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 250 }); return; } it.fixed = true; fix.innerHTML = ''; fix.appendChild(el('span', 'exam-red', `✏️ 正確答案：${op}`)); Sound.play('coin'); }; fix.appendChild(c); }); } }; ctl.appendChild(b); });
+      const setMark = (v, ink) => { it.m = v; it.fixed = false; mk.textContent = ''; [...ctl.children].forEach(y => y.classList.toggle('on', y.dataset.v === v)); row.classList.remove('exam-flag'); Sound.play('pop'); if (!ink) pad.stamp(v);
+          fix.innerHTML = ''; if (v !== 'o') { fix.appendChild(el('span', '', '✏️ 訂正：')); it.o.forEach(op => { const c = el('button', 'salon-chip', op); c.onclick = () => { if (op !== it.ans) { Sound.play('miss'); c.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 250 }); return; } it.fixed = true; fix.innerHTML = ''; fix.appendChild(el('span', 'exam-red', `✏️ 正確答案：${op}`)); Sound.play('coin'); }; fix.appendChild(c); }); } };
+      const pad = examPad(v => { if (v === 'h' && !it.calc) { say(null, '選擇題只有對（畫圈或打勾）或錯（打叉）喔～'); return false; } setMark(v, true); return true; }, () => say(null, '看不出來是圈圈、打勾還是叉叉，再畫一次～')); row.appendChild(pad.el); it.pad = pad;
+      marks.forEach(([v, lb]) => { const b = el('button', 'salon-chip mini-mark', lb); b.dataset.v = v; b.onclick = () => setMark(v); ctl.appendChild(b); });
       paper.appendChild(row); });
     const doneBtn = el('button', 'big', '✅ 改好了'); area.appendChild(doneBtn);
     doneBtn.onclick = () => { const un = items.find(it => !it.m); if (un) { un.row.classList.add('exam-flag'); say(null, `第 ${items.indexOf(un) + 1} 題還沒改喔～`); return; }
