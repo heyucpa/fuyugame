@@ -23238,8 +23238,23 @@ function cloudUrl() { let u = ''; try { u = localStorage.getItem('myHouse_cloudU
 function cloudCfg() { try { const c = JSON.parse(localStorage.getItem('myHouse_cloud_' + curSlotId()) || 'null'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
 function cloudSetCfg(c) { try { if (c) localStorage.setItem('myHouse_cloud_' + curSlotId(), JSON.stringify(c)); else localStorage.removeItem('myHouse_cloud_' + curSlotId()); } catch (e) {} }
 function cloudPub() { try { return localStorage.getItem('myHouse_cloudPub') === '1'; } catch (e) { return false; } }
-function cloudOn() { return !!(cloudUrl() && /^\d{12}$/.test(cloudCfg().code || '')); }
-function cloudFmt(c) { return String(c || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1-'); }
+function cloudNorm(c) { return String(c || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function cloudValid(c) { c = cloudNorm(c); return /^\d{12}$/.test(c) || (/^[a-z0-9]{8,24}$/.test(c) && /[a-z]/.test(c) && /\d/.test(c)); }
+function cloudOn() { return !!(cloudUrl() && cloudValid(cloudCfg().code)); }
+function cloudFmt(c) { c = cloudNorm(c); return /^\d{12}$/.test(c) ? c.replace(/(\d{4})(?=\d)/g, '$1-') : c; }
+function cloudWeak(c) {   // ✏️ 自己取的暗號：太簡單的不行（家長 12/20）
+  const raw = String(c || '').trim(); c = cloudNorm(raw);
+  if (raw && raw.replace(/[\s-]/g, '') !== raw.replace(/[\s-]/g, '').replace(/[^A-Za-z0-9]/g, '')) return '只能用英文字母和數字喔（不能用中文或符號）';
+  if (c.length < 8) return '至少要 8 個字喔';
+  if (c.length > 24) return '太長了，最多 24 個字';
+  if (!/[a-z]/.test(c) || !/\d/.test(c)) return '要有英文字母，也要有數字喔（例如 panda2847）';
+  if (/(.)\1{3}/.test(c)) return '同一個字連續太多次了，換一個吧';
+  const seq = '0123456789abcdefghijklmnopqrstuvwxyz', rev = seq.split('').reverse().join(''), qw = 'qwertyuiopasdfghjklzxcvbnm';
+  for (let i = 0; i + 4 <= c.length; i++) { const p = c.slice(i, i + 4); if (seq.includes(p) || rev.includes(p) || qw.includes(p)) return '有連續的字（像 1234、abcd）太好猜了，換一個吧'; }
+  if (/password|passw0rd|iloveyou|hello|admin/.test(c)) return '這個太常見了，換一個吧';
+  try { const nm = [charName(), curSlotName(), petName()].map(x => cloudNorm(x)).filter(x => x.length >= 3); if (nm.some(x => c.includes(x))) return '不要用自己或寵物的名字喔，換一個吧'; } catch (e) {}
+  return '';
+}
 function cloudNewCode() { const a = new Uint32Array(3); crypto.getRandomValues(a); return [...a].map(x => String(x % 10000).padStart(4, '0')).join(''); }
 function cloudDev() { if (cloudPub()) return '學校電腦'; const u = navigator.userAgent || ''; return /iPad|iPhone|Android/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? '平板' : '電腦'; }
 function cloudWhen(t) { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
@@ -23303,14 +23318,15 @@ function cloudPubUI() {   // 公用電腦：右下角一直有「👋 掰掰」
 }
 function openCloudCode(fromStart) {   // 🔑 輸入存檔碼（新的電腦／學校電腦）
   closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
-  card.append(el('h2', '', '☁️ 用存檔碼接著玩'), note('輸入爸爸媽媽給你的 12 個數字（不用打 - ）。'));
-  const inp = document.createElement('input'); inp.className = 'ph-in'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.maxLength = 16; inp.placeholder = '1234-5678-9012'; inp.style.cssText = 'font-size:26px;letter-spacing:2px;text-align:center;width:100%;max-width:320px;display:block;margin:8px auto';
+  card.append(el('h2', '', '☁️ 用存檔碼接著玩'), note('輸入你的存檔碼（12 個數字），或是自己取的暗號（英文字母＋數字）。'));
+  const inp = document.createElement('input'); inp.className = 'ph-in'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 30; inp.placeholder = '1234-5678-9012 或 暗號'; inp.style.cssText = 'font-size:26px;letter-spacing:2px;text-align:center;width:100%;max-width:320px;display:block;margin:8px auto';
   inp.addEventListener('keydown', e => e.stopPropagation()); inp.addEventListener('keyup', e => e.stopPropagation()); inp.addEventListener('keypress', e => e.stopPropagation()); card.appendChild(inp);
   const lb = el('label', ''); lb.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:center;font-weight:800;margin:6px 0'; const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = !!fromStart; lb.append(ck, el('span', '', '🏫 這是學校／公用電腦（玩完不會留在這台電腦）')); card.appendChild(lb);
   const msg = note(''); card.appendChild(msg);
-  const go = el('button', 'big', '☁️ 拿我的進度'); go.onclick = async () => { const code = inp.value.replace(/\D/g, ''); if (code.length !== 12) { msg.textContent = '要 12 個數字喔～'; Sound.play('miss'); return; }
+  const go = el('button', 'big', '☁️ 拿我的進度'); go.onclick = async () => { const code = cloudNorm(inp.value); if (!cloudValid(code)) { msg.textContent = '存檔碼是 12 個數字；暗號是 8 個字以上、有英文也有數字。再檢查一次喔～'; Sound.play('miss'); return; }
     go.disabled = true; msg.textContent = '☁️ 連線中……'; const [st, j] = await cloudApi('/load?code=' + code); go.disabled = false;
     if (st === 0) { msg.textContent = '連不上雲端。請確認有網路，或請爸爸媽媽檢查設定。'; return; }
+    if (st === 429) { msg.textContent = '🔒 打錯太多次了，休息一分鐘再試～'; Sound.play('miss'); return; }
     if (st !== 200 || !j || !j.data) { msg.textContent = '找不到這個存檔碼，再檢查一次數字喔～'; Sound.play('miss'); return; }
     try { if (ck.checked) { localStorage.setItem('myHouse_cloudPub', '1'); sessionStorage.setItem('myHouse_cloudSess', '1'); } else localStorage.removeItem('myHouse_cloudPub'); } catch (e) {}
     cloudSetCfg({ code, ver: 0 }); cloudApply(j.data, j.meta); };
@@ -23332,8 +23348,8 @@ function cloudSection(body) {   // 💾 備份裡的「☁️ 線上存檔」（
     if (!cloudOn()) {
       box.appendChild(note('這一格存檔還沒有存檔碼。'));
       const nb = el('button', 'big', '🆕 產生存檔碼（用這台的進度）'); nb.onclick = async () => { const code = cloudNewCode(); cloudSetCfg({ code, ver: 0, dirty: 1 }); const ok = await cloudPush(); if (ok) toast('☁️ 存檔碼做好了，進度也傳上去了！'); else toast('⚠️ 傳不上去，請檢查網址或網路'); draw(); };
-      const eb = el('button', 'big alt', '🔑 輸入已經有的存檔碼'); eb.onclick = () => openCloudCode(false); box.append(nb, eb); return; }
-    const big = el('div', '', `🔑 存檔碼：${cloudFmt(c.code)}`); big.style.cssText = 'font-size:22px;font-weight:800;letter-spacing:1px;text-align:center;margin:6px 0'; box.appendChild(big);
+      const cb = el('button', 'big alt', '✏️ 自己取一個暗號'); cb.onclick = () => openCloudCustom(); const eb = el('button', 'big alt', '🔑 輸入已經有的存檔碼'); eb.onclick = () => openCloudCode(false); box.append(nb, cb, eb); return; }
+    const big = el('div', '', `🔑 ${/^\d{12}$/.test(cloudNorm(c.code)) ? '存檔碼' : '暗號'}：${cloudFmt(c.code)}`); big.style.cssText = 'font-size:22px;font-weight:800;letter-spacing:1px;text-align:center;margin:6px 0'; box.appendChild(big);
     box.appendChild(note(`${c.dirty ? '有新的進度還沒上傳（大約 2 分鐘內會自動上傳）。' : '✅ 都同步好了。'}${c.at ? `上次同步：${cloudWhen(c.at)}。` : ''}${cloudPub() ? '🏫 這台是公用電腦模式。' : ''}請把存檔碼寫在聯絡簿或紙條上，在學校電腦按「☁️ 我有存檔碼」輸入。`));
     const row = el('div', 'invite-row');
     const up = el('button', 'mini', '⬆️ 現在上傳'); up.onclick = async () => { const c2 = cloudCfg(); c2.dirty = 1; cloudSetCfg(c2); toast(await cloudPush() ? '☁️ 上傳好了！' : '⚠️ 沒有上傳成功'); draw(); };
@@ -23341,9 +23357,28 @@ function cloudSection(body) {   // 💾 備份裡的「☁️ 線上存檔」（
     const hi = el('button', 'mini', '🕘 之前的紀錄'); hi.onclick = () => openCloudHist();
     const nw = el('button', 'mini', '🔄 換一組新的存檔碼'); nw.onclick = async () => { if (!confirm('換新的存檔碼以後，舊的碼就不能用了（例如被同學看到的時候）。要換嗎？')) return; const old = cloudCfg().code, code = cloudNewCode(); cloudSetCfg({ code, ver: 0, dirty: 1 }); if (await cloudPush()) { await cloudApi('/drop', { code: old }); toast('☁️ 換好了！記得把新的碼告訴姊姊'); } else { cloudSetCfg({ code: old, ver: 0, dirty: 1 }); toast('⚠️ 換不過去，請檢查網路'); } draw(); };
     const off = el('button', 'mini', '⏏️ 這台不要同步了'); off.onclick = () => { if (!confirm('這台以後不會上傳、也不會接上別台的進度（雲端上的不會刪掉）。確定嗎？')) return; cloudSetCfg(null); try { localStorage.removeItem('myHouse_cloudPub'); } catch (e) {} cloudPubUI(); draw(); };
-    row.append(up, dn, hi, nw, off); box.appendChild(row); };
+    const cu = el('button', 'mini', '✏️ 改成自己取的暗號'); cu.onclick = () => openCloudCustom();
+    row.append(up, dn, hi, nw, cu, off); box.appendChild(row); };
   draw(); cloudSection.test = { draw };
 }
+function openCloudCustom() {   // ✏️ 自己取存檔暗號（家長 12/20）：太簡單的不行、有人用過的不行；換掉以後舊的碼就不能用了
+  const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; tabBackupRefresh(); }; card.appendChild(x);
+  card.append(el('h2', '', '✏️ 自己取一個存檔暗號'), note('用英文字母＋數字，至少 8 個字，例如：panda2847、cake88star。大小寫不分。'));
+  const tips = el('div', 'help-letter'); ['🙅 不要用自己的名字、生日、電話', '🤫 不要告訴同學，也不要寫在別人看得到的地方', '✍️ 想好以後，寫在聯絡簿或小卡片上收好'].forEach(t => tips.appendChild(el('div', 'help-l-s', t))); card.appendChild(tips);
+  const inp = document.createElement('input'); inp.className = 'ph-in'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 24; inp.placeholder = '例如 panda2847'; inp.style.cssText = 'font-size:24px;text-align:center;width:100%;max-width:320px;display:block;margin:8px auto';
+  ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => e.stopPropagation())); card.appendChild(inp);
+  const msg = note(''); card.appendChild(msg); inp.oninput = () => { const w = inp.value ? cloudWeak(inp.value) : ''; msg.textContent = w ? `⚠️ ${w}` : inp.value ? '✅ 這個暗號可以用！' : ''; };
+  const go = el('button', 'big', '☁️ 用這個暗號'); go.onclick = async () => { const w = cloudWeak(inp.value); if (w) { msg.textContent = `⚠️ ${w}`; Sound.play('miss'); return; }
+    const code = cloudNorm(inp.value), old = cloudCfg().code; let data = null; try { saveGame(); data = localStorage.getItem(SAVE_KEY); } catch (e) {} if (!data) { msg.textContent = '這台還沒有進度可以存喔'; return; }
+    go.disabled = true; msg.textContent = '☁️ 連線中……'; const [st, j] = await cloudApi('/claim', { code, data, dev: cloudDev() }); go.disabled = false;
+    if (st === 409) { msg.textContent = '😮 這個暗號有人用了，換一個吧！'; Sound.play('miss'); return; }
+    if (st === 429) { msg.textContent = '🔒 試太多次了，休息一分鐘再試～'; return; }
+    if (st !== 200 || !j || !j.meta) { msg.textContent = '⚠️ 連不上雲端，請檢查網路'; return; }
+    cloudSetCfg({ code, ver: j.meta.ver, at: j.meta.at, st: Date.now() }); if (old && cloudValid(old) && cloudNorm(old) !== code) cloudApi('/drop', { code: old });
+    Sound.play('fanfare'); toast(`☁️ 暗號設定好了：${code}`); $('#modal').hidden = true; tabBackupRefresh(); };
+  card.appendChild(go); $('#modal').hidden = false; setTimeout(() => { try { inp.focus(); } catch (e) {} }, 100); openCloudCustom.test = { inp, go, msg };
+}
+function tabBackupRefresh() { try { if (G.tab === 'backup' || document.getElementById('cloudBox')) openTab('backup'); } catch (e) {} }
 async function openCloudHist() {
   const [st, j] = await cloudApi('/hist?code=' + cloudCfg().code); if (st !== 200 || !j) { toast('⚠️ 連不上雲端'); return; }
   const card = $('#modalCard'); card.innerHTML = ''; const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
