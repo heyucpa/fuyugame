@@ -6,7 +6,7 @@ const path = require('path');
   const errs = []; p.on('pageerror', e => errs.push(e.stack || e.message));
   await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
   const o = await p.evaluate(async () => { const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), btn = re => [...document.querySelectorAll('#modalCard button')].find(b => re.test(b.textContent));
-    G.guide = 'done'; speak = () => true; G.bells = 100000; G.lots = { m: { d: lotDesignDefault(), built: 1, cost: 65000 } }; G.rooms.push({ name: '新房子', w: 8, d: 8, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: 'm' }); saveGame();
+    G.guide = 'done'; speak = () => true; window.TUTOR_HW = 0; window.TUTOR_PARENT = 0; window.TUTOR_PEEK = 0; G.bells = 100000; G.lots = { m: { d: lotDesignDefault(), built: 1, cost: 65000 } }; G.rooms.push({ name: '新房子', w: 8, d: 8, wall: 'wp_cream', floor: 'fl_wood', items: [], wallItems: [], lot: 'm' }); saveGame();
     lotEnter('m'); await w(1500); o.chooser = /要做什麼呢/.test($('#modalCard').textContent);
     btn(/甜點麵包店/).click(); await w(400); o.ceremony = !!document.getElementById('vevScene');
     for (let i = 0; i < 4 && document.getElementById('vevScene'); i++) { document.querySelector('#vevScene .big').click(); await w(400); }

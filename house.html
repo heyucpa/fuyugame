@@ -746,6 +746,16 @@ body.small-btns .photo-btn { bottom: 104px; } body.small-btns .phone-btn { botto
 .tap-hint { position: absolute; left: 50%; bottom: -22px; font-size: 22px; transform: translateX(-50%); animation: tapHint .8s ease-in-out infinite; pointer-events: none; }
 .tap-hint[hidden] { display: none; }
 @keyframes tapHint { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -8px); } }
+.exam-paper { background: #fffdf5; border: 2px solid #e7d9c3; border-radius: 10px; padding: 8px 12px; text-align: left; background-image: repeating-linear-gradient(transparent, transparent 27px, #e8eef7 28px); position: relative; }
+.exam-head { font-weight: 900; color: #4a3b2a; margin-bottom: 4px; display: flex; justify-content: space-between; }
+.exam-row { padding: 6px 4px; border-bottom: 1px dashed #e7d9c3; position: relative; }
+.exam-row.exam-flag { background: #fff0f0; outline: 2px solid #e8789a; border-radius: 6px; }
+.exam-q { font-weight: 800; color: #4a3b2a; font-size: 15px; }
+.exam-pencil { color: #6b6b7b; font-family: 'Comic Sans MS', cursive, sans-serif; font-size: 15px; padding-left: 14px; }
+.exam-mark { position: absolute; right: 6px; top: 4px; font-size: 26px; }
+.exam-red { color: #e8505b; font-weight: 800; }
+.exam-score { color: #e8505b; font-size: 22px; font-weight: 900; border: 3px solid #e8505b; border-radius: 50%; padding: 2px 8px; transform: rotate(-8deg); display: inline-block; }
+.exam-stamp { position: absolute; right: 14px; bottom: 10px; color: #e8505b; border: 3px double #e8505b; border-radius: 10px; padding: 4px 10px; font-weight: 900; transform: rotate(-12deg); background: rgba(255,255,255,.7); }
 .salon-chip { border: 2px solid #e7d9c3; border-radius: 999px; background: #fff; color: #4a3b2a; font-weight: 800; font-size: 14px; padding: 6px 12px; cursor: pointer; }
 .salon-chip.on { background: #ffe1b8; border-color: #ff9f43; }
 .pc-stage.pc-title { font-size: 13px; color: #b0703a; font-weight: 800; background: #fff3dc; border-radius: 999px; padding: 1px 8px; }
@@ -8658,6 +8668,8 @@ function normalizeSave(g) {
   if (out.salonBook != null) { if (!Array.isArray(out.salonBook)) delete out.salonBook; else out.salonBook = out.salonBook.filter(p => isObj(p) && typeof p.s === 'string' && p.s.length <= 20 && [0, 1, 2].includes(p.h) && (p.c === '' || HEX_RE.test(p.c)) && ['', 'hat', 'crown', 'glass', 'scarf', 'flower'].includes(p.a) && (p.b === '' || HEX_RE.test(p.b))).slice(-40).map(p => ({ s: p.s, h: p.h, c: p.c, a: p.a, b: p.b, d: typeof p.d === 'string' ? p.d.slice(0, 12) : '', n: typeof p.n === 'string' ? p.n.slice(0, 12) : '' })); }   // ✂️ 美容作品集
   if (out.tutorStu != null) { if (!isObj(out.tutorStu)) delete out.tutorStu; else { const o2 = {}; Object.keys(out.tutorStu).slice(0, 100).forEach(k => { const v = out.tutorStu[k]; if (k.length <= 30 && Number.isInteger(v) && v >= 0 && v <= 999) o2[k] = v; }); out.tutorStu = o2; } }   // 📚 才藝教室：每位學生學會幾顆星
   if (out.tutorShow != null && !(Number.isInteger(out.tutorShow) && out.tutorShow >= 0 && out.tutorShow <= 999)) delete out.tutorShow;
+  ['tutorPts', 'tutorMood', 'tutorPrize', 'tutorLast'].forEach(f => { const [lo, hi] = { tutorPts: [-99, 999], tutorMood: [-3, 3], tutorPrize: [0, 999], tutorLast: [0, 110] }[f]; if (out[f] != null) { if (!isObj(out[f])) delete out[f]; else { const o2 = {}; Object.keys(out[f]).slice(0, 100).forEach(k => { const v = out[f][k]; if (k.length <= 30 && Number.isInteger(v) && v >= lo && v <= hi) o2[k] = v; }); out[f] = o2; } } });   // 🎟️ 補習班：表現點數、精神、貼紙、上次考卷分數
+  if (out.tutorWk != null && !(typeof out.tutorWk === 'string' && out.tutorWk.length <= 12)) delete out.tutorWk;
   ['theater', 'honest'].forEach(k => { if (out[k] != null) { if (!isObj(out[k]) || (out[k].d != null && !(typeof out[k].d === 'string' && out[k].d.length <= 12))) delete out[k]; else out[k] = out[k].d ? { d: out[k].d } : {}; } });   // 🎭 一天一次
   if (out.shop != null) { if (!isObj(out.shop)) delete out.shop; else { const s0 = out.shop, o2 = { d: typeof s0.d === 'string' && s0.d.length <= 12 ? s0.d : '', n: Number.isInteger(s0.n) && s0.n >= 0 && s0.n <= 99 ? s0.n : 0, stock: {}, log: [] }; if (isObj(s0.stock)) ['bakery', 'tutor', 'salon'].forEach(k => { const n = s0.stock[k]; if (Number.isInteger(n) && n > 0 && n < 1000) o2.stock[k] = n; }); if (Array.isArray(s0.log)) o2.log = s0.log.filter(e => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string' && Number.isInteger(e[2])).slice(-60).map(e => [e[0].slice(0, 12), e[1].slice(0, 24), e[2]]); out.shop = o2; } }   // 🏪 開店
   if (out.bmat != null) { if (!isObj(out.bmat)) delete out.bmat; else { const b = out.bmat, o2 = { paint: {}, pn: {} }; ['bw', 'bg', 'wood', 'tile'].forEach(k => { o2[k] = Number.isInteger(b[k]) && b[k] >= 0 && b[k] < 1e5 ? b[k] : 0; }); if (isObj(b.paint)) Object.keys(b.paint).slice(0, 60).forEach(k => { if (HEX_RE.test(k) && Number.isInteger(b.paint[k]) && b.paint[k] > 0 && b.paint[k] < 1e4) o2.paint[k] = b.paint[k]; }); if (isObj(b.pn)) Object.keys(b.pn).slice(0, 30).forEach(k => { if (HEX_RE.test(k) && typeof b.pn[k] === 'string') o2.pn[k] = b.pn[k].slice(0, 8); }); out.bmat = o2; } }   // 🧱 建材
@@ -50845,7 +50857,7 @@ function openBakeShift(id) {
    開課前選一種課：🎨 繪畫課（幫學生改畫）、🎵 音樂課（敲出旋律，學生跟著敲）、💃 跳舞課（跟著做動作）、✏️ 功課輔導（用提示教，不直接說答案）
    ・學生有個性：愛睡覺（要叫醒）、害羞（要鼓勵才敢回答）、調皮（上課偷畫畫，要提醒）
    ・每位學生都有「學會的星星」（G.tutorStu），全部加起來每 15 顆辦一次「🎉 成果發表會」（G.tutorShow） */
-const TUTOR_CLASS = [['paint', '🎨 繪畫課', '學生照著黑板畫畫，幫他把畫錯的地方改好'], ['music', '🎵 音樂課', '老師先敲一段旋律，學生跟著敲'], ['dance', '💃 跳舞課', '老師先跳一段動作，學生跟著跳'], ['hw', '✏️ 功課輔導', '學生問功課，用「提示」教他自己想出來']];
+const TUTOR_CLASS = [['exam', '📝 改考卷', '幫學生改考卷：打圈打叉、訂正、算分數、蓋印章'], ['paint', '🎨 繪畫課', '學生照著黑板畫畫，幫他把畫錯的地方改好'], ['music', '🎵 音樂課', '老師先敲一段旋律，學生跟著敲'], ['dance', '💃 跳舞課', '老師先跳一段動作，學生跟著跳'], ['hw', '✏️ 功課輔導', '學生問功課，用「提示」教他自己想出來']];
 const TUTOR_COLORS = ['#e8505b', '#ffd23f', '#4a90d9', '#5fae7c'];
 const TUTOR_MOVES = [['⬅️', '往左'], ['⬆️', '舉手'], ['⬇️', '蹲下'], ['➡️', '往右']];
 function tutorPool() {
@@ -50853,6 +50865,14 @@ function tutorPool() {
   subs.forEach(S => S.units.forEach(U => { try { all = all.concat(rvUnitQs(S, U).filter(q => q && q.q && Array.isArray(q.o) && q.o.length >= 2)); } catch (e) {} }));
   return rvShuffle(all).slice(0, 5);
 }
+const TUTOR_PTS = [['專心聽課', 1], ['舉手回答', 1], ['幫同學', 2], ['進步很多', 2], ['上課聊天', -1], ['偷偷睡覺', -1], ['忘記帶作業', -1], ['偷看別人考卷', -2]];
+function tutorPts() { if (!G.tutorPts || typeof G.tutorPts !== 'object') G.tutorPts = {}; return G.tutorPts; }
+function tutorMood() { if (!G.tutorMood || typeof G.tutorMood !== 'object') G.tutorMood = {}; return G.tutorMood; }
+function tutorPrize() { if (!G.tutorPrize || typeof G.tutorPrize !== 'object') G.tutorPrize = {}; return G.tutorPrize; }
+function tutorMoodAdd(n, d) { const M = tutorMood(); M[n.id] = Math.max(-3, Math.min(3, (M[n.id] || 0) + d)); saveGame(); return M[n.id]; }
+function tutorPtsAdd(n, v) { const Pt = tutorPts(); Pt[n.id] = Math.max(-99, Math.min(999, (Pt[n.id] || 0) + v)); return tutorMoodAdd(n, v > 0 ? 1 : -1); }   // 加分：精神好一點；扣分：精神差一點（一直扣分，學生會越來越沒精神）
+function tutorCardTx(n) { return `⭐ ${tutorStu()[n.id] || 0}｜🎟️ ${tutorPts()[n.id] || 0}`; }
+function tutorWeek() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 function tutorStu() { if (!G.tutorStu || typeof G.tutorStu !== 'object') G.tutorStu = {}; return G.tutorStu; }
 function tutorTotal() { return Object.values(tutorStu()).reduce((a, b) => a + (Number(b) || 0), 0); }
 function openTutorShift(id) {
@@ -50863,14 +50883,15 @@ function openTutorShift(id) {
 }
 function tutorClass(w, box, id, kind) {
   box.innerHTML = ''; const studs = NEIGHBORS.filter(Boolean).sort(() => Math.random() - .5).slice(0, 3), P = tutorStu(), earned = {}, T = { k: 0, stars: 0, kind, studs, events: [] };
-  const personas = rvShuffle(['sleepy', 'shy', 'naughty', '', '']).slice(0, 3), per = new Map(studs.map((n, i) => [n, personas[i]])), brave = new Set();   // 個性放在這一堂課自己的表，不改到鄰居資料
+  const personas = rvShuffle(['sleepy', 'shy', 'naughty', '', '']).slice(0, 3), per = new Map(studs.map((n, i) => [n, (tutorMood()[n.id] || 0) <= -2 && !personas.includes('naughty') && i === 0 ? 'naughty' : personas[i]])), brave = new Set();   // 個性放在這一堂課自己的表，不改到鄰居資料
   const desk = el('div', ''); desk.style.cssText = 'display:flex;justify-content:center;gap:14px;margin-bottom:6px'; box.appendChild(desk);
-  const cards = studs.map(n => { const c = el('div', ''); c.style.cssText = 'text-align:center;position:relative;cursor:pointer;font-size:12px;font-weight:800;color:#6a5a4a'; const f = shopFace(n, 50); const tag = el('div', '', ''); tag.style.cssText = 'position:absolute;top:-6px;right:-6px;font-size:20px'; const st = el('div', '', `⭐ ${P[n.id] || 0}`), tap = el('div', 'tap-hint', '👆'); tap.hidden = true; c.append(f, tag, el('div', '', n.short || n.name), st, tap); desk.appendChild(c); return { c, tag, st, n, tap }; });
+  const cards = studs.map(n => { const c = el('div', ''); c.style.cssText = 'text-align:center;position:relative;cursor:pointer;font-size:12px;font-weight:800;color:#6a5a4a'; const f = shopFace(n, 50); const tag = el('div', '', ''); tag.style.cssText = 'position:absolute;top:-6px;right:-6px;font-size:20px'; const st = el('div', '', tutorCardTx(n)), tap = el('div', 'tap-hint', '👆'); tap.hidden = true; c.append(f, tag, el('div', '', n.short || n.name), st, tap); desk.appendChild(c); return { c, tag, st, n, tap }; });
   const tell = tx => { if (picOn()) setTimeout(() => { try { wishSay(tx); } catch (e) {} }, 1200); };   // 妹妹看圖模式：把要做什麼念出來
+  const ptsBox = el('div', ''); box.insertBefore(ptsBox, desk.nextSibling); const ptsOn = cd => { cd.c.onclick = () => ptsMenu(cd.n); }; cards.forEach(ptsOn);   // ⭐ 點學生：上課表現加分、扣分
   const bubble = el('div', ''); bubble.style.cssText = 'background:#fff;border-radius:14px;padding:8px 12px;font-weight:800;color:#4a3b2a;margin:4px auto;max-width:420px;min-height:1.4em'; box.appendChild(bubble);
   const say = (n, tx) => { bubble.textContent = n ? `${n.short || n.name}：${tx}` : tx; if (picOn()) try { picSay(tx); } catch (e) {} };
   const area = el('div', ''); box.appendChild(area);
-  const star = (n, k) => { P[n.id] = Math.min(999, (P[n.id] || 0) + k); earned[n.id] = (earned[n.id] || 0) + k; T.stars += k; const cd = cards.find(c => c.n === n); if (cd) { cd.st.textContent = `⭐ ${P[n.id]}`; cd.c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 500 }); } saveGame(); };
+  const star = (n, k) => { P[n.id] = Math.min(999, (P[n.id] || 0) + k); earned[n.id] = (earned[n.id] || 0) + k; T.stars += k; const cd = cards.find(c => c.n === n); if (cd) { cd.st.textContent = tutorCardTx(n); cd.c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 500 }); } saveGame(); };
   const nm = TUTOR_CLASS.find(c => c[0] === kind)[1];
   const finish = () => { area.innerHTML = ''; const before = Math.floor((tutorTotal() - T.stars) / 15), after = Math.floor(tutorTotal() / 15);
     const lines = [`${nm}：教了 ${studs.length} 位學生`, `⭐ 學生一共學會 ${T.stars} 顆星星（每顆 +20 元）`].concat(studs.map(n => `${n.short || n.name}：⭐ +${earned[n.id] || 0}（全部 ${P[n.id] || 0} 顆）`));
@@ -50878,11 +50899,11 @@ function tutorClass(w, box, id, kind) {
     if (after > before) { G.tutorShow = Math.min(999, (G.tutorShow || 0) + 1); saveGame(); setTimeout(() => { try { tutorShowScene(studs); } catch (e) {} }, 900); } };
   /* 學生的個性：開課前叫醒愛睡覺的；上課中調皮的要提醒；害羞的要先鼓勵 */
   const sleepy = cards.find(c => per.get(c.n) === 'sleepy'), naughty = cards.find(c => per.get(c.n) === 'naughty');
-  const round = () => { area.innerHTML = ''; if (T.k >= studs.length) { finish(); return; } const n = studs[T.k], cd = cards[T.k]; w.status.textContent = `${nm}　第 ${T.k + 1} / ${studs.length} 位學生`;
+  const round = () => { area.innerHTML = ''; if (T.k >= studs.length) { if (!T.parent && Math.random() < (window.TUTOR_PARENT != null ? window.TUTOR_PARENT : .3)) { T.parent = 1; parentChat(finish); return; } finish(); return; } const n = studs[T.k], cd = cards[T.k]; w.status.textContent = `${nm}　第 ${T.k + 1} / ${studs.length} 位學生`;
     cards.forEach(c => { c.c.style.opacity = c === cd ? '1' : '.55'; });
-    if (naughty && T.k === 1 && !naughty.done) { naughty.tag.textContent = '✏️'; say(naughty.n, '（偷偷在課本上畫畫……）'); w.status.textContent = '有學生在偷畫畫！點他提醒一下'; naughty.tap.hidden = false; tell('有同學在偷偷畫畫，點他提醒一下！'); T.events.push('naughty'); naughty.c.onclick = () => { naughty.c.onclick = null; naughty.done = 1; naughty.tag.textContent = ''; naughty.tap.hidden = true; Sound.play('pop'); say(naughty.n, '好～我認真上課！'); setTimeout(round, 700); }; return; }
+    if (naughty && T.k === 1 && !naughty.done) { naughty.tag.textContent = '✏️'; say(naughty.n, '（偷偷在課本上畫畫……）'); w.status.textContent = '有學生在偷畫畫！點他提醒一下'; naughty.tap.hidden = false; tell('有同學在偷偷畫畫，點他提醒一下！'); T.events.push('naughty'); naughty.c.onclick = () => { ptsOn(naughty); naughty.done = 1; naughty.tag.textContent = ''; naughty.tap.hidden = true; Sound.play('pop'); say(naughty.n, '好～我認真上課！'); setTimeout(round, 700); }; return; }
     if (per.get(n) === 'shy' && !brave.has(n)) { say(n, '（小小聲）老師……我、我不敢……'); tell('他好害羞，按下面的按鈕鼓勵他！'); T.events.push('shy'); const eb = el('button', 'big alt', '💪 鼓勵他：「沒關係，慢慢來，你可以的！」'); eb.onclick = () => { brave.add(n); Sound.play('petHappy'); say(n, '嗯！我試試看！'); setTimeout(round, 700); }; area.appendChild(eb); return; }
-    ({ paint: paintRound, music: seqRound, dance: seqRound, hw: hwRound })[kind](n, () => { T.k++; setTimeout(round, 900); }); };
+    ({ paint: paintRound, music: seqRound, dance: seqRound, hw: hwRound, exam: examRound })[kind](n, () => { T.k++; setTimeout(round, 900); }); };
   const paintRound = (n, done) => {   // 🎨 黑板上的範例 3×3，學生畫錯 2 格：選顏色、點格子改好
     const goal = Array.from({ length: 9 }, () => TUTOR_COLORS[Math.floor(Math.random() * 3)]), mine = goal.slice(); rvShuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 2).forEach(i => { mine[i] = TUTOR_COLORS.find(c => c !== goal[i]); });
     let pen = TUTOR_COLORS[0], fin = false; say(n, '老師，我照著畫了，可是好像有地方不一樣……');
@@ -50918,9 +50939,73 @@ function tutorClass(w, box, id, kind) {
     rvShuffle(q.o).forEach(o => { const b = el('button', 'rv-o', o); b.onclick = () => { [...r.children].forEach(x => { x.disabled = true; if (x.textContent === ans) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
       if (o !== ans) { Sound.play('bad'); area.appendChild(note(`老師也是會想錯的～正確答案是「${ans}」${q.why ? `：${q.why}` : ''}`)); } else Sound.play('coin'); teach(); }; r.appendChild(b); });
     hwRound.test = { ans }; };
-  if (sleepy) { sleepy.tag.textContent = '💤'; say(sleepy.n, 'Zzz……呼嚕……'); w.status.textContent = '有學生睡著了！點他叫醒他'; sleepy.tap.hidden = false; tell('有同學睡著了，點他把他叫醒！'); T.events.push('sleepy'); sleepy.c.onclick = () => { sleepy.c.onclick = null; sleepy.tag.textContent = ''; sleepy.tap.hidden = true; Sound.play('pop'); say(sleepy.n, '啊！老師早！我醒了！'); setTimeout(round, 800); }; }
-  else round();
-  tutorClass.test = { T, cards, per, paint: () => paintRound.test, seq: () => seqRound.test, hw: () => hwRound.test };
+  const startClass = () => { if (sleepy) { sleepy.tag.textContent = '💤'; say(sleepy.n, 'Zzz……呼嚕……'); w.status.textContent = '有學生睡著了！點他叫醒他'; sleepy.tap.hidden = false; tell('有同學睡著了，點他把他叫醒！'); T.events.push('sleepy'); sleepy.c.onclick = () => { ptsOn(sleepy); sleepy.tag.textContent = ''; sleepy.tap.hidden = true; Sound.play('pop'); say(sleepy.n, '啊！老師早！我醒了！'); setTimeout(round, 800); }; }
+  else round(); };
+  const weekly = next => {   // 🎁 每週一次：點數結算、換貼紙
+    const wk = tutorWeek(), Pt = tutorPts(), list = studs.filter(n => (Pt[n.id] || 0) > 0); if (G.tutorWk === wk) { next(); return; } const prev = G.tutorWk; G.tutorWk = wk; saveGame(); if (!prev) { next(); return; }
+    const all = NEIGHBORS.filter(Boolean).filter(n => Pt[n.id]); if (!all.length) { next(); return; }
+    area.innerHTML = ''; area.appendChild(el('div', 'help-l-t', '🎁 新的一週！上週的表現點數結算')); const Z = tutorPrize(), Md = tutorMood();
+    all.forEach(n => { const v = Pt[n.id] || 0, got = v >= 5; if (got) Z[n.id] = Math.min(999, (Z[n.id] || 0) + 1); area.appendChild(el('div', 'help-l-s', `${n.short || n.name}：🎟️ ${v} 點　${got ? '→ 🎁 換到一張貼紙！' : v > 0 ? '→ 再加油，5 點就能換貼紙' : '→ 這週要更專心喔'}`)); Pt[n.id] = 0; Md[n.id] = Math.round((Md[n.id] || 0) / 2); });
+    saveGame(); cards.forEach(cd => { cd.st.textContent = tutorCardTx(cd.n); }); say(null, '學生們：「謝謝老師！這週也要加油！」'); const ok = el('button', 'big', '開始上課！'); ok.onclick = () => next(); area.appendChild(ok); };
+  const homework = next => {   // 📒 有人忘記帶作業
+    if (Math.random() >= (window.TUTOR_HW != null ? window.TUTOR_HW : .25)) { next(); return; } const n = studs[Math.floor(Math.random() * studs.length)]; T.events.push('homework');
+    area.innerHTML = ''; say(n, '老師……我忘記帶作業了……'); tell('有同學忘記帶作業，你要怎麼做呢？');
+    const a = el('button', 'big alt', '😊 沒關係，下次記得帶來'), b = el('button', 'big alt', '🎟️ 扣 1 點（忘記帶作業）');
+    a.onclick = () => { say(n, '謝謝老師！我下次一定會帶！'); setTimeout(next, 900); }; b.onclick = () => { tutorPtsAdd(n, -1); cards.forEach(cd => { cd.st.textContent = tutorCardTx(cd.n); }); say(n, '對不起……我下次會記得。'); setTimeout(next, 900); }; area.append(a, b); };
+  const ptsMenu = n => {   // ⭐ 上課表現：加分、扣分都要選理由
+    ptsBox.innerHTML = ''; const head = el('div', '', `🎟️ ${n.short || n.name}的上課表現（現在 ${tutorPts()[n.id] || 0} 點）`); head.style.cssText = 'font-weight:800;color:#6a5a4a;margin:4px 0'; ptsBox.appendChild(head);
+    const row = el('div', ''); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:6px'; ptsBox.appendChild(row);
+    TUTOR_PTS.forEach(([lb, v]) => { const b = el('button', 'salon-chip', `${v > 0 ? '＋' : '－'}${Math.abs(v)} ${lb}`); b.style.borderColor = v > 0 ? '#5fae7c' : '#e8789a'; b.onclick = () => { const md = tutorPtsAdd(n, v); cards.forEach(cd => { cd.st.textContent = tutorCardTx(cd.n); }); Sound.play(v > 0 ? 'coin' : 'pop'); T.events.push(v > 0 ? 'plus' : 'minus');
+        say(n, v > 0 ? (md >= 2 ? '耶！謝謝老師！我會更努力！' : '耶！謝謝老師！') : (md <= -2 ? '……（低著頭，好像沒什麼精神）' : '對不起，我下次會認真……')); ptsBox.innerHTML = ''; }; row.appendChild(b); });
+    const cx = el('button', 'mini', '關掉'); cx.onclick = () => { ptsBox.innerHTML = ''; }; ptsBox.appendChild(cx); };
+  const parentChat = next => {   // 👩 家長來問
+    const n = studs[Math.floor(Math.random() * studs.length)], pt = tutorPts()[n.id] || 0, sc = (G.tutorLast || {})[n.id]; area.innerHTML = ''; T.events.push('parent');
+    say(null, `👩 ${n.short || n.name}的家長來了：「老師，我家${n.short || n.name}最近表現怎麼樣？」`); area.appendChild(note(`📋 這週表現點數：${pt} 點${sc != null ? `｜上次考卷：${sc} 分` : ''}`));
+    [['😊 他很認真，進步很多！', '真的嗎？太好了！回家要好好稱讚他！'], ['💪 有時候不太專心，我們一起幫他加油', '謝謝老師告訴我，我們在家也會提醒他！'], ['📝 考卷有幾題要再練習，我把訂正寄回去', '謝謝老師這麼仔細！']].forEach(([a, r]) => { const b = el('button', 'big alt', a); b.onclick = () => { say(null, `👩 家長：「${r}」`); Sound.play('petHappy'); setTimeout(next, 1400); }; area.appendChild(b); }); };
+  const examRound = (n, done) => {   // 📝 改考卷：⭕／🔺／❌、訂正、加分題、算總分、印章評語
+    const md = tutorMood()[n.id] || 0, care = per.get(n) === 'naughty' ? .5 : per.get(n) === 'sleepy' ? .6 : .72, pc = Math.max(.35, Math.min(.92, care + md * .05)), pool = tutorPool();
+    const items = pool.slice(0, 4).map(q => { const ok = Math.random() < pc, wrong = rvShuffle(q.o.filter(o => o !== q.o[0]))[0]; return { q: q.q, o: q.o, ans: q.o[0], said: ok ? q.o[0] : wrong, truth: ok ? 'o' : 'x', why: q.why }; });
+    const pic = picOn(), a = pic ? 5 + Math.floor(Math.random() * 4) : 12 + Math.floor(Math.random() * 37), bb = pic ? 3 + Math.floor(Math.random() * 6) : 3 + Math.floor(Math.random() * 6);
+    const right = pic ? a + bb : a * bb, cs = ['o', 'h', 'x'][Math.random() < pc ? 0 : Math.random() < .55 ? 1 : 2], tens = Math.floor(a / 10) * 10, ones = a % 10;
+    const steps = pic ? [`${a} + ${10 - a} = 10`, `10 + ${bb - (10 - a)} = ${right}`] : [`${tens} × ${bb} = ${tens * bb}`, `${ones} × ${bb} = ${ones * bb}`];
+    const finalSaid = cs === 'o' ? right : cs === 'h' ? right + (Math.random() < .5 ? 10 : -10) : right + (Math.random() < .5 ? 3 : -2);
+    if (cs === 'x') steps[0] = pic ? `${a} + ${10 - a} = 9` : `${tens} × ${bb} = ${tens * bb + 10}`;
+    items.splice(2, 0, { q: `計算題：${a} ${pic ? '+' : '×'} ${bb} = ？（要寫過程）`, calc: 1, steps, said: String(finalSaid), ans: String(right), truth: cs, o: rvShuffle([String(right), String(right + 10), String(right - 1)]) });
+    const bq = pool[4] || pool[0]; const bonus = bq ? (() => { const ok = Math.random() < pc - .15; return { q: `⭐ 加分題：${bq.q}`, o: bq.o, ans: bq.o[0], said: ok ? bq.o[0] : rvShuffle(bq.o.filter(o => o !== bq.o[0]))[0], truth: ok ? 'o' : 'x', bonus: 1 }; })() : null; if (bonus) items.push(bonus);
+    say(n, per.get(n) === 'naughty' ? '老師，我寫完了！（應該……都對吧？）' : '老師，這是我的考卷！'); tell('先看每一題寫得對不對，對的按圈圈，錯的按叉叉');
+    if (Math.random() < (window.TUTOR_PEEK != null ? window.TUTOR_PEEK : (md <= -2 ? .5 : .15))) { T.events.push('peek'); const pk = el('div', 'help-letter'); pk.appendChild(el('div', 'help-l-t', `👀 考試的時候，${n.short || n.name}好像偷看了隔壁的考卷……`)); const r1 = el('button', 'big alt', '🗣️ 提醒他：「要自己寫才學得會喔」'), r2 = el('button', 'big alt', '🎟️ 扣 2 點（偷看別人考卷）');
+      r1.onclick = () => { pk.remove(); say(n, '嗯……對不起，我下次自己寫。'); }; r2.onclick = () => { pk.remove(); tutorPtsAdd(n, -2); cards.forEach(cd => { cd.st.textContent = tutorCardTx(cd.n); }); say(n, '對不起……我不會再偷看了。'); }; pk.append(r1, r2); area.appendChild(pk); }
+    const paper = el('div', 'exam-paper'); paper.appendChild(el('div', 'exam-head', `📝 小考　姓名：${n.short || n.name}`)); area.appendChild(paper); let rechecks = 0;
+    items.forEach((it, i) => { const row = el('div', 'exam-row'); it.row = row; const qd = el('div', 'exam-q', `${i + 1}. ${it.q}`); row.appendChild(qd);
+      if (it.calc) it.steps.forEach(st => row.appendChild(el('div', 'exam-pencil', st)));
+      row.appendChild(el('div', 'exam-pencil', `答：${it.said}`)); const mk = el('div', 'exam-mark', ''); row.appendChild(mk); it.mk = mk;
+      const ctl = el('div', ''); ctl.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:4px'; row.appendChild(ctl); const fix = el('div', ''); row.appendChild(fix);
+      const marks = it.calc ? [['o', '⭕ 全對'], ['h', '🔺 半對（過程對）'], ['x', '❌ 錯']] : [['o', '⭕ 對'], ['x', '❌ 錯']];
+      marks.forEach(([v, lb]) => { const b = el('button', 'salon-chip', lb); b.onclick = () => { it.m = v; it.fixed = false; mk.textContent = v === 'o' ? '⭕' : v === 'h' ? '🔺' : '❌'; [...ctl.children].forEach(y => y.classList.remove('on')); b.classList.add('on'); row.classList.remove('exam-flag'); Sound.play('pop');
+          fix.innerHTML = ''; if (v !== 'o') { fix.appendChild(el('span', '', '✏️ 訂正：')); it.o.forEach(op => { const c = el('button', 'salon-chip', op); c.onclick = () => { if (op !== it.ans) { Sound.play('miss'); c.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 250 }); return; } it.fixed = true; fix.innerHTML = ''; fix.appendChild(el('span', 'exam-red', `✏️ 正確答案：${op}`)); Sound.play('coin'); }; fix.appendChild(c); }); } }; ctl.appendChild(b); });
+      paper.appendChild(row); });
+    const doneBtn = el('button', 'big', '✅ 改好了'); area.appendChild(doneBtn);
+    doneBtn.onclick = () => { const un = items.find(it => !it.m); if (un) { un.row.classList.add('exam-flag'); say(null, `第 ${items.indexOf(un) + 1} 題還沒改喔～`); return; }
+      const bad = items.find(it => it.m !== it.truth); if (bad) { rechecks++; bad.row.classList.add('exam-flag'); const k = items.indexOf(bad) + 1; say(n, bad.truth === 'o' ? `老師～第 ${k} 題我是對的耶！` : bad.truth === 'h' && bad.m === 'x' ? `老師～第 ${k} 題我過程有寫對耶，可以給一點分數嗎？` : bad.truth === 'h' ? `老師～第 ${k} 題我最後好像算錯了耶？` : `老師～第 ${k} 題我好像寫錯了耶？`); Sound.play('miss'); return; }
+      const nf = items.find(it => it.m !== 'o' && !it.fixed); if (nf) { nf.row.classList.add('exam-flag'); say(null, `第 ${items.indexOf(nf) + 1} 題要幫他訂正正確答案喔～`); return; }
+      doneBtn.remove(); scoreStep(); };
+    const scoreStep = () => { const total = items.reduce((t, it) => t + (it.bonus ? (it.m === 'o' ? 10 : 0) : it.m === 'o' ? 20 : it.m === 'h' ? 10 : 0), 0);
+      const sc = el('div', 'help-letter'); area.appendChild(sc); sc.appendChild(el('div', 'help-l-t', '🧮 算總分：每題 20 分，🔺 半對 10 分，加分題答對再加 10 分'));
+      const fin = () => { sc.remove(); paper.querySelector('.exam-head').appendChild(el('span', 'exam-score', `${total} 分`)); G.tutorLast = Object.assign({}, G.tutorLast, { [n.id]: total }); stampStep(total); };
+      if (picOn()) { sc.appendChild(el('div', 'help-l-s', `幫你算好了：${total} 分`)); const ok = el('button', 'big', `✍️ 寫上 ${total} 分`); ok.onclick = fin; sc.appendChild(ok); tell(`總共 ${total} 分，按按鈕寫上去`); return; }
+      const opts = rvShuffle([...new Set([total, total + 10, Math.max(0, total - 10), total + 20].filter(v => v >= 0 && v <= 110))]).slice(0, 4); if (!opts.includes(total)) opts[0] = total;
+      const r = el('div', ''); r.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap'; rvShuffle(opts).forEach(v => { const b = el('button', 'salon-chip', `${v} 分`); b.onclick = () => { if (v !== total) { Sound.play('miss'); say(null, '再算算看～'); return; } Sound.play('coin'); fin(); }; r.appendChild(b); }); sc.appendChild(r); };
+    const stampStep = total => { const st = el('div', 'help-letter'); area.appendChild(st); st.appendChild(el('div', 'help-l-t', '🖍️ 蓋一個印章、寫一句評語'));
+      let stamp = '', cm = ''; const r1 = el('div', ''), r2 = el('div', ''); [r1, r2].forEach(r => { r.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:4px 0'; st.appendChild(r); });
+      ['⭐ 很棒', '💪 加油', '👍 有進步'].forEach(x => { const b = el('button', 'salon-chip', x); b.onclick = () => { stamp = x; [...r1.children].forEach(y => y.classList.remove('on')); b.classList.add('on'); }; r1.appendChild(b); });
+      ['字寫得很漂亮！', '下次再細心一點！', '計算題寫得很清楚！', '繼續保持！', '有不會的要問老師喔！'].forEach(x => { const b = el('button', 'salon-chip', x); b.onclick = () => { cm = x; [...r2.children].forEach(y => y.classList.remove('on')); b.classList.add('on'); }; r2.appendChild(b); });
+      const give = el('button', 'big', '📤 發回考卷'); give.onclick = () => { if (!stamp || !cm) { say(null, '選一個印章和一句評語喔～'); return; } st.remove(); paper.appendChild(el('div', 'exam-stamp', stamp)); paper.appendChild(el('div', 'exam-red', `評語：${cm}`)); Sound.play('fanfare');
+        const enc = /加油|進步/.test(stamp) && total < 80; if (enc) tutorMoodAdd(n, 1);
+        say(n, total >= 90 ? `耶！${total} 分！${rechecks ? '' : '老師好厲害，一題都沒有改錯！'}` : total >= 60 ? (enc ? `謝謝老師鼓勵！下次一定考更好！` : `${total} 分……下次我會更細心！`) : (enc ? '謝謝老師……我回家會好好訂正！' : '嗚……我回家會好好複習……'));
+        star(n, rechecks ? 1 : 2); done(); }; st.appendChild(give); };
+    examRound.test = { items, paper, n, get rechecks() { return rechecks; } }; };
+  weekly(() => homework(() => startClass()));
+  tutorClass.test = { T, cards, per, exam: () => examRound.test, paint: () => paintRound.test, seq: () => seqRound.test, hw: () => hwRound.test };
 }
 function tutorShowScene(studs) {   // 🎉 成果發表會
   const L = (studs && studs.length ? studs : NEIGHBORS.filter(Boolean).slice(0, 3)).slice(0, 3);
