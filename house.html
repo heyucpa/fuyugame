@@ -21738,6 +21738,11 @@ function openParentReport() {
       rows.slice(0, 8).forEach(([k, v, p]) => row(p < .7 ? '⚠️ 要加強' : p < .9 ? '🙂 還可以' : '🌟 很熟', `${unitName(k)}：答對 ${v[0]} / ${v[1]}（${Math.round(p * 100)}%）`));
       if (miss.length) row('❌ 最近答錯', miss.slice(-8).reverse().map(m => `• ${unitName(m.k).split('・').pop()}｜${m.q} → 答案「${m.a}」（選了「${m.w}」）`).join('\n'));
       const nw = Object.keys(R.wrong || {}).length; if (nw) row('📒 錯題本', `還有 ${nw} 題沒練熟（數學是亂數出題，不放進錯題本，看上面的「要加強」就好）`); } } catch (e) {}
+  try { const W = phWorryAll(), tx = x => { const d = new Date(x.at); return `${d.getMonth() + 1}/${d.getDate()} 跟${x.who}說：「${x.t}」`; }, vic = W.filter(x => x.k === 'victim'), oth = W.filter(x => x.k === 'others'), mean = W.filter(x => x.k === 'mean');   // 🛡️ 聊天裡提到被欺負／要欺負別人
+    if (vic.length || oth.length || mean.length) { card.appendChild(el('div', 'pr-h', '🛡️ 聊天裡的心情提醒（最近 30 天）'));
+      if (vic.length) row('💗 提到被欺負', vic.slice(-5).reverse().map(tx).join('\n') + '\n（可以找時間輕鬆問問看發生了什麼事）');
+      if (oth.length) row('🙋 說要欺負別人', oth.slice(-5).reverse().map(tx).join('\n'));
+      if (mean.length) row('😝 對朋友說打人的話', `${mean.length} 次（朋友會說出感受、提醒她；可能只是在開玩笑）`); } } catch (e) {}
   try { const sm = sessionSummary(); if (sm) row('📝 這次打開做了', sm.replace(/^今天做了：\n/, '').split('\n').join('、')); } catch (e) {}
   card.appendChild(el('div', 'pr-h', '📊 最近 7 天（分鐘）'));
   const chart = el('div', 'pr-chart'); card.appendChild(chart); const days = [];
@@ -48778,8 +48783,42 @@ function phoneTypeReply(P, text) {
         return Object.assign({}, R0, { text: R0.mood ? `${R0.text} ……那我今天先不去你家了。` : phoneFill('好吧～那今天先不去了，下次再來住喔！', P) }); } } }
   return R0;
 }
+/* 🛡️ 打人、欺負、霸凌的話（家長 12/20：小朋友會故意說「我要打你」「我要霸凌你」）
+   ① 說自己被欺負（「同學打我」「有人欺負我」）→ 先關心、說「不是你的錯」、要告訴大人；記到家長小報告
+   ② 說要欺負別人（「我要打妹妹」）→ 對方會難過、生氣可以用說的、請大人幫忙；記到家長小報告
+   ③ 對朋友說「我要打你」→ 第一次說出感受（會痛、會怕）並問是不是在生氣；第二次難過；第三次真的生氣，要說對不起
+   ④ 說「騙你的、開玩笑的」→ 原諒她，但提醒開玩笑也不要說欺負人的話 */
+const PH_HIT_V = '打|踢|揍|咬|捏|推|捶|扁|欺負|霸凌|排擠|嘲笑|捉弄|恐嚇|威脅|搶|弄壞|撕|丟掉|燒|砍|殺';
+const PH_VICTIM = new RegExp(`被.{0,6}(${PH_HIT_V}|罵|笑|兇)|(${PH_HIT_V}|罵|笑)(了)?我(?!們)|不讓我(玩|加入)|都不(跟|理)我`);
+const PH_OTHERS = new RegExp(`我(要|想|會|就|來|等一下)(去)?(${PH_HIT_V}|罵)(?!.{0,1}你)(.{1,6})`);
+const PH_THREAT = new RegExp(`(${PH_HIT_V})(?![擾薦開招])[^給電手擾薦]{0,2}你|把你.{0,4}(丟|打|踢|關起來|撕|弄|趕走)|你的.{0,8}(弄壞|丟掉|撕掉|搶走|摔壞)|拿(刀|槍|棍子|石頭)|大家都不要(跟|理)你`);
+const PH_JOKE = /騙你的|開玩笑|說著玩|假的啦|鬧你的|逗你的|亂說的|亂講的|不是真的/;
+function phWorryKey() { try { return 'myHouse_worry_' + curSlotId(); } catch (e) { return 'myHouse_worry'; } }
+function phWorryAll() { try { const a = JSON.parse(localStorage.getItem(phWorryKey()) || '[]'); return Array.isArray(a) ? a.filter(x => x && Number.isFinite(x.at) && Date.now() - x.at < 30 * 864e5).slice(-30) : []; } catch (e) { return []; } }
+function phWorry(k, P, t) { if (typeof VISIT !== 'undefined' && VISIT) return; try { const a = phWorryAll(); a.push({ at: Date.now(), k, who: String(P.name || '').slice(0, 12), t: String(t || '').slice(0, 30) }); localStorage.setItem(phWorryKey(), JSON.stringify(a.slice(-30))); } catch (e) {} }   // 只存在這台機器，不上雲端、家人參觀看不到
+function phMean(P, t, fill) {
+  const adult = !P.nb && !P.sib, pick = a => a[Math.floor(Math.random() * a.length)], now = Date.now(); let m;
+  if (PH_VICTIM.test(t) && !/被(媽媽|爸爸|老師|阿婆|阿嬤|奶奶|爺爺|叔叔|阿姨|家人|大人).{0,2}(罵|唸|念|兇)/.test(t) && !/^我(要|想|會|就)/.test(t) && !/(你|妳)(要|想|會)?(不要)?.{0,2}(打|欺負|罵)我.{0,2}(嗎|$)/.test(t) || /^(你|妳)(一直)?(欺負|霸凌|排擠)我/.test(t)) {
+    phWorry('victim', P, t);
+    if (/^(你|妳)/.test(t)) return { text: fill(adult ? '我不會欺負你的！是不是有人讓你不開心了？可以跟我說喔。' : '我不會欺負你的！我們是好朋友呀～是不是有人欺負你？要跟大人說喔！') };
+    return { text: fill(adult ? pick(['謝謝你告訴我，你做得很好。這不是你的錯！可以跟我說說發生了什麼事嗎？我們一起想辦法。', '我好心疼……被欺負的時候要馬上告訴老師，回家也要跟爸爸媽媽說，大人會保護你的。', '你好勇敢，願意說出來。不管發生什麼事，我們都站在你這邊！明天也跟老師說，好不好？'])
+      : pick(['什麼？那一定很難過……你還好嗎？要跟爸爸媽媽或老師說喔，他們會幫你！', '怎麼可以這樣！這不是你的錯喔。要告訴大人，請大人幫忙！我也會陪著你～', '抱抱你🤗 被欺負的時候可以大聲說「不要！」，然後去找老師或爸爸媽媽。'])), mood: 'sad' }; }
+  if (/^(你|妳)?(不要|別|不可以)(再)?(打|踢|欺負|霸凌|罵|咬|推)我/.test(t)) return { text: fill(adult ? '我不會的，放心～你是我最寶貝的孩子！' : '我不會欺負你的！我們是好朋友呀～') };
+  if (PH_JOKE.test(t)) { const b = phBad[P.id]; if (b && b.n > 0 && now - b.at < 600000 && !phoneFight(P.id)) { b.n = 0;
+    return { text: fill(pick(['呼～嚇我一跳！我知道你在開玩笑，可是打人的話聽了會怕怕的，下次換好笑的話嚇我好不好？嘻嘻', '好啦～原諒你！我們還是好朋友！不過開玩笑也不要說欺負人的話喔～'])) }; } }
+  if ((m = PH_OTHERS.exec(t)) && !(m[3] === '打' && /^(電動|電話|球|針|掃|招呼|字|工|開|扮|算|鼓|雷|噴嚏|哈欠|勾|卡|折|包|蛋|疫苗|羽毛球|籃球|棒球|桌球)/.test(m[4])) && !/^(給|電話)/.test(m[4])) { const v = m[3], who = m[4].replace(/[了啦喔吧！!。～]+$/, '').replace(/^(那個|我的|一下)/, '') || '別人'; phWorry('others', P, t);
+    return { text: fill(adult ? `${who}會痛痛、會難過喔。是不是發生什麼事讓你生氣了？跟我說說看，我們一起想辦法。` : pick([`欸～${v}${who}，${who}會很難過的。如果${who}讓你生氣，可以說出來，或請大人幫忙，不要動手喔！`, `不要啦～${v}人是不對的喔！我們一起想想別的辦法好不好？`])), mood: 'sad' }; }
+  if ((m = PH_THREAT.exec(t))) { const v = m[1] || '欺負', scary = /殺|砍|燒|刀|槍/.test(t);
+    const b = phBad[P.id] && now - phBad[P.id].at < 600000 ? phBad[P.id] : { n: 0 }; b.n++; b.at = now; phBad[P.id] = b; phWorry('mean', P, t);
+    if (b.n >= 3 && P.nb && !phoneFight(P.id)) { b.n = 0; phoneFightSet(P.id, PH_FIGHT.length - 1); return { text: fill('哼！你一直說要欺負我，{誰}好生氣！要先跟我說對不起！😠'), mood: 'angry', fight: true }; }
+    if (b.n >= 2) return { text: fill(adult ? pick(PH_HURT_ADULT) : pick(PH_BAD_AGAIN)), mood: 'sad' };
+    if (scary) return { text: fill('這句話好可怕……我聽了會怕怕的。說要傷害別人的話，就算開玩笑也不可以喔！'), mood: 'sad' };
+    return { text: fill(adult ? `${v}人會痛痛的喔，不可以這樣。是不是在生氣？跟我說說看～` : pick([`哎唷～被${v}會痛痛的！我知道你可能在開玩笑，可是我聽了有點怕怕的……我們玩別的好不好？`, `${v}人是不對的喔！是不是有什麼事讓你生氣？可以跟{誰}說～`, `不可以${v}人啦！我們用說的就好～要不要一起玩猜謎？`])), mood: 'sad' }; }
+  return null;
+}
 function phoneTypeReply1(P, text) {
   const t = String(text || '').trim(), who = P.nb ? P.nb.short : (P.name || '').replace(/^.*?(媽媽|爸爸|阿婆|叔叔)$/, '$1'), fill = x => x.replace(/\{誰\}/g, who);
+  if (!P.group) { const Mn = phMean(P, t, x => phoneFill(fill(x), P)); if (Mn) { phLast[P.id] = Mn.text; return Mn; } }
   if (!P.group && (PH_BAD.test(t) || PH_HURT.test(t))) {   // 😢 不好的話：第一次溫柔提醒、第二次說好難過、第三次朋友真的生氣了（要道歉才會和好）
     const now = Date.now(), b = phBad[P.id] && now - phBad[P.id].at < 600000 ? phBad[P.id] : { n: 0 }; b.n++; b.at = now; phBad[P.id] = b;
     if (b.n >= 3 && P.nb && !phoneFight(P.id)) { b.n = 0; phoneFightSet(P.id, PH_FIGHT.length - 1); return { text: fill('哼！你一直說不好聽的話，{誰}好生氣！要先跟我說對不起！😠'), mood: 'angry', fight: true }; }
