@@ -1,6 +1,6 @@
 import w from '../cloud/worker.js';
 const store = new Map();
-const KV = { async getWithMetadata(k) { const v = store.get(k); return v ? { value: v.v, metadata: v.m } : { value: null, metadata: null }; }, async put(k, v, o) { store.set(k, { v, m: o.metadata }); }, async delete(k) { store.delete(k); }, async list({ prefix }) { return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: store.get(name).m })) }; } };
+const KV = { async get(k) { const v = store.get(k); return v ? v.v : null; }, async getWithMetadata(k) { const v = store.get(k); return v ? { value: v.v, metadata: v.m } : { value: null, metadata: null }; }, async put(k, v, o) { store.set(k, { v, m: o && o.metadata }); }, async delete(k) { store.delete(k); }, async list({ prefix }) { return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: store.get(name).m })) }; } };
 const cnt = new Map(); const GUESS = { async limit({ key, delta }) { const n = cnt.get(key) || 0; if (n >= 60) return { success: false }; cnt.set(key, n + (delta || 1)); return { success: true }; } };
 const env = { SAVES: KV, GUESS }, O = 'https://heyucpa.github.io', B = 'https://x.workers.dev';
 const call = async (path, body, origin = O) => { const r = await w.fetch(new Request(B + path, body ? { method: 'POST', body: JSON.stringify(body), headers: { Origin: origin, 'Content-Type': 'application/json' } } : { headers: { Origin: origin } }), env); return [r.status, await r.json()]; };
@@ -26,6 +26,18 @@ o.weakNo = (await call('/meta?code=abcdefgh'))[0] === 400 && (await call('/meta?
 cnt.clear(); let st = 0, i = 0; for (; i < 20; i++) { st = (await call('/load?code=guess' + i + 'x1'))[0]; if (st === 429) break; }
 o.lock = st === 429 && i <= 7; o.lockAll = (await call('/load?code=panda2847'))[0] === 429; cnt.clear();
 o.okAfter = (await call('/load?code=panda2847'))[0] === 200;
+// 🏠 參觀碼、留言
+o.vregNo = (await call('/vreg', { code: '999999999999', vc: '123456' }))[0] === 404;
+await call('/save', { code: 'panda2847', data: '{"rooms":[1],"phone":{"secret":1},"diary":["x"],"bells":5}', base: 1, dev: 'x' });
+o.vreg = (await call('/vreg', { code: 'panda2847', vc: '123456' }))[0] === 200;
+await call('/claim', { code: 'other9999x', data: '{"a":1}' }); o.vregTaken = (await call('/vreg', { code: 'other9999x', vc: '123456' }))[0] === 409;
+const [vs, vj] = await call('/visit?vc=123456'); const vg = JSON.parse(vj.data || '{}'); o.visit = vs === 200 && vg.bells === 5 && vg.rooms && !vg.phone && !vg.diary;
+o.visitNone = (await call('/visit?vc=654321'))[0] === 404;
+o.msg = (await call('/msg', { vc: '123456', from: '妹妹', text: '房間好漂亮！' }))[0] === 200;
+const [ms, mj] = await call('/msgs?code=panda2847'); o.msgs = ms === 200 && mj.list.length === 1 && mj.list[0].from === '妹妹' && mj.list[0].text === '房間好漂亮！';
+o.msgsCleared = (await call('/msgs?code=panda2847'))[1].list.length === 0;
+o.noCodeLeak = !JSON.stringify(vj).includes('panda2847');
+await call('/drop', { code: 'other9999x' });
 await call('/drop', { code: 'panda2847' });
 await call('/drop', { code }); o.drop = (await call('/meta?code=' + code))[1].meta === null && store.size === 0;
 console.log(JSON.stringify(o), Object.values(o).every(Boolean) ? 'OK' : 'FAIL');

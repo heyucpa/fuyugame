@@ -6413,6 +6413,7 @@ function curSlotName() {
 SLOT_FIXED = curSlotId();
 const SAVE_KEY = slotSave(SLOT_FIXED);
 const UNDO_KEY = slotUndo(SLOT_FIXED);
+var VISIT = null;   // 🏠 正在參觀家人的家（存檔不會存）：{ name, kind, id|vc, me, slot }
 var RELOADING = false; // 還原／換格／刪格寫好之後要重新載入：這段時間不能再存（不然會把剛寫進去的蓋回去）
 function reloadNow() { RELOADING = true; location.reload(); }
 
@@ -8318,6 +8319,7 @@ var SAVE_STALE = false, lastSaveTxt = null; // 別的分頁寫了同一格存檔
 var SAVE_LOCK_WHY = '';   // 讀不出來的原因（顯示在處理畫面上，家長拍照就知道是哪裡壞）
 const rescueKey = () => 'myHouseGame_rescue:' + curSlotId();
 function loadGame() {
+  try { const v = sessionStorage.getItem('myHouse_visit'), d = sessionStorage.getItem('myHouse_visitData'); if (v && d) { const g = normalizeSave(JSON.parse(d)); if (g) { VISIT = JSON.parse(v); return g; } } } catch (e) {} VISIT = null;   // 🏠 參觀模式：讀家人的家（只看不存）
   let raw = null;
   try { raw = localStorage.getItem(SAVE_KEY); } catch (e) { raw = null; }
   if (!raw) return newGame();
@@ -8765,6 +8767,9 @@ function normalizeSave(g) {
   if (out.cashDay != null && !(isObj(out.cashDay) && typeof out.cashDay.d === 'string' && Number.isInteger(out.cashDay.n) && out.cashDay.n >= 0 && out.cashDay.n < 100)) delete out.cashDay;
   if (out.yy != null && !(isObj(out.yy) && typeof out.yy.d === 'string' && Number.isInteger(out.yy.n) && out.yy.n >= 0 && out.yy.n < 100)) delete out.yy;   // 🛋️ 新家大採購今天給過錢的場數
   if (out.coop != null) { if (!isObj(out.coop)) delete out.coop; else out.coop = { done: Array.isArray(out.coop.done) ? [...new Set(out.coop.done.filter(n => Number.isInteger(n) && n >= 1 && n <= 50))].slice(0, 50) : [] }; }   // 🤝 合作大冒險過了哪幾關
+  if (out.family != null) { if (!Array.isArray(out.family)) delete out.family; else out.family = out.family.filter(f => isObj(f) && /^\d{6}$/.test(f.vc) && typeof f.n === 'string').slice(0, 6).map(f => ({ vc: f.vc, n: f.n.slice(0, 12) })); }   // 🏠 家人的參觀碼
+  if (out.famMsgs != null) { if (!Array.isArray(out.famMsgs)) delete out.famMsgs; else out.famMsgs = out.famMsgs.filter(m => isObj(m) && typeof m.text === 'string' && m.text && Number.isFinite(m.at)).slice(-40).map(m => ({ from: String(m.from || '').slice(0, 12), text: m.text.slice(0, 60), at: Math.floor(m.at), ...(m.seen === 1 ? { seen: 1 } : {}) })); }   // 💌 家人留的言
+  if (out.myVc != null && !(typeof out.myVc === 'string' && /^\d{6}$/.test(out.myVc))) delete out.myVc;   // 🏠 我的參觀碼
   if (out.town != null) {   // 🏘️ 小鎮島：勇敢貼紙、每天的健康檢查
     if (!isObj(out.town)) delete out.town;
     else { const t = out.town; t.stk = isObj(t.stk) ? Object.fromEntries(Object.entries(t.stk).filter(([k, n]) => /^(lion|star|rainbow|bear|heart|amb|sun|crown)$/.test(k) && Number.isInteger(n) && n > 0 && n < 10000)) : {};
@@ -8968,7 +8973,7 @@ window.addEventListener('storage', e => {
   showSaveWarn('stale');
 });
 function saveGame() {
-  if (RELOADING) return false;
+  if (RELOADING || VISIT) return false;
   if (SAVE_STALE) { showSaveWarn('stale'); return false; }
   if (SAVE_LOCKED != null) { showSaveWarn('locked'); return false; }
   G.savedAt = Date.now(); // 記下存檔時間：還原備份時拿來比「哪一份比較新」
@@ -20646,6 +20651,7 @@ const EV_LV = { few: [600000, '少（大約 10 分鐘一次）'], normal: [36000
 let evLastAt = navigator.webdriver ? -1e9 : performance.now() - 360000 + 180000;   // 打開遊戲 3 分鐘內不會有事件（自動測試不等）
 function evLv() { return (G && EV_LV[G.evLv]) ? G.evLv : 'normal'; }
 function evBusy() {   // 正在玩小遊戲、看劇情、講電話、處理事件、佈置：其他事件先不要來（家長 12/17）
+  if (VISIT) return true;   // 在家人家參觀：不要有事件
   try { return !$('#modal').hidden || !!document.getElementById('vevScene') || !!document.getElementById('phoneWrap') || !!document.getElementById('showcase')
     || (typeof vev !== 'undefined' && !!vev) || (typeof thiefAct !== 'undefined' && thiefAct.on) || (typeof dispatch !== 'undefined' && !!dispatch) || (typeof copRun !== 'undefined' && !!copRun)
     || (typeof lotAnim !== 'undefined' && !!lotAnim) || (typeof hold !== 'undefined' && !!hold) || (typeof decorMode !== 'undefined' && !!decorMode); } catch (e) { return false; }
@@ -23293,6 +23299,7 @@ function cloudConflict(meta) {   // 兩台都有新的進度：問一下
   card.append(a, b); document.body.appendChild(wrap); cloudConflict.test = { a, b };
 }
 async function cloudBoot() {   // 打開遊戲時：雲端比較新就接上
+  if (VISIT) return;
   try { const m = sessionStorage.getItem('myHouse_cloudMsg'); if (m) { sessionStorage.removeItem('myHouse_cloudMsg'); setTimeout(() => toast(m), 1200); } } catch (e) {}
   cloudPubUI(); if (!cloudOn()) return; const c = cloudCfg();
   const [st, j] = await cloudApi('/meta?code=' + c.code); if (st !== 200 || !j) return;
@@ -38154,6 +38161,94 @@ window.addEventListener('message', e => {
     try { kidMoodUp(6); fufuSay('我幫寵物布置新家了！', 2400); } catch (e2) {} saveGame();
   }
 });
+/* ===== 🏠 去家人家參觀＋留言（家長 12/20：妹妹想去姊姊家玩）=====
+   ・同一台機器：其他存檔格直接去（不用參觀碼）；不同台：用對方的 6 位數「參觀碼」（要開線上存檔），G.family 記得家人的參觀碼
+   ・參觀＝把對方的家讀進來看（VISIT），存檔完全不會存；按「🏠 回家」就回自己家
+   ・💌 留言：同一台放在 myHouse_msgs_<存檔格>；不同台送到雲端，對方下次打開就收到（G.famMsgs） */
+const FAM_PRESET = ['你的房間好漂亮！', '你的寵物好可愛！', '我好喜歡你的家！', '下次一起玩喔！', '謝謝你讓我來玩！', '❤️❤️❤️'];
+function famList() { if (!Array.isArray(G.family)) G.family = []; return G.family; }
+function famMsgs() { if (!Array.isArray(G.famMsgs)) G.famMsgs = []; return G.famMsgs; }
+function famUnread() { try { return (G.famMsgs || []).filter(m => !m.seen).length; } catch (e) { return 0; } }
+async function famEnsureVc() {   // 我的參觀碼：第一次用的時候登記到雲端
+  if (!cloudOn() || VISIT) return null; const c = cloudCfg(); if (G.myVc && c.vreg === G.myVc) return G.myVc;
+  for (let k = 0; k < 4; k++) { const vc = G.myVc && k === 0 ? G.myVc : String(Math.floor(100000 + Math.random() * 900000)); const [st] = await cloudApi('/vreg', { code: c.code, vc });
+    if (st === 200) { G.myVc = vc; const c2 = cloudCfg(); c2.vreg = vc; cloudSetCfg(c2); saveGame(); return vc; } if (st === 404) { await cloudPush('force'); continue; } if (st !== 409) return null; }
+  return null;
+}
+function famFmt(vc) { return String(vc || '').replace(/(\d{3})(\d{3})/, '$1-$2'); }
+async function famVisit(t) {   // t：{ kind: 'slot', id, name } 或 { kind: 'cloud', vc, name }
+  let data = null;
+  if (t.kind === 'slot') { try { data = localStorage.getItem(slotSave(t.id)); } catch (e) {} if (!data) { toast(`「${t.name}」還沒有房子喔～`); return; } }
+  else { const [st, j] = await cloudApi('/visit?vc=' + t.vc); if (st === 429) { toast('🔒 試太多次了，休息一分鐘再試～'); return; } if (st !== 200 || !j || !j.data) { toast(st === 0 ? '連不上網路，等一下再試' : '找不到這個家，參觀碼對嗎？'); return; } data = j.data; }
+  try { if (!normalizeSave(JSON.parse(data))) throw 0; } catch (e) { toast('這個家打不開，等一下再試'); return; }
+  saveGame(); const me = (curSlotName() || charName()).slice(0, 12);
+  try { sessionStorage.setItem('myHouse_visit', JSON.stringify({ name: t.name, kind: t.kind, id: t.id || '', vc: t.vc || '', me, slot: curSlotId() })); sessionStorage.setItem('myHouse_visitData', data); } catch (e) { toast('這台的空間不夠，去不了'); return; }
+  Sound.play('pop'); RELOADING = true; toast(`🚶 出發去${t.name}家！`); setTimeout(() => reloadNow(), 600);
+}
+function famHome() { try { sessionStorage.removeItem('myHouse_visit'); sessionStorage.removeItem('myHouse_visitData'); } catch (e) {} RELOADING = true; reloadNow(); }
+function famVisitUI() {   // 參觀中：上面一條「正在參觀」＋留言、回家
+  if (!VISIT || document.getElementById('famBar')) return;
+  const bar = el('div', ''); bar.id = 'famBar'; bar.style.cssText = 'position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:9500;background:#fff3dc;border:3px solid #ff9f43;border-radius:999px;padding:6px 10px;display:flex;gap:8px;align-items:center;font-weight:800;color:#4a3b2a;box-shadow:0 3px 10px rgba(0,0,0,.18);max-width:96vw;flex-wrap:wrap;justify-content:center';
+  const msg = el('button', 'mini', '💌 留言'), home = el('button', 'mini', '🏠 回家'); msg.onclick = () => openFamMsg(); home.onclick = () => famHome();
+  bar.append(el('span', '', `👀 在${VISIT.name}家參觀（只能看，不會改到）`), msg, home); document.body.appendChild(bar);
+  setTimeout(() => { try { toast(`🏠 歡迎來到${VISIT.name}的家！可以到處看看，也可以按「💌 留言」`); } catch (e) {} }, 1200);
+}
+function openFamMsg() {   // 💌 在家人家留言
+  if (!VISIT) return; const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  card.append(el('h2', '', `💌 留言給${VISIT.name}`), note('點一句，或自己打（最多 40 個字）：'));
+  const send = async tx => { tx = String(tx || '').trim().slice(0, 40); if (!tx) return; if (phPriv(tx)) { toast('🔒 住址、電話、密碼不要寫在留言裡喔！'); Sound.play('miss'); return; }
+    const m = { from: VISIT.me, text: tx, at: Date.now() };
+    if (VISIT.kind === 'slot') { try { const k = 'myHouse_msgs_' + VISIT.id, L = JSON.parse(localStorage.getItem(k) || '[]'); L.push(m); localStorage.setItem(k, JSON.stringify(L.slice(-30))); } catch (e) { toast('留言沒有送出去，再試一次'); return; } }
+    else { const [st] = await cloudApi('/msg', { vc: VISIT.vc, from: m.from, text: tx }); if (st !== 200) { toast(st === 429 ? '🔒 送太多了，休息一分鐘再送～' : '留言沒有送出去，再試一次'); return; } }
+    Sound.play('fanfare'); toast(`💌 留言送給${VISIT.name}了！`); $('#modal').hidden = true; openFamMsg.sent = (openFamMsg.sent || 0) + 1; };
+  const row = el('div', ''); row.style.cssText = 'display:flex;flex-direction:column;gap:6px'; FAM_PRESET.forEach(tx => { const b = el('button', 'big alt', tx); b.onclick = () => send(tx); row.appendChild(b); }); card.appendChild(row);
+  const r2 = el('div', 'invite-row'), inp = document.createElement('input'); inp.className = 'ph-in'; inp.maxLength = 40; inp.placeholder = '自己打一句話…'; ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter' && !e.isComposing) send(inp.value); }));
+  const go = el('button', 'big', '送出'); go.onclick = () => send(inp.value); r2.append(inp, go); card.appendChild(r2); $('#modal').hidden = false; try { wishSay(`留言給${VISIT.name}，點一句話就送出去囉`); } catch (e) {}
+  openFamMsg.test = { send, inp };
+}
+async function famRecv() {   // 收留言：同一台的＋雲端的
+  if (VISIT || !G || G.guide !== 'done') return 0; const got = [];
+  try { const k = 'myHouse_msgs_' + curSlotId(), L = JSON.parse(localStorage.getItem(k) || '[]'); if (Array.isArray(L) && L.length) { got.push(...L); localStorage.removeItem(k); } } catch (e) {}
+  if (cloudOn()) { const [st, j] = await cloudApi('/msgs?code=' + cloudCfg().code); if (st === 200 && j && Array.isArray(j.list)) got.push(...j.list); }
+  const ok = got.filter(m => m && typeof m.text === 'string' && m.text).map(m => ({ from: String(m.from || '家人').slice(0, 12), text: String(m.text).slice(0, 60), at: Number(m.at) || Date.now() }));
+  if (!ok.length) return 0; const M = famMsgs(); M.push(...ok); G.famMsgs = M.slice(-40); saveGame(); Sound.play('petHappy');
+  const who = [...new Set(ok.map(m => m.from))].join('、'); toast(`💌 ${who}來過你家，還留言給你！到手機的「🏠 家人」看看`); try { phoneBadge(); } catch (e) {} return ok.length;
+}
+setInterval(() => { try { famVisitUI(); } catch (e) {} }, 800);   // 參觀中：一直確定上面的「正在參觀」那條在
+setTimeout(() => { try { if (!navigator.webdriver || window.FAM_TEST) famRecv(); } catch (e) {} }, 2500);
+document.addEventListener('visibilitychange', () => { try { if (document.visibilityState === 'visible' && !VISIT && (!navigator.webdriver || window.FAM_TEST)) famRecv(); } catch (e) {} });
+function openFamily() {   // 🏠 家人：我的參觀碼、去誰家玩、收到的留言
+  if (VISIT) { toast('你正在參觀別人家喔！先按「🏠 回家」'); return; }
+  const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  card.appendChild(el('h2', '', '🏠 家人'));
+  card.appendChild(h3('🚶 去誰家玩？')); const gd = el('div', ''); gd.style.cssText = 'display:flex;flex-direction:column;gap:6px'; card.appendChild(gd);
+  slots().filter(sl => sl.id !== curSlotId()).forEach(sl => { const b = el('button', 'big', `🏠 去「${sl.name}」家（這台）`); b.onclick = () => famVisit({ kind: 'slot', id: sl.id, name: sl.name }); gd.appendChild(b); });
+  famList().forEach((f, i) => { const r = el('div', ''); r.style.cssText = 'display:flex;gap:6px'; const b = el('button', 'big', `🏠 去${f.n}家`); b.style.flex = '1'; b.onclick = () => famVisit({ kind: 'cloud', vc: f.vc, name: f.n });
+    const rm = el('button', 'mini', '✕'); rm.title = '刪掉'; rm.onclick = () => { if (!confirm(`要從家人裡刪掉「${f.n}」嗎？`)) return; famList().splice(i, 1); saveGame(); openFamily(); }; r.append(b, rm); gd.appendChild(r); });
+  const add = el('button', 'big alt', '➕ 加家人（輸入對方的參觀碼）'); add.onclick = () => openFamAdd(); gd.appendChild(add);
+  if (!gd.querySelector('.big:not(.alt)')) card.insertBefore(note('還沒有可以去的家。同一台的其他存檔格會自動出現；別台的家人要輸入他的參觀碼。'), gd);
+  card.appendChild(h3('🔑 我的參觀碼')); const mine = note(''); card.appendChild(mine);
+  if (!cloudOn()) mine.textContent = '別台的家人要來你家，需要先開「線上存檔」（請爸爸媽媽到「💾 備份 → ☁️ 線上存檔」設定）。同一台的家人不用參觀碼就能來喔！';
+  else { mine.textContent = '取得中……'; famEnsureVc().then(vc => { if (!mine.isConnected) return; mine.innerHTML = ''; if (!vc) { mine.textContent = '現在連不上雲端，等一下再看'; return; } const big = el('div', '', famFmt(vc)); big.style.cssText = 'font-size:30px;font-weight:900;letter-spacing:3px;color:#e8789a'; mine.append(big, el('div', '', '把這 6 個數字給家人，他們就能來參觀你的家、留言給你（只能看，不會改到你的東西）')); }); }
+  card.appendChild(h3(`💌 收到的留言（${famMsgs().length}）`)); const M = famMsgs().slice().reverse();
+  if (!M.length) card.appendChild(note('還沒有留言喔～'));
+  M.slice(0, 20).forEach(m => { const r = el('div', ''); r.style.cssText = `background:${m.seen ? '#fff' : '#fff3dc'};border-radius:12px;padding:6px 10px;margin:4px 0;text-align:left`; const d = new Date(m.at); r.append(el('b', '', `${m.from || '家人'}：`), el('span', '', m.text), el('small', '', `　${d.getMonth() + 1}/${d.getDate()}`)); card.appendChild(r); m.seen = 1; });
+  if (M.length) saveGame(); try { phoneBadge(); } catch (e) {}
+  const ok = el('button', 'big', '好'); ok.onclick = () => { $('#modal').hidden = true; }; card.appendChild(ok); $('#modal').hidden = false; try { wishSay('家人。可以去家人家玩，也可以看留言'); } catch (e) {}
+}
+function openFamAdd() {
+  const card = $('#modalCard'); card.innerHTML = ''; const x = el('button', 'modal-x', '✕'); x.onclick = () => openFamily(); card.appendChild(x);
+  card.append(el('h2', '', '➕ 加家人'), note('他是誰？'));
+  let who = ''; const r = el('div', ''); r.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:center'; ['姊姊', '妹妹', '哥哥', '弟弟', '爸爸', '媽媽'].forEach(n => { const b = el('button', 'salon-chip', n); b.onclick = () => { who = n; [...r.children].forEach(y => y.classList.remove('on')); b.classList.add('on'); }; r.appendChild(b); }); card.appendChild(r);
+  card.appendChild(note('輸入他的 6 位數參觀碼（在他的手機「🏠 家人」裡看得到）：')); const inp = document.createElement('input'); inp.className = 'ph-in'; inp.inputMode = 'numeric'; inp.maxLength = 7; inp.placeholder = '123-456'; inp.style.cssText = 'font-size:26px;text-align:center;width:200px;display:block;margin:6px auto'; ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => e.stopPropagation())); card.appendChild(inp);
+  const msg = note(''); card.appendChild(msg);
+  const go = el('button', 'big', '✅ 加進家人'); go.onclick = async () => { const vc = inp.value.replace(/\D/g, ''); if (!who) { msg.textContent = '先選他是誰喔～'; return; } if (vc.length !== 6) { msg.textContent = '要 6 個數字喔～'; return; }
+    if (G.myVc && vc === G.myVc) { msg.textContent = '這是你自己的參觀碼喔！'; return; } if (famList().some(f => f.vc === vc)) { msg.textContent = '已經加過了！'; return; }
+    go.disabled = true; msg.textContent = '確認中……'; const [st] = await cloudApi('/visit?vc=' + vc); go.disabled = false;
+    if (st === 429) { msg.textContent = '🔒 試太多次了，休息一分鐘再試～'; return; } if (st !== 200) { msg.textContent = st === 0 ? '連不上網路，等一下再試' : '找不到這個參觀碼，再檢查一次喔'; return; }
+    famList().push({ vc, n: who }); saveGame(); Sound.play('fanfare'); toast(`🏠 加好了！可以去${who}家玩囉`); openFamily(); };
+  card.appendChild(go); $('#modal').hidden = false; openFamAdd.test = { inp, go, msg, pick: n => [...r.children].find(b => b.textContent === n).click() };
+}
 /* ===== 🤝 合作大冒險（家長 12/20：姊妹合作的平台遊戲，自己設計的角色和關卡）=====
    遊戲本身是另一個檔案 coop.html，在小遊戲視窗裡用 iframe 打開（帶寵物的名字和顏色、已經過的關）。
    第一次過一關給一次錢；全部過關拿稱號「🤝 最佳搭檔」。G.coop = { done: [過了的關] } */
@@ -48382,7 +48477,7 @@ function openPhone() {
   const clock = el('div', ''); clock.style.cssText = 'text-align:center;font:900 34px system-ui,sans-serif;color:#4a3b2a;margin-top:8px;flex:none'; clock.textContent = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`; sc.appendChild(clock);
   const apps = el('div', 'ph-apps');
   [['💬', '聊天', '#8fd19e', () => openPhoneChats(), phoneUnread()], ['📞', '打電話', '#6fb7e8', () => openPhoneDial(), 0], ['📷', '相機', '#3a3240', () => openPhoneCamera(), 0], ['🖼️', '相簿', '#ffd23f', () => openPhoneAlbum(), 0], ['🗺️', '地圖', '#7bd389', () => { closePhone(); if (typeof isl !== 'undefined' && isl) islMapOpen(); else { openIsland(); setTimeout(() => { try { if (isl) islMapOpen(); } catch (e) {} }, 500); } }, 0], ['🎵', '音樂', '#b18cff', () => openPhoneMusic(), 0],
-    ['📰', '新聞', '#ff9f43', () => { closePhone(); openNewsHistory(); }, 0], ['🧮', '計算機', '#8a94a6', () => openPhoneCalc(), 0], ['📚', '故事書', '#b18cff', () => openPhoneBook(), 0], ['📅', '生日', '#ff8fb3', () => openPhoneBday(), 0], ['🔦', '手電筒', '#26232a', () => openPhoneLight(), 0], ['⏰', '鬧鐘', '#e8505b', () => openPhoneAlarm(), 0], ['📔', '日記', '#b18cff', () => openPhoneDiary(), 0], ['📮', '明信片', '#ff9f43', () => openPhonePostcards(), 0], ['📋', '任務', '#3f86c0', () => openPhoneQuests(), 0], ['❤️', '友情', '#ff6b9a', () => openPhoneBond(), 0], ['🔔', '小提醒', '#ffd23f', () => openPhoneTips(), 0], ['💒', '扮家家酒', '#ff8fb3', () => openPhoneLife(), 0], ['📖', '成長', '#5aae7a', () => openPhoneGrow(), 0], ['🎨', '換手機殼', '#ffb3c7', () => openPhoneSkins(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
+    ['📰', '新聞', '#ff9f43', () => { closePhone(); openNewsHistory(); }, 0], ['🧮', '計算機', '#8a94a6', () => openPhoneCalc(), 0], ['📚', '故事書', '#b18cff', () => openPhoneBook(), 0], ['📅', '生日', '#ff8fb3', () => openPhoneBday(), 0], ['🔦', '手電筒', '#26232a', () => openPhoneLight(), 0], ['⏰', '鬧鐘', '#e8505b', () => openPhoneAlarm(), 0], ['📔', '日記', '#b18cff', () => openPhoneDiary(), 0], ['📮', '明信片', '#ff9f43', () => openPhonePostcards(), 0], ['🏠', '家人', '#ff8fb3', () => { closePhone(); openFamily(); }, famUnread()], ['📋', '任務', '#3f86c0', () => openPhoneQuests(), 0], ['❤️', '友情', '#ff6b9a', () => openPhoneBond(), 0], ['🔔', '小提醒', '#ffd23f', () => openPhoneTips(), 0], ['💒', '扮家家酒', '#ff8fb3', () => openPhoneLife(), 0], ['📖', '成長', '#5aae7a', () => openPhoneGrow(), 0], ['🎨', '換手機殼', '#ffb3c7', () => openPhoneSkins(), 0]].forEach(([ic, nm, col, fn, n]) => { const b = el('button', ''); const i = el('span', 'ic', ic); i.style.background = col; b.append(i, el('span', '', nm)); if (n) { const d = el('span', 'phone-dot', String(n)); d.style.cssText = 'top:-4px;right:14px'; b.appendChild(d); } b.onclick = () => { Sound.play('click'); fn(); }; apps.appendChild(b); });
   sc.appendChild(apps);
   const tip = el('div', ''); tip.style.cssText = 'text-align:center;color:#8a7a6a;font-size:13px;padding:4px 16px 10px;flex:none'; tip.textContent = phQuiet() ? '🔕 今天是安靜日，大家都不會來吵你～' : '朋友會傳訊息、打電話給你喔！'; sc.appendChild(tip); phSettingsBox(sc);
   openPhone.test = { open: true };
@@ -51478,7 +51573,7 @@ function titleState() { if (!G.title || typeof G.title !== 'object') G.title = {
 function titleOn() { const S = G && G.title; return S && S.on && S.got && S.got[S.on] ? TITLE_BY_ID[S.on] || null : null; }
 let titleQ = [];
 function titleCheck() {   // 看看有沒有新的稱號；舊存檔第一次：悄悄補發，不一個一個跳出來
-  if (!G || G.guide !== 'done') return [];
+  if (!G || G.guide !== 'done' || VISIT) return [];
   const first = !G.title, S = titleState(), news = [];
   TITLES.forEach(T => { if (S.got[T.id]) return; let ok = false; try { ok = !!T.ok(); } catch (e) {} if (ok) { S.got[T.id] = today(); news.push(T.id); } });
   if (!news.length) return news;
