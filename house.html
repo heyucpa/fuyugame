@@ -753,8 +753,9 @@ body.small-btns .photo-btn { bottom: 104px; } body.small-btns .phone-btn { botto
 .exam-q { font-weight: 800; color: #4a3b2a; font-size: 15px; }
 .exam-pencil { color: #6b6b7b; font-family: 'Comic Sans MS', cursive, sans-serif; font-size: 15px; padding-left: 14px; }
 .exam-mark { position: absolute; right: 6px; top: 4px; font-size: 26px; }
-.exam-pad { position: absolute; right: 4px; top: 4px; width: 84px; height: 64px; border: 2px dashed #f2b8bf; border-radius: 10px; background: rgba(255,255,255,.55); touch-action: none; cursor: crosshair; }
-.exam-row { padding-right: 96px !important; min-height: 72px; }
+.exam-pad { position: absolute; right: 4px; top: 4px; width: var(--padw, 120px); height: var(--padh, 91px); border: 2px dashed #f2b8bf; border-radius: 10px; background: rgba(255,255,255,.55); touch-action: none; cursor: crosshair; }
+.exam-row { padding-right: calc(var(--padw, 120px) + 12px) !important; min-height: calc(var(--padh, 91px) + 8px); }
+.exam-size { display: flex; gap: 4px; align-items: center; justify-content: flex-end; font-size: 13px; color: #8a7a6a; margin: 2px 0 4px; }
 .salon-chip.mini-mark { font-size: 12px; padding: 3px 8px; opacity: .85; }
 .exam-red { color: #e8505b; font-weight: 800; }
 .exam-score { color: #e8505b; font-size: 22px; font-weight: 900; border: 3px solid #e8505b; border-radius: 50%; padding: 2px 8px; transform: rotate(-8deg); display: inline-block; }
@@ -51009,6 +51010,9 @@ function tutorClass(w, box, id, kind) {
     if (Math.random() < (window.TUTOR_PEEK != null ? window.TUTOR_PEEK : (md <= -2 ? .5 : .15))) { T.events.push('peek'); const pk = el('div', 'help-letter'); pk.appendChild(el('div', 'help-l-t', `👀 考試的時候，${n.short || n.name}好像偷看了隔壁的考卷……`)); const r1 = el('button', 'big alt', '🗣️ 提醒他：「要自己寫才學得會喔」'), r2 = el('button', 'big alt', '🎟️ 扣 2 點（偷看別人考卷）');
       r1.onclick = () => { pk.remove(); say(n, '嗯……對不起，我下次自己寫。'); }; r2.onclick = () => { pk.remove(); tutorPtsAdd(n, -2); cards.forEach(cd => { cd.st.textContent = tutorCardTx(cd.n); }); say(n, '對不起……我不會再偷看了。'); }; pk.append(r1, r2); area.appendChild(pk); }
     const paper = el('div', 'exam-paper'); paper.appendChild(el('div', 'exam-head', `📝 小考　姓名：${n.short || n.name}`)); area.appendChild(paper); let rechecks = 0;
+    { const SZ = { s: [84, 64, '小'], m: [120, 91, '中'], l: [160, 122, '大'] }, cur = (() => { try { return localStorage.getItem('myHouse_padSize') || 'm'; } catch (e) { return 'm'; } })();   // ✍️ 批改格大小（家長 12/20）：小、中、大，記在這台機器
+      const apply = k => { const z = SZ[k] || SZ.m; paper.style.setProperty('--padw', z[0] + 'px'); paper.style.setProperty('--padh', z[1] + 'px'); [...bar.querySelectorAll('button')].forEach(b => b.classList.toggle('on', b.dataset.k === k)); try { localStorage.setItem('myHouse_padSize', k); } catch (e) {} };
+      const bar = el('div', 'exam-size'); bar.appendChild(el('span', '', '✍️ 批改格：')); Object.keys(SZ).forEach(k => { const b = el('button', 'salon-chip mini-mark', SZ[k][2]); b.dataset.k = k; b.onclick = () => { Sound.play('click'); apply(k); }; bar.appendChild(b); }); paper.appendChild(bar); apply(cur); }
     items.forEach((it, i) => { const row = el('div', 'exam-row'); it.row = row; const qd = el('div', 'exam-q', `${i + 1}. ${it.q}`); row.appendChild(qd);
       if (it.calc) it.steps.forEach(st => row.appendChild(el('div', 'exam-pencil', st)));
       row.appendChild(el('div', 'exam-pencil', `答：${it.said}`)); const mk = el('div', 'exam-mark', ''); row.appendChild(mk); it.mk = mk;
