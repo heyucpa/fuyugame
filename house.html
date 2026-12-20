@@ -48479,7 +48479,7 @@ const PH_QA = [
   [/寵物.{0,4}(怎麼|長大)/, ['每天餵牠、陪牠玩、幫牠洗澡，牠就會慢慢長大喔！']],
   [/有什麼好玩|什麼好玩的|好玩的是什麼|推薦/, () => { const W = PH_WANT[Math.floor(Math.random() * (PH_WANT.length - 2))]; return { text: `我們去「${W[2]}」好不好？超好玩的！按下面的按鈕～`, go: W[1] }; }],
   // 🕐 時間日期（用真的時間）
-  [/幾點/, () => { const n = phNow(); return `現在是 ${n.h} 點 ${n.mi} 分！${n.h >= 21 ? '好晚了，要準備睡覺囉～' : n.h < 7 ? '好早喔！你起得好早！' : ''}`; }],
+  [/幾點(?!.{0,3}(睡|起床|起來|吃|上學|回家))/, () => { const n = phNow(); return `現在是 ${n.h} 點 ${n.mi} 分！${n.h >= 21 ? '好晚了，要準備睡覺囉～' : n.h < 7 ? '好早喔！你起得好早！' : ''}`; }],
   [/星期幾|禮拜幾/, () => `今天是星期${'日一二三四五六'[phNow().w]}！`],
   [/幾月幾號|今天幾號|幾月幾日|今天的日期/, () => { const n = phNow(); return `今天是 ${n.M} 月 ${n.D} 日！`; }],
   [/聖誕節.{0,4}(還有)?幾天|還有幾天.{0,4}聖誕/, () => { const n = phNow(); let y = n.d.getFullYear(), x = new Date(y, 11, 25); if (n.d > new Date(y, 11, 25, 23, 59)) x = new Date(y + 1, 11, 25); const k = Math.ceil((x - new Date(y, n.M - 1, n.D)) / 864e5); return k <= 0 ? '今天就是聖誕節！聖誕快樂！🎄' : `聖誕節還有 ${k} 天！好期待喔！🎄`; }],
@@ -48564,6 +48564,107 @@ const phGame = {};   // 聊天小遊戲進行到哪：{ k: 'num'|'riddle', n, i,
 const PH_NUMS = { 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 function phHash(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
 function phFav(P, kind) { const f = PH_FAV_FIX[P.id] && PH_FAV_FIX[P.id][kind]; if (f) return f; const L = PH_FAVS[kind]; return L[(phHash(P.id) + kind.length) % L.length]; }
+/* ❓ 聽懂問題的句型再回答（家長 12/20：常常問 A 答 B）
+   「你最喜歡什麼 X」「你喜歡 X 嗎」「A 還是 B」「你會 X 嗎」「你有 X 嗎」「你今天做了什麼」「你 X 過嗎」「你怕 X 嗎」「我可以 X 嗎」……
+   ・同一個人同一題，答案每次都一樣（用名字算出來的），不會這次喜歡、下次不喜歡
+   ・真的不知道的問題：老實說不知道＋反問／說要去查查看，不要亂接別的話題 */
+const PH_FAVS2 = {
+  movie: ['會唱歌的小鯨魚', '恐龍去上學', '太空貓咪大冒險', '森林裡的小火車'], book: ['恐龍百科', '小熊找蜂蜜', '會飛的魔法掃把', '海底探險繪本', '神奇的科學實驗'],
+  sport: ['跳繩', '游泳', '踢足球', '騎腳踏車', '跑步', '打羽毛球'], song: ['小星星', '兩隻老虎', '生日快樂歌', '倫敦鐵橋垮下來', '小毛驢'],
+  season: ['夏天，可以玩水！', '冬天，可以喝熱可可！', '春天，花都開了！', '秋天，涼涼的好舒服！'], game: ['捉迷藏', '鬼抓人', '扮家家酒', '堆積木', '跳格子', '紅綠燈'],
+  subject: ['美勞課', '體育課', '音樂課', '自然課', '數學課'], toy: ['小熊玩偶', '積木', '小汽車', '拼圖', '跳跳球'], drink: ['草莓牛奶', '蘋果汁', '熱可可', '養樂多', '白開水'],
+  fruit: ['草莓', '西瓜', '芒果', '葡萄', '香蕉', '蘋果'], place: ['遊樂園', '公園', '海邊', '圖書館', '游泳池'], flower: ['向日葵', '鬱金香', '櫻花', '小雛菊'], weather: ['晴天', '下雪天', '有彩虹的天氣'],
+  snack: ['洋芋片', '餅乾', '布丁', '棉花糖', '冰淇淋'], number: ['7', '8', '3', '100'], hate: ['蟑螂', '打針', '苦瓜', '下雨天不能出去玩', '一個人在家'], name: ['豆豆', '球球', '咪咪', '小白', '花花', '跳跳'] };
+const PH_DID = { 做: ['跟家人去公園散步', '畫了一張大大的圖', '幫媽媽澆花', '練習跳繩', '寫完功課'], 玩: ['捉迷藏', '堆積木', '盪鞦韆', '扮家家酒', '跳格子'], 吃: ['咖哩飯', '水餃', '蛋炒飯', '草莓蛋糕', '牛肉麵'],
+  看: ['一本恐龍的書', '卡通', '天上的雲', '一本好好笑的繪本'], 穿: ['黃色的T恤', '有小熊圖案的衣服', '藍色的外套', '最喜歡的條紋衣服'], 買: ['一支新鉛筆', '一包貼紙', '一顆蘋果'], 畫: ['一隻大恐龍', '彩虹和房子', '我們全家人', '你和我一起玩'], 喝: ['牛奶', '蘋果汁', '好多好多水'] };
+function phAskHash(P, s) { return phHash(String(P.id) + '|' + s) % 1000 / 1000; }
+function phAskFav(P, kind) { if (PH_FAVS[kind]) return phFav(P, kind); const L = PH_FAVS2[kind]; return L ? L[(phHash(P.id) + kind.length * 7) % L.length] : null; }
+function phFlip(s) { return String(s || '').replace(/妳/g, '你').replace(/我/g, '\u0001').replace(/你/g, '我').replace(/\u0001/g, '你'); }   // 你↔我：「你喜歡我畫的畫嗎」→「你畫的畫」
+function phAskKind(x) {
+  const k = [[/顏色|色/, 'color'], [/電影|卡通|影片/, 'movie'], [/書|故事|繪本/, 'book'], [/運動|球/, 'sport'], [/歌|音樂/, 'song'], [/季節|夏天|冬天|春天|秋天/, 'season'], [/水果/, 'fruit'], [/零食|點心|餅乾|糖/, 'snack'],
+    [/飲料|喝/, 'drink'], [/動物|寵物/, 'animal'], [/科目|課/, 'subject'], [/玩具/, 'toy'], [/遊戲|玩/, 'game'], [/花/, 'flower'], [/地方|去哪|哪裡/, 'place'], [/天氣/, 'weather'], [/數字/, 'number'], [/吃|食物|菜|東西/, 'food']];
+  for (const [re, kd] of k) if (re.test(x)) return kd; return null;
+}
+const PH_UNSURE = ['嗯……這個問題好難，我也不知道耶！你覺得呢？', '我不太確定耶～我們下次一起去圖書館查查看好不好？', '這個我要問問媽媽才知道！你知道答案嗎？告訴我～', '哇，我想不到答案！你可以教我嗎？', '我也不知道耶……可是我好想知道！你猜猜看？'];
+const PH_UNSURE_ADULT = ['這個問題問得真好！我也不太確定，我們一起查查看好不好？', '嗯……讓我想一想，等一下查好了再告訴你！你覺得呢？', '這個我不太清楚耶，你可以去問問老師，再回來告訴我！'];
+function phAskQ(t) { return /[?？]|嗎|什麼|為什麼|怎麼|哪|誰|幾|多少|啥|如何|是不是|有沒有|會不會|要不要|好不好|可不可以|能不能/.test(t); }
+function phUnsure(P) { const adult = !P.nb && !P.sib, L = adult ? PH_UNSURE_ADULT : PH_UNSURE; return L[Math.floor(Math.random() * L.length)]; }
+function phAsk(P, text) {
+  let t = String(text || '').replace(/\s+/g, ' ').trim(); if (!t || t.length > 40) return null;
+  t = t.replace(/^(媽媽|爸爸|阿婆|叔叔|姊姊|姐姐|妹妹|哥哥|弟弟|老師)[，,、 ]*/, '').replace(/妳/g, '你').replace(/[?？!！。～~.]+$/, '').replace(/[呀啊啦耶呢喔]$/, '');
+  const adult = !P.nb && !P.sib, kid = !adult, H = s => phAskHash(P, s), pick = a => a[Math.floor(Math.random() * a.length)], clean = x => phFlip(String(x || '').replace(/^(的|一下|一起)/, '').replace(/[嗎呢吧啦呀啊]+$/, '').trim());
+  let m;
+  // 我可以……嗎（問大人要不要答應）
+  if ((m = /^我(可以|能不能|可不可以|能)(.{1,12}?)(嗎|不|$)/.exec(t)) && !/你家|我家|找你|來你|去你|跟你/.test(m[2])) { const x = clean(m[2]);
+    if (!adult) return { text: pick([`可以呀！我們一起${x.replace(/^(去|玩)/, '$1')}好不好？`, `當然可以！${x}聽起來好好玩～`]) };
+    if (/電腦|手機|平板|電視|電動|遊戲/.test(x)) return { text: pick(['可以，玩一下下就好，眼睛要記得休息喔！', '可以呀～先把功課寫完，再玩一下下就好喔！']) };
+    if (/糖|冰|零食|點心|餅乾|巧克力|汽水/.test(x)) return { text: pick(['吃一點點可以，吃完要記得刷牙喔！', '好，只能吃一個喔！']) };
+    if (/晚睡|不睡|熬夜|晚一點睡|晚點睡/.test(x)) return { text: '不行喔～早點睡才會長高，明天再玩！' };
+    return { text: pick([`可以呀！不過要注意安全喔～`, `好呀，${x}之前先跟家裡的人說一聲喔！`]) }; }
+  // A 還是 B
+  if ((m = /([^\s，,還是]{1,8}?)還是([^\s，,？?]{1,8})$/.exec(t))) { let a = m[1].replace(/^.*(喜歡|比較|覺得|要|想|選|愛|吃|喝|玩|看|去|是|哪個|哪一個)/, ''), b = m[2].replace(/[呢嗎啊呀]$/, ''); if (a && b && a !== b && a.length <= 6 && b.length <= 6) {
+    const c = H(a + b) < .5 ? a : b, eat = /吃|好吃|喝/.test(t); if (/你是/.test(t)) return { text: `我是${c}呀！嘻嘻～` }; return { text: `${pick(['嗯……我選', '我比較喜歡', '我喜歡'])}${c}！${eat ? `${c}比較好吃～` : ''}你呢？你選哪一個？` }; } }
+  // 你好嗎
+  if (/^你(最近|今天)?(好嗎|還好嗎|好不好)$/.test(t)) return { text: pick(['我很好呀！謝謝你問我～你呢？', '很好喔！今天也很開心！你好嗎？']) };
+  // 你想吃什麼
+  if ((m = /你(現在|等一下)?(想|要)(吃|喝|玩|去|看)(什麼|哪裡|哪)/.exec(t))) { const kd = { 吃: 'food', 喝: 'drink', 玩: 'game', 去: 'place', 看: 'movie' }[m[3]]; return { text: `我想${m[3]}${phAskFav(P, kd)}！你呢？` }; }
+  // 你幾點睡覺
+  if ((m = /你.{0,4}幾點(睡|起床|起來|吃|上學|回家)/.exec(t))) return { text: adult ? { 睡: '我大概十一點睡～你要早點睡喔！', 起床: '我六點半就起床了！', 起來: '我六點半就起床了！' }[m[1]] || '差不多傍晚的時候～' : { 睡: '我晚上九點就睡覺了！早睡早起身體好～你呢？', 起床: '我七點起床！有時候會賴床，嘻嘻', 起來: '我七點起床！有時候會賴床，嘻嘻', 上學: '我七點半出門上學！', 回家: '我下午四點回家！' }[m[1]] || '中午十二點吃午餐！' };
+  // 你為什麼喜歡 X
+  if ((m = /你為什麼(喜歡|愛|想)(.{1,10})$/.exec(t))) { const x = clean(m[2]), kd = phAskKind(x); return { text: `因為${x}${kd === 'animal' || /貓|狗|兔|熊|鳥/.test(x) ? '很可愛，看到就好開心' : kd === 'food' || kd === 'fruit' || kd === 'snack' ? '很好吃，吃了會笑出來' : /你/.test(x) ? '對我很好' : '很好玩，讓我很開心'}！${pick(['你呢？', '你也喜歡嗎？'])}` }; }
+  // 你最喜歡什麼 X／你最喜歡的 X 是什麼
+  if ((m = /你(小時候)?(最|比較)?(喜歡|愛)(吃|喝|看|玩|聽|唱|穿|去)?(什麼|哪一?[個種部本首隻樣款位科門]?|啥)(.{0,8})$/.exec(t)) || (m = /你(小時候)?(最)?(喜歡|愛)的()()(.{1,8})是(什麼|哪|誰)/.exec(t))) {
+    const x = (m[4] || '') + (m[6] || ''), kd = phAskKind(x) || (m[4] === '吃' ? 'food' : null); if (kd) { const f = phAskFav(P, kd); if (f) return { text: m[1] && adult ? `我小時候最喜歡${f}！那時候常常${pick(['玩到天黑才回家', '跟好朋友一起'])}～你呢？` : `我最喜歡${f}！${pick(['你呢？', '你喜歡什麼？', '那你最喜歡什麼？'])}` }; }
+    if (m[1] && adult) return { text: `我小時候最喜歡${phAskFav(P, 'game')}！那時候沒有電動，大家都在外面跑來跑去～你呢？` }; }
+  // 你最討厭什麼
+  if (/你(最)?(討厭|不喜歡|怕)(什麼|啥|哪)/.test(t)) return { text: `我最${/怕/.test(t) ? '怕' : '討厭'}${phAskFav(P, 'hate')}了！你呢？` };
+  // 你怕 X 嗎／你怕不怕 X／你會不會害怕 X
+  if ((m = /你(會不會|會)?(害怕|怕)(不怕)?(.{1,8}?)(嗎|不)?$/.exec(t)) || (m = /你怕不怕()()()(.{1,8})$/.exec(t))) { const x = clean(m[4]); if (x) return { text: H(x) < .5 ? `有一點點怕${x}……不過有你在就不怕了！你呢？` : `我不怕${x}！我很勇敢喔～你怕嗎？` }; }
+  // 你喜歡我嗎
+  if (/你(喜歡|愛)我(嗎|不)?$|你喜不喜歡我$/.test(t)) return { text: P.love || '當然喜歡呀！你是我最好的朋友！' };
+  // 你喜歡 X 嗎／你喜不喜歡 X
+  if ((m = /你(很|也)?(喜歡|愛)(.{1,10}?)(嗎|不|$)/.exec(t)) || (m = /你喜不喜歡()()(.{1,10})$/.exec(t))) { const raw = m[3]; if (!/什麼|哪|誰|啥/.test(raw)) { const x = clean(raw); if (x) {
+    const bad = /蟑螂|打針|鬼|蛀牙|吵架|苦瓜/.test(x), good = bad ? false : /上學|學校|老師|你|唱歌|跳舞|畫畫|玩|吃|假日|放假|生日/.test(x) || H(x) < .78;
+    if (good) return { text: pick([`喜歡呀！我超喜歡${x}的！你也喜歡嗎？`, `喜歡！${x}最棒了～`, `嗯嗯，我很喜歡${x}！`]) };
+    const kd = phAskKind(x), f = kd && phAskFav(P, kd); return { text: bad ? `才不喜歡${x}咧！你也不喜歡吧？` : `嗯……${x}還好耶，${f && f !== x ? `我比較喜歡${f}。` : '不過偶爾也不錯！'}你呢？` }; } } }
+  // 你 X 過 Y 嗎（去過、玩過、吃過……）
+  if ((m = /你(有|有沒有)?(去|玩|吃|喝|看|坐|騎|養|爬|摸|做)過(什麼|哪些|哪裡|哪)(.{0,6})$/.exec(t))) { const v = m[2], kd = { 去: 'place', 玩: 'game', 吃: 'food', 喝: 'drink', 看: /書/.test(m[4]) ? 'book' : 'movie', 養: 'animal' }[v], f = kd && phAskFav(P, kd); return { text: f ? `我${v}過${f}！${pick(['很難忘喔～', '超喜歡的！'])}你呢？` : phUnsure(P) }; }
+  if ((m = /你(有|有沒有)?(去|玩|吃|喝|看|坐|騎|養|爬|摸|做)過(.{1,10}?)(嗎|沒|$)/.exec(t))) { const v = m[2], x = clean(m[3]); if (x) return { text: H(v + x) < .65 ? `${v}過呀！${x}${v === '吃' || v === '喝' ? '超好吃' : v === '看' ? '好漂亮' : '超好玩'}的！你也${v}過嗎？` : `還沒有${v}過${x}耶……好想試試看！下次一起${v === '吃' ? '吃' : '去'}好不好？` }; }
+  // 你今天做了什麼／你吃了什麼／你穿什麼
+  if ((m = /你(今天|昨天|剛剛|剛才|早上|中午|下午|晚上|週末|假日|放假|最近|現在)?(都|有)?(在)?(做|玩|吃|喝|看|穿|買|畫)(了)?(什麼|啥|哪些)/.exec(t))) { const v = m[4], L = PH_DID[v]; if (L) { const w = m[1] || '今天', x = L[(phHash(P.id + w) + new Date().getDate()) % L.length]; if (w === '最近' || w === '現在' || m[3]) return { text: `我${w === '現在' ? '現在' : '最近'}在${v === '做' ? x : v + x}！${pick(['你呢？', '要不要一起？'])}` }; return { text: `我${w === '剛剛' || w === '剛才' ? '剛剛' : w}${v === '做' ? '' : v}${v === '做' ? x : '了' + x}！${pick(['你呢？', `那你${w}${v}了什麼？`])}` }; } }
+  // 晚餐吃什麼
+  if (/(早餐|午餐|晚餐|晚飯|午飯|早飯|宵夜)(要)?吃什麼/.test(t)) { const x = PH_DID.吃[(phHash(P.id) + new Date().getDate()) % PH_DID.吃.length]; return { text: adult ? `今天晚餐吃${x}！洗好手就可以吃囉～` : `我家今天吃${x}！你家呢？` }; }
+  // 你明天要去哪裡
+  if ((m = /你(今天|明天|等一下|待會|週末|放假)?(要)?去(哪|哪裡|哪兒)/.exec(t))) { const x = phAskFav(P, 'place'); return { text: `我${m[1] || '等一下'}想去${x}！你要不要一起來？` }; }
+  // 你會 X 嗎／你會不會 X
+  if ((m = /你會不會(.{1,10})$/.exec(t)) || (m = /你(也)?會(.{1,10}?)(嗎|不)$/.exec(t))) { const raw = m[m.length === 2 ? 1 : 2]; if (!/^(來|去|想|覺得|怕|害怕|冷|熱|累|難過)/.test(raw)) { const x = clean(raw); if (x) return { text: H(x) < .6 ? `會呀！我會${x}，${pick(['不過還在練習', '可是沒有很厲害', '超好玩的'])}～你也會嗎？` : `我還不太會${x}耶……你可以教我嗎？` }; } }
+  // 你有 X 嗎／你有沒有 X
+  if ((m = /你(家)?有沒有(.{1,10})$/.exec(t)) || (m = /你(家)?有(.{1,10}?)(嗎|沒)$/.exec(t))) { const x = clean(m[2]); if (x && /^(寫|吃|睡|洗|刷|做|練|看|喝|帶|收|整理|幫)/.test(x)) return { text: pick([`有呀！我已經${x}了～你呢？`, `有喔！${x}完才來跟你聊天的！`]) };
+    if (x && !/空|時間|想|錢|借/.test(x)) {
+    if (/兄弟|姊妹|姐妹|哥哥|姊姊|姐姐|弟弟|妹妹/.test(x) && kid) return { text: H('sib') < .5 ? `有呀！我有一個${H('sib2') < .5 ? '弟弟' : '妹妹'}，有時候很吵，可是很可愛！你呢？` : '沒有耶，我是獨生子，所以好喜歡找你玩！' };
+    return { text: H(x) < .6 ? `有呀！我${m[1] ? '家' : ''}有${x}～你也有嗎？` : `沒有耶……你有${x}嗎？可以跟我說說看嗎？` }; } }
+  // 你覺得我……嗎（畫畫、唱歌、穿的衣服……）
+  if ((m = /你覺得我(.{0,10})(好看|漂亮|可愛|厲害|棒|好聽|帥|聰明|好嗎|怎麼樣|如何)/.exec(t))) return { text: /好看|漂亮|可愛|帥|聰明|好聽|厲害/.test(m[2]) ? `我覺得你超${m[2]}的！${pick(['我好喜歡～', '真的！'])}` : pick(['我覺得超棒的！你好厲害～', '你最棒了！再給我看一次～']) };
+  // 你的狗叫什麼名字
+  if (/(狗|貓|寵物|兔|魚|鳥|鼠|烏龜).{0,2}叫什麼/.test(t)) return { text: `牠叫${phAskFav(P, 'name')}！很可愛喔～` };
+  // 你幾歲、生日
+  if (kid && /你(今年)?幾歲|你多大/.test(t)) return { text: `我${8 + phHash(P.id) % 3}歲！跟你差不多大喔～你幾歲？` };
+  if (kid && /你的?生日(是)?(什麼時候|哪一天|幾月|在哪)/.test(t)) return { text: `我的生日在${1 + phHash(P.id) % 12}月！到時候來參加我的派對喔～你的呢？` };
+  // 你今天開心嗎、累不累、睡得好嗎
+  if (/你.{0,4}(開心|快樂)(嗎|不)/.test(t)) return { text: pick(['很開心呀！因為可以跟你聊天～你呢？', '開心！今天天氣很好！你開心嗎？']) };
+  if (/你.{0,4}(累|無聊)(嗎|不)/.test(t)) return { text: /無聊/.test(t) ? '跟你聊天就一點都不無聊！' : '有一點點累，可是跟你聊天就有精神了！' };
+  if (/你.{0,4}睡(得)?(好|飽)(嗎|不)/.test(t)) return { text: pick(['睡得很好！還夢到我們一起去遊樂園！', '睡飽飽了！你呢？有做夢嗎？']) };
+  // 你知道 X 嗎（不知道就老實說）
+  if ((m = /^你知(道|不知道)(.{2,14}?)(嗎|不)?$/.exec(t))) { const x = clean(m[2]); if (/聖誕老公公/.test(x)) return { text: '聽說聖誕老公公住在好遠好遠的北極！不過聖誕節的時候，我們小島上也有他的家喔～' };
+    return { text: pick([`「${x}」嗎？嗯……我不太確定耶，你知道的話告訴我好不好？`, `${x}……我也想知道！我們一起去圖書館查查看？`, `這個我不知道耶～你可以考考老師！`]) }; }
+  // 你覺得 X 兇不兇／好不好吃
+  if ((m = /(?:你覺得)?(.{1,8}?)([一-鿿])不\2([一-鿿])?$/.exec(t)) && (m[3] || !/^(要|會|能|可|喜|是|有|去|來|好|知|想|對)$/.test(m[2]))) { const x = clean(m[1].replace(/^你覺得/, '')), a = m[2] + (m[3] || ''), neg = /[兇凶難臭痛冷熱累貴怪醜苦辣酸吵]/.test(a);
+    if (/老師/.test(x) && neg) return { text: '老師有時候很嚴格，不過那是因為想要我們學會呀！你覺得呢？' };
+    return { text: neg ? `${x}${H(x + a) < .5 ? '有一點點' : '不太'}${a}耶～你覺得呢？` : `${x}很${a}呀！你也這麼覺得嗎？` }; }
+  // 你可以教我 X 嗎
+  if ((m = /你(可以|能不能|可不可以|會)教我(.{1,8}?)(嗎|$)/.exec(t))) { const x = clean(m[2]); return { text: `好呀！${x}我會一點點，我們一起練習！${/數學|算/.test(x) ? '你可以去才藝教室或複習遊戲練習喔～' : ''}` }; }
+  return null;
+}
 function phChatFun(P, t) {   // 回傳 { text } 或 null
   const pick = a => a[Math.floor(Math.random() * a.length)]; let S = phGame[P.id];
   if (S && /講故事|說故事|聽故事|故事給我聽|笑話|好笑的|猜數字|猜謎|謎語|玩.{0,2}遊戲/.test(t)) { delete phGame[P.id]; S = null; }   // 猜謎猜到一半說「來講故事」：換新的玩（家長 12/13：還在回「不對喔」）
@@ -48582,7 +48683,7 @@ function phChatFun(P, t) {   // 回傳 { text } 或 null
   if (/猜數字|猜數/.test(t)) { phGame[P.id] = { k: 'num', n: 1 + Math.floor(Math.random() * 10), tries: 0, at: Date.now() }; return { text: '我想好一個 1 到 10 的數字了！猜猜看是多少？' }; }
   if (/笑話|好笑的|逗我笑/.test(t)) return { text: pick(PH_JOKES) };
   if (/講故事|說故事|故事給我聽|聽故事/.test(t)) return { text: phoneFill(pick(PH_STORIES_SHORT), P) };
-  if (/玩.{0,2}遊戲|來玩什麼|玩什麼/.test(t)) return { text: '好呀！我們可以玩「猜謎」、「猜數字」，或是我講「笑話」給你聽！你想玩哪一個？' };
+  if (/玩.{0,2}遊戲|來玩什麼|玩什麼/.test(t) && !/喜歡玩什麼|愛玩什麼|小時候|玩過什麼|在玩什麼|都玩什麼/.test(t)) return { text: '好呀！我們可以玩「猜謎」、「猜數字」，或是我講「笑話」給你聽！你想玩哪一個？' };
   if (/你.{0,2}(在做什麼|在幹嘛|在幹麻|在忙什麼|做什麼|幹嘛)/.test(t)) { const L = PH_DOING[P.id] || PH_DOING.nb; return { text: `${pick(L)}你呢？` }; }
   if (/你.{0,3}喜歡吃什麼|喜歡的食物|最愛吃什麼/.test(t)) return { text: `我最喜歡吃${phFav(P, 'food')}！你呢？` };
   if (/你.{0,3}喜歡什麼顏色|喜歡的顏色/.test(t)) return { text: `我最喜歡${phFav(P, 'color')}！你喜歡什麼顏色？` };
@@ -48590,7 +48691,7 @@ function phChatFun(P, t) {   // 回傳 { text } 或 null
   if (/你叫什麼|你的名字|你是誰/.test(t)) return { text: `我是${P.name || '你的好朋友'}呀！` };
   if (/新同學|轉學生|新來的|我是新的/.test(t)) return { text: pick(['歡迎新同學！🎉 很高興認識你！', '哇！有新同學！歡迎歡迎～下課一起玩吧！', '歡迎你！我帶你去參觀學校好不好？', '歡迎加入我們班！你坐我旁邊好不好？', '新同學好！你喜歡玩什麼呀？']) };   // 🏫 她假裝是新同學自我介紹（不重複她打的名字）
   { const cn = charName(); if (/不(是|叫|要叫我|要再叫我)|別叫我/.test(t) && (t.includes(cn) || t.includes('小可愛'))) return { text: pick(['好喔！那你想要我們叫你什麼？可以到「🏷️ 名字」幫自己改名字，我們就會那樣叫你喔！', '對不起～那要叫你什麼呢？到「🏷️ 名字」改一下，我就記住了！']) }; }   // 🏷️「我不叫做小可愛」
-  if (/你會什麼|你會不會/.test(t)) return { text: pick(PH_FAVS.can) };
+  if (/你會什麼|你會不會[?？]*$/.test(t)) return { text: pick(PH_FAVS.can) };
   return null;
 }
 /* ⌨️ 打字聊天：看她打的字，找到最像的回答（不連網路，都是寫好的） */
@@ -48613,7 +48714,7 @@ const PH_TYPE_RULES = [
   [/在哪|你在/, ['@where']],
   [/錢|存錢|買/, ['存錢要好好想想再買喔！', '可以去銀行存錢，會長利息！']],
   [/哈哈|好笑|呵呵/, ['哈哈哈～', '你好好笑喔！']],
-  [/[?？]|嗎|什麼|為什麼|怎麼/, ['嗯……讓我想一想！', '好問題！我也想知道～', '你覺得呢？']]
+  [/[?？]|嗎|什麼|為什麼|怎麼/, ['@unsure']]
 ];
 const PH_WHERE = { mom: '媽媽在銀行上班喔！', dad: '爸爸在學校教書！', grandma: '阿婆在家裡的果園～', uncle: '叔叔在家裡打電動！', police: '我在警察局值班！', fireman: '我在消防局！', racer: '我在賽車場練車！', teacher: '老師在學校～', service: '我在服務處！' };
 /* 💬 打字回覆變聰明（家長 12/06）：
@@ -48700,13 +48801,15 @@ function phoneTypeReply0(P, text) {
   if (PH_SELFBAD.test(t)) return { text: phoneFill(pick(PH_SELFBAD_REPLY), P) };
   { const F = phChatFun(P, t); if (F) return { text: phoneFill(F.text, P), fun: true }; }
   { const Q = phQA(P, t); if (Q) return { text: phoneFill(Q.text, P), go: Q.go, fun: true }; }   // 💬 小朋友可能會問的問題
+  if (!phPend[P.id]) { const A = phAsk(P, t); if (A) return { text: phoneFill(A.text, P), ask: true }; }   // ❓ 看懂問題的句型再回答
   { let last = ''; try { const th = (phoneState().th[P.id] || []).filter(x => x && !x[0]); last = th.length ? String(th[th.length - 1][1]) : ''; } catch (e) {} const M2 = phChatMore(P, t, last); if (M2) return { text: phoneFill(M2, P) }; }   // 💬 你有…嗎、借、好、我也是、大便
   { const Wt = phWant(P, t); if (Wt) return { text: phoneFill(Wt.text, P), go: Wt.go, fun: true }; }   // 🙋 想去玩什麼：出現出發按鈕   // 💬 聊天小遊戲、問對方問題
   const rule = (re, outs) => { let o = pick(outs);
     if (o === '@love') o = P.love || '我也很喜歡你！';
     if (o === '@time') o = `嗨～{名字}！${phTimeLine(P)}`;   // 🌅
-    if (o === '@play' && /不(要|想|能|會|可以)?.{0,3}玩/.test(String(text || ''))) return { text: phoneFill('好，那下次有空再一起玩喔！', P) };
+    if (o === '@play' && /不(要|想|能|會|可以)?.{0,3}玩/.test(String(text || '').replace(/要不要|想不想|能不能|可不可以|會不會|好不好/g, ''))) return { text: phoneFill('好，那下次有空再一起玩喔！', P) };
     if (o === '@play') o = P.nb ? '好呀！我等一下去你家玩！' : P.sib ? '好呀！我們一起玩！' : here ? '我就在你旁邊呀，一起玩吧！' : '好呀，有空來找我玩！';
+    if (o === '@unsure') o = phUnsure(P);
     if (o === '@where') o = here ? phoneHereLine(P.id, here) : PH_WHERE[P.id] || '我在家裡呀～';
     return { text: phoneFill(o, P), invite: P.nb && re.source.startsWith('玩') }; };
   for (const [re, outs] of PH_TYPE_RULES) if (PH_CORE.test(re.source) && re.test(t)) return rule(re, outs);
