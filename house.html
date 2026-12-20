@@ -8784,6 +8784,8 @@ function normalizeSave(g) {
   if (out.yy != null && !(isObj(out.yy) && typeof out.yy.d === 'string' && Number.isInteger(out.yy.n) && out.yy.n >= 0 && out.yy.n < 100)) delete out.yy;   // 🛋️ 新家大採購今天給過錢的場數
   if (out.coop != null) { if (!isObj(out.coop)) delete out.coop; else out.coop = { done: Array.isArray(out.coop.done) ? [...new Set(out.coop.done.filter(n => Number.isInteger(n) && n >= 1 && n <= 50))].slice(0, 50) : [] }; }   // 🤝 合作大冒險過了哪幾關
   if (out.miniEv != null) { if (!isObj(out.miniEv)) delete out.miniEv; else { const m = out.miniEv, o2 = {}; if (typeof m.d === 'string' && m.d.length <= 12) o2.d = m.d; o2.c = Number.isInteger(m.c) && m.c >= 0 && m.c <= 10000 ? m.c : 0; o2.n = {}; if (isObj(m.n)) Object.keys(m.n).slice(0, 60).forEach(k => { if (k.length <= 20 && Number.isInteger(m.n[k]) && m.n[k] >= 0 && m.n[k] <= 99) o2.n[k] = m.n[k]; }); o2.seen = {}; if (isObj(m.seen)) Object.keys(m.seen).slice(0, 300).forEach(k => { if (k.length <= 8 && typeof m.seen[k] === 'string' && m.seen[k].length <= 12) o2.seen[k] = m.seen[k]; }); out.miniEv = o2; } }   // 🟢 小島小事件
+  if (out.hostAff != null) { if (!isObj(out.hostAff)) delete out.hostAff; else { const o2 = {}; Object.keys(out.hostAff).slice(0, 60).forEach(k => { const v = out.hostAff[k]; if (k.length <= 20 && Number.isInteger(v) && v >= 0 && v <= 60) o2[k] = v; }); out.hostAff = o2; } }   // 🧑‍🏫 各地方主人的好感度
+  if (out.hostTalk != null && !(isObj(out.hostTalk) && typeof out.hostTalk.d === 'string' && Array.isArray(out.hostTalk.ids))) delete out.hostTalk; else if (out.hostTalk) out.hostTalk = { d: out.hostTalk.d.slice(0, 12), ids: out.hostTalk.ids.filter(x => typeof x === 'string' && x.length <= 20).slice(0, 60) };
   if (out.family != null) { if (!Array.isArray(out.family)) delete out.family; else out.family = out.family.filter(f => isObj(f) && /^\d{6}$/.test(f.vc) && typeof f.n === 'string').slice(0, 6).map(f => ({ vc: f.vc, n: f.n.slice(0, 12) })); }   // 🏠 家人的參觀碼
   if (out.famMsgs != null) { if (!Array.isArray(out.famMsgs)) delete out.famMsgs; else out.famMsgs = out.famMsgs.filter(m => isObj(m) && typeof m.text === 'string' && m.text && Number.isFinite(m.at)).slice(-40).map(m => ({ from: String(m.from || '').slice(0, 12), text: m.text.slice(0, 60), at: Math.floor(m.at), ...(m.seen === 1 ? { seen: 1 } : {}) })); }   // 💌 家人留的言
   if (out.myVc != null && !(typeof out.myVc === 'string' && /^\d{6}$/.test(out.myVc))) delete out.myVc;   // 🏠 我的參觀碼
@@ -11847,7 +11849,7 @@ function islKeyUse() {
   if (!isl) return false;
   if (isl.act) { if (isl.act.kind === 'fish') islPull(); return true; }
   const m = isl.m, c = [];
-  isl.npcs.forEach(q => { const d = Math.hypot(q.x - isl.x, q.y - isl.y); if (d < 2.6) c.push([d, null, { type: 'talk', npc: q }]); });
+  isl.npcs.forEach(q => { if (q.gone) return; const d = Math.hypot(q.x - isl.x, q.y - isl.y); if (d < 2.6) c.push([d, null, { type: 'talk', npc: q }]); });
   m.blds.forEach(b => { const d = Math.hypot(b.door[0] + .5 - isl.x, b.door[1] + .5 - isl.y); if (d < 2.6) c.push([d + .2, null, { type: 'enter', id: b.id, door: b.door }]); });
   const ix = Math.floor(isl.x), iy = Math.floor(isl.y);
   for (let y = iy - 2; y <= iy + 2; y++) for (let x = ix - 2; x <= ix + 2; x++) { if (x < 0 || y < 0 || x >= m.W || y >= m.H) continue; const d = Math.hypot(x + .5 - isl.x, y + .5 - isl.y);
@@ -29105,6 +29107,7 @@ function openIsland() {
     let pic = null; try { pic = renderNeighborPortrait(n, 48, 44, false); } catch (e) {}
     return { n, x: x + .5, y: y + .5, path: [], wait: 1 + Math.random() * 3, f: 1, pic, cool: 0 };
   });
+  try { islAddHosts(m); } catch (e) {}   // 🧑‍🏫 各地方的主人也在自己的地方附近走來走去（家長 12/20）
   // 🐰 小動物：在草地上跳；🦋 蝴蝶飛來飛去
   isl.critters = [['🐰', '兔兔'], ['🐿️', '松鼠'], ['🐥', '小雞'], ['🦋', '蝴蝶'], ['🦋', '蝴蝶']].map(([e, nm], i) => {
     let x = 0, y = 0; for (let k = 0; k < 80; k++) { x = 8 + Math.floor(Math.random() * (ISL.W - 16)); y = 6 + Math.floor(Math.random() * (ISL.H - 12)); if (islPass(m, x, y) && !m.path[y][x] && !m.beach[y][x]) break; }
@@ -29296,7 +29299,7 @@ function islTap(e, hold) {
       if (!islWalkTo((x, y) => Math.hypot(x + .5 - fun.x, y + .5 - fun.y) < fun.reach - .3)) isl.pending = null;
       return;
     }
-    const nb = isl.npcs.find(q => Math.hypot(q.x - t.fx, q.y - 0.5 - t.fy) < 1.0);
+    const nb = isl.npcs.find(q => !q.gone && Math.hypot(q.x - t.fx, q.y - 0.5 - t.fy) < 1.0);
     if (nb) {
       isl.pending = { type: 'talk', npc: nb };
       if (Math.hypot(nb.x - isl.x, nb.y - isl.y) < 1.8) { isl.path = []; islDoPending(); return; }
@@ -29343,6 +29346,7 @@ function islDoPending() {
     if (Math.hypot(q.x - isl.x, q.y - isl.y) > 2.6) return;
     if (q.doing === 'quarrel' && islQuarrel) { quarrelAsk(); return; }   // 💢 在吵架的人：問要不要去服務處檢舉
     q.wait = 3; q.path = []; q.f = q.x > isl.x ? -1 : 1;
+    if (q.host) { hostIslTalk(q); return; }   // 🧑‍🏫 各地方的主人：打招呼＋好感度
     if (typeof islTalkOpen === 'function') { islTalkOpen(q); return; }   // 動物森友會那樣的對話框
     const first = !G.friends[n.id];
     Sound.play('petHappy');
@@ -29431,11 +29435,12 @@ function islStep(dt) {
   const tg = isl.trail[Math.max(0, isl.trail.length - 7)], pp = isl.pet, pd = Math.hypot(tg[0] - pp.x, tg[1] - pp.y);
   if (pd > .05) { const sp = Math.min(pd, 4.4 * islSpd() * dt); if (Math.abs(tg[0] - pp.x) > .01) pp.f = tg[0] > pp.x ? 1 : -1; pp.x += (tg[0] - pp.x) / pd * sp; pp.y += (tg[1] - pp.y) / pd * sp; pp.moving = true; } else pp.moving = false;
   isl.npcs.forEach(q => {
+    if (q.host && hostNight(q, m)) return;   // 晚上回家休息
     if (typeof islNpcLife === 'function' && islNpcLife(q, dt, m)) return;   // 🐻 釣魚、澆花、看書、唱歌、慢跑、打招呼…
     if (q.path.length) {
       const [tx, ty] = q.path[0], px = tx + .5, py = ty + .5, d = Math.hypot(px - q.x, py - q.y), sp = (q.doing === 'jog' ? 2.8 : 1.5) * dt;
       if (d <= sp) { q.x = px; q.y = py; q.path.shift(); } else { q.f = px > q.x ? 1 : -1; q.x += (px - q.x) / d * sp; q.y += (py - q.y) / d * sp; }
-    } else { q.wait -= dt; if (q.wait <= 0) { q.wait = 2 + Math.random() * 4; const gx = Math.floor(q.x) + Math.floor(Math.random() * 9) - 4, gy = Math.floor(q.y) + Math.floor(Math.random() * 7) - 3; if (islPass(m, gx, gy)) { const pth = islFindPath(m, Math.floor(q.x), Math.floor(q.y), (x, y) => x === gx && y === gy); if (pth && pth.length < 14) q.path = pth; } } }
+    } else { q.wait -= dt; if (q.wait <= 0) { q.wait = 2 + Math.random() * 4; const cx0 = q.home ? q.home[0] : Math.floor(q.x), cy0 = q.home ? q.home[1] + 2 : Math.floor(q.y), gx = cx0 + Math.floor(Math.random() * 9) - 4, gy = cy0 + Math.floor(Math.random() * 7) - 3; if (islPass(m, gx, gy)) { const pth = islFindPath(m, Math.floor(q.x), Math.floor(q.y), (x, y) => x === gx && y === gy); if (pth && pth.length < 14) q.path = pth; } } }
   });
   if (!LITE) isl.gulls.forEach(g => {
     g.ph += dt * 2; g.x += g.vx * dt * (g.scared > 0 ? 3 : 1); g.y += Math.sin(g.ph) * dt * .6; g.scared = Math.max(0, g.scared - dt);
@@ -29765,10 +29770,12 @@ function islDraw(now) {
   m.blds.forEach(b => items.push({ y: (b.y + b.h) * T, draw: () => islDrawBuilding(ctx, b, tt) }));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (m.tree[y][x]) items.push({ y: (y + 1) * T, draw: () => islDrawTree(ctx, x, y, now) });
   isl.npcs.forEach(q => items.push({ y: q.y * T, draw: () => {
+    if (q.gone) return;
     const px = q.x * T, py = q.y * T + 8, hop = q.path.length ? Math.abs(Math.sin(isl.t * 8 + q.x)) * 3 : 0;
     ctx.fillStyle = 'rgba(40,30,20,.2)'; ctx.beginPath(); ctx.ellipse(px, py, 11, 4.5, 0, 0, 7); ctx.fill();
     if (typeof islDrawNpc === 'function') islDrawNpc(ctx, q, px, py, hop); else if (q.pic) { ctx.save(); ctx.translate(px, py - hop); ctx.scale(q.f, 1); ctx.drawImage(q.pic, -27, -50, 54, 50); ctx.restore(); }
-    if (!G.friends[q.n.id]) { ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ff7eb0'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeText('✨', px, py - 56 - Math.sin(isl.t * 4) * 2); ctx.fillText('✨', px, py - 56 - Math.sin(isl.t * 4) * 2); }
+    if (q.host) { const hs = hostHearts(q.n.id); if (hs >= 5 && Math.sin(isl.t * 2 + q.x) > .6) { ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✨', px + 14, py - 54); } }
+    else if (!G.friends[q.n.id]) { ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ff7eb0'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeText('✨', px, py - 56 - Math.sin(isl.t * 4) * 2); ctx.fillText('✨', px, py - 56 - Math.sin(isl.t * 4) * 2); }
   } }));
   items.push({ y: isl.y * T, draw: () => islDrawKid(ctx) });
   if (!isEgg()) items.push({ y: isl.pet.y * T, draw: () => islDrawPet(ctx) });
@@ -35504,7 +35511,8 @@ function islDrawNpc(ctx, q, px, py, hop) {
   if (now > (q.blinkAt || 0) + 120) q.blinkAt = now + 2000 + Math.random() * 3000;
   ctx.save(); ctx.translate(px, py - lift); ctx.scale(q.f * k, k * sq * (1 + Math.sin(t * 2.6 + q.x) * .02));
   if (q.doing === 'quarrel') ctx.translate(Math.sin(t * 30) * .6, -Math.abs(Math.sin(t * 8)) * 2);
-  drawNeighbor(ctx, q.n, { angry: q.doing === 'quarrel', happy: q.doing !== 'quarrel' && (q.happyUntil > now || q.doing === 'sing'), blink: now > (q.blinkAt || 0) || q.doing === 'read' && Math.sin(t) > .7, fx: 1.5, clean: 100 });
+  const hf = q.host ? hostFace(q.n.id) : null;   // 🙂 主人的表情跟著好感度
+  drawNeighbor(ctx, q.n, { angry: q.doing === 'quarrel' || (hf && hf.angry), sad: !!(hf && hf.sad), happy: hf ? hf.happy || q.happyUntil > now : q.doing !== 'quarrel' && (q.happyUntil > now || q.doing === 'sing'), blink: now > (q.blinkAt || 0) || q.doing === 'read' && Math.sin(t) > .7, fx: 1.5, clean: 100 });
   // 手上的東西
   if (q.doing === 'fish') { ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(8, -8); ctx.lineTo(22, -26); ctx.stroke(); }
   if (q.doing === 'water') { ctx.fillStyle = '#6bb6ff'; ctx.fillRect(8, -12, 9, 7); ctx.fillRect(16, -11, 6, 2); ctx.fillStyle = '#9fd8ff'; for (let i = 0; i < 3; i++) { const ph = (t * 2 + i / 3) % 1; ctx.beginPath(); ctx.arc(23 + ph * 3, -10 + ph * 12, 1.2, 0, 7); ctx.fill(); } }
@@ -38178,6 +38186,47 @@ window.addEventListener('message', e => {
     try { kidMoodUp(6); fufuSay('我幫寵物布置新家了！', 2400); } catch (e2) {} saveGame();
   }
 });
+/* ===== 🧑‍🏫 各地方的主人在小島上走動＋好感度表情（家長 12/20）=====
+   每次打開小島，挑 3 位「房子在這座島上」的主人，在自己的房子附近走來走去；晚上（19 點以後）回家休息。
+   好感度 G.hostAff：{ 主人: 點數 }（沒記錄＝15 點＝❤️❤️❤️ 普普通通）。愛心跟手機友情一樣 1～5 顆：
+   ❤️1～2 有點不開心（熊熊教練是「不服氣」）、❤️3 普通、❤️4 微笑、❤️5 大笑＋✨。
+   只有幫忙、聊天、劇情裡的選擇會改變；沒來玩不會變差（不給每天一定要玩的壓力）。 */
+const HOST_LINES = { teacher: '今天有好好寫功課嗎？', hospital: '天氣冷了，記得多穿一件喔！', restaurant: '今天的湯是南瓜濃湯，要來嚐嚐嗎？', librarian: '圖書館來了好多新書喔！', ranger: '公園的花開了，好漂亮！',
+  tkd: '練習要每天一點點，才會進步！', banker: '有記得存零用錢嗎？', fireman: '用火要小心喔！', police: '過馬路要看紅綠燈喔！', clerk: '百貨公司今天有特價喔！', curator: '博物館來了新的恐龍化石！', captain: '今天的海浪很平靜，適合出航！',
+  uncle: '有空來叔叔家玩喔！', grandma: '乖孫，有沒有吃飽？', swim: '天氣好，要不要來游泳？', gym: '運動完要記得喝水！', amuse: '遊樂園的摩天輪今天好漂亮！', racer: '賽車場今天有比賽喔！', airport: '今天有好多飛機要起飛！' };
+function hostAffPts(id) { const v = G.hostAff && G.hostAff[id]; return Number.isInteger(v) ? v : 15; }
+function hostHearts(id) { const p = hostAffPts(id); let h = 0; BOND_STEPS.forEach(s => { if (p >= s) h++; }); return Math.max(1, h); }
+function hostAffAdd(id, d) { if (!id) return; G.hostAff = (G.hostAff && typeof G.hostAff === 'object') ? G.hostAff : {}; const h0 = hostHearts(id); G.hostAff[id] = Math.max(0, Math.min(60, hostAffPts(id) + d)); const h1 = hostHearts(id); saveGame();
+  if (h1 !== h0) try { const H = HOSTS[id]; toast(h1 > h0 ? `💗 ${H ? H.short : ''}跟你更好了！（${'❤️'.repeat(h1)}）` : `💔 ${H ? H.short : ''}好像有點不開心……（${'❤️'.repeat(h1)}）`); } catch (e) {} return h1; }
+function hostFace(id) { const h = hostHearts(id); if (h <= 2) return id === 'tkd' ? { angry: true } : { sad: true }; if (h >= 4) return { happy: true }; return {}; }
+function hostHeartsTx(id) { const h = hostHearts(id); return '❤️'.repeat(h) + '🤍'.repeat(5 - h); }
+function islAddHosts(m) {   // 挑 3 位主人：房子在這座島上、晚上不出來
+  const here = (m.blds || []).filter(b => PLACES[b.id] && PLACES[b.id].host && HOSTS[PLACES[b.id].host] && b.door);
+  const pick = here.slice().sort(() => Math.random() - .5).slice(0, 3);
+  pick.forEach(b => { const n = HOSTS[PLACES[b.id].host]; if (isl.npcs.some(q => q.n === n)) return; const x = b.door[0], y = b.door[1] + 1;
+    isl.npcs.push({ n, x: x + .5, y: y + .5, path: [], wait: 1 + Math.random() * 3, f: 1, pic: null, cool: 0, host: PLACES[b.id].host, place: b.id, home: [b.door[0], b.door[1]] }); });
+}
+function hostNight(q, m) {   // 晚上：走回房子門口，然後進去休息；早上再出來
+  const night = islPhase() === 'night';
+  if (!night) { if (q.gone) { q.gone = false; q.x = q.home[0] + .5; q.y = q.home[1] + 1.5; q.path = []; } return false; }
+  if (q.gone) return true;
+  if (Math.hypot(q.x - q.home[0] - .5, q.y - q.home[1] - .5) < 1.2) { q.gone = true; q.path = []; return true; }
+  if (!q.path.length) { const pth = islFindPath(m, Math.floor(q.x), Math.floor(q.y), (x, y) => Math.abs(x - q.home[0]) <= 1 && Math.abs(y - q.home[1]) <= 1); if (pth && pth.length) q.path = pth; else { q.gone = true; return true; } }
+  return false;   // 讓原本的走路程式帶他走回去
+}
+function hostIslTalk(q) {   // 點主人：打招呼、看愛心
+  const id = q.host, H = q.n, h = hostHearts(id), st = G.hostTalk = (G.hostTalk && G.hostTalk.d === today()) ? G.hostTalk : { d: today(), ids: [] };
+  if (!st.ids.includes(id)) { st.ids.push(id); hostAffAdd(id, 1); }   // 一天第一次打招呼：好感 +1
+  const h2 = hostHearts(id), line = h2 <= 2 ? (id === 'tkd' ? '哼！今天也要比一場嗎？' : '喔……你好。') : h2 >= 5 ? '我最好的朋友來了！' + (HOST_LINES[id] || '') : h2 >= 4 ? '是你呀！見到你真開心！' + (HOST_LINES[id] || '') : '嗨！' + (HOST_LINES[id] || '今天過得好嗎？');
+  if (h2 >= 4) q.happyUntil = nowMs() + 2500; Sound.play(h2 <= 2 ? 'click' : 'petHappy');
+  const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); card.appendChild(el('h2', '', `${PLACES[q.place] ? PLACES[q.place].emoji + ' ' : ''}${H.name}`));
+  try { const pv = renderNeighborPortrait(H, 110, 100, false, Object.assign({ clean: 100 }, hostFace(id))); pv.style.cssText += ';display:block;margin:0 auto'; card.appendChild(pv); } catch (e) {}
+  const hh = el('div', '', hostHeartsTx(id)); hh.style.cssText = 'font-size:22px;letter-spacing:2px;margin:4px 0'; card.appendChild(hh);
+  const tx = note(`${H.short}：「${line}」`); tx.style.cssText += ';font-size:17px;font-weight:800;color:#4a3b2a'; card.appendChild(tx);
+  if (h2 <= 2 && id !== 'tkd') card.appendChild(note('💡 常常去他的地方幫忙，他就會越來越開心喔！'));
+  const ok = el('button', 'big', '👋 掰掰'); ok.onclick = () => { $('#modal').hidden = true; }; card.appendChild(ok); $('#modal').hidden = false; try { wishSay(`${H.short}說：${line}`); } catch (e) {}
+  hostIslTalk.test = { id, line, hearts: h2 };
+}
 /* ===== 🟢 小島小事件（家長 12/20：各地方的事件平均一點，讓小朋友東晃晃、西晃晃）=====
    每個地方 3 個小事件（30 秒內結束）：到了以後大約 4 成機率發生；同一個地方一天最多 2 次、同一個事件一天不重複、
    沒看過的先出；正在玩小遊戲、看劇情、講電話（evBusy）時不出現。幫忙的選項給一點零用錢（一天小事件最多 200 元）。
@@ -38289,10 +38338,11 @@ function miniShow(place, ev) {
   const [id, who, text, choices] = ev, P = PLACES[place], st = miniState(); miniLast = Date.now(); st.n[place] = (st.n[place] || 0) + 1; st.seen[id] = today(); saveGame();
   const nb = who === 'h' ? HOSTS[P.host] : NEIGHBORS.filter(Boolean)[Math.floor(Math.random() * NEIGHBORS.filter(Boolean).length)];
   const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); card.appendChild(el('h2', '', `${P.emoji || '📍'} ${P.name}的小事件`));
-  if (nb) try { const pv = renderNeighborPortrait(nb, 100, 92, false); pv.style.cssText += ';display:block;margin:0 auto'; card.appendChild(pv); } catch (e) {}
+  if (nb) try { const pv = renderNeighborPortrait(nb, 100, 92, false, who === 'h' ? Object.assign({ clean: 100 }, hostFace(P.host)) : null); pv.style.cssText += ';display:block;margin:0 auto'; card.appendChild(pv); } catch (e) {}
   const tx = note(text); tx.style.cssText += ';font-size:17px;font-weight:800;color:#4a3b2a'; card.appendChild(tx);
   const row = el('div', ''); row.style.cssText = 'display:flex;flex-direction:column;gap:8px'; card.appendChild(row);
   choices.forEach(([lb, reply, coin]) => { const b = el('button', 'big alt', lb); b.onclick = () => { row.innerHTML = ''; Sound.play(coin ? 'coin' : 'pop');
+    if (who === 'h' && coin > 0 && P.host) try { hostAffAdd(P.host, 2); } catch (e) {}
     const st2 = miniState(), pay = coin > 0 ? Math.max(0, Math.min(coin, MINI_DAY_COIN - st2.c)) : 0; if (pay) { st2.c += pay; addBells(pay); refreshTop(); } if (coin) try { kidMoodUp(3); } catch (e) {} saveGame();
     const r = note(`${reply}${pay ? `　💰 +${pay}` : ''}`); r.style.cssText += ';font-size:17px;font-weight:800;color:#3f8f5c'; row.appendChild(r); try { wishSay(reply); } catch (e) {}
     const ok = el('button', 'big', '好！'); ok.onclick = () => { $('#modal').hidden = true; }; row.appendChild(ok); miniShow.done = { id, pay }; }; row.appendChild(b); });
