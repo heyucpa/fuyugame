@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>合作大冒險</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff8ec;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",sans-serif;color:#4a3b2a;user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#cv{display:block;max-width:100%;max-height:100%;border-radius:14px;box-shadow:0 4px 14px rgba(120,90,60,.18);background:#cfeefc}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none;z-index:5}
+#hud .t{background:rgba(255,255,255,.88);border-radius:999px;padding:5px 12px;font-weight:800;font-size:15px}
+#hud button,.big,.mini{pointer-events:auto;border:0;border-radius:999px;font-weight:800;font-family:inherit;cursor:pointer}
+#hud button{background:rgba(255,255,255,.92);padding:6px 12px;font-size:15px;color:#4a3b2a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pad{position:absolute;bottom:10px;display:none;gap:10px;z-index:6}
+.pad.on{display:flex}
+#padL{left:10px}#padR{right:10px}
+.pad button{width:70px;height:70px;border-radius:50%;border:0;font-size:28px;font-weight:800;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);touch-action:none}
+#padL button{background:rgba(255,120,160,.82)}#padR button{background:rgba(90,160,230,.82)}
+#padR button.sw{background:rgba(120,190,120,.9);font-size:22px}
+.pad button.dn{transform:translateY(3px);filter:brightness(1.15)}
+.scr{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,248,236,.82);z-index:10;padding:14px;overflow:auto}
+.scr.on{display:flex}
+.panel{background:#fff;border-radius:22px;padding:18px;max-width:560px;width:100%;text-align:center;box-shadow:0 8px 24px rgba(120,90,60,.2)}
+h1{margin:0 0 6px;font-size:28px;color:#e8505b}
+.big{display:block;width:100%;margin:8px 0;padding:12px;font-size:19px;background:#5fae7c;color:#fff}
+.big.alt{background:#ffb547}
+.big.on{outline:4px solid #ff9f43}
+.lv{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.lv button{border:3px solid #e7d9c3;border-radius:14px;background:#fff8ec;padding:8px 2px;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;color:#4a3b2a}
+.lv button.done{background:#e2f5e2;border-color:#5fae7c}
+.lv button small{display:block;font-size:11px;color:#8a7a6a}
+.note{color:#8a7a6a;font-size:14px;line-height:1.6;margin:6px 0}
+#toast{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:rgba(74,59,42,.9);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:16px;z-index:8;display:none;max-width:90%;text-align:center}
+</style></head><body>
+<div id="app">
+  <canvas id="cv" width="640" height="352"></canvas>
+  <div id="hud"><span class="t" id="lvName"></span><button id="bSwap" hidden>🔄 換人</button><button id="bHint">💡 提示</button><button id="bRe">🔁 重來</button><button id="bMenu">☰ 關卡</button></div>
+  <div class="pad" id="padL"><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">⤒</button></div>
+  <div class="pad" id="padR"><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="j">⤒</button></div>
+  <div id="toast"></div>
+  <div class="scr on" id="menu"><div class="panel">
+    <h1>🤝 合作大冒險</h1>
+    <div class="note" id="who"></div>
+    <div style="display:flex;gap:8px"><button class="big" id="mDuo">👭 兩個人一起玩</button><button class="big alt" id="mSolo">🧍 一個人玩</button></div>
+    <div class="note" id="howto"></div>
+    <div class="lv" id="lvGrid"></div>
+  </div></div>
+  <div class="scr" id="win"><div class="panel"><h1 id="winT">🎉 過關了！</h1><div class="note" id="winS"></div><button class="big" id="wNext">▶ 下一關</button><button class="big alt" id="wMenu">☰ 選關卡</button></div></div>
+</div>
+<script>
+/* ===== 🤝 合作大冒險（家長 12/20：姊妹一起玩的合作平台遊戲；自己設計的角色和關卡）=====
+   ・同一台：鍵盤 WASD＝小可愛、方向鍵＝寵物；平板：左邊一組按鈕、右邊一組按鈕；也支援兩支遊戲手把
+   ・一個人玩：按「🔄 換人」（或 Tab）輪流操作兩個角色，另一個會站著不動（可以當墊腳石、踩著按鈕）
+   ・不會死掉：掉下去就回到上一面旗子；沒有計時
+   ・在小屋裡開（?embed=1）：過關用 postMessage 告訴小屋；自己開的時候進度存在這台瀏覽器 */
+const Q = new URLSearchParams(location.search), EMBED = Q.get('embed') === '1';
+const PET = { name: (Q.get('pet') || '圓圓').slice(0, 8), body: /^#[0-9a-f]{6}$/i.test(Q.get('pb') || '') ? Q.get('pb') : '#ffb3c8', edge: /^#[0-9a-f]{6}$/i.test(Q.get('pe') || '') ? Q.get('pe') : '#e8789a' };
+const KID = (Q.get('kid') || '小可愛').slice(0, 8);
+const T = 32, ROWS = 11, VW = 640, VH = ROWS * T, GRAV = 1800, SPEED = 170, JUMP = Math.sqrt(2 * GRAV * T * 1.75), SPRING = Math.sqrt(2 * GRAV * T * 6.8);
+const LEVELS = [
+  { n: '出發囉！', hint: '用左右走路、往上跳。拿到 🔑 鑰匙，兩個人都走到門口就過關！', m: [
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '................K.........',
+    '.AB.....##.....###.....D..',
+    '##########################'] },
+  { n: '疊羅漢', hint: '鑰匙在高高的地方，一個人跳不上去。一個人站好，另一個人跳到他頭上，再往上跳！', m: [
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..............K...........',
+    '............#####.........',
+    '.AB.....................D.',
+    '##########################'] },
+  { n: '按住按鈕', hint: '一個人踩住按鈕，柵欄就會打開，另一個人先過去。過去以後，踩那邊的按鈕讓夥伴也過來！', m: [
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..............g...........',
+    '..............g...........',
+    '..............g...........',
+    '..............g...........',
+    '..............g.......K...',
+    '.AB...b.......g.....b...D.',
+    '##########################'] },
+  { n: '看不見的橋', hint: '踩住按鈕，懸崖上會出現一座橋！一個人踩著，另一個人過橋；過去以後換他踩那邊的按鈕。', m: [
+    '...........................',
+    '...........................',
+    '...........................',
+    '...........................',
+    '...........................',
+    '...........................',
+    '...........................',
+    '...........................',
+    '....................K......',
+    '.AB..b...........b......D..',
+    '#########hhhhh#############'] },
+  { n: '彈簧床', hint: '跳到 🟢 彈簧上，會被彈得好高好高！上面有鑰匙喔。', m: [
+    '..........................',
+    '..........................',
+    '..........................',
+    '............K.............',
+    '..........######..........',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '.AB.....J..............D..',
+    '##########################'] },
+  { n: '推箱子', hint: '把 📦 箱子推到高台旁邊，踩著箱子就跳得上去！', m: [
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..................K....D..',
+    '..............############',
+    '.AB...X.......############',
+    '##########################'] },
+  { n: '一起推大石頭', hint: '大石頭好重，要兩個人站在同一邊一起推才推得動！（一個人玩的時候，一個人就推得動）', m: [
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..................K....D..',
+    '..............############',
+    '.AB....W......############',
+    '##########################'] },
+  { n: '高高的鑰匙', hint: '鑰匙比疊羅漢還高！先把箱子推到鑰匙下面，一個人站上箱子，另一個人跳到他頭上！', m: [
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..........................',
+    '..............K...........',
+    '.............###..........',
+    '..........................',
+    '.AB...X................D..',
+    '##########################'] },
+  { n: '過橋拿鑰匙', hint: '先用按鈕讓夥伴過橋，兩個人都過去以後，再疊羅漢拿高台上的鑰匙。', m: [
+    '..............................',
+    '..............................',
+    '..............................',
+    '..............................',
+    '..............................',
+    '..............................',
+    '..............................',
+    '.......................K......',
+    '.....................#####....',
+    '.AB.b...........F.b........D..',
+    '########hhhh##################'] },
+  { n: '大冒險', hint: '踩按鈕打開柵欄，兩個人都過去以後，從彈簧床跳上去拿鑰匙，最後一起走進門！', m: [
+    '..................................',
+    '..........g.......................',
+    '..........g.......................',
+    '..........g.............K.........',
+    '..........g...........#####.......',
+    '..........g.......................',
+    '..........g.......................',
+    '..........g.......................',
+    '..........g.......................',
+    '.AB..b....g...b..F...J.........D..',
+    '##################################'] }
+];
+/* ---------- 進度 ---------- */
+let DONE = new Set(); (Q.get('done') || '').split(',').map(Number).filter(n => n >= 1 && n <= LEVELS.length).forEach(n => DONE.add(n));
+if (!EMBED) try { (JSON.parse(localStorage.getItem('coop_done') || '[]') || []).forEach(n => DONE.add(n)); } catch (e) {}
+function saveDone() { if (!EMBED) try { localStorage.setItem('coop_done', JSON.stringify([...DONE])); } catch (e) {} }
+function tell(o) { if (EMBED) try { parent.postMessage(o, '*'); } catch (e) {} }
+/* ---------- 畫面 ---------- */
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+function fit() { const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = VW * dpr; cv.height = VH * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const s = Math.min(innerWidth / VW, innerHeight / VH); cv.style.width = Math.floor(VW * s) + 'px'; cv.style.height = Math.floor(VH * s) + 'px'; }
+addEventListener('resize', fit); fit();
+let toastT = 0; function toast(tx, ms) { const t = document.getElementById('toast'); t.textContent = tx; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, ms || 2600); }
+/* ---------- 關卡 ---------- */
+let L = null, mode = 'duo', active = 0, camX = 0, t = 0, falls = 0, startAt = 0, hinted = false, won = false;
+function load(i) {
+  const D = LEVELS[i], m = D.m.map(r => r.split('')), W = m[0].length; L = { i, D, m, W, tiles: m, P: [], boxes: [], btns: [], key: null, door: null, flags: [], cp: null, open: false };
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < W; x++) { const c = m[y][x], px = x * T, py = y * T;
+    if (c === 'A' || c === 'B') { L.P[c === 'A' ? 0 : 1] = actor(px + 4, py + 2, 24, 30, c === 'A' ? 'kid' : 'pet'); m[y][x] = '.'; }
+    else if (c === 'K') { L.key = { x: px + 6, y: py + 6, hx: px + 6, hy: py + 6, holder: null }; m[y][x] = '.'; }
+    else if (c === 'D') { L.door = { x: px, y: py - T, w: T, h: T * 2 }; m[y][x] = '.'; }
+    else if (c === 'X' || c === 'W') { const b = actor(px + 1, py + 1, 30, 31, c === 'W' ? 'heavy' : 'box'); b.hx = b.x; b.hy = b.y; L.boxes.push(b); m[y][x] = '.'; }
+    else if (c === 'b') { L.btns.push({ x: px + 4, y: py + T - 8, w: T - 8, h: 8, on: false }); m[y][x] = '.'; }
+    else if (c === 'F') { L.flags.push({ x: px, y: py, got: false }); m[y][x] = '.'; } }
+  L.cp = L.P.map(p => ({ x: p.x, y: p.y })); active = 0; won = false; falls = 0; hinted = false; startAt = performance.now(); camX = 0;
+  document.getElementById('lvName').textContent = `第 ${i + 1} 關　${D.n}`; document.getElementById('bSwap').hidden = mode !== 'solo';
+  toast(D.hint, 5200); updPads();
+}
+function actor(x, y, w, h, kind) { return { x, y, w, h, vx: 0, vy: 0, kind, ground: false, face: 1, walk: 0, ride: null }; }
+const pressed = () => L.btns.some(b => b.on);
+function tileSolid(tx, ty) { if (tx < 0 || tx >= L.W) return true; if (ty < 0) return false; if (ty >= ROWS) return false; const c = L.m[ty][tx];
+  return c === '#' || (c === 'g' && !pressed()) || (c === 'h' && pressed()); }
+function hitTiles(a) { const x0 = Math.floor(a.x / T), x1 = Math.floor((a.x + a.w - 1) / T), y0 = Math.floor(a.y / T), y1 = Math.floor((a.y + a.h - 1) / T);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (tileSolid(tx, ty)) return true; return false; }
+const over = (a, b, pad) => a.x < b.x + b.w - (pad || 0) && a.x + a.w > b.x + (pad || 0) && a.y < b.y + b.h && a.y + a.h > b.y;
+function solidsFor(a) { return L.P.concat(L.boxes).filter(o => o && o !== a); }
+function moveX(a, dx) {   // 一小步一小步走，撞到牆或別人就停
+  const st = Math.sign(dx); let left = Math.abs(dx);
+  while (left > 0) { const s = Math.min(1, left); a.x += st * s; left -= s;
+    if (hitTiles(a)) { a.x -= st * s; return false; }
+    const o = solidsFor(a).find(o => over(a, o) && !(a.y + a.h <= o.y + 1) && !(o.y + o.h <= a.y + 1)); if (o) { a.x -= st * s; return o; } }
+  return false;
+}
+function moveY(a, dy) {
+  const st = Math.sign(dy); let left = Math.abs(dy); a.ground = false; a.ride = null;
+  while (left > 0) { const s = Math.min(1, left); a.y += st * s; left -= s;
+    if (hitTiles(a)) { a.y -= st * s; if (st > 0) a.ground = true; a.vy = 0; return; }
+    const o = solidsFor(a).find(o => over(a, o, 1)); if (o) { a.y -= st * s; if (st > 0) { a.ground = true; a.ride = o; } a.vy = 0; return; } }
+}
+/* ---------- 操作 ---------- */
+const keys = {}, padState = [{}, {}];
+addEventListener('keydown', e => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab'].includes(e.code)) e.preventDefault(); keys[e.code] = true;
+  if ((e.code === 'Tab' || e.code === 'KeyQ' || e.code === 'ShiftRight') && mode === 'solo' && L) swap(); tap(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+function inputFor(i) {   // 回傳 { l, r, j }
+  const k = keys, gp = (navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []);
+  const A = { l: k.KeyA, r: k.KeyD, j: k.KeyW || k.Space }, B = { l: k.ArrowLeft, r: k.ArrowRight, j: k.ArrowUp }, pa = padState[0], pb = padState[1];
+  const gpi = n => { const p = gp[n]; if (!p) return {}; const ax = p.axes[0] || 0, bt = q => p.buttons[q] && p.buttons[q].pressed; return { l: ax < -.4 || bt(14), r: ax > .4 || bt(15), j: bt(0) || bt(1) || bt(12) }; };
+  const or = (...s) => ({ l: s.some(x => x.l), r: s.some(x => x.r), j: s.some(x => x.j) });
+  if (mode === 'solo') return i === active ? or(A, B, pa, pb, gpi(0), gpi(1)) : {};
+  return i === 0 ? or(A, pa, gpi(0)) : or(B, pb, gpi(1));
+}
+document.querySelectorAll('.pad').forEach((pad, pi) => pad.querySelectorAll('button[data-k]').forEach(b => {
+  const k = b.dataset.k, on = v => e => { e.preventDefault(); padState[pi][k] = v; b.classList.toggle('dn', v); if (v) tap(); };
+  b.addEventListener('pointerdown', on(true)); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, on(false))); }));
+function updPads() { const touch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window; ['padL', 'padR'].forEach(id => document.getElementById(id).classList.toggle('on', !!L && touch));
+  const pr = document.getElementById('padR'); let sw = pr.querySelector('.sw');
+  if (mode === 'solo') { if (!sw) { sw = document.createElement('button'); sw.className = 'sw'; sw.textContent = '🔄'; sw.onclick = () => swap(); pr.prepend(sw); } } else if (sw) sw.remove(); }
+let lastTap = 0; function tap() { const n = Date.now(); if (n - lastTap > 4000) { lastTap = n; tell({ type: 'coop-tap' }); } }
+function swap() { active = 1 - active; toast(`現在操作：${active ? PET.name : KID}`, 1200); }
+document.getElementById('bSwap').onclick = () => swap();
+document.getElementById('bHint').onclick = () => { if (L) toast('💡 ' + L.D.hint, 6000); };
+document.getElementById('bRe').onclick = () => { if (L) load(L.i); };
+document.getElementById('bMenu').onclick = () => showMenu();
+/* ---------- 每一格的更新 ---------- */
+function step(dt) {
+  if (!L || won) return; t += dt;
+  L.P.forEach((p, i) => { const inp = inputFor(i); const want = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); p.vx = want * SPEED; if (want) p.face = want;
+    if (inp.j && p.ground) { p.vy = -JUMP; p.ground = false; }
+    p.vy = Math.min(900, p.vy + GRAV * dt);
+    let dx = p.vx * dt; const o = L.P[1 - i];   // 兩個人不能離太遠（要一起在畫面裡）
+    if (o && dx && Math.abs((p.x + dx) - o.x) > VW - 70 && Math.abs(p.x + dx - o.x) > Math.abs(p.x - o.x)) dx = 0;
+    const ox = p.x; if (dx) { const hit = moveX(p, dx); if (hit && L.boxes.includes(hit)) push(hit, dx, p); } p._dx = p.x - ox;
+    if (p.ride && p.ride._dx) moveX(p, p.ride._dx);   // 站在夥伴頭上（或箱子上）：跟著一起移動
+    moveY(p, p.vy * dt); p.walk += Math.abs(p.vx) * dt; });
+  L.boxes.forEach(b => { b.vy = Math.min(900, b.vy + GRAV * dt); moveY(b, b.vy * dt); b._dx = 0; if (b.y > VH + 64) { b.x = b.hx; b.y = b.hy; b.vy = 0; } });
+  springs(); L.btns.forEach(bt => { bt.on = L.P.concat(L.boxes).some(a => a && over(a, { x: bt.x, y: bt.y - 4, w: bt.w, h: bt.h + 4 })); });
+  L.flags.forEach(f => { if (!f.got && L.P.some(p => over(p, { x: f.x, y: f.y - T, w: T, h: T * 2 }))) { f.got = true; L.cp = [{ x: f.x + 2, y: f.y + 2 }, { x: f.x + 2, y: f.y - T + 2 }]; toast('🚩 到這裡了！掉下去會從這裡開始', 1800); } });
+  L.P.forEach((p, i) => { if (p.y > VH + 64) { falls++; p.x = L.cp[i].x; p.y = L.cp[i].y; p.vy = 0; if (hitTiles(p) || solidsFor(p).some(o => over(p, o))) p.y -= T; toast('沒關係！再試一次～', 1400);
+      if (falls >= 3 && !hinted) { hinted = true; setTimeout(() => toast('💡 ' + L.D.hint, 6500), 1500); } } });
+  const K = L.key; if (K && !L.open) { if (!K.holder) { const p = L.P.find(p => over(p, { x: K.x, y: K.y, w: 20, h: 20 })); if (p) { K.holder = p; toast('🔑 拿到鑰匙了！帶到門口', 1800); } }
+    else { K.x = K.holder.x + 2; K.y = K.holder.y - 22; if (over(K.holder, L.door)) { L.open = true; toast('🚪 門打開了！兩個人都走進門口', 2400); } } }
+  if (L.open && L.P.every(p => over(p, L.door))) win();
+  if (!hinted && performance.now() - startAt > 90000) { hinted = true; toast('💡 ' + L.D.hint, 6500); }
+  const mid = (L.P[0].x + L.P[1].x) / 2; camX = Math.max(0, Math.min(L.W * T - VW, mid - VW / 2));
+}
+function push(b, dx, by) {   // 推箱子：大石頭要兩個人一起推（一個人玩的時候不用）
+  const need = b.kind === 'heavy' && mode === 'duo' ? 2 : 1, side = Math.sign(dx);
+  const touch = (p, o) => Math.sign(p.vx) === side && Math.abs((side > 0 ? p.x + p.w : p.x) - (side > 0 ? o.x : o.x + o.w)) <= 2 && p.y + p.h > o.y + 4 && p.y < o.y + o.h;
+  const pushers = L.P.filter(p => touch(p, b)); L.P.forEach(p => { if (!pushers.includes(p) && pushers.some(q => touch(p, q))) pushers.push(p); });   // 排成一列一起推也算
+  if (pushers.length < need) { if (need > 1 && !b._told) { b._told = 1; toast('好重！要兩個人一起推～', 1800); setTimeout(() => { b._told = 0; }, 3000); } return; }
+  if (b._moved === t) return; b._moved = t; const ox = b.x; moveX(b, dx); b._dx = b.x - ox; if (b._dx) pushers.forEach(p => moveX(p, b._dx));
+}
+function springs() { L.P.concat(L.boxes).forEach(a => { if (!a || a.vy < 0) return; const tx = Math.floor((a.x + a.w / 2) / T), ty = Math.floor((a.y + a.h) / T) - (a.ground ? 1 : 0);
+  if (ty >= 0 && ty < ROWS && L.m[ty] && L.m[ty][tx] === 'J' && a.y + a.h >= ty * T + T - 12) { a.vy = -SPRING; a.ground = false; if (a.kind === 'kid' || a.kind === 'pet') toast('咻～～！', 900); } }); }
+function win() { won = true; const n = L.i + 1, first = !DONE.has(n); DONE.add(n); saveDone(); tell({ type: 'coop-clear', lvl: n, first, solo: mode === 'solo', all: DONE.size >= LEVELS.length });
+  document.getElementById('winT').textContent = DONE.size >= LEVELS.length && first ? '🏆 全部過關了！' : '🎉 過關了！';
+  document.getElementById('winS').textContent = DONE.size >= LEVELS.length && first ? '你們是最棒的搭檔！' : first ? `第 ${n} 關蓋章了！（${DONE.size} / ${LEVELS.length}）` : '再玩一次也好好玩！';
+  document.getElementById('wNext').hidden = n >= LEVELS.length; document.getElementById('win').classList.add('on'); }
+document.getElementById('wNext').onclick = () => { document.getElementById('win').classList.remove('on'); load(L.i + 1); };
+document.getElementById('wMenu').onclick = () => { document.getElementById('win').classList.remove('on'); showMenu(); };
+/* ---------- 畫 ---------- */
+function draw() {
+  const sk = g.createLinearGradient(0, 0, 0, VH); sk.addColorStop(0, '#bfe6fb'); sk.addColorStop(1, '#eef9ff'); g.fillStyle = sk; g.fillRect(0, 0, VW, VH);
+  g.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 6; i++) { const cx = ((i * 210 - camX * .3) % 1260 + 1260) % 1260 - 100, cy = 40 + (i % 3) * 26; g.beginPath(); g.arc(cx, cy, 18, 0, 7); g.arc(cx + 20, cy - 8, 22, 0, 7); g.arc(cx + 42, cy, 16, 0, 7); g.fill(); }
+  if (!L) return; g.save(); g.translate(-Math.round(camX), 0);
+  const x0 = Math.floor(camX / T), x1 = Math.min(L.W - 1, x0 + VW / T + 1), pr = pressed();
+  for (let y = 0; y < ROWS; y++) for (let x = x0; x <= x1; x++) { const c = L.m[y][x], px = x * T, py = y * T;
+    if (c === '#') { const top = y === 0 || L.m[y - 1][x] !== '#'; g.fillStyle = '#d9a774'; g.fillRect(px, py, T, T); g.fillStyle = 'rgba(140,90,50,.25)'; g.beginPath(); g.arc(px + 9, py + 18, 2.5, 0, 7); g.arc(px + 22, py + 25, 2, 0, 7); g.fill(); if (top) { g.fillStyle = '#7ccf7a'; g.fillRect(px, py, T, 9); g.fillStyle = '#5fae5c'; g.fillRect(px, py + 8, T, 2); } }
+    else if (c === 'g') { if (!pr) { g.fillStyle = '#9b7bd8'; for (let k = 0; k < 3; k++) g.fillRect(px + 5 + k * 9, py, 5, T); } else { g.strokeStyle = 'rgba(155,123,216,.35)'; g.setLineDash([4, 4]); g.strokeRect(px + 4, py + 1, T - 8, T - 2); g.setLineDash([]); } }
+    else if (c === 'h') { if (pr) { g.fillStyle = '#c98d5a'; g.fillRect(px, py, T, 12); g.fillStyle = '#a8703f'; g.fillRect(px + T - 3, py, 3, 12); } else { g.strokeStyle = 'rgba(201,141,90,.5)'; g.setLineDash([5, 4]); g.strokeRect(px + 1, py + 1, T - 2, 10); g.setLineDash([]); } }
+    else if (c === 'J') { g.fillStyle = '#7a7a7a'; for (let k = 0; k < 3; k++) g.fillRect(px + 8, py + 16 + k * 5, 16, 2); g.fillStyle = '#5fae7c'; g.fillRect(px + 2, py + 12, T - 4, 6); g.fillStyle = '#3f8f5c'; g.fillRect(px + 2, py + T - 4, T - 4, 4); } }
+  L.btns.forEach(b => { g.fillStyle = '#8a8a8a'; g.fillRect(b.x - 2, b.y + 4, b.w + 4, 4); g.fillStyle = b.on ? '#ff9f43' : '#e8505b'; g.beginPath(); g.ellipse(b.x + b.w / 2, b.y + (b.on ? 6 : 3), b.w / 2, b.on ? 3 : 6, 0, Math.PI, 0); g.fill(); });
+  L.flags.forEach(f => { g.fillStyle = '#8a5a33'; g.fillRect(f.x + 8, f.y - 4, 3, T + 4); g.fillStyle = f.got ? '#ff8fb3' : '#cfcfcf'; g.beginPath(); g.moveTo(f.x + 11, f.y - 4); g.lineTo(f.x + 28, f.y + 3); g.lineTo(f.x + 11, f.y + 10); g.fill(); });
+  const D = L.door; if (D) { g.fillStyle = L.open ? '#fff3a8' : '#a0703e'; g.beginPath(); g.roundRect ? g.roundRect(D.x + 2, D.y + 2, D.w - 4, D.h - 2, [12, 12, 0, 0]) : g.rect(D.x + 2, D.y + 2, D.w - 4, D.h - 2); g.fill();
+    if (L.open) { g.fillStyle = 'rgba(255,220,120,.6)'; g.beginPath(); g.arc(D.x + D.w / 2, D.y + 22, 16 + Math.sin(t * 5) * 3, 0, 7); g.fill(); emo('⭐', D.x + D.w / 2, D.y + 20, 16); } else { emo('🔒', D.x + D.w / 2, D.y + 30, 16); } }
+  L.boxes.forEach(b => { if (b.kind === 'heavy') { g.fillStyle = '#9aa0a8'; g.beginPath(); g.roundRect ? g.roundRect(b.x, b.y, b.w, b.h, 8) : g.rect(b.x, b.y, b.w, b.h); g.fill(); g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.arc(b.x + 9, b.y + 10, 3, 0, 7); g.arc(b.x + 21, b.y + 20, 4, 0, 7); g.fill(); if (mode === 'duo') emo('👭', b.x + b.w / 2, b.y + b.h / 2, 14); }
+    else { g.fillStyle = '#d9a35f'; g.fillRect(b.x, b.y, b.w, b.h); g.strokeStyle = '#a8703f'; g.lineWidth = 3; g.strokeRect(b.x + 1.5, b.y + 1.5, b.w - 3, b.h - 3); g.beginPath(); g.moveTo(b.x + 3, b.y + 3); g.lineTo(b.x + b.w - 3, b.y + b.h - 3); g.stroke(); } });
+  L.P.forEach((p, i) => { if (p.kind === 'kid') drawKid(p); else drawPet(p); if (mode === 'solo' && i === active) { g.fillStyle = '#ff9f43'; g.beginPath(); g.moveTo(p.x + p.w / 2 - 6, p.y - 16 + Math.sin(t * 6) * 2); g.lineTo(p.x + p.w / 2 + 6, p.y - 16 + Math.sin(t * 6) * 2); g.lineTo(p.x + p.w / 2, p.y - 8 + Math.sin(t * 6) * 2); g.fill(); } });
+  const K = L.key; if (K && !L.open) emo('🔑', K.x + 10, K.y + 10 + (K.holder ? 0 : Math.sin(t * 3) * 3), 20);
+  g.restore();
+}
+function emo(e, x, y, s) { g.font = `${s}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(e, x, y); }
+function drawKid(p) {   // 小可愛：黑色短髮、條紋洋裝（自己畫的）
+  const cx = p.x + p.w / 2, by = p.y + p.h, leg = p.ground && p.vx ? Math.sin(p.walk / 6) * 3 : 0;
+  g.fillStyle = '#3a3240'; g.fillRect(cx - 6, by - 8, 4, 8 + leg); g.fillRect(cx + 2, by - 8, 4, 8 - leg);
+  g.fillStyle = '#e8505b'; g.beginPath(); g.moveTo(cx - 8, by - 18); g.lineTo(cx + 8, by - 18); g.lineTo(cx + 11, by - 7); g.lineTo(cx - 11, by - 7); g.closePath(); g.fill(); g.fillStyle = '#fff'; g.fillRect(cx - 9, by - 13, 18, 2);
+  g.fillStyle = '#ffe0c8'; g.beginPath(); g.arc(cx, by - 25, 9, 0, 7); g.fill();
+  g.fillStyle = '#2b2530'; g.beginPath(); g.arc(cx, by - 27, 10, Math.PI, 0); g.fill(); g.fillRect(cx - 10, by - 27, 4, 10); g.fillRect(cx + 6, by - 27, 4, 10);
+  g.fillStyle = '#2b2530'; g.fillRect(cx - 4 + p.face, by - 25, 2, 3); g.fillRect(cx + 2 + p.face, by - 25, 2, 3); g.fillStyle = 'rgba(255,120,140,.5)'; g.beginPath(); g.arc(cx - 6 + p.face, by - 21, 2, 0, 7); g.arc(cx + 6 + p.face, by - 21, 2, 0, 7); g.fill();
+}
+function drawPet(p) {   // 寵物：圓滾滾、兩隻耳朵（顏色跟小屋裡的寵物一樣）
+  const cx = p.x + p.w / 2, by = p.y + p.h, sq = p.ground && p.vx ? Math.abs(Math.sin(p.walk / 7)) * 2 : 0;
+  g.fillStyle = PET.body; g.strokeStyle = PET.edge; g.lineWidth = 2;
+  [-1, 1].forEach(s => { g.beginPath(); g.ellipse(cx + s * 7, by - 25, 4, 7, s * .3, 0, 7); g.fill(); g.stroke(); });
+  g.beginPath(); g.ellipse(cx, by - 12 + sq / 2, 13, 12 - sq / 2, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#3a3240'; g.beginPath(); g.arc(cx - 4 + p.face * 2, by - 14, 2, 0, 7); g.arc(cx + 4 + p.face * 2, by - 14, 2, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,120,140,.45)'; g.beginPath(); g.arc(cx - 8 + p.face * 2, by - 10, 2.5, 0, 7); g.arc(cx + 8 + p.face * 2, by - 10, 2.5, 0, 7); g.fill();
+}
+/* ---------- 選單 ---------- */
+function showMenu() { L = null; won = false; updPads(); document.getElementById('menu').classList.add('on'); drawMenu(); }
+function drawMenu() {
+  document.getElementById('who').textContent = `${KID} 和 ${PET.name} 要一起冒險！${DONE.size ? `（已經過了 ${DONE.size} / ${LEVELS.length} 關）` : ''}`;
+  document.getElementById('mDuo').classList.toggle('on', mode === 'duo'); document.getElementById('mSolo').classList.toggle('on', mode === 'solo');
+  document.getElementById('howto').textContent = mode === 'duo' ? `👭 ${KID}：W A D 鍵（或左邊的按鈕）｜${PET.name}：方向鍵（或右邊的按鈕）｜接遊戲手把也可以` : '🧍 一個人玩：按「🔄 換人」（或 Tab 鍵）輪流操作兩個角色';
+  const gd = document.getElementById('lvGrid'); gd.innerHTML = '';
+  LEVELS.forEach((D, i) => { const b = document.createElement('button'); b.className = DONE.has(i + 1) ? 'done' : ''; b.innerHTML = `${DONE.has(i + 1) ? '✅' : i + 1}<small>${D.n}</small>`;
+    b.onclick = () => { document.getElementById('menu').classList.remove('on'); load(i); }; gd.appendChild(b); });
+}
+document.getElementById('mDuo').onclick = () => { mode = 'duo'; drawMenu(); };
+document.getElementById('mSolo').onclick = () => { mode = 'solo'; drawMenu(); };
+drawMenu();
+let last = performance.now(), paused = false;
+function frame(now) { const dt = Math.min(.033, (now - last) / 1000); last = now; if (!paused) step(dt); draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+window.COOP = { set paused(v) { paused = v; }, get won() { return won; }, LEVELS, get L() { return L; }, load, step, keys, setMode: m => { mode = m; }, get mode() { return mode; }, swap, DONE, padState, get active() { return active; } };   // 測試用
+</script>
+</body></html>

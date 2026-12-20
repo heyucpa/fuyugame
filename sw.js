@@ -9,7 +9,7 @@
    同一個資源每次連得上就順手更新一份，所以她離線時拿到的
    一定是「最後一次有網路時的版本」。 */
 const CACHE = 'fuyugame-v6';   // v5：開網頁一律跟網站確認最新版；v6：從舊版換過來時，把開著的遊戲自動重新載入成新版
-const FILES = ['./house.html', './theater.html', './index.html', './yuanyuan_shopping.html', './yuanyuan_shopping_g1.html', './'];
+const FILES = ['./house.html', './theater.html', './index.html', './yuanyuan_shopping.html', './yuanyuan_shopping_g1.html', './coop.html', './'];
 
 self.addEventListener('install', e => {
   // 先把主要的幾頁抓起來；抓不到也不要讓安裝失敗（例如當下就沒網路）

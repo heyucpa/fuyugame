@@ -8764,6 +8764,7 @@ function normalizeSave(g) {
   if (out.cash != null) { if (!(isObj(out.cash) && Number.isInteger(out.cash.ok) && out.cash.ok >= 0 && out.cash.ok < 1e6)) delete out.cash; }   // 🧾 找錢答對次數
   if (out.cashDay != null && !(isObj(out.cashDay) && typeof out.cashDay.d === 'string' && Number.isInteger(out.cashDay.n) && out.cashDay.n >= 0 && out.cashDay.n < 100)) delete out.cashDay;
   if (out.yy != null && !(isObj(out.yy) && typeof out.yy.d === 'string' && Number.isInteger(out.yy.n) && out.yy.n >= 0 && out.yy.n < 100)) delete out.yy;   // 🛋️ 新家大採購今天給過錢的場數
+  if (out.coop != null) { if (!isObj(out.coop)) delete out.coop; else out.coop = { done: Array.isArray(out.coop.done) ? [...new Set(out.coop.done.filter(n => Number.isInteger(n) && n >= 1 && n <= 50))].slice(0, 50) : [] }; }   // 🤝 合作大冒險過了哪幾關
   if (out.town != null) {   // 🏘️ 小鎮島：勇敢貼紙、每天的健康檢查
     if (!isObj(out.town)) delete out.town;
     else { const t = out.town; t.stk = isObj(t.stk) ? Object.fromEntries(Object.entries(t.stk).filter(([k, n]) => /^(lion|star|rainbow|bear|heart|amb|sun|crown)$/.test(k) && Number.isInteger(n) && n > 0 && n < 10000)) : {};
@@ -27194,7 +27195,8 @@ function duoGames() { return [
   { id: 'd:climb', icon: '🌳', name: '姊妹爬樹比賽', where: null, go: () => openDuoClimb() },
   { id: 'd:memory', icon: '🃏', name: '姊妹翻牌比賽', where: null, go: () => openDuoMemory() },
   { id: 'd:stack', icon: '🥞', name: '姊妹輪流疊鬆餅', where: null, go: () => openDuoStack() },
-  { id: 'd:garden', icon: '🥕', name: '姊妹一起守菜園', where: null, go: () => openDuoGarden() }
+  { id: 'd:garden', icon: '🥕', name: '姊妹一起守菜園', where: null, go: () => openDuoGarden() },
+  { id: 'd:coop', icon: '🤝', name: '合作大冒險', where: null, go: () => openCoop() }
 ]; }
 
 /* ===== 🕵️ 神秘轉學生（家長 12/12：小偷跟怪盜平常可以變裝藏在學校當同學）=====
@@ -38116,6 +38118,28 @@ window.addEventListener('message', e => {
     w.status.textContent = `${'⭐'.repeat(stars)} ${stars} 顆星！家具都搬進新家了　💰 +${fmt(bells)}`;
     try { kidMoodUp(6); fufuSay('我幫寵物布置新家了！', 2400); } catch (e2) {} saveGame();
   }
+});
+/* ===== 🤝 合作大冒險（家長 12/20：姊妹合作的平台遊戲，自己設計的角色和關卡）=====
+   遊戲本身是另一個檔案 coop.html，在小遊戲視窗裡用 iframe 打開（帶寵物的名字和顏色、已經過的關）。
+   第一次過一關給一次錢；全部過關拿稱號「🤝 最佳搭檔」。G.coop = { done: [過了的關] } */
+let coopWin = null;
+function coopState() { if (!G.coop || typeof G.coop !== 'object' || !Array.isArray(G.coop.done)) G.coop = { done: [] }; return G.coop; }
+function openCoop() {
+  const w = openGameWindow('🤝 合作大冒險', '兩個人合作過關！電腦：W A D 鍵和方向鍵；平板：左右各一組按鈕；也可以一個人玩'); w.stage.innerHTML = ''; w.btns.innerHTML = ''; w.card.classList.add('game-big');
+  const sp = G.pet && G.pet.stage !== 'egg' ? PET_SPECIES_BY_ID[G.pet.species] : null, hex = c => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : '');
+  const fr = document.createElement('iframe'); fr.className = 'yy-frame'; fr.title = '合作大冒險';
+  fr.src = 'coop.html?embed=1&pet=' + encodeURIComponent(sp ? petName() : '圓圓') + '&kid=' + encodeURIComponent(charName()) + '&pb=' + encodeURIComponent(hex(sp && sp.body)) + '&pe=' + encodeURIComponent(hex(sp && sp.edge)) + '&done=' + coopState().done.join(',');
+  fr.addEventListener('load', () => { try { fr.contentWindow.focus(); } catch (e) {} });
+  w.stage.appendChild(fr); leaveButton(w); w.status.textContent = `已經過了 ${coopState().done.length} / 10 關。點一下遊戲畫面，鍵盤就可以操作囉！`;
+  coopWin = { w, fr }; gameCleanup = () => { coopWin = null; };
+}
+window.addEventListener('message', e => {
+  const d = e.data; if (!coopWin || !d || typeof d !== 'object') return; let ok = false; try { ok = e.source === coopWin.fr.contentWindow; } catch (e2) {} if (!ok) return;
+  if (d.type === 'coop-tap') { gamePlay.last = Date.now(); return; }
+  if (d.type === 'coop-clear') { const n = Math.round(+d.lvl); if (!(n >= 1 && n <= 50)) return; const st = coopState(), first = !st.done.includes(n), w = coopWin.w;
+    if (first) { st.done.push(n); const bells = payReward(w, 60); w.status.textContent = `🎉 第 ${n} 關過關了！（${st.done.length} / 10）　💰 +${fmt(bells)}`; try { kidMoodUp(6); } catch (e2) {} }
+    else w.status.textContent = `🎉 第 ${n} 關再過一次！（${st.done.length} / 10）`;
+    saveGame(); }
 });
 /* ===== 🏘️ 小鎮島：🍽️ 餐廳＋🏥 醫院（家長：餐廳、醫院要有趣味性、互動性）=====
    🍽️ 餐廳（貓咪主廚）
@@ -51396,6 +51420,7 @@ const TITLES = [
   { id: 'fixit', e: '🔙', n: '知錯能改的好孩子', c: 'kind', hint: '做錯事以後，自己改過來', ok: () => !!(G.badges && G.badges.fixit), p: ['🔙', '💖', '🌈'], tx: '做錯了沒關係，勇敢說出來、改過來，就是最棒的孩子！' },
   { id: 'peace', e: '🕊️', n: '和平小使者', c: 'kind', hint: '幫吵架的居民和好', ok: () => (G.peaceMedal || 0) >= 1, p: ['🕊️', '🤝', '🌈'], tx: '你讓吵架的居民又變回好朋友，小島又熱鬧起來了！' },
   { id: 'friends', e: '🤝', n: '大家的好朋友', c: 'friend', hint: '跟 3 位朋友的友情都到 ❤️❤️❤️', ok: () => titleHearts().filter(h => h >= 3).length >= 3, p: ['💬', '🎈', '💕'], tx: '大家都好喜歡跟你聊天、一起玩！' },
+  { id: 'buddy', e: '🤝', n: '最佳搭檔', c: 'friend', hint: '「合作大冒險」10 關全部過關', ok: () => !!(G.coop && Array.isArray(G.coop.done) && G.coop.done.length >= 10), p: ['🔑', '🚪', '⭐'], tx: '疊羅漢、踩按鈕、一起推大石頭，兩個人合作什麼都做得到！' },
   { id: 'bestie', e: '💞', n: '最好的朋友', c: 'friend', hint: '跟一位朋友的友情集滿 ❤️❤️❤️❤️❤️', ok: () => titleHearts().some(h => h >= 5), p: ['💞', '🎁', '✨'], tx: '有一個什麼話都可以說的好朋友，真幸福！' },
   { id: 'petfam', e: '🏡', n: () => `${petName()}的好家人`, c: 'pet', hint: '把寵物照顧到長大', ok: () => !!(G.pet && G.pet.stage === 'adult'), pet: 1, p: ['🍖', '🛁', '💤'], tx: () => `每天餵飯、洗澡、陪睡覺，${petName()}長大了！你們是最好的家人。` },
   { id: 'coach', e: '🏅', n: '寵物運動會教練', c: 'pet', hint: '寵物運動會拿到一次金牌', ok: () => !!(G.petSports && G.petSports.gold >= 1), pet: 1, p: ['🥇', '🏃', '🎉'], tx: () => `${petName()}跑第一名！教練教得真好～` },
