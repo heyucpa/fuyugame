@@ -29,6 +29,8 @@ h1{margin:0 0 6px;font-size:28px;color:#e8505b}
 .lv button{border:3px solid #e7d9c3;border-radius:14px;background:#fff8ec;padding:8px 2px;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;color:#4a3b2a}
 .lv button.done{background:#e2f5e2;border-color:#5fae7c}
 .lv button small{display:block;font-size:11px;color:#8a7a6a}
+.code{font-size:54px;font-weight:900;letter-spacing:10px;color:#4a90d9;margin:6px 0}
+#netIn{font-size:40px;letter-spacing:10px;text-align:center;width:220px;border:3px solid #e7d9c3;border-radius:16px;padding:6px;font-family:inherit;font-weight:800}
 .note{color:#8a7a6a;font-size:14px;line-height:1.6;margin:6px 0}
 #toast{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:rgba(74,59,42,.9);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:16px;z-index:8;display:none;max-width:90%;text-align:center}
 </style></head><body>
@@ -42,9 +44,11 @@ h1{margin:0 0 6px;font-size:28px;color:#e8505b}
     <h1>🤝 合作大冒險</h1>
     <div class="note" id="who"></div>
     <div style="display:flex;gap:8px"><button class="big" id="mDuo">👭 兩個人一起玩</button><button class="big alt" id="mSolo">🧍 一個人玩</button></div>
+    <button class="big" id="mNet" style="background:#4a90d9">📡 連線一起玩（平板＋電腦，兩台各玩一個角色）</button>
     <div class="note" id="howto"></div>
     <div class="lv" id="lvGrid"></div>
   </div></div>
+  <div class="scr" id="net"><div class="panel" id="netP"></div></div>
   <div class="scr" id="win"><div class="panel"><h1 id="winT">🎉 過關了！</h1><div class="note" id="winS"></div><button class="big" id="wNext">▶ 下一關</button><button class="big alt" id="wMenu">☰ 選關卡</button></div></div>
 </div>
 <script>
@@ -189,7 +193,7 @@ const cv = document.getElementById('cv'), g = cv.getContext('2d');
 function fit() { const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = VW * dpr; cv.height = VH * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const s = Math.min(innerWidth / VW, innerHeight / VH); cv.style.width = Math.floor(VW * s) + 'px'; cv.style.height = Math.floor(VH * s) + 'px'; }
 addEventListener('resize', fit); fit();
-let toastT = 0; function toast(tx, ms) { const t = document.getElementById('toast'); t.textContent = tx; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, ms || 2600); }
+let toastT = 0; function toast(tx, ms, local) { if (!local && mode === 'net' && NET.role === 'host' && L) netSend({ t: 'toast', tx, ms }); const t = document.getElementById('toast'); t.textContent = tx; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, ms || 2600); }
 /* ---------- 關卡 ---------- */
 let L = null, mode = 'duo', active = 0, camX = 0, t = 0, falls = 0, startAt = 0, hinted = false, won = false;
 function load(i) {
@@ -203,7 +207,8 @@ function load(i) {
     else if (c === 'F') { L.flags.push({ x: px, y: py, got: false }); m[y][x] = '.'; } }
   L.cp = L.P.map(p => ({ x: p.x, y: p.y })); active = 0; won = false; falls = 0; hinted = false; startAt = performance.now(); camX = 0;
   document.getElementById('lvName').textContent = `第 ${i + 1} 關　${D.n}`; document.getElementById('bSwap').hidden = mode !== 'solo';
-  toast(D.hint, 5200); updPads();
+  toast(D.hint, 5200, true); updPads();
+  if (mode === 'net') { if (NET.role === 'host') netSend({ t: 'lv', i }); document.getElementById('bSwap').hidden = true; setTimeout(() => toast(NET.role === 'host' ? `你是 ${KID}！` : `你是 ${PET.name}！`, 1800, true), 5300); }
 }
 function actor(x, y, w, h, kind) { return { x, y, w, h, vx: 0, vy: 0, kind, ground: false, face: 1, walk: 0, ride: null }; }
 const pressed = () => L.btns.some(b => b.on);
@@ -237,6 +242,8 @@ function inputFor(i) {   // 回傳 { l, r, j }
   const gpi = n => { const p = gp[n]; if (!p) return {}; const ax = p.axes[0] || 0, bt = q => p.buttons[q] && p.buttons[q].pressed; return { l: ax < -.4 || bt(14), r: ax > .4 || bt(15), j: bt(0) || bt(1) || bt(12) }; };
   const or = (...s) => ({ l: s.some(x => x.l), r: s.some(x => x.r), j: s.some(x => x.j) });
   if (mode === 'solo') return i === active ? or(A, B, pa, pb, gpi(0), gpi(1)) : {};
+  if (i === -1) return or(A, B, pa, pb, gpi(0), gpi(1));   // 這台所有的按鍵（連線的夥伴用）
+  if (mode === 'net') return i === 0 ? or(A, B, pa, pb, gpi(0), gpi(1)) : NET.rin;   // 連線：這台的所有按鍵都控制自己的角色；夥伴的角色用對方傳來的按鍵
   return i === 0 ? or(A, pa, gpi(0)) : or(B, pb, gpi(1));
 }
 document.querySelectorAll('.pad').forEach((pad, pi) => pad.querySelectorAll('button[data-k]').forEach(b => {
@@ -253,6 +260,7 @@ document.getElementById('bRe').onclick = () => { if (L) load(L.i); };
 document.getElementById('bMenu').onclick = () => showMenu();
 /* ---------- 每一格的更新 ---------- */
 function step(dt) {
+  if (netIsGuest()) { guestStep(dt); return; }
   if (!L || won) return; t += dt;
   L.P.forEach((p, i) => { const inp = inputFor(i); const want = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); p.vx = want * SPEED; if (want) p.face = want;
     if (inp.j && p.ground) { p.vy = -JUMP; p.ground = false; }
@@ -282,12 +290,13 @@ function push(b, dx, by) {   // 推箱子：大石頭要兩個人一起推（一
 }
 function springs() { L.P.concat(L.boxes).forEach(a => { if (!a || a.vy < 0) return; const tx = Math.floor((a.x + a.w / 2) / T), ty = Math.floor((a.y + a.h) / T) - (a.ground ? 1 : 0);
   if (ty >= 0 && ty < ROWS && L.m[ty] && L.m[ty][tx] === 'J' && a.y + a.h >= ty * T + T - 12) { a.vy = -SPRING; a.ground = false; if (a.kind === 'kid' || a.kind === 'pet') toast('咻～～！', 900); } }); }
-function win() { won = true; const n = L.i + 1, first = !DONE.has(n); DONE.add(n); saveDone(); tell({ type: 'coop-clear', lvl: n, first, solo: mode === 'solo', all: DONE.size >= LEVELS.length });
+function win() { won = true; if (mode === 'net' && NET.role === 'host') netSend({ t: 'win', i: L.i }); const n = L.i + 1, first = !DONE.has(n); DONE.add(n); saveDone(); tell({ type: 'coop-clear', lvl: n, first, solo: mode === 'solo', all: DONE.size >= LEVELS.length });
   document.getElementById('winT').textContent = DONE.size >= LEVELS.length && first ? '🏆 全部過關了！' : '🎉 過關了！';
   document.getElementById('winS').textContent = DONE.size >= LEVELS.length && first ? '你們是最棒的搭檔！' : first ? `第 ${n} 關蓋章了！（${DONE.size} / ${LEVELS.length}）` : '再玩一次也好好玩！';
   document.getElementById('wNext').hidden = n >= LEVELS.length; document.getElementById('win').classList.add('on'); }
-document.getElementById('wNext').onclick = () => { document.getElementById('win').classList.remove('on'); load(L.i + 1); };
+document.getElementById('wNext').onclick = () => { if (netIsGuest()) return; document.getElementById('win').classList.remove('on'); load(L.i + 1); };
 document.getElementById('wMenu').onclick = () => { document.getElementById('win').classList.remove('on'); showMenu(); };
+document.getElementById('mNet').onclick = () => { netClose(); showNet(); };
 /* ---------- 畫 ---------- */
 function draw() {
   const sk = g.createLinearGradient(0, 0, 0, VH); sk.addColorStop(0, '#bfe6fb'); sk.addColorStop(1, '#eef9ff'); g.fillStyle = sk; g.fillRect(0, 0, VW, VH);
@@ -326,8 +335,80 @@ function drawPet(p) {   // 寵物：圓滾滾、兩隻耳朵（顏色跟小屋�
   g.fillStyle = '#3a3240'; g.beginPath(); g.arc(cx - 4 + p.face * 2, by - 14, 2, 0, 7); g.arc(cx + 4 + p.face * 2, by - 14, 2, 0, 7); g.fill();
   g.fillStyle = 'rgba(255,120,140,.45)'; g.beginPath(); g.arc(cx - 8 + p.face * 2, by - 10, 2.5, 0, 7); g.arc(cx + 8 + p.face * 2, by - 10, 2.5, 0, 7); g.fill();
 }
+/* ---------- 📡 連線一起玩（家長 12/20：姊姊用平板、妹妹用筆電）----------
+   兩台連到同一個「房間」（線上存檔伺服器的 /room，4 位數房間號碼）。
+   開房間的那台＝房主（小可愛）：負責算所有的移動、機關，每秒送 20 次畫面給夥伴；
+   加入的那台＝夥伴（寵物）：只把自己的按鍵傳過去，畫面照房主送來的畫。 */
+const CLOUD = /^https:\/\/[\w.-]+$/.test(Q.get('cloud') || '') ? Q.get('cloud') : 'https://kids-save.heyucpa.com.tw';
+const NET = { ws: null, role: '', code: '', peer: false, open: false, rin: {}, snapAt: 0, inAt: 0, lastIn: '', tgt: null, msg: '' };
+function netIsGuest() { return mode === 'net' && NET.role === 'guest'; }
+function netSend(o) { try { if (NET.ws && NET.ws.readyState === 1) NET.ws.send(JSON.stringify(o)); } catch (e) {} }
+function netClose() { const w = NET.ws; NET.ws = null; NET.role = ''; NET.peer = false; NET.open = false; NET.rin = {}; NET.tgt = null; if (w) try { w.close(); } catch (e) {} }
+function netOpen(role, code) {
+  netClose(); NET.role = role; NET.code = code; NET.msg = role === 'guest' ? '連線中……' : ''; mode = 'net'; let ws;
+  try { ws = new WebSocket(CLOUD.replace(/^http/, 'ws') + '/room?code=' + code + '&role=' + role); } catch (e) { NET.msg = '連不上，請檢查網路'; NET.role = ''; showNet(); return; }
+  NET.ws = ws;
+  ws.onopen = () => { if (NET.ws !== ws) return; NET.open = true; if (role === 'host') NET.msg = ''; showNet(); };
+  ws.onmessage = e => { if (NET.ws !== ws) return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } netOn(d); };
+  ws.onclose = ev => { if (NET.ws !== ws) return; const wasOpen = NET.open, inGame = !!L; NET.ws = null; NET.open = false; NET.peer = false; const r = NET.role; NET.role = '';
+    NET.msg = !wasOpen ? (r === 'guest' ? '😮 找不到這個房間號碼，或房間已經有兩個人了。再檢查一次號碼喔！' : '連不上，請檢查網路') : ev.code === 4001 ? '房主離開房間了' : '連線斷掉了';
+    if (inGame) { L = null; won = false; document.getElementById('win').classList.remove('on'); updPads(); } toast(NET.msg, 3000, true); showNet(); };
+}
+function netOn(d) {
+  if (d.t === 'peer') { NET.peer = !!d.on;
+    if (NET.role === 'host') { if (d.on) { toast('🎉 夥伴加入了！', 2000, true); if (L) netSend({ t: 'lv', i: L.i }); } else { NET.rin = {}; toast('夥伴離線了，可以等他用同一個號碼再加入', 3500, true); } }
+    if (!L) showNet(); return; }
+  if (NET.role === 'host') { if (d.t === 'in') NET.rin = { l: !!d.l, r: !!d.r, j: !!d.j }; return; }
+  if (d.t === 'lv' && Number.isInteger(d.i) && LEVELS[d.i]) { ['net', 'menu', 'win'].forEach(id => document.getElementById(id).classList.remove('on')); load(d.i); NET.tgt = null; return; }
+  if (d.t === 'menu') { L = null; won = false; document.getElementById('win').classList.remove('on'); updPads(); showNet(); return; }
+  if (d.t === 's' && L && d.i === L.i) { NET.tgt = d; applySnap(d, false); return; }
+  if (d.t === 'toast' && typeof d.tx === 'string') { toast(d.tx.slice(0, 80), Math.min(8000, +d.ms || 2600), true); return; }
+  if (d.t === 'win' && L) { won = true; const n = L.i + 1, first = !DONE.has(n); DONE.add(n); saveDone(); tell({ type: 'coop-clear', lvl: n, first, solo: false, all: DONE.size >= LEVELS.length });
+    document.getElementById('winT').textContent = '🎉 過關了！'; document.getElementById('winS').textContent = `${first ? `第 ${n} 關蓋章了！（${DONE.size} / ${LEVELS.length}）` : '再玩一次也好好玩！'}　等 ${KID} 選下一關～`;
+    document.getElementById('wNext').hidden = true; document.getElementById('win').classList.add('on'); }
+}
+function snap() { const r = v => Math.round(v * 10) / 10; return { t: 's', i: L.i, p: L.P.map(p => [r(p.x), r(p.y), p.face, Math.round(p.walk), Math.round(p.vx), p.ground ? 1 : 0]), b: L.boxes.map(b => [r(b.x), r(b.y)]),
+  k: L.key ? [r(L.key.x), r(L.key.y), L.key.holder ? L.P.indexOf(L.key.holder) : -1] : null, o: L.open ? 1 : 0, bt: L.btns.map(b => b.on ? 1 : 0), f: L.flags.map(f => f.got ? 1 : 0) }; }
+function applySnap(d, move) {   // 夥伴這台：機關狀態馬上換，位置在 guestStep 裡慢慢跟上
+  (d.bt || []).forEach((v, i) => { if (L.btns[i]) L.btns[i].on = !!v; }); (d.f || []).forEach((v, i) => { if (L.flags[i]) L.flags[i].got = !!v; }); L.open = !!d.o;
+  if (L.key && d.k) { L.key.holder = d.k[2] >= 0 ? L.P[d.k[2]] || null : null; L.key.x = d.k[0]; L.key.y = d.k[1]; }
+  (d.p || []).forEach((q, i) => { const p = L.P[i]; if (!p) return; p.face = q[2] || 1; p.walk = q[3]; p.vx = q[4]; p.ground = !!q[5]; if (move) { p.x = q[0]; p.y = q[1]; } });
+  if (move) (d.b || []).forEach((q, i) => { if (L.boxes[i]) { L.boxes[i].x = q[0]; L.boxes[i].y = q[1]; } });
+}
+function guestStep(dt) {
+  if (!L) return; t += dt; const d = NET.tgt;
+  if (d) { const k = Math.min(1, dt * 18), mv = (o, q) => { if (Math.abs(q[0] - o.x) > 96 || Math.abs(q[1] - o.y) > 96) { o.x = q[0]; o.y = q[1]; } else { o.x += (q[0] - o.x) * k; o.y += (q[1] - o.y) * k; } };
+    (d.p || []).forEach((q, i) => L.P[i] && mv(L.P[i], q)); (d.b || []).forEach((q, i) => L.boxes[i] && mv(L.boxes[i], q)); }
+  const mid = (L.P[0].x + L.P[1].x) / 2; camX = Math.max(0, Math.min(L.W * T - VW, mid - VW / 2));
+}
+function netTick(now) {
+  if (mode !== 'net' || !NET.ws || !L) return;
+  if (NET.role === 'host' && NET.peer && now - NET.snapAt > 50) { NET.snapAt = now; netSend(snap()); }
+  if (NET.role === 'guest' && !won) { const i = inputFor(-1), key = `${i.l ? 1 : 0}${i.r ? 1 : 0}${i.j ? 1 : 0}`; if (key !== NET.lastIn || now - NET.inAt > 250) { NET.lastIn = key; NET.inAt = now; netSend({ t: 'in', l: i.l, r: i.r, j: i.j }); } }
+}
+function showNet() {
+  document.getElementById('menu').classList.remove('on'); const scr = document.getElementById('net'), P = document.getElementById('netP'); scr.classList.add('on'); P.innerHTML = '';
+  const h = document.createElement('h1'); h.textContent = '📡 連線一起玩'; P.appendChild(h); const note = tx => { const n = document.createElement('div'); n.className = 'note'; n.textContent = tx; P.appendChild(n); return n; };
+  const btn = (tx, cls, fn) => { const b = document.createElement('button'); b.className = 'big' + (cls ? ' ' + cls : ''); b.textContent = tx; b.onclick = fn; P.appendChild(b); return b; };
+  if (NET.msg) note(NET.msg);
+  if (!NET.role) {
+    note('兩台都打開「合作大冒險」：一台開房間，另一台輸入房間號碼加入。');
+    btn(`🏠 我開房間（我玩 ${KID}）`, '', () => { const code = String(Math.floor(1000 + Math.random() * 9000)); netOpen('host', code); showNet(); });
+    btn(`🚪 我要加入（我玩 ${PET.name}）`, 'alt', () => { NET.role = 'join'; NET.msg = ''; showNet(); });
+    btn('⬅️ 回去', 'alt', () => { netClose(); mode = 'duo'; scr.classList.remove('on'); showMenu(); }); return; }
+  if (NET.role === 'join') { note('輸入另一台畫面上的 4 個數字：'); const inp = document.createElement('input'); inp.id = 'netIn'; inp.inputMode = 'numeric'; inp.maxLength = 4; inp.autocomplete = 'off'; P.appendChild(inp); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go.click(); }); const go = btn('🚪 加入', '', () => { const c = inp.value.replace(/\D/g, ''); if (c.length !== 4) { NET.msg = '要 4 個數字喔～'; showNet(); return; } netOpen('guest', c); showNet(); });
+    btn('⬅️ 回去', 'alt', () => { NET.role = ''; NET.msg = ''; showNet(); }); return; }
+  if (NET.role === 'host') { note('房間號碼（在另一台輸入）：'); const c = document.createElement('div'); c.className = 'code'; c.textContent = NET.code; P.appendChild(c);
+    if (!NET.open) note('開房間中……'); else if (!NET.peer) note('⏳ 等夥伴加入……'); else { note('🎉 夥伴來了！選一關開始：'); const gd = document.createElement('div'); gd.className = 'lv'; P.appendChild(gd);
+      LEVELS.forEach((D, i) => { const b = document.createElement('button'); b.className = DONE.has(i + 1) ? 'done' : ''; b.innerHTML = `${DONE.has(i + 1) ? '✅' : i + 1}<small>${D.n}</small>`; b.onclick = () => { scr.classList.remove('on'); load(i); }; gd.appendChild(b); }); }
+    btn('🚪 關掉房間', 'alt', () => { netClose(); NET.msg = ''; showNet(); }); return; }
+  if (NET.role === 'guest') { note(NET.open && NET.peer ? `✅ 連上了！你玩 ${PET.name}。等 ${KID} 選關卡～` : '連線中……');
+    btn('🚪 離開', 'alt', () => { netClose(); NET.msg = ''; showNet(); }); }
+}
+addEventListener('pagehide', () => netClose());
 /* ---------- 選單 ---------- */
-function showMenu() { L = null; won = false; updPads(); document.getElementById('menu').classList.add('on'); drawMenu(); }
+function showMenu() { if (mode === 'net' && NET.ws) { L = null; won = false; updPads(); if (NET.role === 'host') netSend({ t: 'menu' }); showNet(); return; } if (mode === 'net') mode = 'duo'; L = null; won = false; updPads(); document.getElementById('menu').classList.add('on'); drawMenu(); }
 function drawMenu() {
   document.getElementById('who').textContent = `${KID} 和 ${PET.name} 要一起冒險！${DONE.size ? `（已經過了 ${DONE.size} / ${LEVELS.length} 關）` : ''}`;
   document.getElementById('mDuo').classList.toggle('on', mode === 'duo'); document.getElementById('mSolo').classList.toggle('on', mode === 'solo');
@@ -340,8 +421,8 @@ document.getElementById('mDuo').onclick = () => { mode = 'duo'; drawMenu(); };
 document.getElementById('mSolo').onclick = () => { mode = 'solo'; drawMenu(); };
 drawMenu();
 let last = performance.now(), paused = false;
-function frame(now) { const dt = Math.min(.033, (now - last) / 1000); last = now; if (!paused) step(dt); draw(); requestAnimationFrame(frame); }
+function frame(now) { const dt = Math.min(.033, (now - last) / 1000); last = now; if (!paused) step(dt); netTick(now); draw(); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
-window.COOP = { set paused(v) { paused = v; }, get won() { return won; }, LEVELS, get L() { return L; }, load, step, keys, setMode: m => { mode = m; }, get mode() { return mode; }, swap, DONE, padState, get active() { return active; } };   // 測試用
+window.COOP = { NET, netOpen, netClose, showNet, set paused(v) { paused = v; }, get won() { return won; }, LEVELS, get L() { return L; }, load, step, keys, setMode: m => { mode = m; }, get mode() { return mode; }, swap, DONE, padState, get active() { return active; } };   // 測試用
 </script>
 </body></html>

@@ -4,7 +4,9 @@
    ・伺服器只存「存檔碼的雜湊」，看不出原本的碼
    ・防猜鎖（GUESS：Cloudflare 的 rate limit）：同一個 IP 每分鐘 60 點；找得到的存檔每次 1 點、找不到（或暗號有人用了）每次 10 點 → 一分鐘最多亂猜 6 次
    ・每次上傳會多留一份紀錄，14 天後自動刪掉（家長可以還原）
-   ・只接受下面 ALLOW 裡的網址來的請求 */
+   ・只接受下面 ALLOW 裡的網址來的請求
+   ・🤝 合作大冒險連線一起玩：/room?code=4位數&role=host|guest 用 WebSocket 連到同一個「房間」（Durable Object：Room），
+     房間只負責把一台的訊息轉給另一台（一間最多兩個人；房主離開房間就關了） */
 const ALLOW = ['https://heyucpa.github.io'];
 const MAX = 4 * 1024 * 1024;          // 一份存檔最大 4MB
 const HIST_TTL = 14 * 86400;          // 之前的紀錄留 14 天
@@ -19,6 +21,15 @@ export default {
     const url = new URL(req.url), p = url.pathname;
     if (p === '/') return json({ ok: 1, app: 'myhouse-cloud' });
     if (!okOrigin) return json({ err: 'origin' }, 403);
+    if (p === '/room') {   // 🤝 連線一起玩
+      const code = String(url.searchParams.get('code') || ''), role = url.searchParams.get('role');
+      if (!/^\d{4}$/.test(code) || !['host', 'guest'].includes(role) || req.headers.get('Upgrade') !== 'websocket' || !env.ROOM) return new Response('bad', { status: 400 });
+      const ip = req.headers.get('CF-Connecting-IP') || 'x', lim = async d => { if (!env.GUESS) return true; try { return (await env.GUESS.limit({ key: 'room:' + ip, delta: d })).success; } catch (e) { return true; } };
+      if (!(await lim(1))) return new Response('wait', { status: 429 });
+      const res = await env.ROOM.get(env.ROOM.idFromName(code)).fetch(req);
+      if (res.status === 404) await lim(9);   // 找不到房間：算猜錯（防一直亂試）
+      return res;
+    }
     if (!env.SAVES) return json({ err: 'kv' }, 500);
     let body = {};
     if (req.method === 'POST') {
@@ -64,3 +75,21 @@ export default {
 function normCode(c) { return String(c || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function okCode(c) { return /^\d{12}$/.test(c) || (/^[a-z0-9]{8,24}$/.test(c) && /[a-z]/.test(c) && /\d/.test(c)); }
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+
+export class Room {   // 🤝 一間連線房間：最多一個房主＋一個夥伴，訊息原封不動轉給對方
+  constructor(state) { this.state = state; }
+  socks(role) { return this.state.getWebSockets().filter(w => { try { return !role || (w.deserializeAttachment() || {}).role === role; } catch (e) { return false; } }); }
+  async fetch(req) {
+    const role = new URL(req.url).searchParams.get('role');
+    if (role === 'host') this.socks('host').forEach(w => { try { w.close(4000, 'replaced'); } catch (e) {} });   // 房主重開：舊的關掉
+    else { if (!this.socks('host').length) return new Response('none', { status: 404 }); if (this.socks('guest').length) return new Response('full', { status: 409 }); }
+    const pair = new WebSocketPair(), [c, s] = Object.values(pair);
+    this.state.acceptWebSocket(s); s.serializeAttachment({ role });
+    if (role === 'guest') { const on = JSON.stringify({ t: 'peer', on: true }); this.socks('host').forEach(w => { try { w.send(on); } catch (e) {} }); try { s.send(on); } catch (e) {} }
+    return new Response(null, { status: 101, webSocket: c });
+  }
+  webSocketMessage(ws, msg) { if (typeof msg !== 'string' || msg.length > 30000) return; this.state.getWebSockets().forEach(w => { if (w !== ws) try { w.send(msg); } catch (e) {} }); }
+  webSocketClose(ws) { let role = ''; try { role = (ws.deserializeAttachment() || {}).role; } catch (e) {} const off = JSON.stringify({ t: 'peer', on: false });
+    this.state.getWebSockets().forEach(w => { if (w !== ws) { try { w.send(off); } catch (e) {} if (role === 'host') try { w.close(4001, 'host left'); } catch (e) {} } }); }
+  webSocketError(ws) { this.webSocketClose(ws); }
+}
