@@ -3,6 +3,15 @@
 <script>
   /* ☁️ 公用電腦模式（家長 12/18：學校電腦是公用的）：上次沒按「掰掰」就關掉 → 這次一打開先把這台電腦上的遊戲資料清掉，下一個人看不到她的進度 */
   try { if (localStorage.getItem('myHouse_cloudPub') === '1' && !sessionStorage.getItem('myHouse_cloudSess')) { Object.keys(localStorage).filter(function (k) { return /^myHouse/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); ['myHouse_photos', 'myHouse_fs', 'myHouse_vid'].forEach(function (n) { try { indexedDB.deleteDatabase(n); } catch (e) {} }); } } catch (e) {}
+  /* ☁️ 雲端紀錄（家長 12/21：開始畫面「直接玩／雲端紀錄」）：用密碼登入的進度放在一個暫時的存檔格（myHouse_tmpSlot）。
+     關掉網頁以後（這個分頁的 myHouse_tmpSess 不見了）只清掉那一格，這台電腦原本的存檔（妹妹的、學校的舊進度）都不會動 */
+  window.myHouseTmpClean = function (force) { try { var ts = localStorage.getItem('myHouse_tmpSlot'); if (!ts || (!force && sessionStorage.getItem('myHouse_tmpSess'))) return false;
+    ['myHouseGame_v1:', 'myHouseGame_undo:', 'myHouse_cloud_', 'myHouseGame_snaps:', 'myHouse_worry_', 'myHouse_msgs_'].forEach(function (p) { localStorage.removeItem(p + ts); });
+    var sl = []; try { sl = JSON.parse(localStorage.getItem('myHouseGame_slots')) || []; } catch (e) {} sl = sl.filter(function (x) { return x && x.id && x.id !== ts; });
+    if (sl.length) localStorage.setItem('myHouseGame_slots', JSON.stringify(sl)); else localStorage.removeItem('myHouseGame_slots');
+    var pv = localStorage.getItem('myHouse_tmpPrev'); if (localStorage.getItem('myHouseGame_cur') === ts || force) { if (pv && sl.some(function (x) { return x.id === pv; })) localStorage.setItem('myHouseGame_cur', pv); else localStorage.removeItem('myHouseGame_cur'); }
+    localStorage.removeItem('myHouse_tmpSlot'); localStorage.removeItem('myHouse_tmpPrev'); sessionStorage.removeItem('myHouse_tmpSess'); return true; } catch (e) { return false; } };
+  window.myHouseTmpClean(false);
   /* 家長 12/06：手機連點會放大畫面。iOS Safari 不理 user-scalable=no，所以再擋：兩指縮放（gesture*）、點兩下（dblclick）。不影響一般點擊。 */
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
   document.addEventListener('dblclick', function (e) { if (!(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) e.preventDefault(); }, { passive: false });
@@ -92,6 +101,9 @@
 .start-scr .st-badge { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: #eef6ee; color: #3f8f5c; }
 .start-scr .st-badge.off { background: #f4eee6; color: #8a6a4a; }
 .start-scr .st-box { width: 100%; max-width: 420px; background: #fff; border-radius: 18px; padding: 14px; box-shadow: 0 3px 10px rgba(60,90,130,.12); box-sizing: border-box; }
+.start-scr .st-big { width: 240px; padding: 20px 12px; }
+.start-scr .st-big .st-face { font-size: 64px; }
+.start-scr .st-big .st-name { font-size: 26px; }
 .start-scr .st-foot { margin-top: 18px; font-size: 12px; color: #9a8a7a; text-align: center; max-width: 520px; }
 </style></head><body>
 <style>
@@ -20922,7 +20934,7 @@ function setDecorMode(on) {
   requestDraw();
 }
 function refreshDecorBtn() { const b = $('#btnDecorMode'); if (!b) return; const can = !G.away || inPetHouse(); b.hidden = !can; if (!can && decorMode) setDecorMode(false); }
-function decorHintOnce() { try { if (localStorage.getItem('myHouse_decorHint')) return; localStorage.setItem('myHouse_decorHint', '1'); } catch (e) {} toast('想搬家具、收起來，按右邊的「🛠️ 佈置」'); }
+function decorHintOnce() { try { if (localStorage.getItem('myHouse_decorHint') || ((localStorage.getItem('myHouse_cloudPub') === '1' || localStorage.getItem('myHouse_tmpSlot') === curSlotId()) && G.guide === 'done')) return; localStorage.setItem('myHouse_decorHint', '1'); } catch (e) {} toast('想搬家具、收起來，按右邊的「🛠️ 佈置」'); }
 // 佈置模式：點家具只有搬動／收起來（桌上的東西也在這裡處理）
 function showDecorMenu(it, e) {
   stateOf(it.uid).tapAt = performance.now(); Sound.play('click');
@@ -21314,7 +21326,7 @@ function hideIdleHint() {
   $('.stage').classList.add('hint-off');   canvasBox = null;   // 版面變了：畫布大小重新量
   try { computeView(); requestDraw(); } catch (e) {}
 }
-if (hintRuns > HINT_RUNS) $('.stage').classList.add('hint-off');
+if (hintRuns > HINT_RUNS || ((lsGet('myHouse_cloudPub') === '1' || lsGet('myHouse_tmpSlot') === curSlotId()) && G.guide === 'done')) $('.stage').classList.add('hint-off');   // 🏫 學校公用電腦每次都清掉：已經玩過的人不要每次都看新手提示
 else setTimeout(hideIdleHint, HINT_SHOW_MS);
 // 提示條看不看得到：照 CSS 的規則看 class 就好（本來用 offsetParent，每一格畫面都逼瀏覽器重排版面，舊電腦、iPad 會卡）
 function hintShown() { const st = $('.stage'); if (!st || !$('#hint')) return false; if (st.classList.contains('hint-off') && !st.classList.contains('holding')) return false; return !document.querySelector('.island-on'); }
@@ -23287,6 +23299,7 @@ function cloudUrl() { let u = ''; try { u = localStorage.getItem('myHouse_cloudU
 function cloudCfg() { try { const c = JSON.parse(localStorage.getItem('myHouse_cloud_' + curSlotId()) || 'null'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
 function cloudSetCfg(c) { try { if (c) localStorage.setItem('myHouse_cloud_' + curSlotId(), JSON.stringify(c)); else localStorage.removeItem('myHouse_cloud_' + curSlotId()); } catch (e) {} }
 function cloudPub() { try { return localStorage.getItem('myHouse_cloudPub') === '1'; } catch (e) { return false; } }
+function cloudTmp() { try { return localStorage.getItem('myHouse_tmpSlot') === curSlotId(); } catch (e) { return false; } }   // ☁️ 這次是用「雲端紀錄」登入的（關掉網頁就清掉）
 function cloudNorm(c) { return String(c || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 function cloudValid(c) { c = cloudNorm(c); return /^\d{12}$/.test(c) || (/^[a-z0-9]{8,24}$/.test(c) && /[a-z]/.test(c) && /\d/.test(c)); }
 function cloudOn() { return !!(cloudUrl() && cloudValid(cloudCfg().code)); }
@@ -23350,21 +23363,22 @@ async function cloudBoot() {   // 打開遊戲時：雲端比較新就接上
   if (j.meta.ver > (c.ver || 0)) { const played = c.dirty && c.ver && (G.savedAt || 0) - (c.st || 0) > 90000; if (played) cloudConflict(j.meta); else cloudPull(j.meta); }   // 這台上次同步以後只動了一下下（自動存檔）：直接接上另一台的，不用問
   else if (c.dirty) cloudPush();
 }
-setInterval(() => { try { if (cloudOn() && cloudCfg().dirty && Date.now() - cloudLastPush > (cloudPub() ? 40000 : CLOUD_PUSH_MS) - 5000) cloudPush(); } catch (e) {} }, cloudPub() ? 15000 : 30000);   // 🏫 公用電腦：常常直接關機，40 秒就上傳一次
+setInterval(() => { try { if (cloudOn() && cloudCfg().dirty && Date.now() - cloudLastPush > (cloudPub() || cloudTmp() ? 40000 : CLOUD_PUSH_MS) - 5000) cloudPush(); } catch (e) {} }, cloudPub() || cloudTmp() ? 15000 : 30000);   // 🏫 公用電腦：常常直接關機，40 秒就上傳一次
 window.addEventListener('pagehide', () => { try { if (cloudOn() && !RELOADING) { try { saveGame(); } catch (e) {} if (cloudCfg().dirty) cloudPush(false, true); } } catch (e) {} });   // 🏫 直接關掉網頁：最後再送一次
 document.addEventListener('visibilitychange', () => { try { if (!cloudOn()) return; if (document.visibilityState === 'hidden') { try { saveGame(); } catch (e) {} if (cloudCfg().dirty) cloudPush(false, true); } else cloudBoot(); } catch (e) {} });   // 切回來：另一台可能玩過了
 setTimeout(() => { try { if (!navigator.webdriver || window.CLOUD_TEST) cloudBoot(); } catch (e) {} }, 1500);
 function cloudBye() {   // 👋 公用電腦玩完：先上傳，再把這台電腦上的東西都清掉
   const go = async () => { try { saveGame(); } catch (e) {} const c = cloudCfg(); c.dirty = 1; cloudSetCfg(c); const ok = await cloudPush();
     if (!ok && !confirm('☁️ 進度沒有傳上去（可能網路斷了）。還是要清掉這台電腦上的進度嗎？\n按「取消」可以再試一次。')) return;
-    RELOADING = true; try { Object.keys(localStorage).filter(k => /^myHouse/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); } catch (e) {}
+    if (cloudTmp()) { RELOADING = true; try { window.myHouseTmpClean(true); sessionStorage.removeItem('myHouse_started'); } catch (e) {} }   // ☁️ 雲端紀錄：只清掉暫時的那一格
+    else { RELOADING = true; try { Object.keys(localStorage).filter(k => /^myHouse/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); } catch (e) {} }
     ['myHouse_photos', 'myHouse_fs', 'myHouse_vid'].forEach(n => { try { indexedDB.deleteDatabase(n); } catch (e) {} });
     const sc = el('div', ''); sc.id = 'cloudByeScreen'; sc.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff8ec;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:22px;font-weight:800;color:#4a3b2a;text-align:center;padding:20px';
     sc.append(el('div', '', '👋'), el('div', '', ok ? '進度存到雲端了！回家用平板就能接著玩～' : '這台電腦上的進度清掉了。'), el('div', '', '現在可以關掉這個視窗了')); sc.firstChild.style.fontSize = '64px'; document.body.appendChild(sc); };
   go();
 }
 function cloudPubUI() {   // 公用電腦：右下角一直有「👋 掰掰」
-  const old = document.getElementById('cloudByeBtn'); if (!cloudPub() || !cloudOn()) { if (old) old.remove(); return; } if (old) return;
+  const old = document.getElementById('cloudByeBtn'); if (!(cloudPub() || cloudTmp()) || !cloudOn()) { if (old) old.remove(); return; } if (old) return;
   const b = el('button', 'big', '👋 掰掰（存到雲端）'); b.id = 'cloudByeBtn'; b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:8000;width:auto;padding:8px 14px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.2)'; b.onclick = () => { Sound.play('click'); cloudBye(); }; document.body.appendChild(b);
 }
 function openCloudCode(fromStart) {   // 🔑 輸入存檔碼（新的電腦／學校電腦）
@@ -23721,10 +23735,11 @@ function tabSave(body) {
     switchSlot(nid);     // 開好就直接換過去
   };
   body.appendChild(add);
-  { const lb = el('label', ''); lb.style.cssText = 'display:flex;gap:8px;align-items:center;font-weight:800;margin:8px 0'; const ck = document.createElement('input'); ck.type = 'checkbox'; ck.id = 'startScrCk'; ck.checked = startScrMode() === 'always';
-    ck.onchange = () => { try { if (ck.checked) localStorage.setItem('myHouse_startScr', '1'); else localStorage.removeItem('myHouse_startScr'); } catch (e) {} toast(ck.checked ? '🚪 每次打開都會先問「誰要玩？」' : '🚪 只有需要的時候才問（新電腦、這台有好幾個存檔）'); };
-    lb.append(ck, el('span', '', '🚪 每次打開都先問「誰要玩？」（沒勾的話：新電腦、或這台有好幾個存檔時才會問）')); body.appendChild(lb); }
-  { const sb = el('button', 'big alt', '🚪 打開開始畫面（換人、用存檔碼登入）'); sb.id = 'startScrBtn'; sb.onclick = () => { Sound.play('click'); closeGameWindow(); $('#modal').hidden = true; startScreen(true); }; body.appendChild(sb); }
+  { const lb = el('label', ''); lb.style.cssText = 'display:flex;gap:8px;align-items:center;font-weight:800;margin:8px 0'; const ck = document.createElement('input'); ck.type = 'checkbox'; ck.id = 'startScrCk'; ck.checked = startScrOn();
+    ck.onchange = () => { try { if (ck.checked) localStorage.removeItem('myHouse_startScr'); else localStorage.setItem('myHouse_startScr', '0'); } catch (e) {} toast(ck.checked ? '🚪 打開遊戲會先選「直接玩／雲端紀錄」' : '打開遊戲直接進上次玩的存檔'); };
+    lb.append(ck, el('span', '', '🚪 打開遊戲時先選「🏠 直接玩／☁️ 雲端紀錄」')); body.appendChild(lb); }
+  { const pb = el('button', 'big alt', '☁️ 設定雲端密碼（在學校用這個密碼玩）'); pb.id = 'cloudPwBtn'; pb.onclick = () => { Sound.play('click'); openCloudCustom(); }; body.appendChild(pb); }
+  { const sb = el('button', 'big alt', '🚪 打開開始畫面（直接玩／雲端紀錄）'); sb.id = 'startScrBtn'; sb.onclick = () => { Sound.play('click'); closeGameWindow(); $('#modal').hidden = true; startScreen(true); }; body.appendChild(sb); }
 
   if (list.length > 1) {
     const del = el('button', 'mini', '🗑️ 刪掉「' + curSlotName() + '」這個存檔');
@@ -24549,8 +24564,8 @@ renderTab();
      家長可以在「⚙️ 設定 → 存檔」勾「每次都先問」
    ・同一個分頁只出現一次（重新整理、換存檔不會一直跳出來）
    ・自動測試、去家人家參觀、時間到休息的時候不出現 */
-function startScrMode() { try { const v = localStorage.getItem('myHouse_startScr'); return v === '1' ? 'always' : v === '0' ? 'never' : 'auto'; } catch (e) { return 'auto'; } }
-function startScrOn() { const m = startScrMode(); if (m !== 'auto') return m === 'always'; try { return slots().length > 1 || G.guide !== 'done' || cloudPub(); } catch (e) { return false; } }
+function startScrMode() { try { return localStorage.getItem('myHouse_startScr') === '0' ? 'never' : 'always'; } catch (e) { return 'always'; } }
+function startScrOn() { return startScrMode() === 'always'; }
 function startCfgOf(id) { try { const c = JSON.parse(localStorage.getItem('myHouse_cloud_' + id) || 'null'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
 function startMark() { try { sessionStorage.setItem('myHouse_started', '1'); } catch (e) {} }
 function startScreen(force) {
@@ -24559,39 +24574,40 @@ function startScreen(force) {
   introPlaying = true; const sc = el('div', 'start-scr'); sc.id = 'startScr';
   const done = () => { startMark(); sc.remove(); introPlaying = false; setTimeout(() => { try { maybeOpening(); } catch (e) {} }, 250); };
   const go = id => { startMark(); if (id === curSlotId()) { Sound.play('click'); done(); return; } try { saveGame(); localStorage.setItem(CUR_KEY, id); } catch (e) { return; } reloadNow(); };
-  const main = () => { sc.innerHTML = '';
-    sc.append(el('h1', '', '🏠 我的小屋'), el('div', 'st-sub', '誰要玩呢？'));
-    sc.appendChild(el('div', 'st-h', '💾 用這台的存檔玩'));
+  const big = (ic, t, sub, fn, cls) => { const b = el('button', 'st-card st-big' + (cls ? ' ' + cls : '')); b.append(el('div', 'st-face', ic), el('div', 'st-name', t), el('div', 'st-info', sub)); b.onclick = () => { Sound.play('click'); fn(); }; return b; };
+  const main = () => { sc.innerHTML = ''; sc.append(el('h1', '', '🏠 我的小屋'), el('div', 'st-sub', '要怎麼玩呢？'));
+    const grid = el('div', 'st-grid'); sc.appendChild(grid);
+    const play = big('🏠', '直接玩', '用這台電腦的存檔', () => { const L = slots(); if (L.length <= 1) go(L[0].id); else pick(); }, 'st-play'), cloud = big('☁️', '雲端紀錄', '輸入密碼，在學校也能接著玩', () => login(), 'st-cloud');
+    grid.append(play, cloud);
+    sc.appendChild(el('div', 'st-foot', '🏠 直接玩：進度存在這台電腦。☁️ 雲端紀錄：用密碼拿雲端的進度，關掉網頁以後這台電腦不會記住，下次要再輸入密碼。'));
+    startScreen.test = { sc, done, go, login, pick, play, cloud, cards: () => [...sc.querySelectorAll('.st-card')] };
+    if (picOn()) try { wishSay('點房子，就可以玩囉！'); } catch (e) {} };
+  const pick = () => { sc.innerHTML = ''; sc.append(el('h1', '', '🏠 直接玩'), el('div', 'st-sub', '誰要玩呢？'));
     const grid = el('div', 'st-grid'); sc.appendChild(grid); const cur = curSlotId();
     slots().forEach(s => { const info = s.id === cur ? { bells: G.bells, guide: G.guide } : (() => { const i = slotInfo(s.id); return i && { bells: i.bells, guide: 'done' }; })(), cc = startCfgOf(s.id), on = cloudValid(cc.code);
       const b = el('button', 'st-card' + (s.id === cur ? ' on' : '')); b.dataset.slot = s.id;
-      b.append(el('div', 'st-face', info && info.guide === 'done' ? '🧒' : '🌱'), el('div', 'st-name', s.name || '存檔'), el('div', 'st-info', info && info.guide === 'done' ? `💰 ${fmt(info.bells || 0)}` : '還沒開始玩'), el('div', 'st-badge' + (on ? '' : ' off'), on ? '☁️ 有線上存檔，會自動同步' : '💾 只存在這台'));
+      b.append(el('div', 'st-face', info && info.guide === 'done' ? '🧒' : '🌱'), el('div', 'st-name', s.name || '存檔'), el('div', 'st-info', info && info.guide === 'done' ? `💰 ${fmt(info.bells || 0)}` : '還沒開始玩'), el('div', 'st-badge' + (on ? '' : ' off'), on ? '☁️ 會自動存到雲端' : '💾 存在這台'));
       b.onclick = () => go(s.id); grid.appendChild(b); });
     if (slots().length < 6) { const nb = el('button', 'st-card'); nb.append(el('div', 'st-face', '➕'), el('div', 'st-name', '新的小朋友'), el('div', 'st-info', '開一個新的存檔')); nb.onclick = () => { const nid = addSlot(''); if (!nid) { toast('開不了新存檔（空間可能不夠）'); return; } go(nid); }; nb.dataset.slot = 'new'; grid.appendChild(nb); }
-    sc.appendChild(el('div', 'st-h', '☁️ 或是用線上存檔玩'));
-    const cb = el('button', 'big', '🔑 輸入存檔碼／暗號'); cb.style.cssText = 'width:auto;padding:10px 22px'; cb.onclick = () => { Sound.play('click'); login(); }; sc.appendChild(cb);
-    sc.appendChild(el('div', 'st-foot', '💾 用這台的存檔：進度存在這台平板／電腦。☁️ 線上存檔：學校電腦、家裡平板都能接著玩（存檔碼在「💾 備份」裡）。家長可以在「⚙️ 設定 → 存檔」設定什麼時候出現。'));
-    startScreen.test = { sc, done, go, login, cards: () => [...sc.querySelectorAll('.st-card')] };
-    if (picOn()) try { wishSay('誰要玩呢？點你的名字！'); } catch (e) {} };
-  const login = () => { sc.innerHTML = ''; sc.append(el('h1', '', '☁️ 用線上存檔玩'), el('div', 'st-sub', '輸入你的存檔碼或暗號'));
+    const back = el('button', 'big alt', '⬅️ 回上一頁'); back.style.cssText = 'width:auto;margin-top:16px;padding:8px 20px'; back.onclick = () => { Sound.play('click'); main(); }; sc.appendChild(back);
+    startScreen.test = Object.assign(startScreen.test || {}, { cards: () => [...sc.querySelectorAll('.st-card')] }); };
+  const login = () => { sc.innerHTML = ''; sc.append(el('h1', '', '☁️ 雲端紀錄'), el('div', 'st-sub', '輸入你的密碼'));
     const box = el('div', 'st-box'); sc.appendChild(box);
-    const inp = document.createElement('input'); inp.className = 'ph-in'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 30; inp.placeholder = '1234-5678-9012 或 暗號'; inp.style.cssText = 'font-size:24px;letter-spacing:2px;text-align:center;width:100%;box-sizing:border-box;margin:6px 0';
+    const inp = document.createElement('input'); inp.className = 'ph-in'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 30; inp.placeholder = '你的密碼'; inp.style.cssText = 'font-size:24px;letter-spacing:2px;text-align:center;width:100%;box-sizing:border-box;margin:6px 0';
     ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') ok.click(); })); box.appendChild(inp);
-    const lb = el('label', ''); lb.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:center;font-weight:800;margin:6px 0;color:#4a3b2a'; const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = true; lb.append(ck, el('span', '', '🏫 這是學校／公用電腦（關掉網頁以後，下次要再輸入密碼）')); box.appendChild(lb); box.appendChild(note('在家裡自己的平板、電腦才把勾勾拿掉（之後打開就不用再輸入）。'));
+    const ck = { checked: true }; box.appendChild(note('🔒 關掉網頁以後，這台電腦不會記住你，下次要再輸入密碼。'));
     const msg = note(''); box.appendChild(msg);
-    const ok = el('button', 'big', '☁️ 拿我的進度'), back = el('button', 'big alt', '⬅️ 回上一頁'); back.onclick = () => { Sound.play('click'); main(); };
+    const ok = el('button', 'big', '☁️ 開始玩'), back = el('button', 'big alt', '⬅️ 回上一頁'); back.onclick = () => { Sound.play('click'); main(); };
     ok.onclick = async () => { const code = cloudNorm(inp.value); if (!cloudValid(code)) { msg.textContent = '存檔碼是 12 個數字；暗號是 8 個字以上、有英文也有數字。再檢查一次喔～'; Sound.play('miss'); return; }
       ok.disabled = true; msg.textContent = '☁️ 連線中……'; const [st, j] = await cloudApi('/load?code=' + code); ok.disabled = false;
       if (st === 0) { msg.textContent = '連不上雲端。請確認有網路，或先用這台的存檔玩。'; return; }
       if (st === 429) { msg.textContent = '🔒 打錯太多次了，休息一分鐘再試～'; Sound.play('miss'); return; }
-      if (st !== 200 || !j || !j.data) { msg.textContent = '找不到這個存檔碼，再檢查一次喔～'; Sound.play('miss'); return; }
+      if (st !== 200 || !j || !j.data) { msg.textContent = '密碼不對喔，再檢查一次～'; Sound.play('miss'); return; }
       let g = null; try { g = normalizeSave(JSON.parse(j.data)); } catch (e) {} if (!g) { msg.textContent = '這個存檔讀不出來，請爸爸媽媽看看'; return; }
-      try { if (ck.checked) { localStorage.setItem('myHouse_cloudPub', '1'); sessionStorage.setItem('myHouse_cloudSess', '1'); } else localStorage.removeItem('myHouse_cloudPub'); } catch (e) {}
       const meta = j.meta || {}, have = slots().find(x => cloudNorm(startCfgOf(x.id).code) === code); startMark();
       if (have) { if (have.id === curSlotId()) { done(); try { cloudBoot(); } catch (e) {} return; } try { localStorage.setItem(CUR_KEY, have.id); } catch (e) {} reloadNow(); return; }   // 這台已經有這一格
-      if (G.guide !== 'done') { cloudSetCfg({ code, ver: 0 }); cloudApply(j.data, meta); return; }   // 這一格還沒開始玩：直接放進來
-      const nid = addSlot(String(g.charName || '').trim().slice(0, 10) || '線上存檔'); if (!nid) { msg.textContent = '這台的存檔滿了（最多 6 個），請爸爸媽媽到「⚙️ 設定」刪掉一個'; return; }
-      try { localStorage.setItem(slotSave(nid), j.data); localStorage.setItem('myHouse_cloud_' + nid, JSON.stringify({ code, ver: meta.ver || 0, at: meta.at, st: Date.now() })); localStorage.setItem(CUR_KEY, nid); sessionStorage.setItem('myHouse_cloudMsg', `☁️ 接上${meta.dev || '雲端'}的進度了！`); } catch (e) { msg.textContent = '這台的空間不夠，放不進來'; return; }
+      const nid = addSlot(('☁️' + (String(g.charName || '').trim() || '雲端')).slice(0, 10)); if (!nid) { msg.textContent = '這台的存檔滿了（最多 6 個），請爸爸媽媽到「⚙️ 設定」刪掉一個'; return; }   // 放進暫時的一格：關掉網頁就清掉，不會動到這台原本的存檔
+      try { localStorage.setItem(slotSave(nid), j.data); localStorage.setItem('myHouse_cloud_' + nid, JSON.stringify({ code, ver: meta.ver || 0, at: meta.at, st: Date.now() })); localStorage.setItem('myHouse_tmpPrev', curSlotId()); localStorage.setItem('myHouse_tmpSlot', nid); sessionStorage.setItem('myHouse_tmpSess', '1'); localStorage.setItem(CUR_KEY, nid); sessionStorage.setItem('myHouse_cloudMsg', `☁️ 接上${meta.dev || '雲端'}的進度了！`); } catch (e) { msg.textContent = '這台的空間不夠，放不進來'; return; }
       reloadNow(); };
     box.append(ok, back); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 100); startScreen.test = Object.assign(startScreen.test || {}, { inp, ck, ok, msg, back }); };
   main(); document.body.appendChild(sc); return true;
