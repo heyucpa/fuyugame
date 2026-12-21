@@ -54,6 +54,13 @@ const path = require('path'), http = require('http'), fs = require('fs');
   await pn.evaluate(c => { startScreen.test.login(); startScreen.test.inp.value = c; startScreen.test.ck.checked = true; startScreen.test.ok.click(); }, code);
   await until(pn, () => { try { return G.bells === 1234; } catch (e) { return false; } });
   o.fresh = await pn.evaluate(() => G.bells === 1234 && slots().length === 1 && cloudPub() && !document.getElementById('startScr'));
+  // 🏫 學校電腦之前就自己玩過（沒連線上存檔）：打開直接進舊進度；從設定按「🚪 打開開始畫面」→ 登入 → 另開一格，舊的留著
+  const S = await mk(), ps = await open(S);
+  await ps.evaluate(() => { startScreen.test.done(); G.guide = 'done'; G.bells = 300; saveGame(); sessionStorage.removeItem('myHouse_started'); }); await ps.reload(); await ps.waitForTimeout(2500);
+  o.schoolSkip = await ps.evaluate(() => !document.getElementById('startScr'));
+  await ps.evaluate(c => { const body = document.createElement('div'); document.body.appendChild(body); tabSave(body); document.getElementById('startScrBtn').click(); startScreen.test.login(); startScreen.test.inp.value = c; startScreen.test.ok.click(); }, code);
+  await until(ps, () => { try { return G.bells === 1234; } catch (e) { return false; } });
+  o.schoolLogin = await ps.evaluate(() => G.bells === 1234 && slots().length === 2 && slotInfo('p1').bells === 300);
   await b.close(); srv.close();
   const ok = Object.values(o).every(v => v === true) && !errs.length;
   console.log(JSON.stringify(o), errs.slice(0, 3)); console.log(ok ? '✅ 全部通過' : '❌ 有問題'); process.exit(ok ? 0 : 1);
