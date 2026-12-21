@@ -48703,10 +48703,35 @@ function phFeel(P, text) {
   if (/^我(要|準備)?(去)?睡覺了?$|^我好想睡覺|^我好睏|^我想睡/.test(t)) return { text: pick(['晚安，做個好夢！', '早點睡才會長高喔～晚安！']) };
   if ((m = /^我(明天|下週|下禮拜|週末|放假|等一下)(要)?去(.{1,8}?)(旅行|玩|旅遊)?$/.exec(t))) { const x = m[3]; return { text: /旅行|旅遊/.test(t) && !m[4] && x === '' ? '哇！要去哪裡旅行？記得拍照給我看！' : `哇！要去${x}${m[4] || ''}呀！好好喔～記得拍照給我看！` }; }
   if (/^我(明天|下週|週末|放假)要去(旅行|旅遊)$/.test(t)) return { text: '哇！要去哪裡旅行？記得拍照給我看！' };
-  if ((m = /^我(最)?(喜歡|愛)(.{1,10})$/.exec(t)) && !/^你/.test(m[3])) { const x = phFlip(m[3]); return { text: `你${m[1] || ''}喜歡${x}呀！` + pick([`我也覺得${x}很棒！`, '可以跟我說說你為什麼喜歡嗎？']) }; }
+  if ((m = /^我(最)?(喜歡|愛)(.{1,10})$/.exec(t)) && !/^你/.test(m[3])) { const x = phFlip(m[3]); const x2 = x.replace(/^(吃|喝|玩|看|聽)/, ''); return { text: `你${m[1] || ''}喜歡${x}呀！` + pick([`我也覺得${x2}很棒！`, '可以跟我說說你為什麼喜歡嗎？']) }; }
   if ((m = /^我(最)?(討厭|不喜歡|不愛)(吃)?(.{1,8})$/.exec(t))) { const x = m[4]; if (m[3] && /青菜|蔬菜|菜|紅蘿蔔|青椒|苦瓜|茄子/.test(x)) return { text: `${x}吃了會長高高、變健康喔！試試看一小口就好，說不定會喜歡～` };
     return { text: pick([`你不喜歡${phFlip(x)}呀～每個人都有不喜歡的東西，沒關係！`, `嗯嗯，我懂！那你喜歡什麼呢？`]) }; }
   if ((m = /^我(好)?想要(一[隻個台本雙])?(.{1,8})$/.exec(t))) { const x = (m[2] || '') + m[3]; return { text: pick([`${x}！聽起來好棒～可以跟爸爸媽媽說說看，或是存零用錢買喔！`, `我也想要${x}！你可以先存零用錢，存到了就可以買！`]) }; }
+  return null;
+}
+/* 💬 朋友剛問了問題（下面有選項按鈕），小朋友自己打字回答：接著剛剛的問題回（家長 12/21：問 A 答 B）
+   ① 打的字很像某個選項 → 用那個選項的回答　② 問「要不要／可以嗎」→ 聽懂「好／不要」　③ 問「什麼」→ 把她的答案說回來
+   ④ 「不知道」「你呢」也接得上；⑤ 她改問別的問題 → 就當新話題 */
+function phAnsNorm(x) { return String(x || '').replace(/[\s，,。.！!？?～~、…「」]/g, '').replace(/[呀啊啦喔耶呢嘛]$/, ''); }
+function phAnswer(P, T, text) {
+  if (!T || T.fight || T.sid || !T.m || !Array.isArray(T.r) || !T.r.length) return null;
+  const t = phAnsNorm(text), q = phoneFill(T.m, P), pick = a => a[Math.floor(Math.random() * a.length)]; if (!t) return null;
+  const opt = T.r.map(o => [phAnsNorm(phoneFill(o[0], P)), o]), out = o => ({ text: o[1] ? phoneFill(o[1], P) : '嘻嘻～', invite: o[2] === 'invite' && !!P.nb, answered: true });
+  if (/^(那)?(你|妳)(呢|勒|咧)?$|^(那)?(你|妳)(呢|勒)/.test(String(text).trim())) { const qq = (q.match(/[^。！!～]*[？?]/) || [''])[0].replace(/[？?]/, ''); const A = qq ? phAsk(P, qq) : null; return { text: A ? phoneFill(A.text, P) : '我呀～我也還在想耶！嘻嘻', answered: true, keep: true }; }
+  if (/[?？]|嗎$|什麼|為什麼|怎麼/.test(String(text)) && /你|妳/.test(String(text))) return null;   // 她改問別的問題：當新話題
+  if (/^(不知道|我不知道|不曉得|不確定|忘記了|想不到)$/.test(t)) return { text: pick(['沒關係～想到再跟我說！', '嘻嘻，慢慢想沒關係！']), answered: true };
+  const core = x => x.replace(/[我你妳喜歡愛吃喝要想好的了也是在很最一起]/g, '') || x, tc = core(t);
+  let best = null, bs = 0; opt.forEach(([n0, o]) => { if (!n0) return; const n = core(n0); let sc = 0; if (t === n0 || (t.length >= 2 && (n0.includes(t) || t.includes(n0)))) sc = 1; else { let hit = 0; for (const c of n) if (tc.includes(c)) hit++; sc = hit / n.length; } if (sc > bs) { bs = sc; best = o; } });
+  if (best && bs >= .6) return out(best);
+  let m0; const ynQ = /要不要|可以嗎|好不好|好嗎|可不可以|一起|要來|能不能|想不想|[吧嗎][？?]?$/.test(q), yes = /^(好|要|可以|嗯|對|當然|ok|OK|沒問題|走|我要|想|我想|好耶|耶|讚|願意|行)/i.test(t), no = /不要|不行|不可以|下次|改天|沒空|不想|不能|晚點|不了|不用/.test(t);
+  if (ynQ && no) { const o = T.r.find(r => /不|下次|改天|等/.test(r[0])); return o ? out(o) : { text: pick(['好吧～那下次喔！', '沒關係，改天再說！']), answered: true }; }
+  if (ynQ && (m0 = /^(我)?(正在|在|要|等一下要|還要|先)(.{1,8}?)(了)?$/.exec(t))) return { text: pick([`${m0[3]}呀！好～那你忙完再一起玩！`, `好～你先${m0[3]}，忙完再來找我喔！`]), answered: true };
+  if (/^真的(嗎|假的)?$/.test(t)) return { text: '真的呀！' + (T.r[0] && T.r[0][1] ? phoneFill(T.r[0][1], P) : '嘻嘻～'), answered: true };
+  if (/什麼|哪/.test(q) && no) return { text: pick(['好吧～不想說也沒關係！嘻嘻', '那我們聊別的好了～']), answered: true };
+  if (ynQ && yes) { const o = T.r.find(r => !/不|下次|改天/.test(r[0])) || T.r[0]; return out(o); }
+  const x = phFlip(String(text).replace(/^(我|我也|我最|我比較)?(喜歡|愛|想|要|在|會)?(吃|喝|玩|看|去)?/, '').replace(/[呀啊啦喔耶呢嘛！!。～~]+$/, '').trim());
+  if (/什麼|哪|誰|幾|多少/.test(q) && x && x.length <= 12 && !/^(好|嗯|對|哈|喔|是|要|不)/.test(x)) return { text: /吃|喝/.test(q) ? pick([`${x}！聽起來好好吃～`, `哇，${x}！我也想吃！`]) : /做|玩/.test(q) ? pick([`${x}呀！好好喔～`, `哇，${x}聽起來好好玩！`]) : pick([`${x}呀！好棒喔～`, `原來是${x}！`]), answered: true };
+  if (!/[？?]/.test(q)) { if (/好棒|厲害|好好|好酷|好可愛|好漂亮|真的|哇|好讚|好好玩/.test(t)) return out(T.r[0]); if (/我也|我也是/.test(t)) { const o = T.r.find(r => /我也/.test(r[0])); return o ? out(o) : { text: '我們好像喔！嘻嘻', answered: true }; } }
   return null;
 }
 function phChatFun(P, t) {   // 回傳 { text } 或 null
@@ -48876,6 +48901,7 @@ function phoneTypeReply0(P, text) {
   if (P.group && !phoneTypeReply.inner) { const M = grpMembers(), FP = x => phoneFriends().find(q => q.nb === x), gm = M.find(x => { const q = FP(x); return q && phGame[q.id] && Date.now() - phGame[q.id].at < 300000; }), a = gm || M[Math.floor(Math.random() * M.length)]; phoneTypeReply.inner = 1; let R; try { R = phoneTypeReply(Object.assign({}, a ? phoneFriends().find(q => q.nb === a) || P : P, { group: false }), text); } finally { phoneTypeReply.inner = 0; } const b = M.filter(x => x !== a)[Math.floor(Math.random() * 2)]; const R2 = b && !R.mood && Math.random() < .7 ? 1 : null, b2 = R.go ? ['我也要去！', '算我一個！', '等等我～我也要！'][Math.floor(Math.random() * 3)] : /新同學|轉學生|新來的/.test(String(text)) ? ['歡迎歡迎！👏', '耶～有新朋友了！', '歡迎你！下課一起玩～'][Math.floor(Math.random() * 3)] : /你是誰|你叫什麼|你們是誰/.test(String(text)) && b ? `我是${(FP(b) || {}).name || b.short}！` : /你好|大家好|哈囉|嗨|早安/.test(String(text)) ? ['嗨嗨！', '哈囉～大家好！', '你好呀！'][Math.floor(Math.random() * 3)] : /你們|大家/.test(String(text)) && b && FP(b) && (() => { try { const q = phQA(FP(b), String(text).trim()) || phChatFun(FP(b), String(text).replace(/你們/g, '你').trim()); return q && !q.go && !phGame[FP(b).id] ? (phGame[FP(b).id] = undefined, delete phGame[FP(b).id], phoneFill(q.text, FP(b))) : null; } catch (e) { return null; } })() || (R.gib ? ['哈哈，我也看不懂！', '嘻嘻，好好笑喔～', '我也來：嘰哩咕嚕！'][Math.floor(Math.random() * 3)] : null) || (R.fun ? ['我也要玩！', '哈哈，好好玩！', '我也想知道！'][Math.floor(Math.random() * 3)] : null) || ['哈哈，對呀！', '我也這樣覺得！', '真的嗎？好好玩！', '我也要！', '嘻嘻～'][Math.floor(Math.random() * 5)]; return { text: `${a ? a.short : ''}：${R.text}${b && (R2 || Math.random() < .5) ? `\n${b.short}：${b2}` : ''}`, mood: R.mood, go: R.go }; }   // 👭 群組：兩個朋友都會說話   // 第二個朋友只附和，不另外開小遊戲（不然猜謎會亂掉）
   const t = String(text || '').trim(); const here = phoneHere(P.id), pick = a => a[Math.floor(Math.random() * a.length)];
   if (PH_BAD.test(t) && !PH_SELFBAD.test(t)) return { text: phoneFill(pick(PH_BAD_REPLY), P), mood: 'sad' };
+  { const T0 = phPend[P.id]; if (T0 && !T0.fight && !T0.sid && T0.m) { const An = phAnswer(P, T0, t); if (An) { if (!An.keep) delete phPend[P.id]; return An; } if (/[?？]|嗎$|什麼/.test(t) || t.length >= 4) delete phPend[P.id]; } }   // 💬 接著剛剛問的問題
   if (!phPend[P.id] && !(phGame[P.id] && Date.now() - phGame[P.id].at < 300000)) { const Fe = phFeel(P, t); if (Fe) return { text: phoneFill(Fe.text, P), feel: true }; }   // 💗 生活中的大小事
   if (PH_SELFBAD.test(t)) return { text: phoneFill(pick(PH_SELFBAD_REPLY), P) };
   { const F = phChatFun(P, t); if (F) return { text: phoneFill(F.text, P), fun: true }; }
@@ -49044,7 +49070,7 @@ function openPhoneThread(id) {
     if (phoneFight(id)) { typing(() => { if (/對不起|抱歉|和好|原諒|我錯了/.test(txt)) { delete phPend[id]; phoneFightReply(id, 'ok', say); } else say(0, ['哼！', '我還在生氣！', '你要先跟我說對不起！'][Math.floor(Math.random() * 3)]); drawFoot(); }); return; }
     if (/來我家住|住一晚|過夜|來住/.test(txt)) { typing(() => phoneStayInvite(id, say)); return; }
     { const SP = phSpamCheck(id, txt); if (SP) { typing(() => { say(0, P.group ? `${(grpMembers()[0] || {}).short || '大家'}：${SP.text}` : phoneFill(SP.text, P)); if (SP.rest) setTimeout(() => { say(0, '👋'); drawFoot(); }, 500); else drawFoot(); }); return; } }   // 🙃 洗版、同一句一直傳
-    typing(() => { const R = phoneTypeReply(P, txt); if (phChatMiss(P, R, say, drawFoot)) return; if (R.mood === 'sad' || R.mood === 'angry') { if (R.mood === 'sad') phMood[id] = Date.now() + 60000; try { const av = sc.querySelector('.phone-top .ph-av'); if (av) av.replaceWith(phAvatar(P, 32)); } catch (e) {} } say(0, R.text); if (R.go && PH_GO[R.go]) { phPend[id] = { m: '', r: [], go: R.go, sid: 'type:' + R.go }; drawFoot(); } if (R.invite && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; toast(`🏠 ${P.name}等一下會來家裡玩！`); } if (R.fight) { say(0, '😠'); drawFoot(); } if (!R.mood && !R.go && Math.random() < .35) follow(); }); };
+    typing(() => { const R = phoneTypeReply(P, txt); if (phChatMiss(P, R, say, drawFoot)) return; if (R.mood === 'sad' || R.mood === 'angry') { if (R.mood === 'sad') phMood[id] = Date.now() + 60000; try { const av = sc.querySelector('.phone-top .ph-av'); if (av) av.replaceWith(phAvatar(P, 32)); } catch (e) {} } say(0, R.text); if (R.answered) drawFoot(); if (R.go && PH_GO[R.go]) { phPend[id] = { m: '', r: [], go: R.go, sid: 'type:' + R.go }; drawFoot(); } if (R.invite && P.nb) { phoneInvite = P.nb.id; if (!G.away && typeof vis !== 'undefined' && !vis.who) vis.nextAt = performance.now() + 4000; toast(`🏠 ${P.name}等一下會來家裡玩！`); } if (R.fight) { say(0, '😠'); drawFoot(); } if (!R.mood && !R.go && Math.random() < .35) follow(); }); };
   const drawFoot = () => { foot.innerHTML = ''; const T = phPend[id];
     if (T && T.fight) { const opts = el('div', 'ph-opts'); T.r.forEach(([mine, kind]) => { const b = el('button', '', mine); b.onclick = () => { delete phPend[id]; say(1, mine); drawFoot(); Sound.play('click'); typing(() => { phoneFightReply(id, kind, say); drawFoot(); }); }; opts.appendChild(b); }); foot.appendChild(opts); }
     else if (!T && phoneFight(id)) { const opts = el('div', 'ph-opts');   // 😠 還在生氣：可以傳道歉、送餅乾
