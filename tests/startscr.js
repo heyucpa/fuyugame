@@ -35,14 +35,14 @@ const path = require('path'), http = require('http'), fs = require('fs');
   await ph.evaluate(() => { startScreen(true); startScreen.test.login(); startScreen.test.inp.value = '999999999999'; startScreen.test.ok.click(); }); await ph.waitForTimeout(1500);
   o.wrong = await ph.evaluate(() => /找不到/.test(startScreen.test.msg.textContent) && G.bells === 777);
   // 用姊姊的存檔碼登入：妹妹那一格已經在玩 → 開一格新的，不會蓋掉妹妹
-  await ph.evaluate(c => { startScreen.test.back.click(); startScreen.test.login(); startScreen.test.inp.value = c; startScreen.test.ok.click(); }, code);
+  await ph.evaluate(c => { startScreen.test.back.click(); startScreen.test.login(); startScreen.test.inp.value = c; startScreen.test.ck.checked = false; startScreen.test.ok.click(); }, code);
   await until(ph, () => { try { return G.bells === 1234; } catch (e) { return false; } });
   o.newSlot = await ph.evaluate(c => G.bells === 1234 && curSlotId() !== 'p1' && cloudCfg().code === c && slots().length === 2 && /姊姊/.test(curSlotName()) && slotInfo('p1').bells === 777 && !document.getElementById('startScr'), code);
   // 再登入一次同一個碼（從妹妹那格）：直接換到已經有的那一格，不會再多開
   await ph.evaluate(() => { localStorage.setItem('myHouseGame_cur', 'p1'); localStorage.removeItem('myHouse_startScr'); sessionStorage.removeItem('myHouse_started'); }); await ph.reload(); await ph.waitForTimeout(2500);
   o.autoTwo = await ph.evaluate(() => !!document.getElementById('startScr'));   // 這台有兩個存檔：會問
   o.cloudBadge = await ph.evaluate(() => /有線上存檔/.test(startScreen.test.cards()[1].textContent));
-  await ph.evaluate(c => { startScreen.test.login(); startScreen.test.inp.value = c; startScreen.test.ok.click(); }, code);
+  await ph.evaluate(c => { startScreen.test.login(); startScreen.test.inp.value = c; startScreen.test.ck.checked = false; startScreen.test.ok.click(); }, code);
   await until(ph, () => { try { return G.bells === 1234; } catch (e) { return false; } });
   o.reuse = await ph.evaluate(() => G.bells === 1234 && slots().length === 2);
   // 家長關掉開始畫面
@@ -54,13 +54,17 @@ const path = require('path'), http = require('http'), fs = require('fs');
   await pn.evaluate(c => { startScreen.test.login(); startScreen.test.inp.value = c; startScreen.test.ck.checked = true; startScreen.test.ok.click(); }, code);
   await until(pn, () => { try { return G.bells === 1234; } catch (e) { return false; } });
   o.fresh = await pn.evaluate(() => G.bells === 1234 && slots().length === 1 && cloudPub() && !document.getElementById('startScr'));
+  o.pubDefault = await pn.evaluate(() => { startScreen(true); startScreen.test.login(); const v = startScreen.test.ck.checked; startScreen.test.done(); return v === true; });
+  // 🏫 在學校直接關掉網頁（沒按掰掰）→ 下次打開要再輸入密碼，看不到上次的進度
+  o.smallSave = await pn.evaluate(() => { G.bells = 1500; saveGame(); window.dispatchEvent(new Event("pagehide")); return localStorage.getItem(SAVE_KEY).length < 60000; }); await new Promise(r => setTimeout(r, 2500)); o.pushedOnClose = [...store.values()].some(v => typeof v.v === 'string' && /"bells":1500/.test(v.v)); await pn.close(); const pn2 = await open(N);
+  o.needCodeAgain = await pn2.evaluate(() => !!document.getElementById('startScr') && G.bells !== 1500 && G.bells !== 1234 && !localStorage.getItem('myHouse_cloud_p1'));
   // 🏫 學校電腦之前就自己玩過（沒連線上存檔）：打開直接進舊進度；從設定按「🚪 打開開始畫面」→ 登入 → 另開一格，舊的留著
   const S = await mk(), ps = await open(S);
   await ps.evaluate(() => { startScreen.test.done(); G.guide = 'done'; G.bells = 300; saveGame(); sessionStorage.removeItem('myHouse_started'); }); await ps.reload(); await ps.waitForTimeout(2500);
   o.schoolSkip = await ps.evaluate(() => !document.getElementById('startScr'));
-  await ps.evaluate(c => { const body = document.createElement('div'); document.body.appendChild(body); tabSave(body); document.getElementById('startScrBtn').click(); startScreen.test.login(); startScreen.test.inp.value = c; startScreen.test.ok.click(); }, code);
-  await until(ps, () => { try { return G.bells === 1234; } catch (e) { return false; } });
-  o.schoolLogin = await ps.evaluate(() => G.bells === 1234 && slots().length === 2 && slotInfo('p1').bells === 300);
+  await ps.evaluate(c => { const body = document.createElement('div'); document.body.appendChild(body); tabSave(body); document.getElementById('startScrBtn').click(); startScreen.test.login(); startScreen.test.inp.value = c; startScreen.test.ck.checked = false; startScreen.test.ok.click(); }, code);
+  await until(ps, () => { try { return G.bells === 1500; } catch (e) { return false; } });   // 上一段在學校關網頁時傳上去的 1500
+  o.schoolLogin = await ps.evaluate(() => G.bells === 1500 && slots().length === 2 && slotInfo('p1').bells === 300);
   await b.close(); srv.close();
   const ok = Object.values(o).every(v => v === true) && !errs.length;
   console.log(JSON.stringify(o), errs.slice(0, 3)); console.log(ok ? '✅ 全部通過' : '❌ 有問題'); process.exit(ok ? 0 : 1);
