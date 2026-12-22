@@ -7,7 +7,7 @@ const path = require('path');
   { const p = await (await b.newContext({ viewport: { width: 500, height: 800 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
     Object.assign(o, await p.evaluate(() => { G.guide = 'done'; document.getElementById('modal').hidden = true; G.bells = 945392; refreshTop();
-      const ps = [...document.querySelectorAll('.stats .pill')].filter(x => x.offsetParent); return { wan: /94\.5萬/.test(document.getElementById('bells').textContent), oneRow: new Set(ps.map(x => Math.round(x.getBoundingClientRect().top))).size === 1 }; })); }
+      const ps = [...document.querySelectorAll('.stats .pill')].filter(x => x.offsetParent); return { wan: /94\.5萬/.test(document.getElementById('bells').textContent), oneRow: (() => { const c = ps.map(x => { const r = x.getBoundingClientRect(); return (r.top + r.bottom) / 2; }); return Math.max(...c) - Math.min(...c) <= 4; })()   /* 💰⭐ 12/13 刻意縮小、垂直置中：比中心線，不比上緣 */ }; })); }
   { const p = await (await b.newContext({ viewport: { width: 483, height: 504 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
     await p.goto('file://' + path.resolve(__dirname, '../house.html'), { timeout: 90000 }); await p.waitForTimeout(1500);
     Object.assign(o, await p.evaluate(async () => { G.guide = 'done'; document.getElementById('modal').hidden = true; G.bells = 100428; refreshTop(); fitFloatBtns();
