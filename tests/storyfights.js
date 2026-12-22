@@ -23,7 +23,7 @@ const path = require('path');
       o.angel1 = G.angel.n === 1 && /正義天使/.test((document.getElementById('vevScene') || {}).textContent || '') && (phoneState().th.nb_abu || []).length === n0 + 1; await nextAll();
       openPhoneThread('nb_abu'); openPhoneThread.test.sendText('臭屁'); await w(1200); o.angel2 = /禮貌天使學校/.test(document.getElementById('vevScene').textContent); await nextAll(); await w(300);
       const A = angelSchool.test; A.pairs.forEach(p => { A.L[A.pairs.indexOf(p)].click(); A.R[A.right.indexOf(p[1])].click(); }); await w(100); o.badge = G.angelBadge === 1; btn(/送我回家/).click();
-      angelTrigger(); await w(1000); o.angel3 = /搖搖手指/.test(document.getElementById('vevScene').textContent) && G.angel.n === 3; await nextAll();
+      angelTrigger(); await w(1000); o.angel3 = /搖搖手指|嘆了一口氣/.test(document.getElementById('vevScene').textContent) && G.angel.n === 3; await nextAll();
       // 🦹 壞蛋
       o.vilQuests = vilQuests().length === 4 && questList().some(q => q.kind === 'vil');
       vilPlay('crow'); await w(200); await nextAll(); await w(200); const T = tapQuest.test; T.S.n = T.S.n; for (let i = 0; i < 8; i++) { T.S.items.length = 0; T.S.items.push({ x: 50 + i * 30, y: 100, vx: 0, life: 9, e: '✨', good: true }); T.tap(50 + i * 30, 100); } await w(400); btn(/繼續/).click(); await w(200);

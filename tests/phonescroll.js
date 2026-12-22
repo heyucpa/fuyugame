@@ -12,7 +12,7 @@ const path = require('path');
   o.banner = await p.evaluate(() => /小提醒/.test(document.getElementById('phoneWrap').textContent));
   const box = await p.locator('.ph-apps').boundingBox(); const cdp = await ctx.newCDPSession(p);
   o.needsScroll = await p.evaluate(() => { const a = document.querySelector('.ph-apps'); return a.scrollHeight > a.clientHeight; });
-  await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height - 40), yDistance: -Math.round(box.height - 80), speed: 800 }); await p.waitForTimeout(500);
+  for (let k = 0; k < 3; k++) { await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height - 40), yDistance: -Math.round(box.height - 80), speed: 800 }); await p.waitForTimeout(500); if (await p.evaluate(() => { const a = document.querySelector('.ph-apps'); return a.scrollTop + a.clientHeight >= a.scrollHeight - 2; })) break; }   /* App 變多了：滑到底最多三次 */
   o.scrolled = await p.evaluate(() => document.querySelector('.ph-apps').scrollTop > 0);
   o.lastVisible = await p.evaluate(() => { const a = document.querySelector('.ph-apps'), r = [...a.querySelectorAll('button')].slice(-1)[0].getBoundingClientRect(), ar = a.getBoundingClientRect(); return r.bottom <= ar.bottom + 2; });
   await p.locator('.ph-apps button').last().tap(); await p.waitForTimeout(400);

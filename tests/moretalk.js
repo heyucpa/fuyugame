@@ -10,7 +10,7 @@ const path = require('path');
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
     try {
       G.guide = 'done'; $('#modal').hidden = true;
-      const okT = T => T && typeof T.m === 'string' && Array.isArray(T.r) && T.r.length >= 2 && T.r.every(x => typeof x[0] === 'string' && typeof x[1] === 'string' && (x[2] == null || typeof x[2] === 'string'));
+      const okR = (r, min = 2) => Array.isArray(r) && r.length >= min && r.every(x => typeof x[0] === 'string' && typeof x[1] === 'string' && (x[2] == null || typeof x[2] === 'string' || okR(x[2], 1) || (typeof x[2] === 'object' && !Array.isArray(x[2])))), okT = T => T && typeof T.m === 'string' && okR(T.r);   /* 選項的第三格可以是動作（字串或 {go, stk…}），也可以是「接著再聊」的下一組選項 */
       o.pairs = ISL_PAIRS.length >= 26 && ISL_PAIRS.every(p => p.length === 2);
       o.ask = ISL_ASK.length >= 15 && ISL_ASK.every(a => a.q && a.a.length === 3 && a.a.every(x => x.length === 2));
       o.season = islSeasonLines().length >= 3;

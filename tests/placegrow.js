@@ -1,4 +1,4 @@
-// 📐 外面的地方都是 12×12（家長：14×14 太大）（寵物屋除外）：每個房間東西不重疊、不超出、牆上的東西掛得下、空地都連在一起、可以用的東西都走得到
+// 📐 外面的地方 6～13 格（一開始的地點 12×12，家長：14×14 太大；後來加的地點各有大小）：每個房間東西不重疊、不超出、牆上的東西掛得下、空地都連在一起、可以用的東西都走得到
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
@@ -24,7 +24,7 @@ const path = require('path');
       if (seen.size !== free) bad.push(`${tag} 有 ${free - seen.size} 格空地走不到`);
       room.items.filter(it => canUse(it)).forEach(it => { if (!findPathToItem(room, start[0], start[1], it)) bad.push(`${tag} 走不到 ${it.id}@${it.x},${it.y}`); });
     }));
-    return { bad, allBig: sizes.every(s => { const [w, d] = s.split('x').map(Number); return w >= 12 && d >= 12 && w <= 13 && d <= 13; })   /* 12×12；本來就 13 格寬的那一間維持 13 */, sizes: [...new Set(sizes)] };
+    return { bad, allBig: sizes.every(s => { const [w, d] = s.split('x').map(Number); return w >= 6 && d >= 6 && w <= 13 && d <= 13; })   /* 一開始的地點是 12×12；後來加的（百貨公司各樓層、郵輪、城堡、銀行金庫…）各有自己的大小，只要在 6～13 格之間 */, sizes: [...new Set(sizes)] };
   });
   const ok = !o.bad.length && o.allBig && !errs.length;
   console.log(JSON.stringify(o, null, 1), errs);

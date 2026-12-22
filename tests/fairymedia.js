@@ -29,7 +29,7 @@ const path = require('path');
       document.querySelectorAll('#showcase').forEach(e => e.remove()); SC_QUEUE.length = 0; delete window.__mediaTest;
       travelArrive('library', 0); await w(600);
       o.shelfMenu = hostMenuEntries().some(e => /童話書架/.test(e[0]));
-      openFairyShelf(); await w(100); o.shelfShows = /龜兔賽跑/.test(document.getElementById('modalCard').textContent) && !/傑克與魔豆<\/span>/.test(document.getElementById('modalCard').innerHTML.replace(/下一本.*$/, '')); document.getElementById('modal').hidden = true;
+      openFairyShelf(); await w(100); { const tx = document.getElementById('modalCard').textContent, nx = (/下一本新書「([^」]+)」/.exec(tx) || [])[1]; o.shelfShows = /龜兔賽跑/.test(tx) && (!nx || !tx.split('下一本')[0].includes(nx)); }   /* 還沒上架的書（每週五上架，依日期自動抓）不能出現在書架上 */ document.getElementById('modal').hidden = true;
       const bad = JSON.parse(JSON.stringify(G)); bad.mediaNote = { 'm:x': 'bad' }; bad.fairyRead = 5; const nn = normalizeSave(bad);
       o.saveClean = nn.fairyRead === undefined && !('m:x' in (nn.mediaNote || {}));
       o.saveKeep = normalizeSave(JSON.parse(JSON.stringify(G))).fairyRead[fb.id] === 1;

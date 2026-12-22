@@ -15,7 +15,7 @@ const path = require('path');
     await w(3000); o.moved = T.i >= 2 && /土地|博物館/.test(document.getElementById('islTour').textContent);
     document.querySelector('.isl-tour-skip').click(); await w(200); o.ask = !document.getElementById('islTour') && /要去哪裡看看/.test(document.getElementById('modalCard').textContent) && !isl.pan;
     [...document.querySelectorAll('#modalCard button')].find(b => /百貨公司/.test(b.textContent)).click(); await w(200); o.walks = isl.pending && isl.pending.id === 'dept' && isl.path && isl.path.length > 0;
-    closeIsland(); openTab('save'); await w(200); o.replayBtn = [...document.querySelectorAll('button')].some(b => /再看一次「主島變大了」/.test(b.textContent)); openTab('inv');
+    closeIsland(); openTab('save'); await w(200); o.replayBtn = ![...document.querySelectorAll('button')].some(b => /再看一次「主島變大了」/.test(b.textContent));   /* 家長 12/10：這顆按鈕收起來了 */ openTab('inv');
     const n = normalizeSave(Object.assign(JSON.parse(JSON.stringify(G)), { introBig: 'yes' })); o.saveClean = n.introBig === undefined;
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;

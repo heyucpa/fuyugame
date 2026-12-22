@@ -8,7 +8,7 @@ const path = require('path');
   await p.goto('file://' + path.resolve(__dirname, '../house.html')); await p.waitForTimeout(1200);
   const o = await p.evaluate(() => {
     const o = {}, pill = () => !!document.getElementById('clipInvite'), clear = () => { const x = document.getElementById('clipInvite'); if (x) x.remove(); };
-    window.isIosApp = () => true; localStorage.removeItem(CLIP_PILL_KEY);
+    INVITE_ON = true;   /* 邀請卡平常關著（家長收起來了）：打開來測它還正常 */ window.isIosApp = () => true; localStorage.removeItem(CLIP_PILL_KEY);
     showClipPill(2000); o.short = !pill();
     showClipPill(60000); o.minute = pill(); clear();
     showClipPill(60000); o.cap30 = !pill();

@@ -19,7 +19,7 @@ const path = require('path');
     G.ride = 'ambulance'; islRideBtn(); btn().click(); await w(200); o.ambStart = !!dispatch && dispatch.kind === 'amb';
     isl.path = []; isl.x = dispatch.x; isl.y = dispatch.y; await w(600); o.pickedUp = !!dispatch && dispatch.carry === true && /醫院/.test(btn().textContent);
     const b1 = G.bells; islEnter('hospital'); await w(1500); document.querySelectorAll('#tripLayer').forEach(x => x.remove()); document.getElementById('modal').hidden = true;
-    o.delivered = !dispatch && G.bells === b1 + 200 && townState().docXp === 1;
+    o.delivered = !dispatch && G.bells >= b1 + 200 && townState().docXp === 1;   /* 第一次到醫院還會多拿探險集章的獎勵 */
     // 換車取消
     goHome(); await w(1500); document.querySelectorAll('#tripLayer').forEach(x => x.remove()); document.getElementById('modal').hidden = true;
     openIsland(); await w(800); G.ride = 'police'; islRideBtn(); dispatchStart(true); G.ride = 'bike'; islRideBtn(); await w(300); o.cancelOnSwitch = !dispatch && btn().hidden;
