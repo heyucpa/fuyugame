@@ -9,7 +9,7 @@ const path = require('path');
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; };
     try {
       G.guide = 'done'; close(); speak = () => true; G.buddy = null;
-      o.cat = QG_CATS.some(c => c[0] === 'duo') && allQuickGames().filter(g => qgCat(g) === 'duo').length === 4;
+      o.cat = QG_CATS.some(c => c[0] === 'duo') && allQuickGames().filter(g => qgCat(g) === 'duo').length === 5;   // 12/20 多了合作冒險
       // 🌳 雙人爬樹
       openDuoClimb(); await w(50); document.querySelectorAll('#modalCard .lv-btn')[1].click(); await w(100); const C = playDuoClimb.test; C.skip();
       o.pads = document.querySelectorAll('#modalCard .duo-pad').length === 2;
