@@ -8834,6 +8834,7 @@ function normalizeSave(g) {
   if (out.coop != null) { if (!isObj(out.coop)) delete out.coop; else out.coop = { done: Array.isArray(out.coop.done) ? [...new Set(out.coop.done.filter(n => Number.isInteger(n) && n >= 1 && n <= 50))].slice(0, 50) : [] }; }   // 🤝 合作大冒險過了哪幾關
   if (out.bear != null) { if (!isObj(out.bear)) delete out.bear; else { const m = out.bear, ni = (v, mx) => Number.isInteger(v) && v >= 0 && v <= mx ? v : 0; out.bear = { st: ni(m.st, 3), duel: ni(m.duel, 99), win: ni(m.win, 99), d: typeof m.d === 'string' ? m.d.slice(0, 12) : '' }; } }   // 🐻 熊熊教練劇情
   if (out.tcBelt != null) { if (!isObj(out.tcBelt)) delete out.tcBelt; else { const o2 = {}; Object.keys(out.tcBelt).slice(0, 80).forEach(k => { const v = out.tcBelt[k]; if (k.length <= 20 && Number.isInteger(v) && v >= 0 && v <= 99) o2[k] = v; }); out.tcBelt = o2; } }   // 🥋 學生的帶子
+  if (out.parentPin != null && !(typeof out.parentPin === 'string' && /^\d{4,8}$/.test(out.parentPin))) delete out.parentPin;   // 🔒 家長密碼（跟著存檔到別台）
   if (out.chain != null) { if (!isObj(out.chain)) delete out.chain; else { const m = out.chain, o2 = { done: {} }; if (typeof m.d === 'string' && m.d.length <= 12) o2.d = m.d; if (typeof m.on === 'string' && m.on.length <= 12) o2.on = m.on; o2.n = Number.isInteger(m.n) && m.n >= 0 && m.n <= 99 ? m.n : 0; o2.fin = Number.isInteger(m.fin) && m.fin >= 0 && m.fin <= 1e6 ? m.fin : 0; if (typeof m.id === 'string' && m.id.length <= 12) { o2.id = m.id; o2.step = Number.isInteger(m.step) && m.step >= 0 && m.step <= 9 ? m.step : 0; } if (isObj(m.done)) Object.keys(m.done).slice(0, 40).forEach(k => { if (k.length <= 12 && typeof m.done[k] === 'string' && m.done[k].length <= 12) o2.done[k] = m.done[k]; }); out.chain = o2; } }   // ❗ 綜合事件
   if (out.miniEv != null) { if (!isObj(out.miniEv)) delete out.miniEv; else { const m = out.miniEv, o2 = {}; if (typeof m.d === 'string' && m.d.length <= 12) o2.d = m.d; o2.c = Number.isInteger(m.c) && m.c >= 0 && m.c <= 10000 ? m.c : 0; o2.n = {}; if (isObj(m.n)) Object.keys(m.n).slice(0, 60).forEach(k => { if (k.length <= 20 && Number.isInteger(m.n[k]) && m.n[k] >= 0 && m.n[k] <= 99) o2.n[k] = m.n[k]; }); o2.seen = {}; if (isObj(m.seen)) Object.keys(m.seen).slice(0, 300).forEach(k => { if (k.length <= 8 && typeof m.seen[k] === 'string' && m.seen[k].length <= 12) o2.seen[k] = m.seen[k]; }); out.miniEv = o2; } }   // 🟢 小島小事件
   if (out.hostAff != null) { if (!isObj(out.hostAff)) delete out.hostAff; else { const o2 = {}; Object.keys(out.hostAff).slice(0, 60).forEach(k => { const v = out.hostAff[k]; if (k.length <= 20 && Number.isInteger(v) && v >= 0 && v <= 60) o2[k] = v; }); out.hostAff = o2; } }   // 🧑‍🏫 各地方主人的好感度
@@ -21384,11 +21385,12 @@ const REST_GRACE_MS = 3 * 60000, REST_WARN_S = 120;
 function restCfg() {
   let c = null;
   try { c = JSON.parse(lsGet(REST_CFG_KEY) || 'null'); } catch (e) { c = null; }
-  c = Object.assign({ on: true, play: 20, rest: 5, pin: '', mode: 'day', daily: 30, who: 'both' }, c || {});   // 家長 12/10：預設「今天玩到這裡」（玩完當天就不再玩），爸爸或媽媽來說
+  c = Object.assign({ on: true, play: 20, rest: 5, pin: '', mode: 'day', daily: 30, who: 'both' }, c || {});
+  try { if (!c.pin && typeof G !== 'undefined' && G && !VISIT && typeof G.parentPin === 'string' && G.parentPin) c.pin = G.parentPin; } catch (e) {}   // 🔒 家長 12/22：家長密碼跟著孩子的存檔走（學校電腦也一樣要密碼，同學打不開設定）   // 家長 12/10：預設「今天玩到這裡」（玩完當天就不再玩），爸爸或媽媽來說
   if (c.mode !== 'day' && c.mode !== 'break') c.mode = 'day'; if (!REST_DAILY_OPTS.includes(c.daily)) c.daily = 30; if (!['mom', 'dad', 'both'].includes(c.who)) c.who = 'both';
   return c;
 }
-function saveRestCfg(c) { lsSet(REST_CFG_KEY, JSON.stringify(c)); }
+function saveRestCfg(c) { lsSet(REST_CFG_KEY, JSON.stringify(c)); try { if (typeof G !== 'undefined' && G && !VISIT) { const p = String(c.pin || ''); if (/^\d{4,8}$/.test(p)) G.parentPin = p; else delete G.parentPin; saveGame(); } } catch (e) {} }
 /* 家長：電腦上要更順 → 玩了幾秒以前每秒寫一次到瀏覽器的儲存區，現在先記在記憶體，10 秒才真的寫一次；
    重要的變化（開始休息、提醒過了、歸零）還是馬上寫；切走或關掉網頁時也馬上寫。最多少算 10 秒玩的時間。 */
 let restWritten = null, restPending = null, restWroteAt = 0;
@@ -23406,6 +23408,7 @@ setInterval(() => { try { if (cloudOn() && cloudCfg().dirty && Date.now() - clou
 window.addEventListener('pagehide', () => { try { if (cloudOn() && !RELOADING) { try { saveGame(); } catch (e) {} if (cloudCfg().dirty) cloudPush(false, true); } } catch (e) {} });   // 🏫 直接關掉網頁：最後再送一次
 document.addEventListener('visibilitychange', () => { try { if (!cloudOn()) return; if (document.visibilityState === 'hidden') { try { saveGame(); } catch (e) {} if (cloudCfg().dirty) cloudPush(false, true); } else cloudBoot(); } catch (e) {} });   // 切回來：另一台可能玩過了
 setTimeout(() => { try { if (!navigator.webdriver || window.CLOUD_TEST) cloudBoot(); } catch (e) {} }, 1500);
+setTimeout(() => { try { if (VISIT || G.parentPin || cloudTmp()) return; const lc = JSON.parse(lsGet(REST_CFG_KEY) || 'null'); if (lc && /^\d{4,8}$/.test(String(lc.pin || ''))) { G.parentPin = String(lc.pin); saveGame(); } } catch (e) {} }, 2500);   // 🔒 這台設過家長密碼：抄一份進存檔，之後到學校也有效
 function cloudBye() {   // 👋 公用電腦玩完：先上傳，再把這台電腦上的東西都清掉
   const go = async () => { try { saveGame(); } catch (e) {} const c = cloudCfg(); c.dirty = 1; cloudSetCfg(c); const ok = await cloudPush();
     if (!ok && !confirm('☁️ 進度沒有傳上去（可能網路斷了）。還是要清掉這台電腦上的進度嗎？\n按「取消」可以再試一次。')) return;
@@ -23453,7 +23456,8 @@ function cloudSection(body) {   // 💾 備份裡的「☁️ 線上存檔」（
       box.appendChild(note('這一格存檔還沒有存檔碼。'));
       const nb = el('button', 'big', '🆕 產生存檔碼（用這台的進度）'); nb.onclick = async () => { const code = cloudNewCode(); cloudSetCfg({ code, ver: 0, dirty: 1 }); const ok = await cloudPush(); if (ok) toast('☁️ 存檔碼做好了，進度也傳上去了！'); else toast('⚠️ 傳不上去，請檢查網址或網路'); draw(); };
       const cb = el('button', 'big alt', '✏️ 自己取一個暗號'); cb.onclick = () => openCloudCustom(); const eb = el('button', 'big alt', '🔑 輸入已經有的存檔碼'); eb.onclick = () => openCloudCode(false); box.append(nb, cb, eb); return; }
-    const big = el('div', '', `🔑 ${/^\d{12}$/.test(cloudNorm(c.code)) ? '存檔碼' : '暗號'}：${cloudFmt(c.code)}`); big.style.cssText = 'font-size:22px;font-weight:800;letter-spacing:1px;text-align:center;margin:6px 0'; box.appendChild(big);
+    const kind = /^\d{12}$/.test(cloudNorm(c.code)) ? '存檔碼' : '暗號', big = el('div', '', `🔑 ${kind}：${cloudSection.shown ? cloudFmt(c.code) : '●●●●●●●●'}`); big.id = 'cloudCodeShow'; big.style.cssText = 'font-size:22px;font-weight:800;letter-spacing:1px;text-align:center;margin:6px 0'; box.appendChild(big);   // 🔒 家長 12/22：同學借玩時看不到密碼
+    if (!cloudSection.shown) { const sb = el('button', 'mini', `👀 看${kind}（要家長密碼）`); sb.id = 'cloudCodeReveal'; sb.onclick = () => askPin(`看${kind}`, () => { cloudSection.shown = true; draw(); setTimeout(() => { cloudSection.shown = false; try { draw(); } catch (e) {} }, 30000); }, true); box.appendChild(sb); if (!restCfg().pin) box.appendChild(note('💡 建議到「⚙️ 設定」設一組家長密碼，同學借玩時才看不到這個密碼。')); }
     box.appendChild(note(`${c.dirty ? '有新的進度還沒上傳（大約 2 分鐘內會自動上傳）。' : '✅ 都同步好了。'}${c.at ? `上次同步：${cloudWhen(c.at)}。` : ''}${cloudPub() ? '🏫 這台是公用電腦模式。' : ''}請把存檔碼寫在聯絡簿或紙條上，在學校電腦按「☁️ 我有存檔碼」輸入。`));
     const row = el('div', 'invite-row');
     const up = el('button', 'mini', '⬆️ 現在上傳'); up.onclick = async () => { const c2 = cloudCfg(); c2.dirty = 1; cloudSetCfg(c2); toast(await cloudPush() ? '☁️ 上傳好了！' : '⚠️ 沒有上傳成功'); draw(); };

@@ -9,7 +9,7 @@
      房間只負責把一台的訊息轉給另一台（一間最多兩個人；房主離開房間就關了）
    ・🏠 去家人家參觀：每份存檔可以登記一個 6 位數「參觀碼」（/vreg），家人用參觀碼只能「看房子」（/visit，聊天、日記等私人的東西會拿掉）
      和「留言」（/msg）；拿不到存檔碼、也改不了存檔。主人用存檔碼收留言（/msgs，收了就刪） */
-const VISIT_HIDE = ['phone', 'phMem', 'diary', 'bondLog', 'review', 'exams', 'phStory', 'grpMem', 'myBooks', 'advComics', 'famMsgs', 'family', 'guestbook'];
+const VISIT_HIDE = ['phone', 'phMem', 'diary', 'bondLog', 'review', 'exams', 'phStory', 'grpMem', 'myBooks', 'advComics', 'famMsgs', 'family', 'guestbook', 'parentPin'];
 const ALLOW = ['https://heyucpa.github.io'];
 const MAX = 4 * 1024 * 1024;          // 一份存檔最大 4MB
 const HIST_TTL = 14 * 86400;          // 之前的紀錄留 14 天
