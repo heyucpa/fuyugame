@@ -767,6 +767,7 @@ body.small-btns .photo-btn { bottom: 104px; } body.small-btns .phone-btn { botto
 }
 .pc-bar { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
 .pc-bar span { width: 18px; text-align: center; font-size: 13px; }
+.pc-bar .pc-lb { flex: none; width: 26px; font-size: 11px; font-weight: 700; color: #8a6f55; }
 .pc-bar i { flex: 1; height: 9px; background: #efe4d0; border-radius: 999px; overflow: hidden; }
 .pc-bar b { display: block; height: 100%; width: 50%; background: #7cc38e; border-radius: 999px; transition: width .4s, background .4s; }
 .pc-bar b.low { background: #f09a7a; }
@@ -1354,6 +1355,7 @@ button, .card, .place-pick, .lv-btn, .dex-tile, .adv-ep, .gift-opt, .trick-cell,
   .rooms::-webkit-scrollbar { display: none; }
   .rooms button { padding: 4px 10px; flex: none; }
   .rooms button.go { order: -1; }
+  .ver-tag { display: none; }   /* 試玩回饋：窄螢幕會蓋到卡片；版本在「回報問題」裡也看得到 */
   /* 音樂、音效、評分、錢：手機上搬到房間右上角的天空（那裡本來就空著），標題列只放房間按鈕 */
   .topbar { height: 46px; }
   .stats { position: absolute; top: 52px; right: 8px; z-index: 7; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
@@ -2473,7 +2475,7 @@ const WALLPAPERS = [
 ];
 
 const FLOORS = [
-  { id: 'fl_wood', name: '原木地板', price: 0, theme: 'wood', a: '#d6a86f', b: '#c99a61', pattern: 'plank' },
+  { id: 'fl_wood', name: '原木地板', price: 0, theme: 'wood', a: '#e2c08f', b: '#d6b07c', pattern: 'plank' },   // 美術回饋 12/22：調成淡蜂蜜色，跟原木家具拉開色差
   { id: 'fl_check', name: '粉紅格子', price: 1500, theme: 'cute', a: '#ffe3ec', b: '#ffc9da', pattern: 'check' },
   { id: 'fl_tile', name: '白色磁磚', price: 1800, theme: 'modern', a: '#eef0f2', b: '#dde1e5', pattern: 'check' },
   { id: 'fl_dark', name: '深色木地板', price: 2200, theme: 'modern', a: '#6b4b35', b: '#5e412d', pattern: 'plank' },
@@ -5539,12 +5541,17 @@ function wallPattern(ctx, wp, len) {
   ctx.fillRect(0, 0, len, 6);
 }
 
+function wallCornerShade(ctx, len, a) {   // 🌗 牆角柔柔的陰影（美術回饋 12/22：素色牆太平）＋牆腳一條淡影
+  const gw = Math.min(len, 90), gr = ctx.createLinearGradient(0, 0, gw, 0); gr.addColorStop(0, `rgba(80,55,30,${a})`); gr.addColorStop(1, 'rgba(80,55,30,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, gw, WALL_H);
+  const gb = ctx.createLinearGradient(0, 0, 0, 14); gb.addColorStop(0, 'rgba(80,55,30,.08)'); gb.addColorStop(1, 'rgba(80,55,30,0)'); ctx.fillStyle = gb; ctx.fillRect(0, 0, len, 14);
+}
 function drawWalls(ctx, room, wp) {
   const lenX = room.w * TW / 2, lenY = room.d * TW / 2;
   // 右上牆（沿 y=0）
   ctx.save();
   ctx.transform(1, .5, 0, -1, 0, 0);
   wallPattern(ctx, wp, lenX);
+  wallCornerShade(ctx, lenX, .07);
   ctx.restore();
   // 左上牆（沿 x=0），稍暗
   ctx.save();
@@ -5552,6 +5559,7 @@ function drawWalls(ctx, room, wp) {
   wallPattern(ctx, wp, lenY);
   ctx.fillStyle = 'rgba(0,0,0,.08)';
   ctx.fillRect(0, 0, lenY, WALL_H);
+  wallCornerShade(ctx, lenY, .1);
   ctx.restore();
   // 牆頂
   const T = .18;
@@ -5766,6 +5774,11 @@ function blitRoomShell(ctx, room, hoverUid) {
 }
 // room: {w,d,wall,floor,items:[{uid,id,x,y,rot}]}
 // opts: {ghost:{def,x,y,rot,ok}, hoverUid, showGrid}
+function furnShadow(ctx, e) {   // 家具底下的暖棕色淡影子：兩層（外面大而淡、裡面小而深），往右下偏一點
+  const x = e.x, y = e.y, w = e.w, d = e.d;
+  [[.34, 'rgba(90,60,35,.10)'], [.16, 'rgba(90,60,35,.2)']].forEach(([o, c]) => { ctx.fillStyle = c; ctx.beginPath();
+    [iso(x - o * .2, y - o * .2, 0), iso(x + w + o, y - o * .2, 0), iso(x + w + o, y + d + o, 0), iso(x - o * .2, y + d + o, 0)].forEach((p, k) => k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fill(); });
+}
 function drawRoom(ctx, room, opts) {
   const wp = wallById(room.wall) || WALLPAPERS[0];
   const fl = floorById(room.floor) || FLOORS[0];
@@ -5787,6 +5800,7 @@ function drawRoom(ctx, room, opts) {
   const solid = entries.filter(e => e.def.layer !== 'floor');
 
   if (pass !== 'solids') flat.forEach(e => blitFurn(ctx, e.def, e.x, e.y, e.it.rot, e.it));
+  if (pass !== 'solids') solid.forEach(e => { try { furnShadow(ctx, e); } catch (er) {} });   // 🌗 家具落地影子（美術回饋 12/22：家具像貼紙浮在地板上）
   if (opts.showGrid) drawGrid(ctx, room);
 
   const g = opts.ghost;
@@ -9836,7 +9850,8 @@ function catchFish(f) {
 
 const GIRL = {
   skin: '#f6cfb0', skinShade: '#e8b394', hair: '#211a1a', hairHi: '#3a2f2e',
-  sock: '#ffffff', line: 'rgba(50,35,30,.55)', blush: 'rgba(255,120,120,.45)',
+  sock: '#ffffff', line: 'rgba(74,55,40,.6)',   /* 美術回饋 12/22：描邊用暖深咖啡，跟家具同一本繪本 */
+   blush: 'rgba(255,120,120,.45)',
   // 制服專用
   uniformShade: '#e3e1d8', uniformCollar: '#2c6a50', uniformStripe: '#e98a3c', lanyard: '#3452a8'
 };
@@ -14186,6 +14201,12 @@ function drawCreature(ctx, sp, look) {
 }
 
 // 蛋：斑點用寵物的顏色（小提示），快孵的時候出現裂痕
+function eggNest(g, front) {   // 蛋的稻草小窩：front=0 畫窩底、1 畫前面的邊（包住蛋的下緣）
+  g.save(); g.lineCap = 'round';
+  if (!front) { g.fillStyle = '#c98f45'; g.beginPath(); g.ellipse(0, -1, 17, 7, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#8a5a2b'; g.beginPath(); g.ellipse(0, -2, 12, 4.5, 0, 0, Math.PI * 2); g.fill(); }
+  else { g.strokeStyle = '#e2b062'; g.lineWidth = 4; g.beginPath(); g.ellipse(0, -1, 16, 6, 0, .15, Math.PI - .15); g.stroke(); g.strokeStyle = '#b07a3a'; g.lineWidth = 1.2; for (let i = -12; i <= 12; i += 6) { g.beginPath(); g.moveTo(i - 2, 2); g.lineTo(i + 3, 4); g.stroke(); } }
+  g.restore();
+}
 function drawEgg(ctx, sp, progress) {
   ctx.beginPath(); ctx.ellipse(0, -14, 11, 14, 0, 0, Math.PI * 2);
   ctx.fillStyle = '#fff8ec'; ctx.fill();
@@ -14299,8 +14320,10 @@ function drawPetActorBody(ctx, pet, st) {
   ctx.translate(p.x, p.y - hop);
   ctx.scale(k, k);
   if (st.stage === 'egg') {
-    ctx.rotate(pet.lean / 120); // 被摸時左右搖
+    eggNest(ctx, 0);   // 🥚 稻草小窩：一看就知道是「在孵的蛋」，不是寵物（試玩回饋：蛋跟圓圓分不清楚）
+    ctx.save(); ctx.rotate(pet.lean / 120); // 被摸時左右搖
     drawEgg(ctx, sp, st.growth / stageOf(st).next);
+    ctx.restore(); eggNest(ctx, 1);
     ctx.restore();
     return;
   }
@@ -16331,7 +16354,7 @@ function giftArrive(now, spec) {
   giftVisit.state = 'in'; giftVisit.alpha = 0; giftVisit.box = null; giftVisit.says = [];
   giftVisit.startAt = now; giftVisit.actAt = now + 6000;    // 最久六秒一定放下包裹
 }
-function giftSay(i, text, ms) { i = i % Math.max(1, giftVisit.actors.length); giftVisit.says[i] = { text, until: performance.now() + (ms || 3400) }; }
+function giftSay(i, text, ms) { i = i % Math.max(1, giftVisit.actors.length); const now = performance.now(); Object.keys(giftVisit.says || {}).forEach(k => { const o = giftVisit.says[k]; if (+k !== i && o && o.until > now) o.until = now; }); giftVisit.says[i] = { text, until: now + (ms || 3400) }; }   // 一次只一個人說話（試玩回饋：爸爸的對話框蓋到媽媽的）
 function giftDrop(now) {
   const room = curRoom();
   const kid = fufuTile();
@@ -16350,7 +16373,7 @@ function giftDrop(now) {
   Sound.play('coin');
   const lines = giftVisit.spec.lines;
   giftSay(0, lines[0], 3200);
-  setTimeout(() => { if (giftVisit.state !== 'none') giftSay(1, lines[1], 3600); }, giftVisit.actors.length > 1 ? 1600 : 3300);
+  setTimeout(() => { if (giftVisit.state !== 'none') giftSay(1, lines[1], 3600); }, giftVisit.actors.length > 1 ? 2800 : 3300);
   setTimeout(() => { if (giftVisit.box && !fufu.pose) fufuSay('哇！是包裹！', 2400); }, 3400);
   giftVisit.state = 'drop'; giftVisit.actAt = now + 5200;
 }
@@ -18098,7 +18121,7 @@ function walkTrip(label, done, dest) {
     // 要去哪裡
     g.font = '700 15px "Noto Sans TC", sans-serif'; g.textAlign = 'center';
     g.fillStyle = 'rgba(74,59,42,.75)';
-    g.fillText('往 ' + label + ' 的路上…', W / 2, H - 8);
+    g.fillText('往' + label + '的路上…', W / 2, H - 8);
     g.textAlign = 'start';
 
     if (p >= 1) { finish(); return; }
@@ -20538,6 +20561,7 @@ function setBar(sel, value) {
    翻譯、擋廣告這類擴充功能每改一次就要檢查一次，瀏覽器也要重算版面。現在內容一樣就整個跳過。 */
 let petCardSig = '';
 function updatePetCard() {
+  if (!document.querySelector('#petCard .pc-lb')) try { pcBarLabels(); } catch (e) {}   // 📊 說明字（狀態卡重畫過也補回來）
   const st = G.pet;
   try {
     const sm0 = kidSmall(), ks0 = kidStage(), sg0 = stageOf(st);
@@ -20548,6 +20572,7 @@ function updatePetCard() {
     petCardSig = sig;
   } catch (e) { petCardSig = ''; }
   $('#petNameLbl').textContent = petName();
+  try { const sub = $('#petNameLbl').parentNode, t0 = sub.firstChild; if (t0 && t0.nodeType === 3) t0.textContent = G.pet && G.pet.stage === 'egg' ? '🥚 正在孵：' : '🐾 '; } catch (e) {}   // 試玩回饋：分清楚寵物和正在孵的蛋
   $('#btnTrick').hidden = !(G.pet && G.pet.stage === 'adult');   // 🎪 大朋友才會表演
   $('#petNameLbl').onclick = () => { if ($('#modal').hidden) openPetNamer(G.activePet); };
   $('#kidNameLbl').textContent = charName();
@@ -20784,6 +20809,12 @@ function initCardMini() {
   applyCardMini(pref === '1' ? true : pref === '0' ? false : narrow);
 }
 initCardMini();
+/* 📊 狀態條旁邊寫兩個字，點一下念出來（試玩回饋 12/22：妹妹分不出 🌱 和 💗） */
+function pcBarLabels() { try { document.querySelectorAll('#petCard .pc-bar').forEach(r => { if (r.querySelector('.pc-lb')) return; const t = (r.title || '').replace(/^小可愛的/, ''), lb = t === '飽足' ? '肚子' : t; r.insertBefore(el('small', 'pc-lb', lb), r.querySelector('i'));
+  r.onclick = e => { e.stopPropagation(); const b = r.querySelector('b'), w = parseFloat(b && b.style.width) || 0, kid = /^barKid/.test((b && b.id) || ''), who = kid ? charName() : petName();
+    const L = { 長大: w >= 90 ? '快要長大了！' : w >= 40 ? '正在慢慢長大～' : '剛開始長大，要多照顧喔', 肚子: w >= 70 ? '很飽喔！' : w >= 35 ? '還可以～' : '肚子餓了，要吃東西', 乾淨: w >= 70 ? '香香的！' : w >= 35 ? '還算乾淨～' : '有點髒了，要洗澡', 心情: w >= 70 ? '好開心！' : w >= 35 ? '還不錯～' : '有點無聊，陪陪我' }[lb] || '';
+    const tx = `${who}的${lb}：${L}`; try { toast(tx); wishSay(tx); } catch (er) {} Sound.play('click'); }; r.style.cursor = 'pointer'; }); } catch (e) {} }
+pcBarLabels();
 $('#pcToggle').onclick = () => {
   const mini = !$('#petCard').classList.contains('mini');
   applyCardMini(mini);
@@ -21968,7 +21999,6 @@ function tabInv(body) {
   const ids = Object.keys(G.inv).filter(id => G.inv[id] > 0);
   const foods = Object.keys(G.food).filter(id => G.food[id] > 0);
   sellToggle(body, '房間裡的家具要先收起來才能賣；正在用的壁紙地板也要先換成別的。');
-  if (!sellMode) try { treasureSection(body); } catch (e) {}   // 🎁 寶物盒
   if (sellMode) sellFoodSections(body, foods);   // 🍙 吃的東西（神奇魔法藥水）排最上面，不用一直往下滑
   if (!sellMode && !G.away && curRoom().kind !== 'balcony') {   // ✨ 不會佈置也沒關係
     const dec = el('button', 'big decor-btn', '✨ 一鍵佈置這個房間');
@@ -22002,6 +22032,7 @@ function tabInv(body) {
     body.appendChild(h3('🟫 地板'));
     body.appendChild(decoGrid('floor', FLOORS, G.floors, room.floor, 'own'));
   }
+  if (!sellMode) try { treasureSection(body); } catch (e) {}   // 🎁 寶物盒：放最下面、預設收起來（試玩回饋 12/22：20 格問號會讓妹妹以為家具不見了）
 }
 
 // 商店的食物卡片
@@ -22128,13 +22159,11 @@ function shopNewSectionInner(body, nw) {
 }
 function tabShop(body) {
   body.appendChild(h3('小狸商店'));
-  try { wishSection(body); } catch (e) {}   // ⭐ 我的願望
-  { const hb = el('button', 'big alt home-shop-btn', '🏡 房子外觀（油漆、造型、門牌、門口裝飾）'); hb.onclick = () => { Sound.play('click'); openHomeLook(); }; body.appendChild(hb); }
-  { const se = seasonNow(); if (se) seasonShop(body, se); }
+  const se0 = seasonNow(); if (shopKind === 'season' && !se0) shopKind = 'all';
   // 第一排：她在想的事（我要一張床）。第二排：想湊風格加成的時候才用
   const f = el('div', 'filter kinds'), nw = shopNewItems();
   if (shopKind === 'new' && !nw.n) shopKind = 'all';
-  [['all', '', '全部']].concat(nw.n ? [['new', '🆕', `新東西 ${nw.n}`]] : []).concat([['food', '🍎', '食物'], ['paper', '🎨', '壁紙地板'], ['car', '🚗', '交通工具'], ['phone', '📱', '手機殼']])
+  [['all', '', '全部']].concat(se0 ? [['season', se0.icon, `${se0.name}限定`]] : []).concat(nw.n ? [['new', '🆕', `新東西 ${nw.n}`]] : []).concat([['food', '🍎', '食物'], ['paper', '🎨', '壁紙地板'], ['car', '🚗', '交通工具'], ['phone', '📱', '手機殼']])
     .concat(FURN_KINDS.map(k => [k.id, k.icon, k.name]))
     .forEach(([k, icon, n]) => {
       const b = el('button', (k === shopKind ? 'on' : '') + (k === 'new' ? ' new-kind' : ''));
@@ -22144,6 +22173,9 @@ function tabShop(body) {
       f.appendChild(b);
     });
   body.appendChild(f);
+  /* 試玩回饋 12/22：分類按鈕放最上面（5 排太高，不固定在頂端）；願望、房子外觀、節日限定只在「全部」裡（節日限定也有自己的分類） */
+  if (shopKind === 'season') { seasonShop(body, se0); return; }
+  if (shopKind === 'all') { try { wishSection(body); } catch (e) {} const hb = el('button', 'big alt home-shop-btn', '🏡 房子外觀（油漆、造型、門牌、門口裝飾）'); hb.onclick = () => { Sound.play('click'); openHomeLook(); }; body.appendChild(hb); if (se0) seasonShop(body, se0); }
   /* 風格：只列「這一類真的有東西」的風格，後面寫有幾樣，前面加小圖示（妹妹看圖就知道）。
      以前五個風格永遠都在，選「佈置」再選「衛浴」就是一整頁空白。
      這一類只有一種風格（或是食物）就不顯示這一排。 */
@@ -24052,11 +24084,11 @@ function playIntro(onDone) {
   document.body.appendChild(box);
   const g = cv.getContext('2d'), start = performance.now();
   let raf = 0, done = false, said = false, honk = false, door = false;
-  const finish = () => {
+  const finish = ev => {
     if (done) return; done = true;
-    cancelAnimationFrame(raf); box.classList.add('out'); box.style.pointerEvents = 'none';
+    cancelAnimationFrame(raf); box.classList.add('out'); box.style.pointerEvents = 'none'; if (ev) box.style.display = 'none';   // 按跳過：馬上收掉，不留殘影（試玩回饋）
     introPlaying = false;   // 馬上算結束（畫面只是在淡出）
-    setTimeout(() => { freeCanvases(box); box.remove(); }, 400);
+    setTimeout(() => { freeCanvases(box); box.remove(); }, ev ? 0 : 400);
     G.introSeen = true; saveGame();
     try { stopSpeak(); } catch (e) {}
     if (onDone) onDone();
@@ -24177,11 +24209,11 @@ function playWelcome(info) {
   document.body.appendChild(box);
   const g = cv.getContext('2d'), start = performance.now();
   let raf = 0, done = false, said = false, door = false;
-  const finish = () => {
+  const finish = ev => {
     if (done) return; done = true;
-    cancelAnimationFrame(raf); box.classList.add('out'); box.style.pointerEvents = 'none';
+    cancelAnimationFrame(raf); box.classList.add('out'); box.style.pointerEvents = 'none'; if (ev) box.style.display = 'none';
     introPlaying = false;
-    setTimeout(() => { freeCanvases(box); box.remove(); }, 400);
+    setTimeout(() => { freeCanvases(box); box.remove(); }, ev ? 0 : 400);
     try { stopSpeak(); } catch (e) {}
   };
   box.onclick = finish;
@@ -24333,6 +24365,7 @@ function maybeSeasonNotice(tries) {
   tries = tries || 0;
   const se = seasonNow();
   if (!se || SAVE_LOCKED != null || (G.seasonSeen || {})[seasonNoticeKey(se)] || tries > 30) return;
+  if (G.guide !== 'done' && G.openGiftAt && Date.now() - G.openGiftAt < 15 * 60000) { setTimeout(() => maybeSeasonNotice(Math.min(tries, 20)), 20000); return; }   // 剛開箱的新玩家（15 分鐘內）：先開箱、學怎麼玩，節日公告等小手教學做完再跳（試玩回饋：開場彈窗連發）
   if (!G.openGift || !$('#modal').hidden || introPlaying || resting || hold || document.getElementById('showcase')) { setTimeout(() => maybeSeasonNotice(tries + 1), 4000); return; }
   openSeasonNotice(se);
 }
@@ -28655,10 +28688,10 @@ function decorComps(room) {   // 能走的格子有幾塊互相不相通的區�
   return { comps, free };
 }
 function decorPool(theme, extraIds) {   // 這個風格、能自動擺的家具（收納裡的 + extraIds：重擺時先收起來的）
-  const out = [];
+  const out = []; let se = null; try { se = seasonNow(); } catch (e) {}
   Object.keys(G.inv).forEach(id => {
     const def = FURN_BY_ID[id];
-    if ((G.inv[id] > 0) && def && def.theme === theme && !def.season && !def.trick && !def.place) out.push(def);
+    if ((G.inv[id] > 0) && def && def.theme === theme && !(def.season && !(se && se.id === def.season)) && !def.trick && !def.place) out.push(def);   // 節慶家具：節日期間也一起擺（試玩回饋：聖誕樹算可愛風，一鍵佈置卻說還沒有）
   });
   return out;
 }
@@ -29881,7 +29914,7 @@ function islDraw(now) {
   items.push({ y: isl.y * T, draw: () => islDrawKid(ctx) });
   if (!isEgg()) items.push({ y: isl.pet.y * T, draw: () => islDrawPet(ctx) });
   if (halloweenActive()) ISL_PUMPKINS.forEach(([x, y], i) => items.push({ y: (y + 1) * T, draw: () => islDrawPumpkin(ctx, x, y, i, now) }));
-  ISL_LAMPS.forEach(([x, y]) => items.push({ y: (y + 1) * T, draw: () => islDrawLamp(ctx, x, y) }));
+  { const sg0 = islSigns(m); ISL_LAMPS.filter(([x, y]) => !sg0.some(sg => Math.abs(sg.x - x) <= 3 && y >= sg.y - 1 && y - sg.y <= 2)).forEach(([x, y]) => items.push({ y: (y + 1) * T, draw: () => islDrawLamp(ctx, x, y) })); }   // 路牌旁邊不畫路燈（試玩回饋：燈柱穿過路牌的字）
   if (!LITE) isl.critters.forEach(c => items.push({ y: (c.fly ? c.y - 1.5 : c.y) * T, draw: () => islDrawCritter(ctx, c) }));   // 💻 順暢模式：蝴蝶、小動物、騎腳踏車的人、海鷗不畫
   if (isl.bike && !LITE) items.push({ y: isl.bike.y * T, draw: () => islDrawBike(ctx, isl.bike, now) });
   if (typeof islReqGuideDraw === 'function') items.push({ y: 1e9, draw: () => islReqGuideDraw(ctx, now) });   // 👇 任務的小手指
@@ -52287,9 +52320,12 @@ function treasureList() {
   try { Object.keys(G.lots || {}).forEach(id => { const M = (G.lots[id] && G.lots[id].mem) || {}; Object.keys(M).forEach(k => { if (BL_MEM[k]) out.push({ ic: BL_MEM[k][0], nm: BL_MEM[k][1], how: '開店回憶', got: true, d: M[k], art: k }); }); }); } catch (e) {}
   return out;
 }
+let treasureOpen = false;
 function treasureSection(body) {
   const L = treasureList(), got = L.filter(x => x.got).length; body.appendChild(h3(`🎁 寶物盒（${got} / ${L.length}）`));
-  const grid = el('div', 'dex-tiles'); L.forEach(x => { const t = el('button', 'dex-tile' + (x.got ? '' : ' none')); t.append(el('div', 'dex-big', x.got ? x.ic : '❔'), el('div', '', x.got ? x.nm : '還沒拿到'));
+  const tg = el('button', 'mini', treasureOpen ? '▲ 收起來' : got ? '▼ 看全部（還沒拿到的怎麼拿）' : '▼ 打開看看（怎麼拿寶物）'); tg.id = 'treasureToggle'; tg.onclick = () => { Sound.play('click'); treasureOpen = !treasureOpen; renderTab(); }; body.appendChild(tg);
+  const show = treasureOpen ? L : L.filter(x => x.got); if (!show.length) return;
+  const grid = el('div', 'dex-tiles'); show.forEach(x => { const t = el('button', 'dex-tile' + (x.got ? '' : ' none')); t.append(el('div', 'dex-big', x.got ? x.ic : '❔'), el('div', '', x.got ? x.nm : '還沒拿到'));
     t.onclick = () => { Sound.play('click'); if (x.art) { vevScene(blArt(x.art), () => {}); return; } const tx = x.got ? `${x.nm}：${x.how}${x.d ? `（${x.d}）` : ''}` : `還沒拿到。怎麼拿：${x.how}`; try { showcase(el('div', 'magic-pic', x.got ? x.ic : '❔'), x.got ? x.nm : '還沒拿到的寶物', tx, { head: '🎁 寶物盒' }); } catch (e) { toast(tx); } wishSay(tx); };
     grid.appendChild(t); }); body.appendChild(grid);
 }
