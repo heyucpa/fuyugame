@@ -46,7 +46,7 @@
 
 ## 4. 測試與驗證（做完一定要跑）
 環境：Playwright + 內建 Chromium（路徑 `/opt/pw-browsers/chromium-1194/chrome-linux/chrome`），執行前 `export NODE_PATH=$(npm root -g)`。
-- `sh tests/run_driver.sh`：跑 `house_driver.js`（上百項功能檢查）。**現在有 8 項是「預期值過時」的舊失敗**（跑步名次、圖鑑項目數、公告圖示、漫畫格子、備份欄位、休息密碼…），不是壞掉；**不要新增失敗**（現在是「失敗 8、JS 錯誤 0」）。
+- `sh tests/run_driver.sh`：跑 `house_driver.js`（上百項功能檢查）。現在是「失敗 0、JS 錯誤 0」，每次改完都要維持全綠才推上去。開始畫面「誰要玩」另外由 `tests/startscr.js` 測（走查一開始就把它關掉）。
 - `node tests/<名字>.js`：單項測試（說明見 `tests/README.md`）。常跑的：`compat.js`（舊版存檔相容）、`roundtrip.js`、`fuzz.js`（亂按）、`layout.js`（各種螢幕）、`inv_safe.js` / `inv_fuzz.js`（邀請卡不影響對方進度）。
 - 習慣：**做完一個功能 → 寫測試 → 把關鍵的限制拿掉看測試會不會抓到（突變檢查）→ 跑整套 → 截圖看畫面 → 才 commit／push**。
 - 截圖：用 Playwright 開 `file:///home/user/fuyugame/house.html`，第一次開會有開場動畫，先按「跳過」；教學小手用 `G.guide='done'` 關掉。注意截圖檔不要存在 repo 根目錄。
