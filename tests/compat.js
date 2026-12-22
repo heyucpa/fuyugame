@@ -1,6 +1,15 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const S = __dirname + '/old';
+// 沒有舊版的資料夾：自動從 git 歷史平均挑 12 個舊版本放進來（tests/old 不進 git）
+if (!fs.existsSync(S) || !fs.readdirSync(S).some(f => /^v_.*\.html$/.test(f))) {
+  const { execSync } = require('child_process'), root = require('path').resolve(__dirname, '..');
+  fs.mkdirSync(S, { recursive: true });
+  const revs = execSync('git log --format=%h -- house.html', { cwd: root }).toString().trim().split('\n').slice(1);   // 不含最新這一版
+  const pick = []; for (let k = 0; k < 12; k++) pick.push(revs[Math.floor(k * (revs.length - 1) / 11)]);
+  [...new Set(pick)].forEach(h => { try { fs.writeFileSync(`${S}/v_${h}.html`, execSync(`git show ${h}:house.html`, { cwd: root, maxBuffer: 64 << 20 })); } catch (e) {} });
+  console.log('自動準備舊版本：' + fs.readdirSync(S).length + ' 個');
+}
 const files = fs.readdirSync(S).filter(f=>/^v_.*\.html$/.test(f));
 (async()=>{
   const b = await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-sandbox']});

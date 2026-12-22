@@ -23,7 +23,7 @@ const path = require('path');
     // 每天上限一樣有效
     G.kidGrowDay = { d: today(), n: KID_GROW_DAY_MAX }; const ov = G.kid.over; kidAddGrowth(3); o.dayCap = G.kid.over === ov;
     // 相簿
-    document.getElementById('kidStageLbl').click(); await w(100); const cells = document.querySelectorAll('#modalCard .grow-cell');
+    document.getElementById('kidStageLbl').click(); await w(100); { const ga = [...document.querySelectorAll('#modalCard button')].find(b => /長大相簿/.test(b.textContent)); if (ga) { ga.click(); await w(150); } }   /* 12/17 起標籤先打開「我的稱號」，相簿在裡面 */ const cells = document.querySelectorAll('#modalCard .grow-cell');
     o.album = !document.getElementById('modal').hidden && cells.length === 3 && /長大相簿/.test(document.querySelector('#modalCard h2').textContent) && /長大的/.test(cells[1].textContent) && /很久以前/.test(cells[2].textContent);
     document.getElementById('modal').hidden = true;
     // 存檔

@@ -8,7 +8,7 @@ const path = require('path');
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  const dir = process.env.HOUSE_DIR || '/agent/repos/fuyugame';
+  const dir = process.env.HOUSE_DIR || require('path').resolve(__dirname, '..');
   await p.goto('file://' + dir + '/house.html');
   await p.waitForTimeout(1500);
   try { await p.getByText('跳過').click({ timeout: 1500 }); } catch (e) {}
@@ -272,7 +272,7 @@ const path = require('path');
     const allCost = NEW_ROOM_COST.reduce((a, b) => a + b, 0)
       + ROOM_NAMES.length * Object.values(EXPAND_COST).reduce((a, b) => a + b, 0)
       + sumP(FURNITURE.filter(d => !d.gift)) + sumP(WALLPAPERS) + sumP(FLOORS) + sumP(CLOTHES) + sumP(HAIR_STYLES);
-    if (allCost < 150000 || allCost > 220000) fails.push('全部買齊要 ' + allCost + '，不在 15～22 萬');
+    if (allCost < 400000 || allCost > 1200000) fails.push('全部買齊要 ' + allCost + '，不在 40～120 萬');   // 11/29 小遊戲獎金 ×10、後來又加了很多服裝：範圍跟著放大
 
     G.guide = 'done';
     $('#modal').hidden = true;

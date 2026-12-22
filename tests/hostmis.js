@@ -17,6 +17,7 @@ const path = require('path');
       travelArrive(PL[hid]); await w(400); clean(); host.n = HOSTS[hid];
       o['menu_' + hid] = hostMenuEntries().some(e => /📜/.test(e[0]));
       for (const M of HOST_MIS[hid]) {
+        if (M.games) continue;   // 改版成「每一步一個小遊戲」的任務：在 hmisgames.js 測
         G.hmis = { d: today(), done: {}, last: {}, pick: { d: today(), [hid]: M.id } };
         const b0 = G.bells; if (!hmisStart(hid)) { o.all = false; o['start_' + M.id] = false; continue; }
         const intro = !!document.getElementById('vevScene'); sc(); sc(); await w(50);
@@ -24,7 +25,7 @@ const path = require('path');
         else { let guard = 0; while (vev && vev.step === 'chain' && guard++ < 12) { const bs = [...bar().querySelectorAll('.vev-act')]; const ci = vev.ci;
             if (M.id === 'shelf' && guard === 1) { bs[1].click(); await w(30); if (vev.ci !== ci) o.shelfWrongAdvanced = true; continue; }
             vevKeyUse(); await w(40); } await w(1000); }
-        await w(100); const endScene = !!document.getElementById('vevScene'); sc(); sc(); await w(80);
+        for (let k = 0; k < 25 && !document.getElementById('vevScene'); k++) await w(100);   /* 結尾動畫會晚一點才出現 */ const endScene = !!document.getElementById('vevScene'); sc(); sc(); await w(80);
         const ok = intro && endScene && !vev && G.hmis.done[hid] === 1 && G.bells === b0 + 120;
         if (!ok) { o.all = false; o['fail_' + M.id] = [intro, endScene, !vev, G.hmis.done[hid], G.bells - b0].join(); }
       }
