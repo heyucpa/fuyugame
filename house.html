@@ -2475,7 +2475,7 @@ const WALLPAPERS = [
 ];
 
 const FLOORS = [
-  { id: 'fl_wood', name: '原木地板', price: 0, theme: 'wood', a: '#e2c08f', b: '#d6b07c', pattern: 'plank' },   // 美術回饋 12/22：調成淡蜂蜜色，跟原木家具拉開色差
+  { id: 'fl_wood', name: '原木地板', price: 0, theme: 'wood', a: '#eccca3', b: '#e2bc8e', pattern: 'plank' },   // 美術指南 12/22：淡蜂蜜奶茶色，跟原木家具拉開色差
   { id: 'fl_check', name: '粉紅格子', price: 1500, theme: 'cute', a: '#ffe3ec', b: '#ffc9da', pattern: 'check' },
   { id: 'fl_tile', name: '白色磁磚', price: 1800, theme: 'modern', a: '#eef0f2', b: '#dde1e5', pattern: 'check' },
   { id: 'fl_dark', name: '深色木地板', price: 2200, theme: 'modern', a: '#6b4b35', b: '#5e412d', pattern: 'plank' },
@@ -5270,12 +5270,13 @@ function poly(ctx, pts, fill, stroke) {
 
 function drawBox(ctx, x, y, w, d, z, h, color) {
   const top = [iso(x, y, z + h), iso(x + w, y, z + h), iso(x + w, y + d, z + h), iso(x, y + d, z + h)];
-  const line = 'rgba(40,30,20,.18)';
+  const line = 'rgba(92,62,38,.32)';   // 美術指南 12/22：暖褐細輪廓，跟角色同一本繪本（原本偏灰 rgba(40,30,20,.18)）
   if (h > 0) {
     poly(ctx, [iso(x, y + d, z), iso(x + w, y + d, z), iso(x + w, y + d, z + h), iso(x, y + d, z + h)], shade(color, .84), line);
     poly(ctx, [iso(x + w, y, z), iso(x + w, y + d, z), iso(x + w, y + d, z + h), iso(x + w, y, z + h)], shade(color, .7), line);
   }
   poly(ctx, top, color, line);
+  if (h > 0 && w >= .3 && d >= .3) { ctx.strokeStyle = 'rgba(255,250,240,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(top[3].x, top[3].y); ctx.lineTo(top[2].x, top[2].y); ctx.lineTo(top[1].x, top[1].y); ctx.stroke(); }   // 頂面靠前的兩條邊：1px 亮邊
 }
 
 // 斜面（溜滑梯的滑道）：四個角的頂面高度不一樣，畫法跟 drawBox 一樣（前面、右面、頂面）
@@ -5541,6 +5542,10 @@ function wallPattern(ctx, wp, len) {
   ctx.fillRect(0, 0, len, 6);
 }
 
+function wallBaseboard(ctx, wp, len) {   // 踢腳板＋上緣亮線（美術指南 12/22）；海底、陽台、跑道這種戶外的牆不加
+  if (!wp || ['sea', 'balcony', 'track'].includes(wp.pattern)) return;
+  ctx.fillStyle = '#c5b096'; ctx.fillRect(0, 0, len, 6); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.fillRect(0, 6, len, 1);
+}
 function wallCornerShade(ctx, len, a) {   // 🌗 牆角柔柔的陰影（美術回饋 12/22：素色牆太平）＋牆腳一條淡影
   const gw = Math.min(len, 90), gr = ctx.createLinearGradient(0, 0, gw, 0); gr.addColorStop(0, `rgba(80,55,30,${a})`); gr.addColorStop(1, 'rgba(80,55,30,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, gw, WALL_H);
   const gb = ctx.createLinearGradient(0, 0, 0, 14); gb.addColorStop(0, 'rgba(80,55,30,.08)'); gb.addColorStop(1, 'rgba(80,55,30,0)'); ctx.fillStyle = gb; ctx.fillRect(0, 0, len, 14);
@@ -5551,12 +5556,14 @@ function drawWalls(ctx, room, wp) {
   ctx.save();
   ctx.transform(1, .5, 0, -1, 0, 0);
   wallPattern(ctx, wp, lenX);
+  wallBaseboard(ctx, wp, lenX);
   wallCornerShade(ctx, lenX, .07);
   ctx.restore();
   // 左上牆（沿 x=0），稍暗
   ctx.save();
   ctx.transform(-1, .5, 0, -1, 0, 0);
   wallPattern(ctx, wp, lenY);
+  wallBaseboard(ctx, wp, lenY);
   ctx.fillStyle = 'rgba(0,0,0,.08)';
   ctx.fillRect(0, 0, lenY, WALL_H);
   wallCornerShade(ctx, lenY, .1);
