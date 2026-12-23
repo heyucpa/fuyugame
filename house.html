@@ -23474,6 +23474,7 @@ function cloudBye() {   // 👋 公用電腦玩完：先上傳，再把這台電
     sc.append(el('div', '', '👋'), el('div', '', ok ? '進度存到雲端了！回家用平板就能接著玩～' : '這台電腦上的進度清掉了。'), el('div', '', '現在可以關掉這個視窗了')); sc.firstChild.style.fontSize = '64px'; document.body.appendChild(sc); };
   go();
 }
+setInterval(() => { try { const b = document.getElementById('cloudByeBtn'); if (b) b.style.display = tab === 'backup' ? 'none' : ''; } catch (e) {} }, 400);   // 「備份」分頁裡已經有一顆掰掰：浮著的先收起來，不蓋到字
 function cloudPubUI() {   // 公用電腦：右下角一直有「👋 掰掰」
   const old = document.getElementById('cloudByeBtn'); if (!(cloudPub() || cloudTmp()) || !cloudOn()) { if (old) old.remove(); return; } if (old) return;
   const b = el('button', 'big', '👋 掰掰（存到雲端）'); b.id = 'cloudByeBtn'; b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:8000;width:auto;padding:8px 14px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.2)'; b.onclick = () => { Sound.play('click'); cloudBye(); }; document.body.appendChild(b);
@@ -23563,6 +23564,18 @@ function tabBackup(body) {
       fb.onclick = () => openRescueRestore(rc);
       body.appendChild(fb);
     }
+  }
+  /* ☁️ 家長 12/23：用「雲端紀錄」登入的時候（學校電腦），進度只暫時放在這台、關掉就清掉 → 存到這台電腦的備份都用不到（在公用電腦按了還會把存檔留下來）
+     → 這時只放雲端那一區：最上面一顆大的「👋 掰掰」＋雲端最後存到幾點；浮在左下角的掰掰在這一頁先收起來，不會蓋到字 */
+  if ((cloudTmp() || cloudPub()) && cloudOn()) {
+    body.appendChild(h3('☁️ 雲端紀錄'));
+    const c = cloudCfg(), at = c.at || (cloudLastPush ? cloudLastPush : 0);
+    body.appendChild(el('div', 'backup-state', c.dirty ? `☁️ 有新的進度，等一下會自動存到雲端${at ? `（上次 ${cloudWhen(at)}）` : ''}` : at ? `✅ 雲端最後存到 ${cloudWhen(at)}` : '☁️ 玩的時候會自動存到雲端'));
+    const bye = el('button', 'big', '👋 掰掰（存到雲端）'); bye.id = 'tabByeBtn'; bye.onclick = () => { Sound.play('click'); cloudBye(); }; body.appendChild(bye);
+    const now = el('button', 'mini', '☁️ 現在存一次'); now.onclick = async () => { Sound.play('click'); const c2 = cloudCfg(); c2.dirty = 1; cloudSetCfg(c2); const ok = await cloudPush(); toast(ok ? '☁️ 存好了！' : '現在連不上雲端，等一下會自動再試'); try { renderTab(); } catch (e) {} }; body.appendChild(now);
+    body.appendChild(note('玩的時候大約每 40 秒會自動存到雲端，直接關掉網頁也會再存最後一次。按「掰掰」會先存好、再把這台電腦上的進度清掉，下次要再輸入密碼。'));
+    body.appendChild(note('💾 存到電腦資料夾、自動備份這些是給家裡電腦用的，用雲端紀錄玩的時候先收起來。'));
+    return;
   }
   /* 💾 家長 12/10：電腦清 Cookie 把紀錄清掉了，「手動存一份」跟著不見 → 最上面放「存到電腦／iPad 的資料夾」，這個才是清 Cookie 也不怕的 */
   body.appendChild(h3('💾 存到電腦／iPad 的資料夾（最安全）'));
