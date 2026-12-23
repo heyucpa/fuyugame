@@ -96,6 +96,15 @@
 .start-scr .st-card:hover, .start-scr .st-card:focus { transform: translateY(-3px); border-color: #ff9f43; outline: none; }
 .start-scr .st-card.on { border-color: #5aae7a; }
 .start-scr .st-face { font-size: 44px; line-height: 1.1; }
+.start-scr .st-face .st-pic { display: block; margin: 0 auto; }
+.start-scr .st-inrow { display: flex; align-items: center; gap: 6px; }
+.start-scr .st-secret { -webkit-text-security: disc; text-security: disc; }
+.start-scr .st-eye { font-size: 22px; padding: 6px 10px; flex: none; }
+.start-scr .st-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.start-scr .st-rename { font-size: 14px; padding: 4px 12px; }
+.start-scr .st-namebox { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 200px; }
+.start-scr .st-namebox .textin { width: 130px; font-size: 15px; padding: 4px 8px; }
+.start-scr .st-chips { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; width: 100%; }
 .start-scr .st-name { font-size: 20px; font-weight: 900; margin: 4px 0; }
 .start-scr .st-info { font-size: 13px; color: #8a7a6a; }
 .start-scr .st-badge { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: #eef6ee; color: #3f8f5c; }
@@ -6558,7 +6567,7 @@ function slotInfo(id) {
     if (!raw) return null;
     const g = normalizeSave(JSON.parse(raw));
     if (!g) return null;
-    return { bells: g.bells,
+    return { bells: g.bells, sv: g,
              score: g.rooms.reduce((a, r) => a + roomScore(r).score, 0),
              rooms: g.rooms.length,
              items: g.rooms.reduce((a, r) => a + r.items.length + (r.wallItems || []).length, 0) };
@@ -15843,6 +15852,15 @@ function vevBigDeco(g, W, H, t) {   // 🖼️ 大插圖頁：暈影、金色角
   for (let i = 0; i < 12; i++) { const x = (i * 71 + Math.sin(t * .7 + i) * 20 + W) % W, y = H - ((t * 14 + i * 37) % (H + 20)); g.globalAlpha = .35 + .35 * Math.sin(t * 3 + i); g.fillStyle = '#fff6c8'; g.beginPath(); g.arc(x, y, 1.6 + (i % 3), 0, 7); g.fill(); } g.globalAlpha = 1;
   g.strokeStyle = 'rgba(255,214,120,.9)'; g.lineWidth = 2.2; [[6, 6, 1, 1], [W - 6, 6, -1, 1], [6, H - 6, 1, -1], [W - 6, H - 6, -1, -1]].forEach(([x, y, sx, sy]) => { g.beginPath(); g.moveTo(x, y + sy * 26); g.lineTo(x, y); g.lineTo(x + sx * 26, y); g.stroke(); g.beginPath(); g.arc(x + sx * 9, y + sy * 9, 4, 0, 7); g.stroke(); });
 }
+/* 🔇 家長 12/23：「事件發生的時候，背景音樂應該要關掉」→ 事件進行中（劇情畫面打開、或下面有事件的提示列）背景音樂先安靜，結束再恢復。
+   劇情專屬配樂（12/0x 做的）也先不放：EVENT_QUIET = false 就回到原本換配樂的樣子。小遊戲自己會關音樂，這裡不去動它。 */
+var EVENT_QUIET = true;
+const evQuiet = { mine: false };
+setInterval(() => { try {
+  if (!EVENT_QUIET) return; const want = (typeof vev !== 'undefined' && !!vev) || !!document.getElementById('vevScene'), inGame = !!($('#modalCard') && $('#modalCard').classList.contains('in-game') && !$('#modal').hidden);
+  if (want && !evQuiet.mine && !inGame && !Sound.isDucked()) { evQuiet.mine = true; Sound.duck(true); }
+  else if (!want && evQuiet.mine) { evQuiet.mine = false; if (!inGame) Sound.duck(false); }
+} catch (e) {} }, 300);
 function vevScene(frames, done) {   // 📖 繪本模式（家長 12/08）：畫面放大、點畫面翻頁（翻書動畫）、鏡頭慢慢推近、緊張時晃一下、說話用對話泡泡
   const old = document.getElementById('vevScene'); if (old) old.remove();
   let i = 0, t0 = performance.now(), raf = 0, closed = false;
@@ -15862,7 +15880,7 @@ function vevScene(frames, done) {   // 📖 繪本模式（家長 12/08）：畫
     card.classList.toggle('bigpic', !!F.big); music(F.music);
     dots.textContent = frames.map((_, k) => k === i ? '●' : '○').join(' '); t0 = performance.now(); next.textContent = i === frames.length - 1 ? '好！' : '▶ 下一頁'; try { Sound.play('talk', txt); } catch (e) {} };
   const inGame = $('#modalCard') && $('#modalCard').classList.contains('in-game') && !$('#modal').hidden, prevSong = (() => { try { return Sound.special(); } catch (e) { return null; } })(), mood = vevMoodOf(frames); let curSong = null;
-  const music = key => { if (inGame) return; key = key || mood; if (key === curSong) return; curSong = key; try { Sound.setSpecial(key || prevSong || null); } catch (e) {} };
+  const music = key => { if (inGame || EVENT_QUIET) return; key = key || mood; if (key === curSong) return; curSong = key; try { Sound.setSpecial(key || prevSong || null); } catch (e) {} };
   const booking = frames.some(f => f.big) && !frames.some(f => f.noBook), shots = [];   // 📚 有大插圖的劇情：每一頁存一張小圖，播完收進故事書
   const snap = () => { if (!booking || i >= frames.length || shots[i]) return; shots[i] = { t: frames[i].text, img: (typeof bookShot === 'function') ? bookShot(cv) : null, big: !!frames[i].big }; };
   const close = () => { if (closed) return; snap(); if (booking) try { bookAdd(bookTitleOf(frames), shots.filter(Boolean)); } catch (e) {} closed = true; cancelAnimationFrame(raf); wrap.remove(); if (!inGame && curSong) try { Sound.setSpecial(prevSong || null); } catch (e) {} document.removeEventListener('keydown', kd, true); window.removeEventListener('resize', fit); if (done) done(); };
@@ -20784,6 +20802,7 @@ function makeDraggable(elm, handle, key) {
   let st = null, dragged = false;
   handle.addEventListener('pointerdown', e => {
     if (e.button === 2 || (e.target.closest && e.target.closest('button') && e.target.closest('button') !== elm)) return;   // 小卡上的 ＋／－ 按鈕不算
+    if (e.target.closest && e.target.closest('.pc-stage, [data-nodrag]')) return;   // 🏅 家長 12/23：名字下面的稱號點了沒反應（一按下就被拖曳抓走）→ 點稱號不算拖曳
     const sr = stage.getBoundingClientRect(), r = elm.getBoundingClientRect();
     st = { px: e.clientX, py: e.clientY, x: r.left - sr.left, y: r.top - sr.top, id: e.pointerId };
     dragged = false;
@@ -24648,6 +24667,21 @@ function startScrMode() { try { return localStorage.getItem('myHouse_startScr') 
 function startScrOn() { return startScrMode() === 'always'; }
 function startCfgOf(id) { try { const c = JSON.parse(localStorage.getItem('myHouse_cloud_' + id) || 'null'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
 function startMark() { try { sessionStorage.setItem('myHouse_started', '1'); } catch (e) {} }
+/* 🧒 開始畫面的存檔卡片（家長 12/23：兩張卡的臉一樣、只寫「存檔 1／2」，妹妹看不懂字分不出來）
+   → 畫出那個存檔的小可愛（她自己的衣服、頭髮、長大的樣子）＋帶著的寵物，看圖就認得出是誰的。
+   畫別的存檔時暫時把 G 換成那份存檔（同步畫完馬上換回來），這樣衣服、髮型都照那份存檔。 */
+function slotPortrait(sv, W, H) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px'; c.className = 'st-pic';
+  const g = c.getContext('2d'), keep = G; let petP = null;
+  try {
+    G = sv; const outfit = currentOutfit(), stage = kidStageAt(sv.kid && sv.kid.height).id, sc = (H - 6) / 72 * dpr;
+    g.setTransform(sc, 0, 0, sc, W * .38 * dpr, H * dpr - 3 * dpr); drawGirl(g, { t: 0, blink: false, outfit, hair: sv.hair, stage, face: 'joy' });
+    const p = Array.isArray(sv.pets) ? sv.pets[sv.activePet || 0] : null; if (p && p.stage !== 'egg' && PET_SPECIES_BY_ID[p.species]) petP = p;
+  } catch (e) {} finally { G = keep; }
+  if (petP) try { const pc = renderPetPortrait(petP, Math.round(W * .42), Math.round(H * .55)); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pc, W * .58 * dpr, H * .45 * dpr - 2 * dpr, pc.width * (dpr / (window.devicePixelRatio || 1)), pc.height * (dpr / (window.devicePixelRatio || 1))); } catch (e) {}
+  return c;
+}
+function SLOT_DEFAULT_NAME(n) { return !n || /^存檔\s*\d*$/.test(String(n).trim()); }
 function startScreen(force) {
   if (!force) { if (!startScrOn() || VISIT || SAVE_LOCKED != null || (navigator.webdriver && !window.START_TEST)) return false; try { if (sessionStorage.getItem('myHouse_started')) return false; } catch (e) {} }
   if (document.getElementById('startScr')) return true;
@@ -24662,19 +24696,34 @@ function startScreen(force) {
     sc.appendChild(el('div', 'st-foot', '🏠 直接玩：進度存在這台電腦。☁️ 雲端紀錄：用密碼拿雲端的進度，關掉網頁以後這台電腦不會記住，下次要再輸入密碼。'));
     startScreen.test = { sc, done, go, login, pick, play, cloud, cards: () => [...sc.querySelectorAll('.st-card')] };
     if (picOn()) try { wishSay('點房子，就可以玩囉！'); } catch (e) {} };
+  const slotNameBox = (wrap, s) => { const old = wrap.querySelector('.st-rename'); if (old) old.remove(); const box = el('div', 'st-namebox');
+    const inp = el('input', 'textin'); inp.maxLength = 10; inp.placeholder = '名字（例如：姊姊）'; const ok = el('button', 'mini', '好');
+    const save = v => { v = String(v || '').trim(); if (!v) { toast('先打名字喔'); return; } renameSlot(s.id, v); Sound.play('pop'); toast(`✏️ 取好名字了：${v}`); pick(); };
+    ok.onclick = () => save(inp.value); inp.onkeydown = e => { if (e.key === 'Enter') save(inp.value); };
+    const chips = el('div', 'st-chips'); ['姊姊', '妹妹', '哥哥', '弟弟'].forEach(n => { const cb = el('button', 'mini alt', n); cb.onclick = () => save(n); chips.appendChild(cb); });
+    box.append(chips, inp, ok); wrap.appendChild(box); try { inp.focus(); } catch (e) {} };
   const pick = () => { sc.innerHTML = ''; sc.append(el('h1', '', '🏠 直接玩'), el('div', 'st-sub', '誰要玩呢？'));
     const grid = el('div', 'st-grid'); sc.appendChild(grid); const cur = curSlotId();
     slots().forEach(s => { const info = s.id === cur ? { bells: G.bells, guide: G.guide } : (() => { const i = slotInfo(s.id); return i && { bells: i.bells, guide: 'done' }; })(), cc = startCfgOf(s.id), on = cloudValid(cc.code);
       const b = el('button', 'st-card' + (s.id === cur ? ' on' : '')); b.dataset.slot = s.id;
-      b.append(el('div', 'st-face', info && info.guide === 'done' ? '🧒' : '🌱'), el('div', 'st-name', s.name || '存檔'), el('div', 'st-info', info && info.guide === 'done' ? `💰 ${fmt(info.bells || 0)}` : '還沒開始玩'), el('div', 'st-badge' + (on ? '' : ' off'), on ? '☁️ 會自動存到雲端' : '💾 存在這台'));
-      b.onclick = () => go(s.id); grid.appendChild(b); });
+      const sv = s.id === cur ? G : (() => { const i = slotInfo(s.id); return i && i.sv; })(), face = el('div', 'st-face');
+      if (sv && info && info.guide === 'done') { try { face.appendChild(slotPortrait(sv, 170, 112)); } catch (e) { face.textContent = '🧒'; } } else face.textContent = info && info.guide === 'done' ? '🧒' : '🌱';
+      b.append(face, el('div', 'st-name', s.name || '存檔'), el('div', 'st-info', info && info.guide === 'done' ? `💰 ${fmt(info.bells || 0)}` : '還沒開始玩'), el('div', 'st-badge' + (on ? '' : ' off'), on ? '☁️ 會自動存到雲端' : '💾 存在這台'));
+      b.onclick = () => go(s.id);
+      const wrap = el('div', 'st-slot'); wrap.appendChild(b);
+      if (SLOT_DEFAULT_NAME(s.name)) { const nmb = el('button', 'mini st-rename', '✏️ 取名字'); nmb.dataset.slot = s.id; nmb.onclick = () => { Sound.play('click'); slotNameBox(wrap, s); }; wrap.appendChild(nmb); }
+      grid.appendChild(wrap); });
     if (slots().length < 6) { const nb = el('button', 'st-card'); nb.append(el('div', 'st-face', '➕'), el('div', 'st-name', '新的小朋友'), el('div', 'st-info', '開一個新的存檔')); nb.onclick = () => { const nid = addSlot(''); if (!nid) { toast('開不了新存檔（空間可能不夠）'); return; } go(nid); }; nb.dataset.slot = 'new'; grid.appendChild(nb); }
     const back = el('button', 'big alt', '⬅️ 回上一頁'); back.style.cssText = 'width:auto;margin-top:16px;padding:8px 20px'; back.onclick = () => { Sound.play('click'); main(); }; sc.appendChild(back);
     startScreen.test = Object.assign(startScreen.test || {}, { cards: () => [...sc.querySelectorAll('.st-card')] }); };
   const login = () => { sc.innerHTML = ''; sc.append(el('h1', '', '☁️ 雲端紀錄'), el('div', 'st-sub', '輸入你的密碼'));
     const box = el('div', 'st-box'); sc.appendChild(box);
-    const inp = document.createElement('input'); inp.className = 'ph-in'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 30; inp.placeholder = '你的密碼'; inp.style.cssText = 'font-size:24px;letter-spacing:2px;text-align:center;width:100%;box-sizing:border-box;margin:6px 0';
-    ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') ok.click(); })); box.appendChild(inp);
+    const inp = document.createElement('input'); inp.className = 'ph-in'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 30; inp.placeholder = '你的密碼'; inp.style.cssText = 'font-size:24px;letter-spacing:2px;text-align:center;flex:1;min-width:0;box-sizing:border-box;margin:6px 0'; inp.classList.add('st-secret');
+    ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') ok.click(); }));
+    /* 🙈 家長 12/23：學校電腦旁邊有同學 → 打的字顯示成 ●●●，按 👀 看 3 秒再遮回去（不用 type=password：學校的瀏覽器會問要不要記住密碼） */
+    const eye = el('button', 'mini st-eye', '👀'); eye.type = 'button'; eye.title = '看一下（3 秒）'; let eyeT = 0;
+    eye.onclick = () => { Sound.play('click'); inp.classList.remove('st-secret'); clearTimeout(eyeT); eyeT = setTimeout(() => inp.classList.add('st-secret'), 3000); try { inp.focus(); } catch (e) {} };
+    const inRow = el('div', 'st-inrow'); inRow.append(inp, eye); box.appendChild(inRow);
     const ck = { checked: true }; box.appendChild(note('🔒 關掉網頁以後，這台電腦不會記住你，下次要再輸入密碼。'));
     const msg = note(''); box.appendChild(msg);
     const ok = el('button', 'big', '☁️ 開始玩'), back = el('button', 'big alt', '⬅️ 回上一頁'); back.onclick = () => { Sound.play('click'); main(); };
