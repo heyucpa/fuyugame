@@ -10,7 +10,7 @@ const path = require('path');
     const o = {}, w = ms => new Promise(r => setTimeout(r, ms)), close = () => { closeGameWindow(); document.getElementById('modal').hidden = true; delete G.jail; }, w2text = () => (document.querySelector('#modalCard') || {}).textContent || '', closeJail = () => { delete G.jail; };
     try {
       G.guide = 'done'; const cs = copState(); cs.dlv = 3;
-      o.eight = DRILL_PLAN.length === 8;
+      o.eight = DRILL_PLAN.length >= 8;   /* 12/23 變 14 關（drill14.js 測新的） */
       openThiefDrill(); await w(150); o.unlock4 = [...document.querySelectorAll('#modalCard button')].some(b => /第 4 關/.test(b.textContent) && !b.classList.contains('alt')) && [...document.querySelectorAll('#modalCard button')].some(b => /第 5 關/.test(b.textContent) && b.classList.contains('alt')); close();
       let T;
       openThiefDrill(5); await w(300); T = openThiefDrill.test; const cam = T.cops.find(c => c.cam); const a1 = cam.ang; await w(700); o.camTurns = cam && Math.abs(cam.ang - a1) > .01;
@@ -21,7 +21,7 @@ const path = require('path');
       openThiefDrill(8); await w(300); T = openThiefDrill.test; T.setTime(.1); T.me.x = 18; T.me.y = 120; await w(400); o.timeUp = /時間到/.test(w2text()) && jailLeft() <= 0; close();
       openThiefDrill(4); await w(300); T = openThiefDrill.test; T.win(); await w(400); o.win4 = copState().dlv === 4; close();
       const bad = JSON.parse(JSON.stringify(G)); bad.cop = Object.assign({}, bad.cop, { dlv: 8 }); o.saveKeeps8 = normalizeSave(bad).cop.dlv === 8;
-      const bad2 = JSON.parse(JSON.stringify(G)); bad2.cop = Object.assign({}, bad2.cop, { dlv: 30 }); o.saveCaps = normalizeSave(bad2).cop.dlv === 8;
+      const bad2 = JSON.parse(JSON.stringify(G)); bad2.cop = Object.assign({}, bad2.cop, { dlv: 30 }); o.saveCaps = normalizeSave(bad2).cop.dlv === 14;   /* 12/23：上限變 14 */
     } catch (e) { o.err = String(e.stack).slice(0, 300); }
     return o;
   });
