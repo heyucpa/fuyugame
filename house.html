@@ -51518,8 +51518,16 @@ function lotIslAnim(id, from) {   // from：從第幾層開始蓋（加蓋的時
   Sound.play('fanfare'); toast('🏗️ 開工囉！點地圖可以幫工人加油，蓋得更快！');
 }
 function lotAnimTap() { if (!lotAnim) return false; lotAnim.t0 -= 600; Sound.play('click'); return true; }
+/* 🏢 蓋好幾層的房子往上長多高（家長 12/23 照片：三層的大房子把後面「城市公寓」整棟蓋住，連門都看不到）
+   → 最多長到後面那棟房子門口的前一格；空間不夠就把幾層樓擠在原本的高度裡 */
+function lotExtFor(id, h, nF) {
+  const want = Math.min((nF - 1) * h * .75, h * .5); if (want <= 0) return 0;   // 總高度最多 1.5 倍（家長 12/23：中的那棟也擋到後面的路和路牌）
+  try { const m = isl && isl.m, T = ISL.T, b = m && m.blds.find(x => x.lot === id); if (!b) return want;
+    let room = Infinity; m.blds.forEach(o => { if (o === b || o.x >= b.x + b.w || o.x + o.w <= b.x || o.y + o.h > b.y) return; room = Math.min(room, (b.y - (o.y + o.h) - 1) * T - 4); });
+    return Math.max(0, Math.min(want, room)); } catch (e) { return want; }
+}
 function lotAnimDraw(ctx, x, y, w, h, L, S) {   // 在小島上畫正在蓋的房子
-  const A = lotAnim, e = (performance.now() - A.t0) / 1000, nF = A.nF, ext = (nF - 1) * h * .75;
+  const A = lotAnim, e = (performance.now() - A.t0) / 1000, nF = A.nF, ext = lotExtFor(L.id, h, nF);
   const say = (k, tx) => { if (!A.said[k]) { A.said[k] = 1; toast(tx); try { Sound.play(k === 'done' ? 'fanfare' : 'coin'); } catch (er) {} } };
   if (e > A.end) { lotAnim = null; toast(`🎉 ${lotName(L.id)}蓋好了！走到門口就可以進去`); try { if (isl) isl.pan = null; } catch (er) {} }
   const rows = A.f0 * 6 + Math.max(0, Math.min((nF - A.f0) * 6, (e - 2) / 1.6 * 6)), roof = Math.max(0, Math.min(1, e - A.tR)), paint = A.f0 ? 1 : Math.max(0, Math.min(1, (e - A.tP) / 1.2));
@@ -51608,7 +51616,7 @@ function lotEnter(id) {
 function islDrawMyLot(ctx, b, tt) {   // 小島上：出售中的空地／工地（材料堆著）／蓋好的房子
   const T = ISL.T, x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, L = LOT_BY_ID[b.lot], S = lotState(b.lot);
   if (lotAnim && lotAnim.id === b.lot && S) return lotAnimDraw(ctx, x, y, w, h, L, S);
-  if (S && S.built) { const ext = ((S.d.fl || 1) - 1) * h * .75; lotDrawHouse(ctx, x + 6, y + 4 - ext, w - 12, h - 6 + ext, L, S.d); try { lotShoppers(ctx, x, y, w, h, S); } catch (er) {} const D = typeof SHOP_DEF !== 'undefined' && SHOP_DEF[S.use]; if (D) { const sx = x + w / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(sx - 15, y + h - 46, 30, 18, 6); ctx.fill(); ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(D.icon, sx, y + h - 37); ctx.textBaseline = 'alphabetic'; return `${D.icon} ${lotName(b.lot)}`; } return lotName(b.lot); }
+  if (S && S.built) { const ext = lotExtFor(b.lot, h, S.d.fl || 1); lotDrawHouse(ctx, x + 6, y + 4 - ext, w - 12, h - 6 + ext, L, S.d); try { lotShoppers(ctx, x, y, w, h, S); } catch (er) {} const D = typeof SHOP_DEF !== 'undefined' && SHOP_DEF[S.use]; if (D) { const sx = x + w / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(sx - 15, y + h - 46, 30, 18, 6); ctx.fill(); ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#000'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(D.icon, sx, y + h - 37); ctx.textBaseline = 'alphabetic'; return `${D.icon} ${lotName(b.lot)}`; } return lotName(b.lot); }
   ctx.fillStyle = 'rgba(200,170,120,.45)'; ctx.fillRect(x, y + 10, w, h - 10); ctx.strokeStyle = S ? '#e8a23a' : '#a0703e'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.strokeRect(x + 2, y + 12, w - 4, h - 14); ctx.setLineDash([]);
   if (S) {   // 🏗️ 工地：買的材料堆在空地上
     const B = bmState(); let px = x + 10; const by0 = y + h - 8;
