@@ -104,6 +104,8 @@
 .cloud-secret { -webkit-text-security: disc; text-security: disc; }
 #cloudBox .st-inrow { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 #cloudBox .cloud-more { margin-top: 10px; }
+.snap-more { margin: 6px 0 10px; }
+.snap-more summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 6px 0; }
 #cloudBox .cloud-more summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; }
 .start-scr .st-eye { font-size: 22px; padding: 6px 10px; flex: none; }
 .start-scr .st-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -24626,7 +24628,10 @@ function snapSection(body) {
   const list = readSnaps();
   if (!list.length) body.appendChild(note('還沒有存檔紀錄。'));
   const box = el('div', 'snap-list');
-  list.forEach(sn => {
+  /* 家長 12/26：存檔紀錄要不要收合？→ 最新的 3 份放外面，其他收進「看更早的紀錄」 */
+  const SNAP_SHOW = 3, more = list.length > SNAP_SHOW ? el('details', 'snap-more') : null, moreBox = more ? el('div', 'snap-list') : null;
+  if (more) { more.appendChild(el('summary', '', `🕒 看更早的 ${list.length - SNAP_SHOW} 份紀錄`)); more.appendChild(moreBox); }
+  list.forEach((sn, si) => {
     const sum = snapSummary(sn.raw);
     const row = el('div', 'snap-row' + (sn.kind === 'rescue' ? ' rescue' : ''));
     const t = el('div', 'snap-txt');
@@ -24653,9 +24658,9 @@ function snapSection(body) {
       btns.appendChild(del);
     }
     row.appendChild(btns);
-    box.appendChild(row);
+    (si < SNAP_SHOW || !moreBox ? box : moreBox).appendChild(row);
   });
-  body.appendChild(box);
+  body.appendChild(box); if (more) body.appendChild(more);
   // 其他找得到的舊紀錄（家長：不小心按了重新開始）：反悔用的那份、加存檔格之前留的那份
   const extra = olderCopies();
   if (extra.length) {
