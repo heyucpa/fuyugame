@@ -31,6 +31,11 @@ const path = require('path');
       window.fufuSay = fs0; Sound.play = play0; await w(400);
       // 🐭 小偷鼠跑進家裡：背景音樂也安靜
       G.away = null; const room = curRoom(); room.items = [{ uid: 8801, id: 'dining_table', x: 2, y: 2, rot: 0, top: 'flower_vase' }]; thiefState().day = ''; const started = thiefStart(true); await w(500); o.thiefQuiet = !!started && thiefAct.on && Sound.isDucked(); thiefAct.on = false; await w(500); o.thiefBack = !Sound.isDucked();   /* 真的叫小偷鼠進來（只把旗標打開，遊戲會發現沒有小偷馬上關掉） */
+      // 開著一般視窗（商店之類，不是事件）：背景音樂不能被這條規則關掉（12/26 曾經跟 evBusy 撞名，佈置、參觀時也被關）
+      Sound.duck(false); openTab('shop'); $('#modal').hidden = false; await w(600); o.notEventKeepsMusic = !Sound.isDucked() && typeof evNow === 'function'; $('#modal').hidden = true;
+      // 🎣 小島上釣魚：背景音樂安靜，收竿就恢復
+      openIsland(); await w(1200); $('#modal').hidden = true; Sound.duck(false); isl.act = { kind: 'fish', phase: 'cast', t0: performance.now(), wx: isl.x, wy: isl.y + 1, biteAt: performance.now() + 1e6 }; await w(600);
+      o.fishQuiet = Sound.isDucked(); isl.act = null; await w(600); o.fishBack = !Sound.isDucked(); closeIsland(); await w(200);
       // 🙈 密碼框
       window.START_TEST = 1; startScreen(true); startScreen.test.cloud.click(); await w(200);
       const inp = startScreen.test.inp; o.notPwType = inp.type !== 'password';

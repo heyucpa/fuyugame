@@ -12023,7 +12023,7 @@ function fufuUpdate(dt, now) {
 function fufuWander(room) {
   fufu.idleUntil = performance.now() + 3000;
   // 自己肚子餓、寵物需要照顧時，偶爾說一下（不會一直唸）；事件進行中先不說（家長 12/26）
-  if (typeof evBusy === 'function' && evBusy()) return;
+  if (typeof evNow === 'function' && evNow()) return;
   if (G.kid.hunger < 35 && Math.random() < .3) { fufuSay(pickLine('kidHungry'), 3000); Sound.play('petSad'); return; }
   if (Math.random() < .25) {
     if (G.pet.hunger < 35) { fufuSay(pickLine('petHungry', { 寵物: petName() }), 3200); return; }
@@ -12831,7 +12831,7 @@ function petUpdate(dt, now) {
   if (G.pet.hunger < 35 && now > pet.thinkAt) {
     pet.thinkUntil = now + 2200;
     pet.thinkAt = now + 9000;
-    if (Math.random() < .35 && !(typeof evBusy === 'function' && evBusy())) Sound.play('petSad'); // 肚子餓偶爾叫一聲，不要一直叫；事件進行中不叫
+    if (Math.random() < .35 && !(typeof evNow === 'function' && evNow())) Sound.play('petSad'); // 肚子餓偶爾叫一聲，不要一直叫；事件進行中不叫
   }
 
   if (pet.sleep) { petSleepUpdate(now, room); return; }
@@ -15861,10 +15861,11 @@ function vevBigDeco(g, W, H, t) {   // 🖼️ 大插圖頁：暈影、金色角
    劇情專屬配樂（12/0x 做的）也先不放：EVENT_QUIET = false 就回到原本換配樂的樣子。小遊戲自己會關音樂，這裡不去動它。 */
 var EVENT_QUIET = true;
 const evQuiet = { mine: false };
-/* 家長 12/26：事件進行中「肚子餓」的聲音也關掉 → 事件進行中＝朋友來訪的事件、劇情畫面、小偷鼠跑進家裡、小島上的救護車／警車任務 */
-function evBusy() { try { return !!((typeof vev !== 'undefined' && vev) || document.getElementById('vevScene') || (typeof thiefAct !== 'undefined' && thiefAct.on) || (typeof dispatch !== 'undefined' && dispatch)); } catch (e) { return false; } }
+/* 家長 12/26：在小島上釣魚的時候背景音樂也先安靜（水花、上鉤的音效照常）。
+   家長 12/26：事件進行中「肚子餓」的聲音也關掉（名字叫 evNow：原本就有一個 evBusy 管「事件先不要來」，範圍大很多，不能同名）→ 事件進行中＝朋友來訪的事件、劇情畫面、小偷鼠跑進家裡、小島上的救護車／警車任務 */
+function evNow() { try { return !!((typeof vev !== 'undefined' && vev) || document.getElementById('vevScene') || (typeof thiefAct !== 'undefined' && thiefAct.on) || (typeof dispatch !== 'undefined' && dispatch)); } catch (e) { return false; } }
 setInterval(() => { try {
-  if (!EVENT_QUIET) return; const want = evBusy(), inGame = !!($('#modalCard') && $('#modalCard').classList.contains('in-game') && !$('#modal').hidden);
+  if (!EVENT_QUIET) return; const want = evNow() || (typeof isl !== 'undefined' && isl && isl.act && isl.act.kind === 'fish'), inGame = !!($('#modalCard') && $('#modalCard').classList.contains('in-game') && !$('#modal').hidden);
   if (want && !evQuiet.mine && !inGame && !Sound.isDucked()) { evQuiet.mine = true; Sound.duck(true); }
   else if (!want && evQuiet.mine) { evQuiet.mine = false; if (!inGame) Sound.duck(false); }
 } catch (e) {} }, 300);
@@ -29156,6 +29157,25 @@ function islCoinSpots(m) {   // 今天的金幣在哪（同一天打開幾次都
 const ISL_TOWN = { cx: 88, cy: 7, rx: 6.5, ry: 5.5, from: [86, 12], to: [86, 18], hub: [88, 11] };   // 🏘️ 小鎮島：島心、大小、木橋從哪裡接到主島的哪裡、島上的小廣場
 const ISL_ISLET = { cx: 70, cy: 54, rx: 11, ry: 9, r: 9, to: [64, 40], hub: [70, 54] };   // 🏅 運動島：中心、大小、木橋接到主島的哪裡、島上的小廣場
 const ISL_POND = { x: 31, y: 24, w: 4, h: 3 };
+/* 🦘 動物園島（家長 12/26）：主島正下方的海上（朋友島和運動島中間），大馬路從空地「中」「小」之間往南接小路、木橋接到島上。
+   島上一直一橫兩條路，四個動物區用柵欄圍起來（走不進去）：草原（長頸鹿、斑馬）、企鵝池、熊貓竹林、猴子山；路口站著袋鼠園長。
+   不加存檔欄位（第 1 步：逛、看、點動物聽小知識；小小飼育員、劇情是第 2 步）。 */
+const ISL_ZOO = { cx: 46, cy: 54, rx: 12, ry: 9.5, bx: 47, road: 20, by0: 33, vx: 47, vy1: 59, hy: 53, hx0: 37, hx1: 56, keeper: [45, 53] };
+const ZOO_AREAS = [
+  { id: 'savanna', name: '草原區', x: 40, y: 48, w: 6, h: 4, face: 1, ground: '#d9c98a', animals: ['giraffe', 'zebra'] },
+  { id: 'penguin', name: '企鵝池', x: 49, y: 48, w: 5, h: 4, face: 1, ground: '#bfe6f7', water: true, animals: ['penguin', 'penguin', 'penguin'] },
+  { id: 'panda', name: '熊貓竹林', x: 39, y: 56, w: 6, h: 4, face: -1, ground: '#9cc97a', bamboo: true, animals: ['panda', 'panda'] },
+  { id: 'monkey', name: '猴子山', x: 49, y: 56, w: 5, h: 4, face: -1, ground: '#c9a77a', rocks: true, animals: ['monkey', 'monkey', 'monkey'] }
+];
+const ZOO_ANIMALS = {
+  giraffe: { e: '🦒', name: '長頸鹿', sz: 30, sp: .5, say: '嚼嚼～', facts: ['長頸鹿的脖子好長，可是脖子的骨頭跟我們一樣只有 7 節！', '長頸鹿的舌頭是深紫色的，可以把樹葉捲進嘴巴裡', '長頸鹿站著也能睡覺，而且一次只睡一下下'] },
+  zebra: { e: '🦓', name: '斑馬', sz: 26, sp: .7, say: '咿～', facts: ['每一隻斑馬的條紋都不一樣，就像我們的指紋', '斑馬喜歡跟好朋友待在一起，常常一大群一起走'] },
+  penguin: { e: '🐧', name: '企鵝', sz: 22, sp: .6, say: '嘎嘎！', facts: ['企鵝不會飛，可是很會游泳，在水裡游得像小魚一樣快', '有一種企鵝是爸爸孵蛋，把蛋放在腳上、用肚子蓋著保暖', '企鵝走路搖搖擺擺，在冰上還會趴下來用肚子滑！'] },
+  panda: { e: '🐼', name: '熊貓', sz: 28, sp: .3, say: '咔滋咔滋～', facts: ['熊貓一天要吃好多好多竹子，吃東西就要花大半天', '熊貓寶寶剛出生的時候，比一顆蘋果還輕喔', '熊貓的黑眼圈不是沒睡飽，是天生就有的'] },
+  monkey: { e: '🐒', name: '猴子', sz: 24, sp: .9, say: '吱吱！', facts: ['有些猴子會用尾巴勾住樹枝，在樹上盪來盪去', '猴子會互相幫忙抓抓毛，意思是「我們是好朋友」', '有些猴子很聰明，會用石頭把堅果敲開來吃'] }
+};
+const ZOO_KEEPER = { id: 'zookeeper', name: '袋鼠園長', short: '園長', body: '#c99668', edge: '#9a6e46', belly: '#f3dcc0', inner: '#e8b48a', ears: 'pointy', acc: 'hat', accColor: '#5aae7a' };
+const ZOO_KEEPER_SAYS = ['歡迎來到動物園！我是袋鼠園長，我的尾巴可以當椅子坐喔！', '點動物，牠們會告訴你一個小祕密～', '看動物要安安靜靜的，不可以拍玻璃、不可以丟東西喔', '袋鼠媽媽有一個口袋，袋鼠寶寶就住在裡面！', '動物也要休息，我們小聲一點，不要吵醒牠們～', '你最喜歡哪一種動物呢？'];
 const ISL_HUB = [26, 19];
 const ISL_STYLE = {   // 牆、屋頂顏色
   dojo: ['#fff4e6', '#e0503a'], pool: ['#e8f6fb', '#3fa9f5'], track: ['#fff1e0', '#e07a4a'], arena: ['#fff6e0', '#ff7a3c'], gym: ['#f4eeff', '#8a78b0'], restaurant: ['#fff0d9', '#e8823a'], hospital: ['#ffffff', '#e8505b'], cinema: ['#3a2f4a', '#e8505b'],
@@ -29199,6 +29219,9 @@ function islMap(nFriends) {
   { const [x0, y0] = ISL_TOWN.from, [x1, y1] = ISL_TOWN.to, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2; let px = null, py = null;
     const put = (x, y) => { if (!land[y][x]) { land[y][x] = true; bridge[y][x] = true; } };
     for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); if (px !== null && px !== x && py !== y) put(x, py); put(x, y); px = x; py = y; } }
+  /* 🦘 動物園島：橢圓形的島＋從主島南岸直直往下的木橋 */
+  { const Z = ISL_ZOO; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot((x - Z.cx) / Z.rx, (y - Z.cy) / Z.ry) <= 1) land[y][x] = true;
+    for (let y = Z.by0 - 3; y < Z.cy; y++) if (!land[y][Z.bx]) { land[y][Z.bx] = true; bridge[y][Z.bx] = true; } }
   /* 🗺️ 闖關解鎖的小島：一樣是圓圓的小島＋木橋（先畫島，再從島心往主島鋪橋） */
   const isletAt = land.map(r => r.map(() => null)), specials = [], docks = [];
   /* 家長：新小島要坐船才能過去——不鋪橋，主島和小島各有一個小碼頭，點碼頭就坐船過去 */
@@ -29227,6 +29250,7 @@ function islMap(nFriends) {
   blds.forEach(b => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) block[y][x] = true; });
   for (let y = ISL_POND.y; y < ISL_POND.y + ISL_POND.h; y++) for (let x = ISL_POND.x; x < ISL_POND.x + ISL_POND.w; x++) block[y][x] = true;
   specials.forEach(sp => { block[sp.y][sp.x] = true; });   // 小島上的大東西（向日葵、棒棒糖、恐龍石像）擋住那一格
+  ZOO_AREAS.forEach(A => { for (let y = A.y; y < A.y + A.h; y++) for (let x = A.x; x < A.x + A.w; x++) if (land[y] && land[y][x]) block[y][x] = true; });   // 🦘 動物區有柵欄，走不進去
   const mark = (x, y) => { if (y >= 0 && y < H && x >= 0 && x < W) path[y][x] = true; };
   blds.forEach(b => {   // 從門口走到廣場：先上下、再左右（小島上的：沿著木橋接到主島，再接到遊樂園門口那條路）
     if (b.city) {   // 🏙️ 新市區島：門口 → 小廣場 → 碼頭
@@ -29275,6 +29299,9 @@ function islMap(nFriends) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {   // 廣場
     if (Math.hypot(x - ISL_HUB[0], y - ISL_HUB[1]) <= 2.4) mark(x, y);
   }
+  { const Z = ISL_ZOO, ok = (x, y) => land[y] && land[y][x] && !block[y][x] && !bridge[y][x];   // 🦘 大馬路 → 往南的小路 → 木橋 → 島上一直一橫
+    for (let y = Z.road; y < Z.vy1 + 1; y++) if (ok(Z.vx, y)) mark(Z.vx, y);
+    for (let x = Z.hx0; x <= Z.hx1; x++) if (ok(x, Z.hy)) mark(x, Z.hy); }
   const near = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const xx = x + i, yy = y + j; if (yy >= 0 && yy < H && xx >= 0 && xx < W && (block[yy][xx] || path[yy][xx])) return true; } return false; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!land[y][x] || beach[y][x] || block[y][x] || path[y][x]) continue;
@@ -30007,6 +30034,7 @@ function islDraw(now) {
     ctx.fillStyle = '#7fd0ee'; ctx.beginPath(); ctx.arc(fx, fy, 16, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; const r = 6 + (tt * 6) % 8; ctx.beginPath(); ctx.arc(fx, fy, r, 0, 7); ctx.stroke();
     ctx.fillStyle = '#bdb4a2'; ctx.beginPath(); ctx.arc(fx, fy, 4, 0, 7); ctx.fill(); }
+  try { zooDraw(ctx, tt, x0, x1, y0, y1); } catch (e) {}   // 🦘 動物園島：動物區、動物、園長
   // 池塘
   { const p = ISL_POND, px = (p.x + p.w / 2) * T, py = (p.y + p.h / 2) * T;
     ctx.fillStyle = '#f3dfa6'; ctx.beginPath(); ctx.ellipse(px, py, p.w * T / 2 + 6, p.h * T / 2 + 6, 0, 0, 7); ctx.fill();
@@ -30339,6 +30367,68 @@ function isleFunDraw(ctx, now) {
 /* ===== 🎃 大地圖上的小趣味 =====
    點得到的東西：南瓜燈（萬聖節）、噴水池、池塘（魚跳出來）、海鷗、沙灘貝殼。
    不給錢；南瓜每天最多吐 3 顆萬聖節糖果（會算進糖果收集），其餘都是看了開心的小驚喜。 */
+/* 🦘 動物園：動物在自己的區域裡慢慢走；點了跳一下、說一個小知識（看圖模式會念出來） */
+const zooSt = { a: null, last: 0, fact: {} };
+function zooInit() { zooSt.a = []; ZOO_AREAS.forEach(A => A.animals.forEach((k, i) => { const x = A.x + .8 + ((i * 1.7 + .5) % Math.max(1, A.w - 1.6)), y = A.y + 1 + (i % 2) * Math.min(1.4, A.h - 1.8); zooSt.a.push({ k, area: A.id, x, y, tx: x, ty: y, wait: Math.random() * 3, f: Math.random() < .5 ? 1 : -1, hop: 0, say: null }); })); }
+function zooStep(dt) {
+  if (!zooSt.a) zooInit();
+  zooSt.a.forEach(q => { const A = ZOO_AREAS.find(a => a.id === q.area), D = ZOO_ANIMALS[q.k]; if (q.hop > 0) q.hop = Math.max(0, q.hop - dt * 2.4);
+    if (q.wait > 0) { q.wait -= dt; return; }
+    const dx = q.tx - q.x, dy = q.ty - q.y, d = Math.hypot(dx, dy);
+    if (d < .05) { q.wait = 1.5 + Math.random() * 4; q.tx = A.x + .7 + Math.random() * (A.w - 1.4); q.ty = A.y + .9 + Math.random() * (A.h - 1.5); return; }
+    const st = Math.min(d, D.sp * dt); q.x += dx / d * st; q.y += dy / d * st; if (Math.abs(dx) > .02) q.f = dx > 0 ? 1 : -1; });
+}
+function zooDraw(ctx, tt, x0, x1, y0, y1) {
+  const Z = ISL_ZOO, T = ISL.T; if (x1 < Z.cx - Z.rx - 1 || x0 > Z.cx + Z.rx + 1 || y1 < Z.by0 - 1 || y0 > Z.cy + Z.ry + 1) return;
+  const now = performance.now(), dt = zooSt.last ? Math.min(.5, (now - zooSt.last) / 1000) : 0;   /* 省電模式一秒只畫幾次：一次最多算 0.5 秒，動物才不會變慢動作 */ zooSt.last = now; zooStep(dt);
+  ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0; try { zooDrawInner(ctx, tt, now); } finally { ctx.restore(); }
+}
+function zooDrawInner(ctx, tt, now) {
+  const Z = ISL_ZOO, T = ISL.T;
+  // 大門（橋上岸的地方）
+  { const gx = (Z.vx + .5) * T, gy = (Z.cy - Z.ry + 2.2) * T; ctx.fillStyle = '#8a5a33'; ctx.fillRect(gx - 34, gy - 44, 7, 44); ctx.fillRect(gx + 27, gy - 44, 7, 44);
+    ctx.fillStyle = '#5aae7a'; ctx.beginPath(); ctx.roundRect(gx - 46, gy - 66, 92, 26, 10); ctx.fill(); ctx.strokeStyle = '#3d8a5a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '900 14px "Microsoft JhengHei","PingFang TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🦘 動物園', gx, gy - 53); ctx.textBaseline = 'alphabetic'; }
+  ZOO_AREAS.forEach(A => { const x = A.x * T, y = A.y * T, w = A.w * T, h = A.h * T;
+    ctx.fillStyle = A.ground; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, w - 4, h - 4, 10); ctx.fill();
+    if (A.water) { ctx.fillStyle = '#6ec2e6'; ctx.beginPath(); ctx.ellipse(x + w * .45, y + h * .55, w * .3, h * .28, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + w * .45 + Math.sin(tt) * 6, y + h * .55, 6 + (tt * 5) % 8, 0, 7); ctx.stroke(); ctx.fillStyle = '#f4fbff'; ctx.fillRect(x + w * .72, y + h * .2, 22, 14); ctx.fillRect(x + w * .1, y + h * .72, 18, 12); }
+    if (A.bamboo) { for (let i = 0; i < 7; i++) { const bx = x + 10 + i * (w - 20) / 6, top = y + 6 + (i % 3) * 8; ctx.strokeStyle = '#5a9a3a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(bx, y + h - 8); ctx.lineTo(bx, top); ctx.stroke(); ctx.strokeStyle = '#3d7a28'; ctx.lineWidth = 1; for (let k = top + 12; k < y + h - 8; k += 14) { ctx.beginPath(); ctx.moveTo(bx - 2, k); ctx.lineTo(bx + 2, k); ctx.stroke(); } ctx.fillStyle = '#7cc25a'; ctx.beginPath(); ctx.ellipse(bx + 5, top + 3, 6, 2.5, -.5, 0, 7); ctx.fill(); } }
+    if (A.rocks) { ctx.fillStyle = '#a58a6a'; ctx.beginPath(); ctx.moveTo(x + w * .2, y + h - 6); ctx.lineTo(x + w * .45, y + 10); ctx.lineTo(x + w * .7, y + h - 6); ctx.fill(); ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + w * .45, y + 12); ctx.lineTo(x + w * .85, y + 8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + w * .85, y + 8); ctx.lineTo(x + w * .85, y + 30 + Math.sin(tt * 2) * 3); ctx.stroke(); }
+    if (A.id === 'savanna') { ctx.fillStyle = '#6aa84f'; ctx.beginPath(); ctx.arc(x + w * .82, y + 16, 16, 0, 7); ctx.fill(); ctx.fillStyle = '#8a5a33'; ctx.fillRect(x + w * .82 - 3, y + 24, 6, 18); }
+    // 柵欄
+    ctx.strokeStyle = '#9a6b3f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, w - 6, h - 6, 8); ctx.stroke();
+    ctx.fillStyle = '#7a4f2a'; for (let i = 0; i <= A.w * 2; i++) { const px = x + 3 + i * (w - 6) / (A.w * 2); ctx.fillRect(px - 2, y - 2, 4, 9); ctx.fillRect(px - 2, y + h - 7, 4, 9); }
+    // 牌子
+    const sx = x + w / 2, sy = A.face > 0 ? y + h + 4 : y - 6; ctx.fillStyle = '#fffaf0'; ctx.beginPath(); ctx.roundRect(sx - 40, sy - 9, 80, 18, 6); ctx.fill(); ctx.strokeStyle = '#9a6b3f'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#5a3a1a'; ctx.font = '800 11px "Microsoft JhengHei","PingFang TC",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`${ZOO_ANIMALS[A.animals[0]].e} ${A.name}`, sx, sy); ctx.textBaseline = 'alphabetic'; });
+  // 動物
+  zooSt.a.slice().sort((a, b) => a.y - b.y).forEach(q => { const D = ZOO_ANIMALS[q.k], px = q.x * T, py = q.y * T, jump = Math.sin(q.hop * Math.PI) * 14, bob = q.wait > 0 ? 0 : Math.abs(Math.sin(tt * 6 + q.x)) * 2;
+    ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(px, py + 4, D.sz * .4, 4, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(px, py - jump - bob); ctx.scale(-q.f, 1); ctx.fillStyle = '#000'; ctx.font = `${D.sz}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(D.e, 0, 0); ctx.restore();   /* 表情符號會跟著 fillStyle 的透明度：前面畫影子的半透明黑色要換掉 */
+    if (q.say && now < q.say.until) { ctx.font = '800 12px "Microsoft JhengHei","PingFang TC",sans-serif'; const tw = ctx.measureText(q.say.text).width + 14, by = py - D.sz - 12 - jump; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.roundRect(px - tw / 2, by - 11, tw, 20, 9); ctx.fill(); ctx.fillStyle = '#4a3020'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(q.say.text, px, by - 1); ctx.textBaseline = 'alphabetic'; } });
+  // 袋鼠園長
+  { const k = ZOO_KEEPER, kx = (Z.keeper[0] + .5) * T, ky = (Z.keeper[1] + .8) * T; ctx.save(); ctx.translate(kx, ky); ctx.scale(.62, .62); try { drawNeighbor(ctx, k, { happy: true, blink: Math.sin(tt * 1.3) > .97, fx: 0, clean: 100 }); } catch (e) {} ctx.restore();
+    ctx.font = '800 11px "Microsoft JhengHei","PingFang TC",sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.roundRect(kx - 30, ky + 4, 60, 16, 7); ctx.fill(); ctx.fillStyle = '#3d8a5a'; ctx.textBaseline = 'middle'; ctx.fillText('🦘 袋鼠園長', kx, ky + 12); ctx.textBaseline = 'alphabetic'; }
+}
+function zooTapArea(id) {
+  if (!zooSt.a) zooInit(); const L = zooSt.a.filter(q => q.area === id); if (!L.length) return; const q = L[Math.floor(Math.random() * L.length)], D = ZOO_ANIMALS[q.k];
+  const n = zooSt.fact[q.k] = ((zooSt.fact[q.k] == null ? -1 : zooSt.fact[q.k]) + 1) % D.facts.length, fact = D.facts[n];
+  q.hop = 1; q.wait = Math.max(q.wait, 2); q.say = { text: D.say, until: performance.now() + 1600 }; try { Sound.play('boing'); } catch (e) {}
+  toast(`${D.e} ${D.name}：${fact}`); try { wishSay(`${D.name}，${fact}`); } catch (e) {} try { kidMoodUp(1); } catch (e) {}
+  zooTapArea.last = { k: q.k, fact };
+}
+function zooKeeperTalk() {
+  const card = $('#modalCard'); closeGameWindow(); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
+  const pic = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); pic.width = 120 * dpr; pic.height = 110 * dpr; pic.style.cssText = 'width:120px;height:110px;display:block;margin:0 auto'; const g = pic.getContext('2d'); g.setTransform(dpr * 1.3, 0, 0, dpr * 1.3, 60 * dpr, 104 * dpr); try { drawNeighbor(g, ZOO_KEEPER, { happy: true, blink: false, fx: 0, clean: 100 }); } catch (e) {}
+  const say = ZOO_KEEPER_SAYS[Math.floor(Math.random() * ZOO_KEEPER_SAYS.length)];
+  card.append(el('h2', '', '🦘 袋鼠園長'), pic, note(`園長：「${say}」`), note('想聽哪一種動物的小祕密？點一下！'));
+  const grid = el('div', 'invite-row'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5em,1fr));gap:8px';
+  const out = note(''); Object.entries(ZOO_ANIMALS).forEach(([k, D]) => { const b = el('button', 'big alt', `${D.e} ${D.name}`); b.style.fontSize = '17px';
+    b.onclick = () => { Sound.play('click'); const n = zooSt.fact[k] = ((zooSt.fact[k] == null ? -1 : zooSt.fact[k]) + 1) % D.facts.length; out.textContent = `${D.e} ${D.facts[n]}`; try { wishSay(`${D.name}，${D.facts[n]}`); } catch (e) {} }; grid.appendChild(b); });
+  card.append(grid, out); card.appendChild(note('🍎 小小飼育員（幫動物準備食物、打掃）準備中，下次就可以玩囉！'));
+  const ok = el('button', 'big', '好'); ok.onclick = () => { $('#modal').hidden = true; }; card.appendChild(ok); $('#modal').hidden = false; try { wishSay(say); } catch (e) {}
+  zooKeeperTalk.test = { say };
+}
 function islFunAt(t) {
   const m = isl.m, fx = t.fx, fy = t.fy;
   if (halloweenActive()) { const i = ISL_PUMPKINS.findIndex(([x, y]) => Math.hypot(x + .5 - fx, y + .5 - fy) < .8); if (i >= 0) return { kind: 'pumpkin', id: i, x: ISL_PUMPKINS[i][0] + .5, y: ISL_PUMPKINS[i][1] + 1.2, ox: ISL_PUMPKINS[i][0] + .5, oy: ISL_PUMPKINS[i][1] + .5, reach: 2.2 }; }
@@ -30348,6 +30438,8 @@ function islFunAt(t) {
   const dk = (m.docks || []).find(d => Math.hypot(d.x + .5 - fx, d.y + .5 - fy) < 1.1); if (dk) return { kind: 'dock', d: dk, x: dk.x + .5, y: dk.y + .5, reach: 1.7 };
   const qs = (m.specials || []).find(sp => Math.hypot(sp.x + .5 - fx, sp.y + .3 - fy) < 1.3); if (qs) return { kind: 'qspecial', id: qs.id, x: qs.x + .5, y: qs.y + .5, reach: 2 };
   const p = ISL_POND; if (fx >= p.x - .3 && fx <= p.x + p.w + .3 && fy >= p.y - .3 && fy <= p.y + p.h + .3) return { kind: 'pond', x: p.x + p.w / 2, y: p.y + p.h / 2, reach: 3.6 };
+  { const k = ISL_ZOO.keeper; if (Math.hypot(k[0] + .5 - fx, k[1] + .2 - fy) < 1.1) return { kind: 'zookeeper', x: k[0] + .5, y: k[1] + .5, reach: 1.9 }; }   // 🦘
+  { const A = ZOO_AREAS.find(a => fx >= a.x - .2 && fx <= a.x + a.w + .2 && fy >= a.y - .6 && fy <= a.y + a.h + .2); if (A) return { kind: 'zoo', id: A.id, x: A.x + A.w / 2, y: A.face > 0 ? A.y + A.h + .5 : A.y - .5, reach: 2.4 }; }
   return null;
 }
 const ISL_FX_CAP = 64;
@@ -30357,6 +30449,8 @@ const islAddFx = (k, x, y, dur, extra) => {
   if (isl.fx.length > ISL_FX_CAP) isl.fx.splice(0, isl.fx.length - ISL_FX_CAP);
 };
 function islFun(o) {
+  if (o.kind === 'zoo') { zooTapArea(o.id); return; }
+  if (o.kind === 'zookeeper') { zooKeeperTalk(); return; }
   if (o.kind === 'pumpkin') {
     const pd = G.pumpDay = (G.pumpDay && G.pumpDay.d === today()) ? G.pumpDay : { d: today(), n: 0 };
     islAddFx('pop', o.ox, o.oy, 700, { id: o.id });
@@ -41882,7 +41976,7 @@ function openPuzzleGame() {
 'use strict';
 
 function openSlingGame() {
-  const w = openGameWindow('🎯 彈弓丟蘋果', '往後拉彈弓再放開，蘋果會飛出去！打破所有氣球就過關，一關有 3 顆蘋果，共 3 關。');
+  const w = openGameWindow('🎯 彈弓丟蘋果', '往後拉彈弓再放開，蘋果會飛出去！打破所有氣球就過關，蘋果比氣球多兩顆，共 3 關。');
   const W = 360, H = 420, { c, g, pos } = gameCanvas(w.stage, W, H);
   /* 彈弓本來在 x=62，最大拉距 72——要拉滿得拉到 x=-10，在畫面外，
      根本拉不到。結果是「水平方向永遠拉不滿」：想拉滿只能往正下方拉，
@@ -41916,7 +42010,7 @@ function openSlingGame() {
     /* 🎈 會動的氣球（家長 11/22：像躲避球那樣對手會動、會躲）：第 2 關有一顆上下飄，
        第 3 關有一顆「淘氣氣球」會左右飄，蘋果第一次飛過來時還會「咻」地躲開一次，第二次就躲不掉了。 */
     balloons = L.balloons.map(([x, y, m]) => ({ x, y, r: 11, popped: false, t: Math.random() * 6, mx: m && m.mx || 0, my: m && m.my || 0, sp: m && m.sp || 1, dodge: m && m.dodge || 0, ox: 0, oy: 0, cx: x, cy: y }));
-    shots = 3; apple = null; aim = null;
+    shots = LEVELS[level].balloons.length + 2; apple = null; aim = null;   // 🍎 家長 12/26：蘋果太少（第 3 關 4 顆氣球只有 3 顆蘋果）→ 氣球數＋2：第 1 關 4 顆、第 2 關 5 顆、第 3 關 6 顆
     w.status.textContent = `第 ${level + 1} 關：還有 ${shots} 顆蘋果`;
     if (balloons.some(b => b.dodge)) { msg = '淘氣氣球會躲喔！'; msgUntil = performance.now() + 1800; }
     else if (balloons.some(b => b.mx || b.my)) { msg = '有氣球會動！看準再放'; msgUntil = performance.now() + 1800; }
@@ -41996,7 +42090,7 @@ function openSlingGame() {
   function nextShot() {
     apple = null;
     if (balloons.every(b => b.popped)) { // 過關
-      score += shots * 50;
+      score += Math.min(shots, 2) * 50;   // 剩下的蘋果加分最多算 2 顆（蘋果變多，零用錢不要跟著變多）
       if (level >= LEVELS.length - 1) return finish(true);
       level++;
       msg = '過關！'; msgUntil = performance.now() + 1100;
@@ -46325,7 +46419,7 @@ function forestBg(g, W, H, t, smoke) {
   for (let i = 0; i < 7; i++) { const x = 20 + i * 55, y = H * .55; g.fillStyle = '#8a5a33'; g.fillRect(x - 3, y - 30, 6, 30); g.fillStyle = i % 2 ? '#5fa15a' : '#6db866'; g.beginPath(); g.arc(x, y - 40, 20, 0, 7); g.fill(); }
   if (smoke) { g.fillStyle = 'rgba(120,110,110,.18)'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc((i * 83 + t * 12) % W, 30 + (i % 2) * 18, 26, 0, 7); g.fill(); } }
 }
-function drawFlame(g, x, y, s, t) {
+function beaverFlame(g, x, y, s, t) {   // 🔥 河狸森林救火的火（家長 12/26：以前也叫 drawFlame，把家具的火蓋掉了 → 石砌暖爐的火變一大團）
   const f = 1 + Math.sin(t * 12 + x) * .12; g.save(); g.translate(x, y); g.scale(s, s * f);
   g.fillStyle = '#ff7a2a'; g.beginPath(); g.moveTo(0, -24); g.quadraticCurveTo(14, -8, 9, 2); g.quadraticCurveTo(0, 8, -9, 2); g.quadraticCurveTo(-14, -8, 0, -24); g.fill();
   g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(0, -12); g.quadraticCurveTo(7, -2, 4, 3); g.quadraticCurveTo(0, 6, -4, 3); g.quadraticCurveTo(-7, -2, 0, -12); g.fill(); g.restore();
@@ -46335,7 +46429,7 @@ function beaverIntro(done) {
   vevScene([
     { text: `${C.name}：「歡迎來到河狸森林！我們河狸最會用木頭蓋水壩，在池塘裡蓋家了！」`, draw: (g, W, H, t) => { forestBg(g, W, H, t); vevNb(g, C, 240, 196, 2, { happy: true }); copDrawKid(g, 110, 198, 1, t, false, 1, 'joy'); } },
     { text: `${C.name}：「可是……森林最近遇到三個大麻煩！」`, draw: (g, W, H, t) => { forestBg(g, W, H, t, true); vevNb(g, C, 240, 196, 2, { sad: true }); copDrawKid(g, 110, 198, 1, t, false, 1, 'worried'); } },
-    { text: '🔥 森林失火、🗑️ 河裡都是垃圾、🌊 水壩被大水沖壞了……河狸寶寶們好害怕！', draw: (g, W, H, t) => { forestBg(g, W, H, t, true); drawFlame(g, 60, 180, 1.2, t); drawFlame(g, 300, 185, 1, t); BEAVER_KIDS.slice(0, 3).forEach((b, i) => vevNb(g, b, 130 + i * 50, 196, 1.5, { scared: true })); } },
+    { text: '🔥 森林失火、🗑️ 河裡都是垃圾、🌊 水壩被大水沖壞了……河狸寶寶們好害怕！', draw: (g, W, H, t) => { forestBg(g, W, H, t, true); beaverFlame(g, 60, 180, 1.2, t); beaverFlame(g, 300, 185, 1, t); BEAVER_KIDS.slice(0, 3).forEach((b, i) => vevNb(g, b, 130 + i * 50, 196, 1.5, { scared: true })); } },
     { text: `${charName()}：「別怕！我來幫忙！」`, draw: (g, W, H, t) => { forestBg(g, W, H, t); copDrawKid(g, 180, 198 - Math.abs(Math.sin(t * 5)) * 6, 1.1, t, false, 1, 'joy'); vevNb(g, C, 280, 196, 1.8, { happy: true }); } }
   ], () => { beaverState().intro = 1; saveGame(); if (done) done(); });
 }
@@ -46357,7 +46451,7 @@ function openBeaverFire() {
     if (!S.done) { S.t += dt; S.left -= dt; if (S.left <= 0) { S.left = 0; finish(false); } fires.forEach(f => { if (f.hp > 0 && f.hp < 3 && S.t > f.regrow) { f.hp++; f.regrow = S.t + 5; } }); }
     const t = S.t; forestBg(g, W, H, t, S.saved < 5);
     bvs.forEach(v => { const rx = v.safe ? Math.min(W + 30, v.x + (t - v.run) * 60) : v.x; vevNb(g, v.b, rx, v.y, 1.2, v.safe ? { happy: true } : { scared: true }); });
-    fires.forEach(f => { if (f.hp > 0) drawFlame(g, f.x, f.y, .5 + f.hp * .25, t); });
+    fires.forEach(f => { if (f.hp > 0) beaverFlame(g, f.x, f.y, .5 + f.hp * .25, t); });
     S.drops = S.drops.filter(d => (d.a += dt) < .4); S.drops.forEach(d => { g.fillStyle = `rgba(90,170,240,${1 - d.a / .4})`; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(d.x + Math.cos(i) * d.a * 40, d.y + Math.sin(i) * d.a * 40, 3, 0, 7); g.fill(); } });
     g.fillStyle = '#4a3b2a'; g.font = '900 14px sans-serif'; g.textAlign = 'left'; g.fillText(`⏱️ ${Math.ceil(S.left)}　救出 ${S.saved} / 5`, 8, 18); };
   raf = requestAnimationFrame(draw); leaveButton(w);
