@@ -97,6 +97,8 @@
 .start-scr .st-card.on { border-color: #5aae7a; }
 .start-scr .st-face { font-size: 44px; line-height: 1.1; }
 .start-scr .st-face .st-pic { display: block; margin: 0 auto; }
+.zook-food .zook-e { font-size: 34px; line-height: 1.1; }
+.zook-food.zook-ok { background: #d8f5d0; border-color: #5aae7a; }
 .start-scr .st-inrow { display: flex; align-items: center; gap: 6px; }
 .start-scr .st-secret { -webkit-text-security: disc; text-security: disc; }
 .cloud-secret { -webkit-text-security: disc; text-security: disc; }
@@ -30431,9 +30433,88 @@ function zooKeeperTalk() {
   const grid = el('div', 'invite-row'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5em,1fr));gap:8px';
   const out = note(''); Object.entries(ZOO_ANIMALS).forEach(([k, D]) => { const b = el('button', 'big alt', `${D.e} ${D.name}`); b.style.fontSize = '17px';
     b.onclick = () => { Sound.play('click'); const n = zooSt.fact[k] = ((zooSt.fact[k] == null ? -1 : zooSt.fact[k]) + 1) % D.facts.length; out.textContent = `${D.e} ${D.facts[n]}`; try { wishSay(`${D.name}，${D.facts[n]}`); } catch (e) {} }; grid.appendChild(b); });
-  card.append(grid, out); card.appendChild(note('🍎 小小飼育員（幫動物準備食物、打掃）準備中，下次就可以玩囉！'));
+  card.append(grid, out); { const kg = el('button', 'big', '🍎 當小小飼育員（幫動物餵食、打掃）'); kg.onclick = () => { Sound.play('click'); openZooKeeperGame(); }; card.appendChild(kg); }
   const ok = el('button', 'big', '好'); ok.onclick = () => { $('#modal').hidden = true; }; card.appendChild(ok); $('#modal').hidden = false; try { wishSay(say); } catch (e) {}
   zooKeeperTalk.test = { say };
+}
+/* ===== 🍎 小小飼育員（動物園島第 2 步，家長 12/26）=====
+   園長請你幫忙：① 動物肚子餓了，點牠愛吃的食物（大大的圖片，妹妹看圖就會）；選到蛋糕、糖果會說「動物不能吃人類的零食喔」
+   ② 第 2 關起：把動物家裡的便便、落葉點一點掃乾淨。不限時間、沒有失敗；第一次就選對的越多，獎金多一點。不加存檔欄位。 */
+const ZOOK_FOOD = { giraffe: ['🌿', '樹葉'], zebra: ['🌾', '草'], penguin: ['🐟', '魚'], panda: ['🎋', '竹子'], monkey: ['🍌', '香蕉'] };
+const ZOOK_JUNK = [['🍰', '蛋糕'], ['🍬', '糖果'], ['🍟', '薯條']];
+const ZOOK_LEVELS = [
+  { name: '⭐ 新手飼育員', sub: '照顧 3 隻動物（頭上會畫出想吃什麼）', n: 3, opts: 3, sweep: 0, mul: 1, hint: 'always' },
+  { name: '⭐⭐ 飼育員', sub: '照顧 5 隻＋打掃', n: 5, opts: 4, sweep: 6, mul: 2 },
+  { name: '⭐⭐⭐ 資深飼育員', sub: '照顧 6 隻＋大掃除', n: 6, opts: 4, sweep: 10, mul: 3 }
+];
+function openZooKeeperGame() {
+  const w = openGameWindow('🍎 小小飼育員', '袋鼠園長請你幫忙！① 動物肚子餓了，點牠最愛吃的食物　② 把動物家裡的 💩 便便和 🍂 落葉點一點，掃乾淨！');
+  try { wishSay('動物肚子餓了，點牠愛吃的食物！'); } catch (e) {}
+  pickLevelRow(w, ZOOK_LEVELS, L => `${L.sub}・💰 ${40 * L.mul}`, L => playZooKeeper(w, L));
+}
+function playZooKeeper(w, L) {
+  w.stage.innerHTML = ''; w.btns.innerHTML = '';
+  const { cv, g, W, H, pos } = beaverCanvas(w, 250), n0 = gameInputMark();
+  const keys = Object.keys(ZOOK_FOOD), seq = []; while (seq.length < L.n) { const k = keys[Math.floor(Math.random() * keys.length)]; if (seq[seq.length - 1] !== k) seq.push(k); }
+  let qi = 0, phase = 'feed', tries = 0, firstTry = 0, acted = false, t = 0, last = performance.now(), raf = 0, ended = false, hop = 0, shake = 0, flyT = -1, fly = null, msg = '', msgT = 0, fact = '', hearts = 0;
+  const trash = [], sparks = [];
+  const row = el('div', 'invite-row'); row.style.cssText = 'display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:6px'; w.stage.appendChild(row);
+  const say = (m, d) => { msg = m; msgT = d || 1.8; };
+  const areaOf = k => ZOO_AREAS.find(A => A.animals.includes(k)) || ZOO_AREAS[0];
+  const showFoods = () => { row.innerHTML = ''; if (phase !== 'feed') return; const k = seq[qi], right = ZOOK_FOOD[k];
+    const grassy = ['giraffe', 'zebra'], others = keys.filter(x => x !== k && ZOOK_FOOD[x][0] !== right[0] && !(L.hint === 'always' && grassy.includes(k) && grassy.includes(x)))   /* 家長 12/26：怕六歲的妹妹太難 → 第 1 關不會同時出現樹葉和草 */.sort(() => Math.random() - .5).map(x => ZOOK_FOOD[x]).slice(0, L.opts - 2);
+    const opts = [right, ...others, ZOOK_JUNK[Math.floor(Math.random() * ZOOK_JUNK.length)]].sort(() => Math.random() - .5);
+    opts.forEach(f => { const b = el('button', 'big alt zook-food'); b.append(el('div', 'zook-e', f[0]), el('div', '', f[1])); b.style.cssText = 'width:auto;min-width:5.2em;padding:6px 10px;font-size:15px'; b.onclick = () => pick(f, b); row.appendChild(b); }); };
+  const nextAnimal = () => { qi++; tries = 0; fact = ''; if (qi >= seq.length) { if (L.sweep) startSweep(); else finish(); return; } showFoods(); const D = ZOO_ANIMALS[seq[qi]]; say(`${D.e} ${D.name}：「肚子好餓～」`, 2); try { wishSay(`${D.name}肚子餓了`); } catch (e) {} };
+  const pick = (f, b) => { if (ended || phase !== 'feed' || fly) return; acted = true; tries++; const k = seq[qi], D = ZOO_ANIMALS[k];
+    if (f[0] === ZOOK_FOOD[k][0]) { if (tries === 1) firstTry++; fly = { e: f[0] }; flyT = 0; Sound.play('pop'); row.querySelectorAll('button').forEach(x => { x.disabled = true; }); b.classList.add('zook-ok');
+      setTimeout(() => { if (ended) return; fly = null; hop = 1; hearts = 1.4; Sound.play('petHappy'); const ft = D.facts[Math.floor(Math.random() * D.facts.length)]; fact = ft; say(`${D.name}：「好好吃！謝謝你～」`, 2.2); try { wishSay(`${D.name}說好好吃`); } catch (e) {} setTimeout(() => { if (!ended) nextAnimal(); }, 2300); }, 600); return; }
+    shake = .6; Sound.play('miss'); b.disabled = true; b.style.opacity = .45;
+    if (ZOOK_JUNK.some(j => j[0] === f[0])) say(`🙅 動物不能吃人類的零食喔！${D.name}要吃${ZOOK_FOOD[k][1]}`, 2.4); else say(`${D.name}搖搖頭：「我不吃${f[1]}～」再找找看！`, 2); };
+  const startSweep = () => { phase = 'sweep'; row.innerHTML = ''; for (let i = 0; i < L.sweep; i++) { let x, y, k = 0; do { x = 30 + Math.random() * (W - 60); y = 120 + Math.random() * (H - 150); k++; } while (k < 30 && trash.some(q => Math.hypot(q.x - x, q.y - y) < 34)); trash.push({ x, y, e: Math.random() < .5 ? '💩' : '🍂' }); }
+    say('園長：「最後把動物的家掃乾淨！點便便和落葉～」', 2.6); try { wishSay('點便便和落葉，掃乾淨！'); } catch (e) {} };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); if (ended || phase !== 'sweep') return; const [x, y] = pos(e); const i = trash.findIndex(q => Math.hypot(q.x - x, q.y - y) < 24); if (i < 0) return; acted = true; const q = trash.splice(i, 1)[0];
+    for (let n = 0; n < 6; n++) sparks.push({ x: q.x, y: q.y, vx: (Math.random() - .5) * 90, vy: -30 - Math.random() * 60, a: 1 }); Sound.play('splash');
+    if (!trash.length) { say('✨ 好乾淨！動物們好開心！', 2); setTimeout(() => finish(), 1400); } });
+  function finish() {
+    if (ended) return; ended = true; cancelAnimationFrame(raf); row.innerHTML = '';
+    const amt = (40 + Math.min(L.n, firstTry) * 4) * L.mul, bells = payReward(w, gameIdlePay(n0, amt, acted));
+    w.status.textContent = `🍎 照顧好 ${seq.length} 隻動物！第一次就選對 ${firstTry} 次${L.sweep ? '，也打掃乾淨了' : ''}　💰 +${fmt(bells)}`;
+    Sound.play('coin'); try { kidMoodUp(4); } catch (e) {} try { wishSay('照顧好了！園長說謝謝你！'); } catch (e) {} gameButtons(w, openZooKeeperGame); playZooKeeper.test && (playZooKeeper.test.done = true);
+  }
+  const draw = now => {
+    if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now; t += dt;
+    if (msgT > 0) msgT -= dt; hop = Math.max(0, hop - dt * 2); shake = Math.max(0, shake - dt); hearts = Math.max(0, hearts - dt); if (fly) flyT += dt;
+    const k = seq[Math.min(qi, seq.length - 1)], A = areaOf(k), D = ZOO_ANIMALS[k];
+    g.fillStyle = '#bfe6a8'; g.fillRect(0, 0, W, H); g.fillStyle = A.ground; g.beginPath(); g.roundRect(14, 40, W - 28, H - 54, 16); g.fill();
+    if (A.water) { g.fillStyle = '#6ec2e6'; g.beginPath(); g.ellipse(W * .5, H * .62, W * .3, 34, 0, 0, 7); g.fill(); }
+    if (A.bamboo) for (let i = 0; i < 6; i++) { g.strokeStyle = '#5a9a3a'; g.lineWidth = 5; const bx = 34 + i * (W - 68) / 5; g.beginPath(); g.moveTo(bx, H - 18); g.lineTo(bx, 56); g.stroke(); }
+    g.strokeStyle = '#9a6b3f'; g.lineWidth = 4; g.beginPath(); g.roundRect(14, 40, W - 28, H - 54, 16); g.stroke();
+    g.fillStyle = '#7a4f2a'; for (let i = 0; i <= 12; i++) { const px = 14 + i * (W - 28) / 12; g.fillRect(px - 2, 34, 4, 12); }
+    if (phase === 'feed' && !ended) {
+      const ax = W / 2 + Math.sin(shake * 40) * 8 * (shake > 0 ? 1 : 0), ay = 165 - Math.sin(hop * Math.PI) * 24 + Math.sin(t * 3) * 2;
+      g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(W / 2, 178, 34, 7, 0, 0, 7); g.fill();
+      g.fillStyle = '#000'; g.font = '72px sans-serif'; g.textAlign = 'center'; g.fillText(D.e, ax, ay);
+      if (!fly && hearts <= 0 && msgT <= 0 || (!fly && hearts <= 0 && /餓/.test(msg))) { const showFood = L.hint === 'always' || tries > 0;   /* 💭 第 1 關一開始就畫出想吃的食物（看圖找一樣的）；第 2、3 關選錯一次才畫 */
+        g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.roundRect(W / 2 + 26, 54, 104, 42, 14); g.fill(); g.beginPath(); g.arc(W / 2 + 30, 104, 5, 0, 7); g.arc(W / 2 + 22, 114, 3, 0, 7); g.fill(); g.fillStyle = '#4a3020'; g.textAlign = 'center';
+        if (showFood) { g.font = '800 13px "Microsoft JhengHei","PingFang TC",sans-serif'; g.fillText('想吃', W / 2 + 56, 80); g.fillStyle = '#000'; g.font = '28px sans-serif'; g.fillText(ZOOK_FOOD[k][0], W / 2 + 100, 85); } else { g.font = '800 13px "Microsoft JhengHei","PingFang TC",sans-serif'; g.fillText('肚子好餓～ 🍽️', W / 2 + 78, 80); } }
+      if (fly) { const p = Math.min(1, flyT / .6), fx = W / 2, fy = H - 10 - (H - 10 - 130) * p - Math.sin(p * Math.PI) * 40; g.fillStyle = '#000'; g.font = '34px sans-serif'; g.fillText(fly.e, fx, fy); }
+      if (hearts > 0) { g.fillStyle = '#000'; g.font = '20px sans-serif'; for (let i = 0; i < 3; i++) g.fillText('💗', W / 2 - 30 + i * 30, 90 - (1.4 - hearts) * 30 - i * 4); }
+      g.font = '800 12px "Microsoft JhengHei","PingFang TC",sans-serif'; g.fillStyle = '#4a3020'; g.textAlign = 'left'; g.fillText(`第 ${Math.min(qi + 1, seq.length)} / ${seq.length} 隻　${seq.map((x, i) => i < qi ? '✅' : i === qi ? '🍽️' : '⬜').join('')}`, 20, 26);
+      if (fact) { g.font = '700 11px "Microsoft JhengHei","PingFang TC",sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)'; const tw = Math.min(W - 24, g.measureText('💡 ' + fact).width + 16); g.beginPath(); g.roundRect(W / 2 - tw / 2, H - 34, tw, 22, 9); g.fill(); g.fillStyle = '#5a3a1a'; g.fillText('💡 ' + fact, W / 2, H - 19, W - 30); }
+    }
+    if (phase === 'sweep' || ended) {
+      ZOO_AREAS.forEach((Z, i) => { const D2 = ZOO_ANIMALS[Z.animals[0]]; g.fillStyle = '#000'; g.font = '34px sans-serif'; g.textAlign = 'center'; g.fillText(D2.e, 60 + i * (W - 120) / 3, 96 + Math.sin(t * 3 + i) * 3); });
+      trash.forEach(q => { g.fillStyle = '#000'; g.font = '26px sans-serif'; g.textAlign = 'center'; g.fillText(q.e, q.x, q.y + 9); });
+      g.font = '800 12px "Microsoft JhengHei","PingFang TC",sans-serif'; g.fillStyle = '#4a3020'; g.textAlign = 'left'; g.fillText(phase === 'sweep' ? `🧹 還有 ${trash.length} 個要掃` : '✨ 打掃完成', 20, 26);
+    }
+    sparks.forEach(s2 => { s2.x += s2.vx * dt; s2.y += s2.vy * dt; s2.vy += 120 * dt; s2.a -= dt * 1.5; if (s2.a > 0) { g.globalAlpha = s2.a; g.fillStyle = '#000'; g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText('✨', s2.x, s2.y); g.globalAlpha = 1; } }); for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].a <= 0) sparks.splice(i, 1);
+    if (msgT > 0) { g.font = '900 13px "Microsoft JhengHei","PingFang TC",sans-serif'; const mw = Math.min(W - 16, g.measureText(msg).width + 20); g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.roundRect(W / 2 - mw / 2, 46, mw, 24, 10); g.fill(); g.fillStyle = '#c4313a'; g.textAlign = 'center'; g.fillText(msg, W / 2, 63, W - 24); }
+  };
+  gameCleanup = () => { ended = true; cancelAnimationFrame(raf); };
+  w.status.textContent = L.hint === 'always' ? '看動物頭上的泡泡，點一樣的食物！' : '動物肚子餓了，點牠最愛吃的食物！（選錯一次，頭上會出現提示）';
+  qi = -1; nextAnimal(); raf = requestAnimationFrame(draw);
+  playZooKeeper.test = { seq, get qi() { return qi; }, get phase() { return phase; }, get trash() { return trash; }, get firstTry() { return firstTry; }, row, cv, pos, done: false };
 }
 function islFunAt(t) {
   const m = isl.m, fx = t.fx, fy = t.fy;
