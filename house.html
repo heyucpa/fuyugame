@@ -814,6 +814,8 @@ body.small-btns .photo-btn { bottom: 104px; } body.small-btns .phone-btn { botto
 .exam-stamp { position: absolute; right: 14px; bottom: 10px; color: #e8505b; border: 3px double #e8505b; border-radius: 10px; padding: 4px 10px; font-weight: 900; transform: rotate(-12deg); background: rgba(255,255,255,.7); }
 .salon-chip { border: 2px solid #e7d9c3; border-radius: 999px; background: #fff; color: #4a3b2a; font-weight: 800; font-size: 14px; padding: 6px 12px; cursor: pointer; }
 .salon-chip.on { background: #ffe1b8; border-color: #ff9f43; }
+.pc-stage.pc-title-glow { animation: pcTitleGlow 2.4s ease-in-out infinite; }
+@keyframes pcTitleGlow { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.08) saturate(1.2); } }
 .pc-stage.pc-title { font-size: 13px; color: #b0703a; font-weight: 800; background: #fff3dc; border-radius: 999px; padding: 1px 8px; }
 .title-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 8px; margin: 6px 0 10px; }
 .title-tile { border: 2px solid #e7d9c3; border-radius: 14px; background: #fff; padding: 8px; text-align: center; font-weight: 800; color: #4a3b2a; cursor: pointer; font-size: 14px; line-height: 1.35; }
@@ -6603,6 +6605,13 @@ const OPEN_GIFT_BELLS = 100000;
    妹妹看不懂字，所以每一行前面都有大圖示，字也盡量短。
    newItems：這次新進商店的家具 id，兩個禮拜內在商店會掛「新」，買過就不掛。 */
 const NEWS = [
+  { id: '2026-12-26T21:55', title: '🏅 稱號有小功能了、🔐 雲端帳號＋密碼', lines: [
+    ['🏅', '戴上稱號，島上的朋友會叫你的稱號（戴「動物園小幫手」去找袋鼠園長看看！）'],
+    ['🎨', '名字旁邊的稱號牌，顏色會跟著稱號的種類變，還會輕輕發亮'],
+    ['🐾', '戴著稱號在大地圖走路，身邊會冒出小圖案（品格💗、朋友⭐、寵物🐾…）'],
+    ['🔐', '雲端紀錄改成「帳號＋密碼」，小手會教你怎麼打；以前的一組密碼也還能用'],
+    ['🕒', '存檔紀錄只放最新 3 份，其他收在「看更早的紀錄」裡']
+  ] },
   { id: '2026-12-26T20:30', title: '🦘 新的動物園島！', lines: [
     ['🦘', '主島正下方多了一座動物園島：從大馬路往南走、過木橋就到。長頸鹿、斑馬、企鵝、熊貓、猴子，還有可愛動物區的小羊、小鹿、兔子、狐狸'],
     ['👆', '點動物，牠會跳一下、告訴你一個小知識；路口的袋鼠園長可以聽動物的小祕密'],
@@ -20656,7 +20665,7 @@ function updatePetCard() {
   const ks = kidStage(), sm = kidSmall();
   $('#kidStageIc').textContent = sm ? (sm.baby ? '👶' : '🧪') : '👧';   // 🌱 只留給長大進度條用（家長：名字前面又一個 🌱 會重複）
   if (sm) { const left = Math.max(0, Math.ceil((sm.until - Date.now()) / 1000)); $('#kidStageLbl').textContent = `${sm.baby ? '小寶寶' : '⭐'}　${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }
-  else { const T = typeof titleOn === 'function' ? titleOn() : null; $('#kidStageLbl').textContent = (T ? `${T.e} ${titleName(T)}` : ks.name) + (G.kid.bday ? `🎂${G.kid.bday}` : ''); $('#kidStageLbl').classList.toggle('pc-title', !!T); }   // 🏅 家長 12/17：三顆星換成稱號（長大的星星收在長大相簿裡）
+  else { const T = typeof titleOn === 'function' ? titleOn() : null; $('#kidStageLbl').textContent = (T ? `${T.e} ${titleName(T)}` : ks.name) + (G.kid.bday ? `🎂${G.kid.bday}` : ''); $('#kidStageLbl').classList.toggle('pc-title', !!T); try { const L2 = $('#kidStageLbl'), C = T && TITLE_CAT[T.c]; L2.style.background = C ? C[2] : ''; L2.style.boxShadow = C ? `0 0 0 2px ${C[3]}` : ''; L2.classList.toggle('pc-title-glow', !!T); } catch (e) {} }   // 🏅 稱號牌跟著分類變色   // 🏅 家長 12/17：三顆星換成稱號（長大的星星收在長大相簿裡）
   $('#kidStageLbl').onclick = e => { if (e) e.stopPropagation(); if ($('#modal').hidden && !kidSmall()) { Sound.play('click'); if (typeof openTitleBook === 'function') openTitleBook(); else openGrowAlbum(); } };
   $('#barKidGrow').style.width = Math.round(kidGrowPct() * 100) + '%';
   $('#kidGrowRow').classList.toggle('max', ks.id === 'big');
@@ -30511,7 +30520,7 @@ function zooTapArea(id) {
 function zooKeeperTalk() {
   const card = $('#modalCard'); closeGameWindow(); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
   const pic = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); pic.width = 120 * dpr; pic.height = 110 * dpr; pic.style.cssText = 'width:120px;height:110px;display:block;margin:0 auto'; const g = pic.getContext('2d'); g.setTransform(dpr * 1.3, 0, 0, dpr * 1.3, 60 * dpr, 104 * dpr); try { drawNeighbor(g, ZOO_KEEPER, { happy: true, blink: false, fx: 0, clean: 100 }); } catch (e) {}
-  const say = ZOO_KEEPER_SAYS[Math.floor(Math.random() * ZOO_KEEPER_SAYS.length)];
+  const say = (Math.random() < .6 && titleGreet('zookeeper')) || ZOO_KEEPER_SAYS[Math.floor(Math.random() * ZOO_KEEPER_SAYS.length)];
   card.append(el('h2', '', '🦘 袋鼠園長'), pic, note(`園長：「${say}」`), note('想聽哪一種動物的小祕密？點一下！'));
   const grid = el('div', 'invite-row'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5em,1fr));gap:8px';
   const out = note(''); Object.entries(ZOO_ANIMALS).forEach(([k, D]) => { const b = el('button', 'big alt', `${D.e} ${D.name}`); b.style.fontSize = '17px';
@@ -30813,7 +30822,8 @@ function islDrawFx(ctx, now) {
   isl.fx.forEach(f => {
     const a = (now - f.t0) / f.dur, px = f.x * T, py = f.y * T;
     ctx.save(); ctx.textAlign = 'center'; ctx.globalAlpha = Math.max(0, Math.min(1, (1 - a) * 2.2));
-    if (f.k === 'fishup' || f.k === 'popup') { ctx.font = '26px sans-serif'; ctx.fillText(f.emoji, px, py - Math.sin(Math.min(1, a * 1.2) * Math.PI) * 50 + a * 10); }
+    if (f.k === 'trail') { ctx.fillStyle = '#000'; ctx.font = '15px sans-serif'; ctx.fillText(f.emoji, px, py - a * 22); }   // 🏅 稱號的走路小特效
+    else if (f.k === 'fishup' || f.k === 'popup') { ctx.font = '26px sans-serif'; ctx.fillText(f.emoji, px, py - Math.sin(Math.min(1, a * 1.2) * Math.PI) * 50 + a * 10); }
     else if (f.k === 'coin') { ctx.font = '700 16px sans-serif'; ctx.fillStyle = '#b8860b'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; const ty = py - a * 40; ctx.strokeText('+' + f.n, px, ty); ctx.fillText('+' + f.n, px, ty); }
     else if (f.k === 'candy') { ctx.font = '22px sans-serif'; ctx.fillText('🍬', px, py - a * 46); }
     else if (f.k === 'ghost') { ctx.font = '30px sans-serif'; ctx.fillText('👻', px + Math.sin(a * 9) * 6, py - 10 - a * 50); }
@@ -38804,11 +38814,12 @@ function hostIslTalk(q) {   // 點主人：打招呼、看愛心
   const id = q.host, H = q.n, h = hostHearts(id), st = G.hostTalk = (G.hostTalk && G.hostTalk.d === today()) ? G.hostTalk : { d: today(), ids: [] };
   if (!st.ids.includes(id)) { st.ids.push(id); hostAffAdd(id, 1); }   // 一天第一次打招呼：好感 +1
   const h2 = hostHearts(id), line = h2 <= 2 ? (id === 'tkd' ? '哼！今天也要比一場嗎？' : '喔……你好。') : h2 >= 5 ? '我最好的朋友來了！' + (HOST_LINES[id] || '') : h2 >= 4 ? '是你呀！見到你真開心！' + (HOST_LINES[id] || '') : '嗨！' + (HOST_LINES[id] || '今天過得好嗎？');
+  let ln = line; try { const tg = titleGreet(id); if (tg && h2 > 2 && (Math.random() < .5 || hostIslTalk.forceTitle)) ln = tg; } catch (e) {}   /* 一半的機會叫稱號，另一半照好感度說原本的話 */   // 🏅 大家會認得你的稱號
   if (h2 >= 4) q.happyUntil = nowMs() + 2500; Sound.play(h2 <= 2 ? 'click' : 'petHappy');
   const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); card.appendChild(el('h2', '', `${PLACES[q.place] ? PLACES[q.place].emoji + ' ' : ''}${H.name}`));
   try { const pv = renderNeighborPortrait(H, 110, 100, false, Object.assign({ clean: 100 }, hostFace(id))); pv.style.cssText += ';display:block;margin:0 auto'; card.appendChild(pv); } catch (e) {}
   const hh = el('div', '', hostHeartsTx(id)); hh.style.cssText = 'font-size:22px;letter-spacing:2px;margin:4px 0'; card.appendChild(hh);
-  const tx = note(`${H.short}：「${line}」`); tx.style.cssText += ';font-size:17px;font-weight:800;color:#4a3b2a'; card.appendChild(tx);
+  const tx = note(`${H.short}：「${ln}」`); tx.style.cssText += ';font-size:17px;font-weight:800;color:#4a3b2a'; card.appendChild(tx);
   if (h2 <= 2 && id !== 'tkd') card.appendChild(note('💡 常常去他的地方幫忙，他就會越來越開心喔！'));
   const ok = el('button', 'big', '👋 掰掰'); ok.onclick = () => { $('#modal').hidden = true; }; card.appendChild(ok); $('#modal').hidden = false; try { wishSay(`${H.short}說：${line}`); } catch (e) {}
   hostIslTalk.test = { id, line, hearts: h2 };
@@ -52929,6 +52940,24 @@ function treasureSection(body) {
 /* ===== 🏅 稱號（家長 12/17：三顆星沒什麼意義 → 做到不同的事情就拿到不同的稱號，每個都有大圖可以收藏；不給零用錢）=====
    G.title：{ got: { 稱號 id: 拿到的日期 }, on: 戴著的稱號 }。條件都看原本就有的存檔資料，舊存檔第一次打開會自動補發 */
 const TITLE_CAT = { kind: ['💗', '品格', '#ffe3ec', '#ff8fb3'], friend: ['🤝', '朋友', '#e3f1ff', '#6fb7e8'], pet: ['🐾', '寵物', '#fff1d6', '#ffb547'], shop: ['🏪', '開店', '#fde6d2', '#e8915b'], adv: ['🧭', '冒險', '#e2f5e2', '#5fb36b'], learn: ['📚', '學習', '#efe6ff', '#9b7bd8'], life: ['🌈', '生活', '#e4f8f3', '#3fb39a'] };
+/* 🏅 戴上稱號的小功能（家長 12/26：三種都加，只是好玩好看、不給零用錢）
+   ① 大家會認得你：主人打招呼時會叫你的稱號（有幾個特別的，例如戴「動物園小幫手」袋鼠園長會說「小幫手來了！」）
+   ② 名字旁邊的稱號牌：顏色跟著稱號的分類（品格粉紅、朋友藍、寵物橘…），會輕輕發亮
+   ③ 小可愛走路的時候，身邊會冒出跟分類有關的小圖案（品格💗、朋友⭐、寵物🐾、開店💰、冒險🍃、學習✏️、生活🌈） */
+const TITLE_TRAIL = { kind: '💗', friend: '⭐', pet: '🐾', shop: '💰', adv: '🍃', learn: '✏️', life: '🌈' };
+const TITLE_GREET_SPECIAL = { 'zoohelp|zookeeper': '小幫手來了！動物們都在等你喔！', 'rival|tkd': '好朋友來了！今天一起練習吧！' };
+const TITLE_GREET_CAT = { kind: '是{稱號}耶！大家都說你好溫柔～', friend: '{稱號}來了！今天要跟誰一起玩呢？', pet: '{稱號}！你的寵物好幸福喔～', shop: '{稱號}老闆來了！生意好嗎？', adv: '{稱號}！今天要去哪裡探險？', learn: '{稱號}好厲害！今天學了什麼呀？', life: '是{稱號}耶，見到你真開心！' };
+function titleGreet(hostId) {
+  try { const T = titleOn(); if (!T || T.id === 'newbie') return ''; const nm = titleName(T);   /* 大家一開始就有的「小島新朋友」不算 */
+    const sp = TITLE_GREET_SPECIAL[T.id + '|' + hostId] || TITLE_GREET_SPECIAL[T.id + '|*']; if (sp) return sp;
+    return (TITLE_GREET_CAT[T.c] || '').replace('{稱號}', nm); } catch (e) { return ''; }
+}
+const titleTrailPos = { isl: null, x: 0, y: 0 };
+setInterval(() => { try {   // ③ 走路的小特效（一秒多一點冒一個，不會太多）
+  const T = typeof titleOn === 'function' ? titleOn() : null, e = T && TITLE_TRAIL[T.c]; if (!e || document.hidden) return;
+  if (typeof isl !== 'undefined' && isl) { const lp = titleTrailPos, moved = lp.isl === isl && Math.hypot(isl.x - lp.x, isl.y - lp.y) > .15; Object.assign(titleTrailPos, { isl, x: isl.x, y: isl.y }); if (moved && !(typeof islUnderGame === 'function' && islUnderGame())) islAddFx('trail', isl.x + (Math.random() - .5) * .6, isl.y - .3, 1100, { emoji: e }); return; }   // 跟上一次比走了一段才算在走
+  if (typeof fufu !== 'undefined' && fufu && fufu.path && fufu.path.length && $('#modal').hidden) fufuBurst(e);
+} catch (er) {} }, 1300);
 function titleLots() { return Object.values((G && G.lots && typeof G.lots === 'object') ? G.lots : {}).filter(v => v && typeof v === 'object'); }
 function titleHearts() { try { return phoneFriends().map(p => bondHearts(p.id)); } catch (e) { return []; } }
 const TITLES = [
