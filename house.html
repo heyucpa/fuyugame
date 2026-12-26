@@ -8877,6 +8877,7 @@ function normalizeSave(g) {
   if (out.tcBelt != null) { if (!isObj(out.tcBelt)) delete out.tcBelt; else { const o2 = {}; Object.keys(out.tcBelt).slice(0, 80).forEach(k => { const v = out.tcBelt[k]; if (k.length <= 20 && Number.isInteger(v) && v >= 0 && v <= 99) o2[k] = v; }); out.tcBelt = o2; } }   // 🥋 學生的帶子
   if (out.parentPin != null && !(typeof out.parentPin === 'string' && /^\d{4,8}$/.test(out.parentPin))) delete out.parentPin;   // 🔒 家長密碼（跟著存檔到別台）
   if (out.zoo != null) { if (!isObj(out.zoo)) delete out.zoo; else { const z = out.zoo, ni = (v, mx) => Number.isInteger(v) && v >= 0 && v <= mx ? v : 0; out.zoo = { st: ni(z.st, 3), en: ni(z.en, 2) }; } }   // 🦘 動物園劇情看到第幾集、大象寶寶的名字（第幾個）
+  if (out.famBday != null) { if (!isObj(out.famBday)) delete out.famBday; else { const fb = {}; ['kid', 'sis', 'dad', 'mom', 'grandma', 'uncle'].forEach(k => { const v = out.famBday[k]; if (Array.isArray(v) && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 1 && v[0] <= 12 && v[1] >= 1 && v[1] <= 31) fb[k] = [v[0], v[1]]; }); out.famBday = fb; } }   // 🎂 家人生日（跟著存檔）
   if (out.chain != null) { if (!isObj(out.chain)) delete out.chain; else { const m = out.chain, o2 = { done: {} }; if (typeof m.d === 'string' && m.d.length <= 12) o2.d = m.d; if (typeof m.on === 'string' && m.on.length <= 12) o2.on = m.on; o2.n = Number.isInteger(m.n) && m.n >= 0 && m.n <= 99 ? m.n : 0; o2.fin = Number.isInteger(m.fin) && m.fin >= 0 && m.fin <= 1e6 ? m.fin : 0; if (typeof m.id === 'string' && m.id.length <= 12) { o2.id = m.id; o2.step = Number.isInteger(m.step) && m.step >= 0 && m.step <= 9 ? m.step : 0; } if (isObj(m.done)) Object.keys(m.done).slice(0, 40).forEach(k => { if (k.length <= 12 && typeof m.done[k] === 'string' && m.done[k].length <= 12) o2.done[k] = m.done[k]; }); out.chain = o2; } }   // ❗ 綜合事件
   if (out.miniEv != null) { if (!isObj(out.miniEv)) delete out.miniEv; else { const m = out.miniEv, o2 = {}; if (typeof m.d === 'string' && m.d.length <= 12) o2.d = m.d; o2.c = Number.isInteger(m.c) && m.c >= 0 && m.c <= 10000 ? m.c : 0; o2.n = {}; if (isObj(m.n)) Object.keys(m.n).slice(0, 60).forEach(k => { if (k.length <= 20 && Number.isInteger(m.n[k]) && m.n[k] >= 0 && m.n[k] <= 99) o2.n[k] = m.n[k]; }); o2.seen = {}; if (isObj(m.seen)) Object.keys(m.seen).slice(0, 300).forEach(k => { if (k.length <= 8 && typeof m.seen[k] === 'string' && m.seen[k].length <= 12) o2.seen[k] = m.seen[k]; }); out.miniEv = o2; } }   // 🟢 小島小事件
   if (out.hostAff != null) { if (!isObj(out.hostAff)) delete out.hostAff; else { const o2 = {}; Object.keys(out.hostAff).slice(0, 60).forEach(k => { const v = out.hostAff[k]; if (k.length <= 20 && Number.isInteger(v) && v >= 0 && v <= 60) o2[k] = v; }); out.hostAff = o2; } }   // 🧑‍🏫 各地方主人的好感度
@@ -23874,7 +23875,7 @@ function tabSave(body) {
   { const gb = el('button', 'mini', G.giftComp ? '🎁 補償禮物已經送過了' : '🎁 送補償禮物（紀錄不見了的時候用，只能送一次）'); gb.disabled = !!G.giftComp; gb.onclick = () => askPin('送補償禮物', () => giveCompGift(), true); body.appendChild(gb); }
   { body.appendChild(h3('📝 現在在準備哪一次考試')); body.appendChild(note('時間到之後的「複習考試」會用這次考試的範圍出題。期中考的題目要等有考卷再加，還沒有的話會先考全部。'));
     const r = el('div', 'filter themes'); RV_EXAMS.forEach(([ex, nm]) => { const b = el('button', rvExamNow() === ex ? 'on' : '', nm); b.onclick = () => { lsSet(RV_EXAM_KEY, ex); Sound.play('click'); renderTab(); }; r.appendChild(b); }); body.appendChild(r); }
-  { body.appendChild(h3('🎂 家人生日')); body.appendChild(note('預設是原本的日期，可以改。改過的只存在這台平板／電腦；選回「－」就回到預設。'));
+  { body.appendChild(h3('🎂 家人生日')); body.appendChild(note('生日記在這個存檔裡（姊姊、妹妹、同學各自的存檔分開）。新的存檔是空白的；選「－」就是沒有生日。'));
     const F = famBday(); FAM_BDAY_IDS.forEach(([k, nm]) => { const r = el('div', 'filter'); r.appendChild(el('span', 'flabel', nm));
       const ms = document.createElement('select'), ds = document.createElement('select'); ms.add(new Option('－月', '0')); for (let m = 1; m <= 12; m++) ms.add(new Option(`${m} 月`, String(m))); ds.add(new Option('－日', '0')); for (let d = 1; d <= 31; d++) ds.add(new Option(`${d} 日`, String(d)));
       if (F[k]) { ms.value = String(F[k][0]); ds.value = String(F[k][1]); }
@@ -48854,11 +48855,25 @@ function stayMorningScene(n) {
 /* 🎂 生日 */
 /* 🎂 家人的生日：預設是原本的日期（家長 12/10），在「⚙️ 設定 → 🎂 家人生日」可以改，改過的存在這台機器（myHouse_famBday），
    兩個存檔（姊姊、妹妹）共用。選回「－」就回到預設。島上朋友的生日是遊戲裡編的，照舊。 */
-const FAM_BDAY_KEY = 'myHouse_famBday', FAM_BDAY_IDS = [['kid', '自己（姊姊）'], ['sis', '妹妹'], ['dad', '爸爸'], ['mom', '媽媽'], ['grandma', '阿婆'], ['uncle', '叔叔']];
-const FAM_BDAY_DEFAULT = { dad: [12, 7], mom: [2, 24], kid: [1, 16], sis: [7, 28], grandma: [12, 24], uncle: [2, 13] };   // 家長 12/10：預設用原本的日期，設定裡可以改
-function famBday() { let o = null; try { o = JSON.parse(lsGet(FAM_BDAY_KEY) || 'null'); } catch (e) { o = null; } const out = Object.assign({}, FAM_BDAY_DEFAULT); if (o && typeof o === 'object') FAM_BDAY_IDS.forEach(([k]) => { const v = o[k]; if (Array.isArray(v) && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 1 && v[0] <= 12 && v[1] >= 1 && v[1] <= 31) out[k] = [v[0], v[1]]; }); return out; }
-function famBdaySet(k, v) { let o = null; try { o = JSON.parse(lsGet(FAM_BDAY_KEY) || 'null'); } catch (e) { o = null; } if (!o || typeof o !== 'object') o = {}; if (v) o[k] = v; else delete o[k]; lsSet(FAM_BDAY_KEY, JSON.stringify(o)); }   // 清掉＝回到預設
+const FAM_BDAY_KEY = 'myHouse_famBday', FAM_BDAY_IDS = [['kid', '自己'], ['sis', '妹妹'], ['dad', '爸爸'], ['mom', '媽媽'], ['grandma', '阿婆'], ['uncle', '叔叔']];
+/* 🎂 家長 12/26：姊姊的同學也在玩 → 生日改成記在「各自的存檔」（G.famBday），預設空白；新玩家不會跳出別人家的生日。
+   已經存在的存檔：這一版打開時自動搬進原本的日期（這台電腦改過的也一起搬），每台電腦只搬一次（myHouse_famBdayMig）。
+   ⚠️ FAM_BDAY_MIGRATE 只用來搬家：家裡和學校的電腦都打開過這一版以後，下一版要把它拿掉（家長同意先留幾天）。 */
+const FAM_BDAY_MIGRATE = { dad: [12, 7], mom: [2, 24], kid: [1, 16], sis: [7, 28], grandma: [12, 24], uncle: [2, 13] };
+function famBday() { const o = (typeof G !== 'undefined' && G && G.famBday && typeof G.famBday === 'object') ? G.famBday : {}, out = {}; FAM_BDAY_IDS.forEach(([k]) => { if (Array.isArray(o[k])) out[k] = o[k]; }); return out; }
+function famBdaySet(k, v) { if (!G.famBday || typeof G.famBday !== 'object') G.famBday = {}; if (v) G.famBday[k] = [v[0], v[1]]; else delete G.famBday[k]; saveGame(); }
+function famBdayMigrate() {   // 每台電腦一次：這台上已經存在的存檔都搬進原本的家人生日（同學的存檔被搬到，家長到設定裡清掉）
+  try { if (VISIT || lsGet('myHouse_famBdayMig')) return false; let dev = null; try { dev = JSON.parse(lsGet(FAM_BDAY_KEY) || 'null'); } catch (e) {}
+    const base = Object.assign({}, FAM_BDAY_MIGRATE); if (dev && typeof dev === 'object') FAM_BDAY_IDS.forEach(([k]) => { if (Array.isArray(dev[k])) base[k] = dev[k]; });
+    const cur = curSlotId(), tmp = lsGet('myHouse_tmpSlot');
+    slots().forEach(sl => { if (sl.id === tmp) return;   // 學校的暫時存檔：是從雲端拿來的，不動它
+      if (sl.id === cur) { if (!G.famBday && G.guide === 'done') { G.famBday = Object.assign({}, base); saveGame(); } return; }   // 剛開的新存檔（教學還沒走完）不搬：全新的電腦上同學開的存檔不會被搬到
+      try { const raw = localStorage.getItem(slotSave(sl.id)); if (!raw) return; const g2 = JSON.parse(raw); if (g2 && typeof g2 === 'object' && !g2.famBday && g2.guide === 'done') { g2.famBday = Object.assign({}, base); localStorage.setItem(slotSave(sl.id), JSON.stringify(g2)); } } catch (e) {} });
+    lsSet('myHouse_famBdayMig', '1'); return true; } catch (e) { return false; }
+}
+setTimeout(() => { try { famBdayMigrate(); } catch (e) {} }, 1200);
 const BDAY_FIXED = { abu: [3, 15], mimi: [4, 8], lulu: [10, 31], qiqi: [9, 9], meme: [5, 20], wangwang: [8, 8], miaomiao: [6, 6], bobo: [11, 11], prince: [6, 8] };   // 🏰 鯊魚王子：6/8 世界海洋日（家長 12/07：不要跟爸爸同一天）
+
 function bdayOfSlot(name) { const F = famBday(); return (/妹妹/.test(name || '') ? F.sis : F.kid) || null; }
 function bdayOf(id) { if (FAM_BDAY_IDS.some(([k]) => k === id)) return famBday()[id] || null; if (BDAY_FIXED[id]) return BDAY_FIXED[id]; const h = [...String(id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 11); return [1 + h % 12, 1 + (h >> 4) % 28]; }
 function bdayPeople() {   // 生日名單：自己、家人（其他存檔）、爸爸媽媽、阿婆叔叔、朋友

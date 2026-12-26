@@ -15,7 +15,7 @@ const path = require('path');
       delete G.openD; SEASON_TODAY = [12, 25]; maybeOpening(); await w(200); o.xmas = /聖誕快樂/.test((document.getElementById('vevScene') || {}).textContent || '') && G.openD.m === today(); rm();
       delete G.openD; SEASON_TODAY = [1, 1]; o.ny = (openHolidayToday() || {}).id === 'newyear';
       { const L = FEST_NEWYEAR[new Date().getFullYear()]; SEASON_TODAY = [L[0], L[1]]; o.lunar = (openHolidayToday() || {}).id === 'lunar'; }
-      { const F = famBday(); SEASON_TODAY = F.mom; const H = openHolidayToday(); o.bday = H && H.id === 'bday' && H.who.includes('媽媽'); }
+      { famBdaySet('mom', [2, 24]); const F = famBday(); SEASON_TODAY = F.mom; const H = openHolidayToday(); o.bday = H && H.id === 'bday' && H.who.includes('媽媽'); }
       SEASON_TODAY = [3, 3]; o.plain = openHolidayToday() === null;
       { const s = restState(); s.restUntil = Date.now() + 60000; saveRestState(s); delete G.openD; o.lockedNo = !openNewOK(); s.restUntil = 0; saveRestState(s); }
       openTab('save'); await w(50); o.noTourBtn = !/主島變大了/.test(document.getElementById('tabBody').textContent); openTab('inv');
