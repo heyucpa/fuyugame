@@ -13,13 +13,13 @@ const path = require('path');
       G.guide = 'done'; $('#modal').hidden = true; window.parentOkUntil = Date.now() + 60000; cloudSetCfg(null);
       const claimed = []; window.cloudApi = async (path, body) => { if (path === '/claim') { claimed.push(body.code); return [200, { meta: { ver: 1, at: Date.now() } }]; } if (path === '/save') return [200, { meta: { ver: 2, at: Date.now() } }]; return [200, {}]; };
       openTab('backup'); await w(200); const box = document.getElementById('cloudBox'), T = cloudSection.test;
-      o.oneStep = vis(T.inp) && vis(T.go) && ![...box.querySelectorAll('input')].some(i => /網址/.test(i.placeholder) && vis(i));
-      o.masked = getComputedStyle(T.inp).getPropertyValue('-webkit-text-security') === 'disc';
-      T.inp.value = 'abc'; T.inp.oninput(); o.weakWarn = /⚠️/.test(T.msg.textContent);
+      o.oneStep = vis(T.F.acct) && vis(T.F.pw) && vis(T.go) && ![...box.querySelectorAll('input')].some(i => /網址/.test(i.placeholder) && vis(i));
+      o.masked = getComputedStyle(T.F.pw).getPropertyValue('-webkit-text-security') === 'disc';
+      T.F.acct.value = 'xiaoyu'; T.F.pw.value = 'abc'; T.F.pw.oninput(); o.weakWarn = /⚠️/.test(T.msg.textContent);
       T.go.click(); await w(200); o.weakBlocked = !cloudOn() && claimed.length === 0;
-      T.inp.value = 'panda2847'; T.inp.oninput(); o.okMsg = /可以用/.test(T.msg.textContent); T.go.click(); await w(400);
-      o.claimed = claimed[0] === 'panda2847' && cloudOn() && cloudCfg().code === 'panda2847';
-      const t2 = box.textContent; o.setView = /●●●●/.test(t2) && !/panda2847/.test(t2) && /雲端最後存到/.test(t2) && [...box.querySelectorAll('button')].some(x => /現在存一次/.test(x.textContent) && vis(x));
+      T.F.pw.value = 'panda2847'; T.F.pw.oninput(); o.okMsg = /可以用/.test(T.msg.textContent); T.go.click(); await w(400);
+      const key = await cloudKey('xiaoyu', 'panda2847'); o.claimed = claimed[0] === key && cloudOn() && cloudCfg().code === key && cloudCfg().acct === 'xiaoyu';   /* 12/26 改成帳號＋密碼：雲端只收到加密後的鑰匙 */
+      const t2 = box.textContent; o.setView = /●●●●/.test(t2) && !/panda2847/.test(t2) && /xiaoyu/.test(t2) && /雲端最後存到/.test(t2) && [...box.querySelectorAll('button')].some(x => /現在存一次/.test(x.textContent) && vis(x));
       o.moreClosed = !!box.querySelector('details.cloud-more') && !box.querySelector('details.cloud-more').open && !vis([...box.querySelectorAll('button')].find(x => /不要同步/.test(x.textContent)));
       cloudSetCfg(null);
     } catch (e) { o.err = String(e.stack).slice(0, 300); }

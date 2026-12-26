@@ -108,6 +108,7 @@
 .snap-more summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 6px 0; }
 #cloudBox .cloud-more summary { cursor: pointer; color: var(--muted); font-size: 14px; padding: 4px 0; }
 .start-scr .st-eye { font-size: 22px; padding: 6px 10px; flex: none; }
+.cloud-lb { font-size: 20px; flex: none; width: 1.4em; text-align: center; }
 .start-scr .st-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .start-scr .st-rename { font-size: 14px; padding: 4px 12px; }
 .start-scr .st-namebox { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 200px; }
@@ -23502,19 +23503,20 @@ function cloudPubUI() {   // 公用電腦：右下角一直有「👋 掰掰」
 }
 function openCloudCode(fromStart) {   // 🔑 輸入存檔碼（新的電腦／學校電腦）
   closeGameWindow(); const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; }; card.appendChild(x);
-  card.append(el('h2', '', '☁️ 用存檔碼接著玩'), note('輸入你的存檔碼（12 個數字），或是自己取的暗號（英文字母＋數字）。'));
-  const inp = document.createElement('input'); inp.className = 'ph-in'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 30; inp.placeholder = '1234-5678-9012 或 暗號'; inp.style.cssText = 'font-size:26px;letter-spacing:2px;text-align:center;width:100%;max-width:320px;display:block;margin:8px auto';
+  card.append(el('h2', '', '☁️ 用雲端帳號接著玩'), note('輸入雲端帳號和密碼。以前只有一組密碼（或 12 個數字的存檔碼）的，帳號空著、只在密碼那格打。'));
+  const acc = document.createElement('input'); acc.className = 'ph-in'; acc.autocomplete = 'off'; acc.setAttribute('autocapitalize', 'off'); acc.spellcheck = false; acc.maxLength = 16; acc.placeholder = '帳號（以前只有一組密碼的不用填）'; acc.style.cssText = 'font-size:22px;text-align:center;width:100%;box-sizing:border-box;margin:6px 0'; ['keydown', 'keyup', 'keypress'].forEach(ev => acc.addEventListener(ev, e => e.stopPropagation())); card.appendChild(acc);
+  const inp = document.createElement('input'); inp.className = 'ph-in'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 30; inp.placeholder = '密碼'; inp.classList.add('cloud-secret'); inp.style.cssText = 'font-size:26px;letter-spacing:2px;text-align:center;width:100%;max-width:320px;display:block;margin:8px auto';
   inp.addEventListener('keydown', e => e.stopPropagation()); inp.addEventListener('keyup', e => e.stopPropagation()); inp.addEventListener('keypress', e => e.stopPropagation()); card.appendChild(inp);
   const lb = el('label', ''); lb.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:center;font-weight:800;margin:6px 0'; const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = !!fromStart; lb.append(ck, el('span', '', '🏫 這是學校／公用電腦（玩完不會留在這台電腦）')); card.appendChild(lb);
   const msg = note(''); card.appendChild(msg);
-  const go = el('button', 'big', '☁️ 拿我的進度'); go.onclick = async () => { const code = cloudNorm(inp.value); if (!cloudValid(code)) { msg.textContent = '存檔碼是 12 個數字；暗號是 8 個字以上、有英文也有數字。再檢查一次喔～'; Sound.play('miss'); return; }
+  const go = el('button', 'big', '☁️ 拿我的進度'); go.onclick = async () => { let code; if (acc.value.trim()) { try { code = await cloudKey(acc.value, inp.value); } catch (e) { msg.textContent = '這台的瀏覽器太舊了'; return; } } else { code = cloudNorm(inp.value); if (!cloudValid(code)) { msg.textContent = '請打帳號和密碼（以前只有一組密碼的，帳號空著、只打密碼）'; Sound.play('miss'); return; } }
     go.disabled = true; msg.textContent = '☁️ 連線中……'; const [st, j] = await cloudApi('/load?code=' + code); go.disabled = false;
     if (st === 0) { msg.textContent = '連不上雲端。請確認有網路，或請爸爸媽媽檢查設定。'; return; }
     if (st === 429) { msg.textContent = '🔒 打錯太多次了，休息一分鐘再試～'; Sound.play('miss'); return; }
-    if (st !== 200 || !j || !j.data) { msg.textContent = '找不到這個存檔碼，再檢查一次數字喔～'; Sound.play('miss'); return; }
+    if (st !== 200 || !j || !j.data) { msg.textContent = '帳號或密碼不對，再檢查一次喔～'; Sound.play('miss'); return; }
     try { if (ck.checked) { localStorage.setItem('myHouse_cloudPub', '1'); sessionStorage.setItem('myHouse_cloudSess', '1'); } else localStorage.removeItem('myHouse_cloudPub'); } catch (e) {}
-    cloudSetCfg({ code, ver: 0 }); cloudApply(j.data, j.meta); };
-  card.appendChild(go); $('#modal').hidden = false; setTimeout(() => { try { inp.focus(); } catch (e) {} }, 100); openCloudCode.test = { inp, ck, go, msg };
+    cloudSetCfg(Object.assign({ code, ver: 0 }, acc.value.trim() ? { acct: cloudNorm(acc.value), pw: cloudNorm(inp.value) } : {})); cloudApply(j.data, j.meta); };
+  card.appendChild(go); $('#modal').hidden = false; setTimeout(() => { try { inp.focus(); } catch (e) {} }, 100); openCloudCode.test = { inp, acc, ck, go, msg };
 }
 function cloudStartBtn() {   // 新的電腦（還沒開始玩）：左下角「☁️ 我有存檔碼」
   const old = document.getElementById('cloudStartBtn'); const show = !document.getElementById('startScr') && cloudUrl() && !cloudOn() && G && G.guide !== 'done' && (!navigator.webdriver || window.CLOUD_TEST);   // 自動測試時不要擋到畫面
@@ -23524,6 +23526,51 @@ function cloudStartBtn() {   // 新的電腦（還沒開始玩）：左下角「
 setInterval(() => { try { cloudStartBtn(); } catch (e) {} }, 1000);
 /* ☁️ 家長 12/26：「設定存檔碼的流程太複雜」→ 網址本來就有預設、不用貼；還沒設定時只有「打一組密碼＋設定好了」一步；
    設定好以後只看密碼（遮起來）、最後存到幾點、現在存一次；其他按鈕都收進「⚙️ 更多設定」。 */
+/* 🔐 家長 12/26：「別人用同一組密碼不就登得進去？」→ 改成「帳號＋密碼」。
+   帳號和密碼在這台電腦上先組合、加密（SHA-256）成一把 24 個字的鑰匙，雲端只看得到鑰匙；兩個都對才拿得到存檔。
+   舊的「一組密碼」照樣能用（帳號空著）。cfg.acct／cfg.pw 只記在這台電腦（家長看密碼要家長密碼）。 */
+async function cloudKey(acct, pw) {
+  const a = cloudNorm(acct), p = cloudNorm(pw), buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('myhouse|' + a + '|' + p));
+  return 'u' + [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 22) + '7';
+}
+function cloudAcctWeak(acct, pw) {
+  const a = cloudNorm(acct), p = cloudNorm(pw);
+  if (!/^[a-z0-9]{3,16}$/.test(a)) return '帳號要 3～16 個英文字母或數字';
+  if (p.length < 6 || !/[a-z]/.test(p) || !/\d/.test(p)) return '密碼要 6 個字以上，有英文也有數字';
+  if (p === a || (a.length >= 4 && p.includes(a))) return '密碼不要跟帳號一樣';
+  if (/^(.)\1+$/.test(p) || /123456|654321|abcdef|password|qwerty|abc123/.test(p)) return '密碼太好猜了，換一個吧';
+  return '';
+}
+function cloudAcctInputs(parent, onEnter, optionalAcct) {   // 帳號＋密碼兩格（密碼顯示 ●●●，👀 看 3 秒）
+  const mk = (ph, secret) => { const i = document.createElement('input'); i.className = 'ph-in' + (secret ? ' cloud-secret' : ''); i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'off'); i.setAttribute('autocorrect', 'off'); i.spellcheck = false; i.maxLength = 24; i.placeholder = ph; i.style.cssText = 'font-size:20px;text-align:center;flex:1;min-width:0';
+    ['keydown', 'keyup', 'keypress'].forEach(ev => i.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter' && onEnter) onEnter(); })); return i; };
+  const acct = mk(optionalAcct ? '帳號（以前只有一組密碼的不用填）' : '帳號（例如 xiaoyu）'), pw = mk('密碼', true);
+  const r1 = el('div', 'st-inrow'); r1.append(el('span', 'cloud-lb', '👤'), acct);
+  const eye = el('button', 'mini st-eye', '👀'); eye.type = 'button'; let eyeT = 0; eye.onclick = () => { pw.classList.remove('cloud-secret'); clearTimeout(eyeT); eyeT = setTimeout(() => pw.classList.add('cloud-secret'), 3000); try { pw.focus(); } catch (e) {} };
+  const r2 = el('div', 'st-inrow'); r2.append(el('span', 'cloud-lb', '🔑'), pw, eye); parent.append(r1, r2); return { acct, pw, eye };
+}
+async function cloudClaimKey(code) {   // 用一把鑰匙開一份新的雲端存檔（有人用過就不行）
+  const old = cloudCfg().code; let data = null; try { saveGame(); data = localStorage.getItem(SAVE_KEY); } catch (e) {} if (!data) return '這台還沒有進度可以存喔';
+  const [st, j] = await cloudApi('/claim', { code, data, dev: cloudDev() });
+  if (st === 409) return '😮 這個帳號和密碼有人用了，換一組吧！'; if (st === 429) return '🔒 試太多次了，休息一分鐘再試～'; if (st !== 200 || !j || !j.meta) return '⚠️ 連不上雲端，請檢查網路';
+  cloudSetCfg({ code, ver: j.meta.ver, at: j.meta.at, st: Date.now() }); if (old && cloudValid(old) && cloudNorm(old) !== code) cloudApi('/drop', { code: old });
+  return '';
+}
+async function cloudAcctSet(acct, pw) {   // 設定（或換成）帳號＋密碼：成功回傳 ''
+  const w = cloudAcctWeak(acct, pw); if (w) return `⚠️ ${w}`;
+  let key; try { key = await cloudKey(acct, pw); } catch (e) { return '⚠️ 這台的瀏覽器不能加密，請換一台或用最新的瀏覽器'; }
+  const err = await cloudClaimKey(key); if (err) return err;
+  const c = cloudCfg(); c.acct = cloudNorm(acct); c.pw = cloudNorm(pw); cloudSetCfg(c); return '';
+}
+function openCloudAcct() {   // 🔐 設定／換成帳號＋密碼（家長在家用）
+  const card = $('#modalCard'); card.innerHTML = ''; card.classList.remove('game-card', 'in-game'); const x = el('button', 'modal-x', '✕'); x.onclick = () => { $('#modal').hidden = true; tabBackupRefresh(); }; card.appendChild(x);
+  card.append(el('h2', '', '🔐 雲端帳號＋密碼'), note('帳號：3～16 個英文或數字。密碼：6 個字以上，有英文也有數字。大小寫不分。'));
+  const tips = el('div', 'help-letter'); ['🙅 不要用自己的名字、生日、電話當密碼', '🤫 帳號可以跟同學說，密碼不要告訴別人', '✍️ 想好以後，寫在聯絡簿或小卡片上收好'].forEach(t => tips.appendChild(el('div', 'help-l-s', t))); card.appendChild(tips);
+  const box = el('div', ''); box.style.cssText = 'max-width:340px;margin:8px auto'; card.appendChild(box); const msg = note(''); const go = el('button', 'big', '☁️ 設定好了');
+  const F = cloudAcctInputs(box, () => go.click()); const chk = () => { const w = (F.acct.value || F.pw.value) ? cloudAcctWeak(F.acct.value, F.pw.value) : ''; msg.textContent = w ? `⚠️ ${w}` : F.acct.value && F.pw.value ? '✅ 可以用！' : ''; }; F.acct.oninput = chk; F.pw.oninput = chk;
+  go.onclick = async () => { go.disabled = true; msg.textContent = '☁️ 連線中……'; const err = await cloudAcctSet(F.acct.value, F.pw.value); go.disabled = false; if (err) { msg.textContent = err; Sound.play('miss'); return; } Sound.play('fanfare'); toast('🔐 帳號和密碼設定好了！記得寫下來收好'); $('#modal').hidden = true; tabBackupRefresh(); };
+  card.append(msg, go); $('#modal').hidden = false; setTimeout(() => { try { F.acct.focus(); } catch (e) {} }, 100); openCloudAcct.test = { F, go, msg };
+}
 async function cloudClaim(raw) {   // 用自己取的密碼開一份雲端存檔（跟「✏️ 自己取暗號」同一套檢查）：回傳 '' 是成功，不然是要顯示的話
   const w = cloudWeak(raw); if (w) return `⚠️ ${w}`;
   const code = cloudNorm(raw), old = cloudCfg().code; let data = null; try { saveGame(); data = localStorage.getItem(SAVE_KEY); } catch (e) {} if (!data) return '這台還沒有進度可以存喔';
@@ -23541,28 +23588,26 @@ function cloudSection(body) {   // 💾 備份裡的「☁️ 雲端紀錄」（
       const us = el('button', 'mini', '儲存網址'); us.onclick = async () => { const v = ui.value.trim().replace(/\/+$/, ''); if (v && !/^https:\/\/[\w.-]+(\/[\w./-]*)?$/.test(v)) { toast('網址要是 https:// 開頭喔'); return; } try { if (v && v !== CLOUD_DEFAULT_URL) localStorage.setItem('myHouse_cloudUrl', v); else localStorage.removeItem('myHouse_cloudUrl'); } catch (e) {} const [st] = await cloudApi('/'); toast(st === 200 ? '☁️ 連得上雲端！' : '⚠️ 連不上這個網址'); draw(); };
       ur.append(ui, us); return ur; };
     if (!cloudOn()) {   // 還沒設定：一個輸入框、一顆按鈕
-      box.appendChild(note('設一組雲端密碼（英文字母＋數字，至少 8 個字）。在學校打開遊戲按「☁️ 雲端紀錄」，輸入這組密碼就能接著玩。'));
-      const inRow = el('div', 'st-inrow'), inp = document.createElement('input'); inp.className = 'ph-in cloud-secret'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 24; inp.placeholder = '例如 panda2847'; inp.style.cssText = 'font-size:20px;text-align:center;flex:1;min-width:0';
-      ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') go.click(); }));
-      const eye = el('button', 'mini', '👀'); eye.type = 'button'; let eyeT = 0; eye.onclick = () => { inp.classList.remove('cloud-secret'); clearTimeout(eyeT); eyeT = setTimeout(() => inp.classList.add('cloud-secret'), 3000); };
-      inRow.append(inp, eye); box.appendChild(inRow);
-      const msg = note(''); box.appendChild(msg); inp.oninput = () => { const w = inp.value ? cloudWeak(inp.value) : ''; msg.textContent = w ? `⚠️ ${w}` : inp.value ? '✅ 這組密碼可以用！' : ''; };
-      const go = el('button', 'big', '☁️ 設定好了'); go.id = 'cloudSetGo';
-      go.onclick = async () => { go.disabled = true; msg.textContent = '☁️ 連線中……'; const err = await cloudClaim(inp.value); go.disabled = false; if (err) { msg.textContent = err; Sound.play('miss'); return; } Sound.play('fanfare'); toast('☁️ 雲端密碼設定好了！記得寫在聯絡簿或小卡片上收好'); draw(); };
+      box.appendChild(note('設一個雲端帳號和密碼。在學校打開遊戲按「☁️ 雲端紀錄」，輸入帳號和密碼就能接著玩。'));
+      const msg = note(''), go = el('button', 'big', '☁️ 設定好了'); go.id = 'cloudSetGo';
+      const F = cloudAcctInputs(box, () => go.click()); const chk = () => { const w = (F.acct.value || F.pw.value) ? cloudAcctWeak(F.acct.value, F.pw.value) : ''; msg.textContent = w ? `⚠️ ${w}` : F.acct.value && F.pw.value ? '✅ 可以用！' : ''; }; F.acct.oninput = chk; F.pw.oninput = chk;
+      box.appendChild(msg);
+      go.onclick = async () => { go.disabled = true; msg.textContent = '☁️ 連線中……'; const err = await cloudAcctSet(F.acct.value, F.pw.value); go.disabled = false; if (err) { msg.textContent = err; Sound.play('miss'); return; } Sound.play('fanfare'); toast('☁️ 雲端帳號設定好了！記得寫在聯絡簿或小卡片上收好'); draw(); };
       box.appendChild(go);
-      box.appendChild(note('🙅 不要用名字、生日、電話。🤫 不要告訴同學。'));
+      box.appendChild(note('🙅 密碼不要用名字、生日、電話。🤫 密碼不要告訴同學。'));
       const have = el('button', 'mini', '🔑 別台已經設過了？輸入那組密碼'); have.onclick = () => openCloudCode(false); box.appendChild(have);
       const nb = el('button', 'mini', '🎲 產生存檔碼（幫我想 12 個數字）'); nb.onclick = async () => { const code = cloudNewCode(); cloudSetCfg({ code, ver: 0, dirty: 1 }); const ok = await cloudPush(); if (ok) toast('☁️ 存檔碼做好了，進度也傳上去了！'); else toast('⚠️ 傳不上去，請檢查網路'); draw(); };
-      more.append(nb, urlRow()); box.appendChild(more); cloudSection.test = { draw, inp, go, msg }; return; }
+      more.append(nb, urlRow()); box.appendChild(more); cloudSection.test = { draw, F, go, msg }; return; }
     // 設定好了：密碼（遮起來）＋最後存到幾點＋現在存一次
-    const kind = /^\d{12}$/.test(cloudNorm(c.code)) ? '存檔碼' : '雲端密碼', big = el('div', '', `🔑 ${kind}：${cloudSection.shown ? cloudFmt(c.code) : '●●●●●●●●'}`); big.id = 'cloudCodeShow'; big.style.cssText = 'font-size:22px;font-weight:800;letter-spacing:1px;text-align:center;margin:6px 0'; box.appendChild(big);   // 🔒 家長 12/22：同學借玩時看不到密碼
+    const kind = c.acct ? '密碼' : /^\d{12}$/.test(cloudNorm(c.code)) ? '存檔碼' : '雲端密碼', big = el('div', '', c.acct ? `👤 帳號：${c.acct}　🔑 密碼：${cloudSection.shown ? (c.pw || '（這台沒有記）') : '●●●●●●'}` : `🔑 ${kind}：${cloudSection.shown ? cloudFmt(c.code) : '●●●●●●●●'}`); big.id = 'cloudCodeShow'; big.style.cssText = 'font-size:22px;font-weight:800;letter-spacing:1px;text-align:center;margin:6px 0'; box.appendChild(big);   // 🔒 家長 12/22：同學借玩時看不到密碼
     if (!cloudSection.shown) { const sb = el('button', 'mini', `👀 看${kind}（要家長密碼）`); sb.id = 'cloudCodeReveal'; sb.onclick = () => askPin(`看${kind}`, () => { cloudSection.shown = true; draw(); setTimeout(() => { cloudSection.shown = false; try { draw(); } catch (e) {} }, 30000); }, true); box.appendChild(sb); if (!restCfg().pin) box.appendChild(note('💡 建議到「⚙️ 設定」設一組家長密碼，同學就看不到雲端密碼。')); }
     box.appendChild(el('div', 'backup-state', c.dirty ? `☁️ 有新的進度，大約 2 分鐘內會自動存到雲端${c.at ? `（上次 ${cloudWhen(c.at)}）` : ''}` : c.at ? `✅ 雲端最後存到 ${cloudWhen(c.at)}` : '✅ 雲端設定好了'));
+    if (!c.acct) { const ub = el('button', 'big', '🔐 改成帳號＋密碼（比較安全）'); ub.onclick = () => { Sound.play('click'); openCloudAcct(); }; box.appendChild(ub); box.appendChild(note('現在只有一組密碼，別人只要猜到這一組就進得去。改成帳號＋密碼以後，舊的密碼就不能用了，進度會原封不動搬過去。')); }
     const up = el('button', 'big alt', '⬆️ 現在存一次'); up.onclick = async () => { const c2 = cloudCfg(); c2.dirty = 1; cloudSetCfg(c2); toast(await cloudPush() ? '☁️ 存好了！' : '⚠️ 沒有存成功，等一下會自動再試'); draw(); }; box.appendChild(up);
-    box.appendChild(note(`在學校打開遊戲按「☁️ 雲端紀錄」，輸入這組${kind}就能接著玩。${cloudPub() ? '🏫 這台是公用電腦模式。' : ''}`));
+    box.appendChild(note(`在學校打開遊戲按「☁️ 雲端紀錄」，輸入${c.acct ? '帳號和密碼' : `這組${kind}`}就能接著玩。${cloudPub() ? '🏫 這台是公用電腦模式。' : ''}`));
     const dn = el('button', 'mini', '⬇️ 拿雲端最新的'); dn.onclick = async () => { const [st, j] = await cloudApi('/meta?code=' + cloudCfg().code); if (st === 200 && j && j.meta) { if (confirm(`要換成雲端 ${j.meta.dev || ''} ${cloudWhen(j.meta.at)} 的進度嗎？（這台現在的進度會留一份在存檔紀錄）`)) cloudPull(j.meta); } else toast('⚠️ 雲端沒有進度或連不上'); };
     const hi = el('button', 'mini', '🕘 之前的紀錄'); hi.onclick = () => openCloudHist();
-    const cu = el('button', 'mini', '✏️ 換一組雲端密碼'); cu.onclick = () => openCloudCustom();
+    const cu = el('button', 'mini', '✏️ 換帳號／密碼'); cu.onclick = () => openCloudAcct();
     const nw = el('button', 'mini', '🎲 換成 12 個數字的存檔碼'); nw.onclick = async () => { if (!confirm('換新的以後，舊的密碼就不能用了（例如被同學看到的時候）。要換嗎？')) return; const old = cloudCfg().code, code = cloudNewCode(); cloudSetCfg({ code, ver: 0, dirty: 1 }); if (await cloudPush()) { await cloudApi('/drop', { code: old }); toast('☁️ 換好了！記得把新的寫下來'); } draw(); };
     const off = el('button', 'mini', '⏏️ 這台不要同步了'); off.onclick = () => { if (!confirm('這台以後不會上傳、也不會接上別台的進度（雲端上的不會刪掉）。確定嗎？')) return; cloudSetCfg(null); try { localStorage.removeItem('myHouse_cloudPub'); } catch (e) {} cloudPubUI(); draw(); };
     const row = el('div', 'invite-row'); row.append(dn, hi, cu, nw, off); more.append(row, urlRow()); box.appendChild(more); };
@@ -24775,29 +24820,34 @@ function startScreen(force) {
     if (slots().length < 6) { const nb = el('button', 'st-card'); nb.append(el('div', 'st-face', '➕'), el('div', 'st-name', '新的小朋友'), el('div', 'st-info', '開一個新的存檔')); nb.onclick = () => { const nid = addSlot(''); if (!nid) { toast('開不了新存檔（空間可能不夠）'); return; } go(nid); }; nb.dataset.slot = 'new'; grid.appendChild(nb); }
     const back = el('button', 'big alt', '⬅️ 回上一頁'); back.style.cssText = 'width:auto;margin-top:16px;padding:8px 20px'; back.onclick = () => { Sound.play('click'); main(); }; sc.appendChild(back);
     startScreen.test = Object.assign(startScreen.test || {}, { cards: () => [...sc.querySelectorAll('.st-card')] }); };
-  const login = () => { sc.innerHTML = ''; sc.append(el('h1', '', '☁️ 雲端紀錄'), el('div', 'st-sub', '輸入你的密碼'));
+  const login = () => { sc.innerHTML = ''; sc.append(el('h1', '', '☁️ 雲端紀錄'), el('div', 'st-sub', '輸入你的帳號和密碼'));
     const box = el('div', 'st-box'); sc.appendChild(box);
     const inp = document.createElement('input'); inp.className = 'ph-in'; inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.spellcheck = false; inp.maxLength = 30; inp.placeholder = '你的密碼'; inp.style.cssText = 'font-size:24px;letter-spacing:2px;text-align:center;flex:1;min-width:0;box-sizing:border-box;margin:6px 0'; inp.classList.add('st-secret');
     ['keydown', 'keyup', 'keypress'].forEach(ev => inp.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') ok.click(); }));
     /* 🙈 家長 12/23：學校電腦旁邊有同學 → 打的字顯示成 ●●●，按 👀 看 3 秒再遮回去（不用 type=password：學校的瀏覽器會問要不要記住密碼） */
     const eye = el('button', 'mini st-eye', '👀'); eye.type = 'button'; eye.title = '看一下（3 秒）'; let eyeT = 0;
     eye.onclick = () => { Sound.play('click'); inp.classList.remove('st-secret'); clearTimeout(eyeT); eyeT = setTimeout(() => inp.classList.add('st-secret'), 3000); try { inp.focus(); } catch (e) {} };
-    const inRow = el('div', 'st-inrow'); inRow.append(inp, eye); box.appendChild(inRow);
+    const acc = document.createElement('input'); acc.className = 'ph-in'; acc.autocomplete = 'off'; acc.setAttribute('autocapitalize', 'off'); acc.setAttribute('autocorrect', 'off'); acc.spellcheck = false; acc.maxLength = 16; acc.placeholder = '帳號（以前只有一組密碼的不用填）'; acc.style.cssText = 'font-size:20px;text-align:center;flex:1;min-width:0;box-sizing:border-box;margin:6px 0';
+    ['keydown', 'keyup', 'keypress'].forEach(ev => acc.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') inp.focus(); }));
+    const acRow = el('div', 'st-inrow'); acRow.append(el('span', 'cloud-lb', '👤'), acc); box.appendChild(acRow);   // 🔐 家長 12/26：帳號＋密碼
+    inp.placeholder = '密碼'; const inRow = el('div', 'st-inrow'); inRow.append(el('span', 'cloud-lb', '🔑'), inp, eye); box.appendChild(inRow);
     const ck = { checked: true }; box.appendChild(note('🔒 關掉網頁以後，這台電腦不會記住你，下次要再輸入密碼。'));
     const msg = note(''); box.appendChild(msg);
     const ok = el('button', 'big', '☁️ 開始玩'), back = el('button', 'big alt', '⬅️ 回上一頁'); back.onclick = () => { Sound.play('click'); main(); };
-    ok.onclick = async () => { const code = cloudNorm(inp.value); if (!cloudValid(code)) { msg.textContent = '存檔碼是 12 個數字；暗號是 8 個字以上、有英文也有數字。再檢查一次喔～'; Sound.play('miss'); return; }
+    ok.onclick = async () => { let code;
+      if (acc.value.trim()) { if (!cloudNorm(inp.value)) { msg.textContent = '還要打密碼喔～'; Sound.play('miss'); return; } try { code = await cloudKey(acc.value, inp.value); } catch (e) { msg.textContent = '這台的瀏覽器太舊了，請換一台電腦試試'; return; } }
+      else { code = cloudNorm(inp.value); if (!cloudValid(code)) { msg.textContent = '請打帳號和密碼（以前只有一組密碼的，帳號空著、只打密碼）'; Sound.play('miss'); return; } }
       ok.disabled = true; msg.textContent = '☁️ 連線中……'; const [st, j] = await cloudApi('/load?code=' + code); ok.disabled = false;
       if (st === 0) { msg.textContent = '連不上雲端。請確認有網路，或先用這台的存檔玩。'; return; }
       if (st === 429) { msg.textContent = '🔒 打錯太多次了，休息一分鐘再試～'; Sound.play('miss'); return; }
-      if (st !== 200 || !j || !j.data) { msg.textContent = '密碼不對喔，再檢查一次～'; Sound.play('miss'); return; }
+      if (st !== 200 || !j || !j.data) { msg.textContent = acc.value.trim() ? '帳號或密碼不對喔，再檢查一次～' : '密碼不對喔，再檢查一次～（有帳號的話，記得也要打帳號）'; Sound.play('miss'); return; }
       let g = null; try { g = normalizeSave(JSON.parse(j.data)); } catch (e) {} if (!g) { msg.textContent = '這個存檔讀不出來，請爸爸媽媽看看'; return; }
       const meta = j.meta || {}, have = slots().find(x => cloudNorm(startCfgOf(x.id).code) === code); startMark();
       if (have) { if (have.id === curSlotId()) { done(); try { cloudBoot(); } catch (e) {} return; } try { localStorage.setItem(CUR_KEY, have.id); } catch (e) {} reloadNow(); return; }   // 這台已經有這一格
       const nid = addSlot(('☁️' + (String(g.charName || '').trim() || '雲端')).slice(0, 10)); if (!nid) { msg.textContent = '這台的存檔滿了（最多 6 個），請爸爸媽媽到「⚙️ 設定」刪掉一個'; return; }   // 放進暫時的一格：關掉網頁就清掉，不會動到這台原本的存檔
       try { localStorage.setItem(slotSave(nid), j.data); localStorage.setItem('myHouse_cloud_' + nid, JSON.stringify({ code, ver: meta.ver || 0, at: meta.at, st: Date.now() })); localStorage.setItem('myHouse_tmpPrev', curSlotId()); localStorage.setItem('myHouse_tmpSlot', nid); sessionStorage.setItem('myHouse_tmpSess', '1'); localStorage.setItem(CUR_KEY, nid); sessionStorage.setItem('myHouse_cloudMsg', `☁️ 接上${meta.dev || '雲端'}的進度了！`); } catch (e) { msg.textContent = '這台的空間不夠，放不進來'; return; }
       reloadNow(); };
-    box.append(ok, back); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 100); startScreen.test = Object.assign(startScreen.test || {}, { inp, ck, ok, msg, back }); };
+    box.append(ok, back); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 100); startScreen.test = Object.assign(startScreen.test || {}, { inp, acc, ck, ok, msg, back }); };
   main(); document.body.appendChild(sc); return true;
 }
 setTimeout(() => { try { if (startScreen()) return; } catch (e) {} maybeOpening(); }, 300);
