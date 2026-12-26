@@ -999,6 +999,8 @@ input, textarea, [contenteditable], .invite-code { -webkit-user-select: text; us
 .quest-lv span { color: #f2b200; font-size: 15px; letter-spacing: 1px; } .quest-lv.done { background: #eaffea; border-color: #7bd389; }
 .quest-lv.locked { opacity: .5; cursor: default; } .quest-lv.locked span { color: #9a8a7a; font-size: 12px; }
 .quest-pad { display: flex; gap: 10px; justify-content: center; margin-top: 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.quest-btn.qb-now { background: #ffd23f; border-color: #ff9f1c; transform: scale(1.12); box-shadow: 0 0 0 4px rgba(255,159,28,.45); animation: qbNow .5s ease-in-out infinite alternate; }
+@keyframes qbNow { from { box-shadow: 0 0 0 2px rgba(255,159,28,.35); } to { box-shadow: 0 0 0 8px rgba(255,159,28,.15); } }
 .quest-btn { min-width: 74px; height: 58px; font-size: 22px; font-weight: 900; border: 3px solid var(--line); border-radius: 16px; background: #fff; touch-action: none; }
 .quest-btn:active { background: #fff3e0; transform: scale(.95); } .quest-btn.qb-j { min-width: 120px; background: #ffe9b8; }
 .quest-stars { text-align: center; font-size: 40px; color: #f2b200; letter-spacing: 6px; }
@@ -27313,7 +27315,7 @@ setInterval(() => {   // 🦷 在家玩的時候：第一次很快就會遇到�
    🤪 用力搖（家長 12/11：可以搞笑）：整張嘴巴晃來晃去、小朋友頭暈眼花「哇哇哇～」，鬆得快但放心度掉很多。
    🦠 蛀牙蟲：會跑到牙齒上，點牠就刷刷刷趕走；放太久會留下一個黑黑的小蛀牙。 */
 const TOOTHG_LEVELS = [
-  { name: '👩‍⚕️ 牙醫媽媽', sub: '媽媽幫小可愛拔 1 顆', who: 'kid', n: 1, sp: 2.2, mul: 1, bug: 7 },
+  { name: '👩‍⚕️ 牙醫媽媽', sub: '媽媽幫小可愛拔 1 顆（先練習，沒有蛀牙蟲）', who: 'kid', n: 1, sp: 2.2, mul: 1, bug: 0, calmDrop: 1.5 },
   { name: '🐑 小羊醫生', sub: '幫朋友拔 2 顆，蛀牙蟲變多', who: 'nb', n: 2, sp: 2.8, mul: 2, bug: 4.5 },
   { name: '🦷 換牙高手', sub: '3 位朋友，蛀牙蟲大軍', who: 'nb', n: 3, sp: 3.4, mul: 3, bug: 3.2 }
 ];
@@ -27328,7 +27330,8 @@ function drawCavityBug(g, x, y, t, angry) {   // 🦠 蛀牙蟲：綠綠的小�
   g.restore();
 }
 function openToothGame() {
-  const w = openGameWindow('🦷 拔搖搖牙', '幫小朋友把搖搖的乳牙拿下來！先點那顆搖搖牙用紗布捏住，擺錘到左邊按 ⬅️、到右邊按 ➡️，輕輕地左右搖。緊張的時候陪他深呼吸；想搞笑就按「🤪 用力搖！」。看到 🦠 蛀牙蟲，點牠刷掉！');
+  const w = openGameWindow('🦷 拔搖搖牙', '① 點閃閃的那顆牙齒 👆　② 哪個按鈕發亮，就按哪個（⬅️ ➡️ 輪流）　③ 小朋友害怕 😟，就按 🌬️ 深呼吸。第 2 關開始有 🦠 蛀牙蟲，點牠刷掉！');   /* 家長 12/26：玩法看不太懂 → 三步短句、該按的按鈕會發亮 */
+  try { wishSay('點閃閃的牙齒，再按發亮的按鈕，輕輕搖！'); } catch (e) {}
   pickLevelRow(w, TOOTHG_LEVELS, L => `${L.sub}・💰 ${50 * L.mul}`, L => playToothGame(w, L));
 }
 function playToothGame(w, L) {
@@ -27349,7 +27352,7 @@ function playToothGame(w, L) {
     if (ended || phase !== 'wiggle') { if (phase === 'grip') say('先點那顆搖搖的牙齒，用紗布捏住喔！'); return; }
     const sw = swing(), ok = side === -1 ? sw < -.55 : sw > .55;
     if (ok && side !== lastSide) { lastSide = side; good++; loose = Math.min(100, loose + (calm < 30 ? 7 : 13)); wob = side * .35; Sound.play('pop'); if (loose >= 100) out(); else if (Math.random() < .3) say(['慢慢來，很好！', '有一點鬆了！', '輕輕的～', `${pats[pi].name}：「好像不痛耶！」`][Math.floor(Math.random() * 4)], 1.2); }
-    else { rough++; calm = Math.max(0, calm - 15); wob = side * .12; Sound.play('miss'); say(side === lastSide ? '要左、右輪流搖喔～' : '太急了！等擺錘擺過去再按，輕輕的～', 1.6); }
+    else { rough++; calm = Math.max(0, calm - 15); wob = side * .12; Sound.play('miss'); say(side === lastSide ? '要左、右輪流搖喔～' : '太急了！等按鈕發亮再按，輕輕的～', 1.6); }
   };
   const breath = () => { if (ended || breathCd > 0) return; breathCd = 2.5; calm = Math.min(100, calm + 40); Sound.play('magic'); say('吸～～吐～～　一起深呼吸，不緊張了！', 2); };
   const out = () => { phase = 'pop'; popT = 0; flyY = 0; Sound.play('fanfare'); say(`啵！拿下來了！${pats[pi].name}：「一點都不痛！」`, 2.4);
@@ -27361,7 +27364,7 @@ function playToothGame(w, L) {
   const spawnBug = i => { if (bugs.length >= 4) return; if (i == null) { const free = Array.from({ length: 12 }, (_, k) => k).filter(k => k !== toothIx && !cav[k] && !bugs.some(b => b.i === k)); if (!free.length) return; i = free[Math.floor(Math.random() * free.length)]; } bugs.push({ i, age: 0, ph: Math.random() * 6 }); if (Math.random() < .5) say('🦠 蛀牙蟲跑出來了！點牠刷掉！', 1.6); };
   const tapBug = b => { const k = bugs.indexOf(b); if (k < 0) return; bugs.splice(k, 1); brushed++; calm = Math.min(100, calm + 8); Sound.play('splash'); const [x, y] = bugXY(b.i); for (let n = 0; n < 7; n++) foam.push({ x: x + (Math.random() - .5) * 16, y: y + (Math.random() - .5) * 10, r: 3 + Math.random() * 4, a: 1, vy: -10 - Math.random() * 20 }); say(['刷刷刷～跑掉了！', '蛀牙蟲：「哇！好乾淨，待不下去了！」', '亮晶晶！'][Math.floor(Math.random() * 3)], 1.2); };
   [[bL, () => wiggle(-1)], [bB, breath], [bR, () => wiggle(1)]].forEach(([b, f]) => b.addEventListener('pointerdown', e => { e.preventDefault(); f(); })); row.append(bL, bB, bR); w.stage.appendChild(row); w.stage.appendChild(bS);
-  const grip = () => { if (phase !== 'grip' || ended) return; phase = 'wiggle'; Sound.play('click'); say('紗布捏好了！擺錘到左邊按 ⬅️、到右邊按 ➡️', 2.4); };
+  const grip = () => { if (phase !== 'grip' || ended) return; phase = 'wiggle'; Sound.play('click'); say('紗布捏好了！按發亮的按鈕，輕輕搖～', 2.4); };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); const [x, y] = pos(e); const hb = bugs.find(b => { const [bx, by] = bugXY(b.i); return Math.hypot(bx - x, by - y) < 20; }); if (hb && !ended) { tapBug(hb); return; } if (phase === 'grip' && Math.abs(x - toothX(toothIx)) < TW && Math.abs(y - (MY - 22)) < 34) grip(); else if (phase === 'grip') say('點那顆會搖的牙齒（有 ✨ 的）', 1.4); });
   const key = e => { if (e.repeat) return; if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); wiggle(-1); } else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); wiggle(1); } else if (e.code === 'Space') { e.preventDefault(); if (phase === 'grip') grip(); else breath(); } else if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); bigShake(); } };
   document.addEventListener('keydown', key); gameCleanup = () => { ended = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
@@ -27377,10 +27380,13 @@ function playToothGame(w, L) {
     if (dizzy > 0) { g.restore(); g.font = '13px sans-serif'; g.textAlign = 'center'; for (let k = 0; k < 3; k++) { const a = t * 7 + k * 2.1; g.fillText('⭐', x + Math.cos(a) * 20, y + 2 + Math.sin(a) * 6); } } };
   const draw = now => {
     if (!cv.isConnected) return; raf = requestAnimationFrame(draw); const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (!ended) { t += dt; breathCd = Math.max(0, breathCd - dt); shakeCd = Math.max(0, shakeCd - dt); if (phase === 'wiggle') { calm = Math.max(0, calm - dt * 3); calmSum += calm; calmN++; }
-      if (phase !== 'pop' && (nextBug -= dt) <= 0) { nextBug = L.bug * (.7 + Math.random() * .6); spawnBug(); }
+    if (!ended) { t += dt; breathCd = Math.max(0, breathCd - dt); shakeCd = Math.max(0, shakeCd - dt); if (phase === 'wiggle') { calm = Math.max(0, calm - dt * (L.calmDrop || 3)); calmSum += calm; calmN++; }
+      if (L.bug && phase !== 'pop' && (nextBug -= dt) <= 0) { nextBug = L.bug * (.7 + Math.random() * .6); spawnBug(); }
       for (let k = bugs.length - 1; k >= 0; k--) { const b = bugs[k]; b.age += dt; if (b.age > 8) { cav[b.i] = 1; bugs.splice(k, 1); say('蛀牙蟲：「嘿嘿～咬了一個小洞！」要快點刷掉喔', 1.8); Sound.play('miss'); } } }
     shakeT = Math.max(0, shakeT - dt); dizzy = Math.max(0, dizzy - dt);
+    { const sw = swing(), now2 = !ended && phase === 'wiggle' ? (sw < -.55 && lastSide !== -1 ? -1 : sw > .55 && lastSide !== 1 ? 1 : 0) : 0;   // 💡 該按哪一顆就讓它發亮（不用看擺錘也會玩）
+      bL.classList.toggle('qb-now', now2 === -1); bR.classList.toggle('qb-now', now2 === 1); bB.classList.toggle('qb-now', !ended && phase === 'wiggle' && calm < 40);
+      if (!ended && phase === 'wiggle') wob += (sw * .22 - wob) * Math.min(1, dt * 6); }
     foam.forEach(f => { f.y += f.vy * dt; f.a -= dt * 1.2; }); for (let k = foam.length - 1; k >= 0; k--) if (foam[k].a <= 0) foam.splice(k, 1);
     wob *= Math.pow(.02, dt); msgT -= dt; if (phase === 'pop') { popT += dt; flyY += dt * 90; }
     g.fillStyle = L.who === 'kid' ? '#fff3df' : '#e6f6f2'; g.fillRect(0, 0, W, H);
@@ -27404,7 +27410,7 @@ function playToothGame(w, L) {
     // 擺錘
     if (phase === 'wiggle') { const sw = swing(), bx = MX + sw * 120; g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.roundRect(MX - 140, 258, 280, 18, 9); g.fill();
       g.fillStyle = 'rgba(90,174,122,.45)'; g.beginPath(); g.roundRect(MX - 140, 258, 60, 18, 9); g.fill(); g.beginPath(); g.roundRect(MX + 80, 258, 60, 18, 9); g.fill();
-      g.fillStyle = '#ff9f1c'; g.beginPath(); g.arc(bx, 267, 10, 0, 7); g.fill(); g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#4a3b2a'; g.fillText(lastSide === -1 ? '換按 ➡️' : lastSide === 1 ? '換按 ⬅️' : '⬅️ 或 ➡️', MX, 252); }
+      g.fillStyle = '#ff9f1c'; g.beginPath(); g.arc(bx, 267, 10, 0, 7); g.fill(); g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#4a3b2a'; g.fillText(calm < 40 ? '😟 有點怕怕的，按 🌬️ 深呼吸' : swing() < -.55 && lastSide !== -1 ? '現在按 ⬅️ ！' : swing() > .55 && lastSide !== 1 ? '現在按 ➡️ ！' : '等按鈕發亮再按～', MX, 252); }
     // 上面：病人、放心度、鬆動度
     drawPatient(36, 30);
     if (L.who === 'kid') { try { g.save(); g.translate(330, 96); g.scale(.9, .9); const m = momDentistWho(); const outfit = {}; OUTFIT_SLOTS.forEach(({ key }) => { outfit[key] = CLOTHES_BY_ID[m.outfit[key]] || PARENT_CLOTHES[m.outfit[key]]; }); drawGirl(g, { t, headOnly: true, blink: false, outfit, hair: m.hair, glasses: m.glasses, face: 'joy' }); g.restore(); drawHeadMirror(g, 330, 96 - 56 * .9, .9); } catch (e) {} g.font = '800 11px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#4a3b2a'; g.fillText('牙醫媽媽', 330, 112); }   // 👩‍⚕️
