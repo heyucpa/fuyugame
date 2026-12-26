@@ -45093,7 +45093,7 @@ function fwStep(g, ps, rk, dt) {   // 畫火箭和火花（加亮的混色，看
     const k = 1 - p.t / p.life; g.globalAlpha = k; g.fillStyle = p.col; g.beginPath(); g.arc(p.x, p.y, 1.2 + k * 1.6, 0, 7); g.fill(); }
   g.restore(); g.globalAlpha = 1;
 }
-function fwLaunch(rk, x, ty, H, shape, col, big) { rk.push({ x, y: H, ty, v: 260 + Math.random() * 60, vx: (Math.random() - .5) * 20, t: 0, shape: shape || 'round', col: col || FW_COLS[Math.floor(Math.random() * FW_COLS.length)], big }); try { Sound.play('whoosh'); } catch (e) {} }
+function fwLaunch(rk, x, ty, H, shape, col, big, quiet) { rk.push({ x, y: H, ty, v: 260 + Math.random() * 60, vx: (Math.random() - .5) * 20, t: 0, shape: shape || 'round', col: col || FW_COLS[Math.floor(Math.random() * FW_COLS.length)], big }); if (!quiet) try { Sound.play('whoosh'); } catch (e) {} }
 function fwSky(g, W, H, t, cny) {
   const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#0b1030'); sk.addColorStop(1, cny ? '#4a1a3a' : '#2b3d73'); g.fillStyle = sk; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 30; i++) g.fillRect((i * 53) % W, (i * 29) % (H * .6), 1.5, 1.5);
@@ -45126,12 +45126,14 @@ function openFireworks() {
   openFireworks.test = { fire, pick, ps, rk, get n() { return n; } };
 }
 // 🌃 大地圖：放煙火的日子傍晚、晚上，天空自己放煙火
-const islFw = { ps: [], rk: [], next: 0, last: 0 };
+const islFw = { ps: [], rk: [], next: 0, last: 0, showUntil: 0, nextShow: 0 };
+const ISL_FW_SHOW_MS = 15000, ISL_FW_REST_MS = 180000;   // 🎆 家長 12/26：煙火不用一直放 → 一場 15 秒，休息 3 分鐘再放下一場
 function islFwDraw(ctx, now) {
   if (!isl || !fwDay()) { islFw.ps.length = 0; islFw.rk.length = 0; return; }
   const ph = islPhase(); if (ph !== 'night' && ph !== 'evening') return;
   const cv = isl.cv, W = cv.clientWidth, H = cv.clientHeight, dpr = cv._dpr || 1, dt = Math.min(.05, (now - (islFw.last || now)) / 1000); islFw.last = now;
-  if (now > islFw.next && islFw.rk.length < 3) { islFw.next = now + 900 + Math.random() * 1400; fwLaunch(islFw.rk, 40 + Math.random() * (W - 80), 50 + Math.random() * H * .3, H * .55, ['round', 'round', 'heart', 'star'][Math.floor(Math.random() * 4)], null, true); }
+  if (now >= islFw.nextShow && now > islFw.showUntil) { islFw.showUntil = now + ISL_FW_SHOW_MS; islFw.nextShow = now + ISL_FW_SHOW_MS + ISL_FW_REST_MS; }   // 一場放 15 秒，休息 3 分鐘
+  if (now < islFw.showUntil && now > islFw.next && islFw.rk.length < 3) { islFw.next = now + 900 + Math.random() * 1400; fwLaunch(islFw.rk, 40 + Math.random() * (W - 80), 50 + Math.random() * H * .3, H * .55, ['round', 'round', 'heart', 'star'][Math.floor(Math.random() * 4)], null, true, true); }   // 大地圖上不咻（安靜）
   ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); fwStep(ctx, islFw.ps, islFw.rk, dt); ctx.restore();
 }
 /* 🌟 新年願望卡（家長 12/09）：跨年倒數完，選最多 3 個願望（也可以自己寫一句），做成一張願望卡（大插圖，收進故事書）
