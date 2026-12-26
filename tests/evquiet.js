@@ -1,4 +1,4 @@
-// 🔇 事件進行中背景音樂安靜（家長 12/23）：劇情畫面打開、或事件提示列還在 → 安靜；結束 → 恢復；劇情不換配樂；小遊戲自己關的音樂不會被打開
+// 🔇 事件進行中背景音樂安靜（家長 12/23；12/26：肚子餓的聲音也關、小偷鼠／救護車任務也算事件）：劇情畫面打開、或事件提示列還在 → 安靜；結束 → 恢復；劇情不換配樂；小遊戲自己關的音樂不會被打開
 // 🙈 雲端密碼輸入框打字顯示 ●●●（不是 type=password），按 👀 看 3 秒再遮回去
 const { chromium } = require('playwright');
 const path = require('path');
@@ -23,6 +23,14 @@ const path = require('path');
       vev = null; try { vevBar(); } catch (e) {} await w(500); o.eventEndOn = !Sound.isDucked();
       // 小遊戲自己關的音樂：事件結束不會被打開
       Sound.duck(true); vevScene([{ text: 'x', draw: () => {} }], () => {}); await w(400); vevScene.test.close(); await w(500); o.gameDuckKept = Sound.isDucked(); Sound.duck(false);
+      // 🍙 事件進行中，小可愛肚子餓也不說、不發出難過的聲音（家長 12/26）
+      G.kid.hunger = 10; const said = [], played = []; const fs0 = window.fufuSay, play0 = Sound.play; window.fufuSay = (x) => said.push(x); Sound.play = (k) => { played.push(k); };
+      vevScene([{ text: 'x', draw: () => {} }], () => {}); await w(100); for (let k = 0; k < 40; k++) fufuWander(curRoom());
+      o.noHungerInEvent = said.length === 0 && !played.includes('petSad'); vevScene.test.close(); await w(100);
+      for (let k = 0; k < 40; k++) fufuWander(curRoom()); o.hungerBack = said.length > 0;
+      window.fufuSay = fs0; Sound.play = play0; await w(400);
+      // 🐭 小偷鼠跑進家裡：背景音樂也安靜
+      G.away = null; const room = curRoom(); room.items = [{ uid: 8801, id: 'dining_table', x: 2, y: 2, rot: 0, top: 'flower_vase' }]; thiefState().day = ''; const started = thiefStart(true); await w(500); o.thiefQuiet = !!started && thiefAct.on && Sound.isDucked(); thiefAct.on = false; await w(500); o.thiefBack = !Sound.isDucked();   /* 真的叫小偷鼠進來（只把旗標打開，遊戲會發現沒有小偷馬上關掉） */
       // 🙈 密碼框
       window.START_TEST = 1; startScreen(true); startScreen.test.cloud.click(); await w(200);
       const inp = startScreen.test.inp; o.notPwType = inp.type !== 'password';
